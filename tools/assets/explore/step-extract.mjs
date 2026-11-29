@@ -17,7 +17,26 @@
 // wanted, their ancestors in the assembly tree (only for the placement), and everything their geometry refers to,
 // then writes those entities to <out>.step. Nothing is tessellated, so memory stays small.
 // Stage 2 reads that small STEP with occt-import-js (Open Cascade as WebAssembly), builds the meshes and writes <out>.glb
-// with one node per part, named like the STEP product. It needs `npm install --no-save occt-import-js`.
+// with one node per part, named like the STEP product. It needs occt-import-js, a dev dependency (`npm install`).
+//
+// The hardtail (assets-src/hardtail-by-fehe): a SolidWorks 2022 assembly as one STEP file (398 MB, about 3.6 million
+// entities, about 340 products, one named product per part), too big to convert whole. The owner allows its use.
+//
+//   node tools/assets/explore/step-extract.mjs --in "assets-src/hardtail-by-fehe/fv1 - HARDTAIL by FEHE.STEP" \
+//     --match "^fv1_ts" --exclude "screw|hexbolt|hexsocket|washer|nut$|spring" --deflection 0.01 --angular 1.0 \
+//     --out scratch/hardtail/shifter
+//
+// Part names: grep -o "PRODUCT ( '[^']*'" "<the .STEP>" | sort -u. They start with fv1_ and a prefix per assembly:
+// ts_ is the trigger shifter (checked in a render); the others are guesses from the names (rd_ rear derailleur,
+// bc_ brake caliper, bd_ brake disc, ch_ chain, cs_ crankset, hb_ handlebar, rh_ rear hub).
+// Look at a result: write it under scratch/ and use shot.mjs with view.html?file=scratch/<path>.glb.
+//
+// Findings (shifter, ^fv1_ts): defaults 9.1 MB / 288k triangles; with the --exclude above 6.7 MB / 210k;
+// plus --deflection 0.01 --angular 1.0 3.4 MB / 98k. --angular is the strong lever; --deflection alone changed
+// almost nothing. The coarse setting shows facets on round parts (the clamp ring); the library build simplifies per
+// part afterwards, the better place for fine control. Without a matched assembly, screws named ts_... but used all
+// over the bike came along as loose parts. casep1 and teeth are the heaviest shifter parts.
+// Only the shifter has been extracted and looked at.
 import fs from 'node:fs';
 import path from 'node:path';
 

@@ -39,31 +39,6 @@ Source models (owner): realistic parts come from CC BY models only; the app cred
 - **Generated files** (`mounts.ts`, `rd-rig.ts`, `player/public/parts/*`) are never edited by hand. After any change to `library.yaml`: `npm run parts`, then `npm run parts:mounts`, then `npm run parts:rig` if the derailleur nodes changed.
 - Never read a `.gltf`, `.glb` or `.bin` into context. Use the tools above and print numbers.
 
-## Taking parts out of the hardtail (STEP)
+## The hardtail (STEP)
 
-`assets-src/hardtail-by-fehe` is a SolidWorks 2022 assembly as one STEP file (398 MB, about 3.6 million entities, about 340 products, one named product per part). It is too big to convert whole. `explore/step-extract.mjs` cuts the named parts (with their place in the assembly) into a small STEP, then converts that to a GLB with one node per part, named like the STEP product, in metres.
-
-```
-node tools/assets/explore/step-extract.mjs --in "assets-src/hardtail-by-fehe/fv1 - HARDTAIL by FEHE.STEP" \
-  --match "^fv1_ts" --exclude "screw|hexbolt|hexsocket|washer|nut$|spring" --deflection 0.01 --angular 1.0 \
-  --out scratch/hardtail/shifter
-```
-
-- Needs `occt-import-js` (Open Cascade as WebAssembly), a dev dependency installed by `npm install`. `--no-glb` needs only Node.
-- A run takes about a minute. The original file is never changed.
-- List the part names: `grep -o "PRODUCT ( '[^']*'" "<the .STEP>" | sort -u`. Names start with `fv1_` and a short prefix per assembly. `ts_` is the trigger shifter (checked in a render). The other prefixes are guesses from the names (`rd_` rear derailleur, `bc_` brake caliper, `bd_` brake disc, `ch_` chain, `cs_` crankset, `hb_` handlebar, `rh_` rear hub).
-- Look at a result: write it under `scratch/` and use `explore/shot.mjs` with `view.html?file=scratch/<path>.glb`.
-
-Findings (shifter, `^fv1_ts`):
-
-| Settings | Size | Triangles |
-| --- | --- | --- |
-| defaults | 9.1 MB | 288,000 |
-| + `--exclude` screws, washers, springs | 6.7 MB | 210,000 |
-| + `--deflection 0.01 --angular 1.0` | 3.4 MB | 98,000 |
-
-- `--angular` is the strong lever for fewer triangles. `--deflection` alone changed almost nothing. The coarse setting shows visible facets on round parts (the clamp ring); the library build simplifies per part afterwards, which is the better place for fine control.
-- A pattern that matches an assembly takes only parts inside it. Without that, screws named `ts_...` but used all over the bike came with it as loose parts. With no assembly matched, every instance of a matched part is taken.
-- `casep1` and `teeth` are the heaviest shifter parts.
-
-Not done or not verified: only the shifter has been extracted and looked at. Nothing from the hardtail is in `library.yaml` or the player; `library.yaml` has a single `source` and the touring bike's node names, so a second source is not wired up. The owner allows the hardtail to be used.
+`assets-src/hardtail-by-fehe` is one 398 MB STEP file, too big to convert whole; `explore/step-extract.mjs` cuts named parts out of it (how to call it, the part-name prefixes and the findings are in its header). Only the shifter has been extracted. Nothing from the hardtail is in the library: `library.yaml` has a single `source`, so a second source is not wired up.

@@ -17,7 +17,7 @@ A phone app that helps a beginner diagnose and fix their bike step by step, with
 - **You own the documentation of what you write.** Whatever you change (content, code, a tool, a skill), you change its documentation in the same commit when it is needed: the area's guide, `docs/architecture/` (a new folder, tool, skill or data path goes into `overview.md`), a skill, schema descriptions, code comments. No one else will. A trap you learnt goes into the area's guide as one line.
 - A behaviour change starts with a failing test.
 - Probes and pictures go in `scratch/` only (git-ignored). Edit files with the Edit tool, no patch scripts. Prefer a check that prints numbers to a picture.
-- Something slowed you down that could be fixed, or the schema lacks a construct: `docs/requests.md` says when to file it and when to just do it.
+- **Something slowed you down that could be fixed:** if the fix is cheap or pays off within your task, and git can revert it, do it and ask about it in your final message. Otherwise add an entry to `docs/requests.md`. A schema change always goes there and waits for the owner.
 - The state of the work lives only in `git log` and the documentation next to what it describes. No session prompt files, no handoff files, no file of open choices or decisions.
 
 ## Choices and decisions
@@ -29,7 +29,7 @@ A phone app that helps a beginner diagnose and fix their bike step by step, with
 
 ## Final message
 
-Say what changed, what the owner will see differently, what the checks printed, where you put owner answers, and the next part if there is one. End with **Questions for you**, numbered, one per choice you made and per point you could not settle; each answerable without opening the code: what you chose and why, what it affects, the other options, how to undo it, your recommendation. If the task changed the repo or you are blocked, your last action is a PushNotification (load it with ToolSearch): one line under 200 characters that leads with what the owner must do.
+Say what changed, what the owner will see differently, what the checks printed, where you put owner answers, and the next part if there is one. End with **Questions for you**, numbered, one per choice you made and per point you could not settle; each answerable without opening the code: what you chose and why, what it affects, the other options, how to undo it, your recommendation. If the task changed the repo or you are blocked, and you are not a subagent, your last action is a PushNotification (load it with ToolSearch; skip it if there is none): one line under 200 characters that leads with what the owner must do.
 
 ## Git
 

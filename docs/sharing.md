@@ -22,4 +22,4 @@ Anyone with the link can open the site and read the whole content bundle. The bu
 2. On any step or check, testers tap **Note** and write what is unclear, wrong or missing. Notes stay on the phone.
 3. When they are done: **Notes** tab → **Copy all** (or **Share**) → paste into a message or email to you.
 
-Each note carries the flow, the step or check id, its review unit id (for example `card:step:check-high-limit`), the path so far, the bike's facts and the content hash. The unit id matches `build/review/` and `reviews/ledger.yaml`, so an agent can find the card the note is about. A doubt about mechanics goes to `content/review/<job>.md`, not into the content.
+Each note carries the flow, the step or check id, its review unit id (for example `card:step:check-high-limit`), the path so far, the bike's facts and the content hash. The unit id matches `build/review/` and `reviews/ledger.yaml`, so an agent can find the card the note is about.

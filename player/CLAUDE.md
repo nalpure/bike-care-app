@@ -2,20 +2,18 @@
 
 The player is the web app that plays `build/bundle.json`. Vite, TypeScript, three.js, no UI framework, no backend. Everything shown comes from the bundle; when it lacks something, add a request to `docs/requests.md` instead of hard-coding it. Neutral UI wording ("Which one?", "Do not ride") is fine.
 
-Each part has its own guide that loads when you work in it: `src/engine/CLAUDE.md` (journey state machine, storage, bikes), `src/ui/CLAUDE.md` (screens, navigation, assistant), `src/stage/CLAUDE.md` (3D view). Read the one for your task, not the others.
+Each part has its own guide that loads when you work in it: `src/engine/CLAUDE.md` (journey state machine, storage, bikes), `src/ui/CLAUDE.md` (screens, navigation, assistant), `src/stage/CLAUDE.md` (3D view).
 
 ## Commands
+
+Run them from the repo root; the general ones are in `docs/architecture/overview.md`.
 
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server; reads `build/bundle.json` live (run `npm run check` after content changes) |
-| `npm run build` | Static site in `dist/`; publishing is described in `docs/sharing.md` |
-| `npm run typecheck` | `tsc` for the tools and the player |
-| `npm test` | Vitest: build tool tests and `player/test/` (engine, all profile journeys, 3D registry). On Windows only through `npm test` |
-| `npm run test:e2e` | Builds the player, clicks every profile journey in headless Chromium (portrait and landscape), compares endings with `build/report.md`. Screenshots in `scratch/shots/e2e/`. `-- --no-build` reuses `dist/`; `-- --only <words>` runs only the journeys whose id contains one of the comma-separated words. Profile journeys run text-only, except those in `WITH_3D` (`run.ts`); the `extras/` keep the 3D view |
-| `npm run shots` | 3D screenshots with framing numbers, see the `check-3d` skill |
-
-Before you commit: the `verify` skill. Run commands from the repo root.
+| `npm test` | also runs `player/test/` (engine, all profile journeys, 3D registry) |
+| `npm run test:e2e` | builds the player, clicks every profile journey in headless Chromium (portrait and landscape), compares endings with `build/report.md`; screenshots in `scratch/shots/e2e/`. Flags and which journeys show 3D: the `verify` skill |
+| `npm run shots` | 3D screenshots with framing numbers: the `check-3d` skill |
 
 ## How it fits together
 

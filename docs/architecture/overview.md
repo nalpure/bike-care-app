@@ -1,6 +1,6 @@
 # Map of the repo
 
-Where things are and which guide or skill to load; how an area works is in that area's `CLAUDE.md`, next to its code. Load only the guide for your task.
+Where things are and which guide to load; how an area works is in that area's `CLAUDE.md`, next to its code.
 
 ## How data flows
 
@@ -19,29 +19,19 @@ Where things are and which guide or skill to load; how an area works is in that 
 - The test bikes' journeys run twice: in the build (`tools/lib/journeys.ts`, written to `build/review/journeys/`) and in the player tests, which compare the app with them.
 - The words content, build tool and app share (fact, check, card, job, flow, finding …): `docs/architecture/content-model.md`.
 
-## Areas and folders
+## Areas
 
-| Area | Folders |
-| --- | --- |
-| Content | `content/` (one file per job in `jobs/`, shared blocks beside it), `profiles/` (test bikes), `schema/` (every field) |
-| Build tool | `tools/` (`check.ts`, `lib/`, `walk.ts`, `review.ts`, `test/`) |
-| App | `player/` (`src/engine/` journey and storage, no DOM; `src/ui/` screens; `test/`, `e2e/`) |
-| 3D view | `player/src/stage/` (also `library.md`, `gaps.md`) |
-| Parts library | `tools/assets/`, `assets-src/` (source models, CC BY; `overview.md` has the owner's notes on each) |
+| Area | Folders | Guide |
+| --- | --- | --- |
+| Content: tutorials, diagnoses, the routine check, facts, cards, checks, test bikes | `content/` (one file per job in `jobs/`, shared blocks beside it), `profiles/` (test bikes), `schema/` (every field) | `content/CLAUDE.md` |
+| Build tool, its rules, the review output | `tools/` (`check.ts`, `lib/`, `walk.ts`, `review.ts`, `test/`) | `tools/CLAUDE.md` |
+| App: screens, navigation, journeys, storage | `player/` (`src/engine/` journey and storage, no DOM; `src/ui/` screens; `test/`, `e2e/`) | `player/CLAUDE.md`, then `src/engine/` or `src/ui/` |
+| 3D view: bike drawing, camera, animations | `player/src/stage/` (also `library.md`, `gaps.md`) | `player/src/stage/CLAUDE.md` |
+| Parts library, source models | `tools/assets/`, `assets-src/` (CC BY; `overview.md` has the owner's notes on each) | `tools/assets/CLAUDE.md` |
+| Publishing the test build | `dist/` | `docs/sharing.md` |
 
 - **Generated, never edited by hand:** `build/`, `player/public/parts/`, `player/src/stage/mounts.ts`, `player/src/stage/rd-rig.ts`.
-- `reviews/ledger.yaml`: review sign-offs. `scratch/`: git-ignored, yours (`npm run clean` empties it). `legacy/`: the old prototype, reference only, never imported.
-
-## Which guide, which skill
-
-| Task | Guide | Skill |
-| --- | --- | --- |
-| Tutorials, diagnoses, the routine check, facts, cards, checks, test bikes | `content/CLAUDE.md`, `schema/` for fields | `change-content` |
-| The build tool, its rules, the review output | `tools/CLAUDE.md` | |
-| App behaviour: screens, navigation, journeys, storage | `player/CLAUDE.md`, then `src/engine/CLAUDE.md` or `src/ui/CLAUDE.md` | |
-| The 3D view: bike drawing, camera, animations | `player/src/stage/CLAUDE.md` | `check-3d` |
-| The parts library, measuring or inspecting a source model | `tools/assets/CLAUDE.md` | `new-part` (add a part) |
-| Publish the test build | `docs/sharing.md` | `deploy-test-build` |
+- `reviews/ledger.yaml`: review sign-offs (created by the first sign). `scratch/`: git-ignored, yours (`npm run clean` empties it). `legacy/`: the old prototype, reference only, never imported.
 
 ## Commands
 

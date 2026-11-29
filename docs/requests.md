@@ -1,10 +1,6 @@
 # Requests
 
-What the schema cannot express yet, and what slows agents down and could be fixed. By default add nothing.
-
-- **Do it instead of filing it** when it is cheap or pays off within your own task, and git can revert it. Ask about it in your final message.
-- **A schema change is never done that way** (CLAUDE.md, Rules): file it, use the closest allowed form, carry on. The owner decides.
-- Remove an entry once it is done or the owner rejects it.
+What the schema cannot express yet, and what slows agents down and could be fixed. When to file and when to just do it: root `CLAUDE.md`. Remove an entry once it is done or the owner rejects it.
 
 ```
 ## R-nn Short title
@@ -15,33 +11,31 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Proposal:
 ```
 
-Entries from before 2026-11-29 are not rated.
-
 ## Open requests
 
 ## R-03 Pictures for question answers
-- 2026-11-17, requested by the agent building the player (prompt 2). Schema change: yes
+- 2026-11-17, requested by the agent building the player. Schema change: yes
 - Needed for: `facts.yaml` questions with `picture` (bike-categories, rear-gear-types, shifting-types)
 - Problem: `picture` names a picture set, but nothing says where the images are or which image belongs to which answer.
 - Meanwhile: the player shows a grey "Picture" tile next to each answer.
 - Proposal: a folder `content/pictures/<set>/<value>.webp`, copied into the bundle build; the check fails when an answer of a set has no image.
 
 ## R-04 Wording for the position question and exit headings
-- 2026-11-17, requested by the agent building the player (prompt 2). Schema change: yes
+- 2026-11-17, requested by the agent building the player. Schema change: yes
 - Needed for: tutorials and diagnoses with `params: { pos: ... }`, and the four exit kinds
 - Problem: the question "front or rear brake / wheel?" depends on the flow (brake or wheel) and has no text in the bundle; the exit kinds have no heading text either.
 - Meanwhile: player wording "Which one?" with "Front" / "Rear", and fixed headings per exit kind.
 - Proposal: `params.<name>.question: { en, de }` and `answers` per value; exit headings in a small `ui.yaml` with translations.
 
 ## R-05 What a state label changes in the 3D scene
-- 2026-11-17, requested by the agent building the player (prompt 2, part 2). Schema change: yes
+- 2026-11-17, requested by the agent building the player. Schema change: yes
 - Needed for: `content/states.yaml`, the 3D stage
 - Problem: how a label holds the bike (in a stand, hanging, upside down) and which parts are off the bike while it is set ("a wheel that is out is not drawn").
 - Meanwhile: the player maps the three label ids to a way of holding the bike in `player/src/stage/registry.ts` (`LABEL_SCENES`). A new label is drawn as if nothing changed, with a warning in the console.
 - Proposal: an optional `scene` on each state label: `scene: { pose: stand | hung | upside_down, nodes_hidden: [front_wheel, ...] }`. The build checks the nodes against `build/3d-manifest.json`, and the manifest lists the poses the player can draw.
 
 ## R-06 Part names for the 3D view
-- 2026-11-17, requested by the agent building the player (prompt 2, part 2). Schema change: yes
+- 2026-11-17, requested by the agent building the player. Schema change: yes
 - Needed for: tapping a part on the 3D view, explore mode, the small tags on parts
 - Problem: a user-facing name, other common names and a one-line description per 3D node, with translations. These are texts a reviewer should see.
 - Meanwhile: the texts sit in the player's registry (`player/src/stage/registry.ts`, `NODES`), English only.
