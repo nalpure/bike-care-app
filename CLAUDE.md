@@ -11,13 +11,14 @@ A phone app that helps a beginner diagnose and fix their bike step by step, with
 - A behaviour change starts with a failing test.
 - Probes and pictures go in `scratch/` only (git-ignored). Edit files with the Edit tool, no patch scripts. Prefer a check that prints numbers to a picture.
 - Run the `verify` skill before every commit that changes content, the build tool or the player. End every task, and each part of one, with the `finish-task` skill.
-- The state of the work lives only in `git log` and the documentation next to what it describes. No session prompt files, no handoff files, no file of open choices or decisions. `archive/` holds the owner's old documents: do not read it.
+- The state of the work lives only in `git log` and the documentation next to what it describes. No session prompt files, no handoff files, no file of open choices or decisions.
 
 ## Choices and decisions
 
 - **Questions first, then act.** Ask what you need before you start, in one batch. After that, take the cautious default and carry on; stop and ask only before a change that would be expensive to revert (rule 8).
 - **Your choices become questions at the end of the session**, never entries in a file. Ask each as a clear question the owner can answer without opening the code: what you chose and why, what it affects, the other options, how to undo it, and your recommendation. Never write your own choice into the documentation as if the owner had decided it.
-- **An owner answer** that will matter later goes where it applies, as a rule: the area's guide, the job file's header comment, `docs/architecture/content-model.md`, or `docs/architecture/planned.md` while it is not built. Only what the code, the schema and the check's rules do not already enforce. Never a decisions file or a log. Say where you put it in your final message.- A doubt about mechanics goes to `content/review/<job>.md`, never into the content as a fact; a missing schema construct to `docs/schema-requests.md` (rule 2).
+- **An owner answer** that will matter later goes where it applies, as a rule: the area's guide, the job file's header comment, or `docs/architecture/content-model.md`. Only what the code, the schema and the check's rules do not already enforce. Never a decisions file or a log. Say where you put it in your final message.
+- A doubt about mechanics goes to `content/review/<job>.md`, never into the content as a fact; a missing schema construct to `docs/schema-requests.md` (rule 2).
 
 ## Git
 
