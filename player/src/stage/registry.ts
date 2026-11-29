@@ -7,7 +7,7 @@
 // name listed here; player/test/stage.test.ts checks that.
 //
 // Part names, other names and the one-line "what it does" are shown when the user taps a part.
-// They describe the part only, never how to repair it (schema request SR-06).
+// They describe the part only, never how to repair it (request R-06).
 
 export interface NodeInfo {
   /** short tag shown on the part during a step */
@@ -135,7 +135,7 @@ export type Pose = 'ground' | 'stand' | 'hung' | 'flipped' | 'parked';
 
 /**
  * What a session state label changes in the scene. The content has no label -> scene mapping
- * yet (schema request SR-05); until it does, the player keeps it here. An unknown label changes
+ * yet (request R-05); until it does, the player keeps it here. An unknown label changes
  * nothing and logs a warning.
  */
 export const LABEL_SCENES: Record<string, { pose?: Pose; hides?: string[] }> = {

@@ -1,14 +1,8 @@
 # Player: guide for agents
 
-The player is the web app that plays `build/bundle.json`. Vite, TypeScript, three.js, no UI framework, no backend. It holds no repair text and no bike-specific logic (hard rule 1): everything shown comes from the bundle. When the bundle lacks something, write a schema request; don't hard-code it. Neutral UI wording ("Which one?", "Do not ride") is fine.
+The player is the web app that plays `build/bundle.json`. Vite, TypeScript, three.js, no UI framework, no backend. Everything shown comes from the bundle; when it lacks something, add a request to `docs/requests.md` instead of hard-coding it. Neutral UI wording ("Which one?", "Do not ride") is fine.
 
 Each part has its own guide that loads when you work in it: `src/engine/CLAUDE.md` (journey state machine, storage, bikes), `src/ui/CLAUDE.md` (screens, navigation, assistant), `src/stage/CLAUDE.md` (3D view). Read the one for your task, not the others.
-
-## Rules
-
-- Keep `engine/` free of the DOM. The UI only renders `Journey.screen()` and calls its actions.
-- Screenshots go to `scratch/shots/e2e/` (`test:e2e`) and `scratch/shots/slow/` (`shots`); each command wipes only its own folder, and they are never committed. Look at a few critical screens only (2 to 4: a new layout, a 3D view you just changed, both orientations where it matters). The owner clicks through the rest.
-- When you change which bike `bikeSpec` draws, write the rule as a comment in `spec.ts` and ask the owner about it at the end of the session.
 
 ## Commands
 
@@ -42,9 +36,9 @@ tools/lib/conditions.ts            |  screen(): Screen  (what to show; one union
 ## Other known gaps
 
 - Shop search and the Shop tab are placeholders by design. The assistant panel only shows the context it would receive.
-- Question pictures are grey tiles until SR-03.
+- Question pictures are grey tiles until R-03.
 - Service intervals are unverified placeholders from the content; the lights only mean something once they are checked.
 - The bike page's 3D preview and the garage pictures need the 3D stage; with `PlaceholderStage` they are left out.
 - `npm audit` reports a ReDoS in `picomatch` (dev tools only, nothing in `dist/`).
 
-How a flow runs (the owner's rules for phases, diagnosis, routine check and tutorial): `docs/architecture/content-model.md`. Open schema requests: `docs/schema-requests.md`. Smaller choices are explained in comments where they are implemented.
+Smaller choices are explained in comments where they are implemented.

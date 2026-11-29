@@ -161,7 +161,7 @@ export function disposeTree(g: T.Object3D, keep?: T.Material): void {
 
 
 // ------------------------------------------------------------------ sprockets and chainrings
-// Sizes below are drawing values (mm / 500 = scene units), not facts about any part (hard rule 3).
+// Sizes below are drawing values (mm / 500 = scene units), not facts about any part (CLAUDE.md, safety values).
 
 /** Roller seat radius in a tooth gap: a 7.75 mm roller (radius 3.875 mm) with a little play. */
 export const SEAT_R = 0.00806;

@@ -36,10 +36,8 @@ Source models (owner): realistic parts come from CC BY models only; the app cred
 ## Rules
 
 - **Check before you write.** Need a node list, a size, a view, a bounding box? Use `explore/`. Need a new measurement? Read `measure/rd.ts` first: it already finds axes, pins and pulleys. Add to these files instead of writing a new script next to them.
-- **Throw-away probes** go in `scratch/` at the repo root (git-ignored, `npm run clean` deletes it). A probe you needed twice is not throw-away: give it a header comment and move it into `explore/` or `measure/`; otherwise delete it.
 - **Generated files** (`mounts.ts`, `rd-rig.ts`, `player/public/parts/*`) are never edited by hand. After any change to `library.yaml`: `npm run parts`, then `npm run parts:mounts`, then `npm run parts:rig` if the derailleur nodes changed.
 - Never read a `.gltf`, `.glb` or `.bin` into context. Use the tools above and print numbers.
-- Pictures are for the last step, a few at a time. Prefer a check that prints numbers.
 
 ## Taking parts out of the hardtail (STEP)
 

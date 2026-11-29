@@ -2,7 +2,7 @@
 // Reads tools/assets/library/library.yaml; writes player/public/parts/library.glb, library.json and CREDITS.txt.
 // Library space: scene units (1 unit = 0.5 m), x forward, y up, z to the drive side, origin at the source's bottom bracket.
 //   lib = 2 * (src.z, src.y, -src.x), src in metres. Front parts (stem, bar, grips) are turned straight about the steering axis.
-// These are drawing data only; nothing here says anything about compatibility (hard rule 3).
+// These are drawing data only; nothing here says anything about compatibility (CLAUDE.md, safety values).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

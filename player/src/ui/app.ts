@@ -36,7 +36,7 @@ type Overlay =
 export class App {
   view: View = { k: 'home' };
   journey: Journey | null = null;
-  /** one sitting per garage bike (hard rule 12); an unknown bike starts a fresh one each time */
+  /** one sitting per garage bike (content-model.md: never the same check twice); an unknown bike starts a fresh one each time */
   private sessions = new Map<string, Session>();
   /** where Back on the first screen of the journey returns to */
   private origin: View = { k: 'home' };

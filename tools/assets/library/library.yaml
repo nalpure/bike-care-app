@@ -12,7 +12,7 @@
 #   front:    true = steered in the source, turned straight before it is stored
 #   ratio:    share of triangles kept (1 = only weld)
 #
-# These are drawing data (shapes only). They say nothing about compatibility (hard rule 3).
+# These are drawing data (shapes only). They say nothing about compatibility (CLAUDE.md, safety values).
 
 source: assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf
 credit: assets-src/rigid-bike-touring-bike/credit.txt

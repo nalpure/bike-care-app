@@ -1,6 +1,6 @@
 // The drivetrain: chainring, cranks and sprockets (meshes with real teeth), the chain (links, path and
 // layout), and rAt (sprocket radius between sprockets). Tooth counts, sprocket and chain sizes are
-// drawing data, not facts about any part (hard rule 3).
+// drawing data, not facts about any part (CLAUDE.md, safety values).
 // Session area: C (drivetrain).
 
 import * as T from 'three';

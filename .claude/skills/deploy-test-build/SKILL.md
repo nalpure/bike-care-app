@@ -5,7 +5,7 @@ description: Publish or update the player's test build for testers (Netlify now;
 
 # Deploy the test build
 
-Publishing is outward-facing (hard rule 8): do it only when the owner asked for it in this session, and never make the repo public. Only `dist/` is uploaded; anyone with the link can read the whole content bundle. The hosts, first-time setup and tester feedback are described for the owner in `docs/sharing.md`. In the Bash tool prefix commands with `export PATH="/c/Program Files/nodejs:$PATH" &&`.
+Do it only when the owner asked for it in this session, and never make the repo public. Only `dist/` is uploaded; anyone with the link can read the whole content bundle. The hosts, first-time setup and tester feedback are described for the owner in `docs/sharing.md`.
 
 1. Work from a clean, pushed `main`. Run the `verify` skill (at least `npm run check` and `npm test`).
 2. `npm run build`. Confirm `dist/` holds `index.html`, `bundle.json`, `robots.txt` and `_headers`, and that `index.html` has the robots `noindex` meta tag.

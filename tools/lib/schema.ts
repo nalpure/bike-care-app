@@ -92,7 +92,7 @@ function messageFor(e: ErrorObject, path: YPath, data: any): string {
   const p = e.params as any;
   switch (e.keyword) {
     case 'additionalProperties':
-      return `${where}: unknown key "${p.additionalProperty}". Unknown keys are errors; request schema changes in docs/schema-requests.md.`;
+      return `${where}: unknown key "${p.additionalProperty}". Unknown keys are errors; request schema changes in docs/requests.md.`;
     case 'required':
       return `${where}: missing required key "${p.missingProperty}".`;
     case 'enum':

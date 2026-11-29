@@ -114,7 +114,7 @@ export const xfPt = (f: Xf, p: ArrayLike<number>): V2 => [f.c * p[0] - f.s * p[1
 /**
  * Common cassettes, one row per kind of bike and number of speeds. DRAWING DATA, not facts: the
  * tooth counts only decide what the 3D view shows and are never given as a part's compatibility
- * (hard rule 3). Where I am not sure of the exact real sequence, the sequence is a plausible
+ * (CLAUDE.md, safety values). Where I am not sure of the exact real sequence, the sequence is a plausible
  * spread with the right first and last tooth.
  */
 const CASSETTES: Record<BikeSpec['kind'], Record<number, number[]>> = {

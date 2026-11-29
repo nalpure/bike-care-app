@@ -5,7 +5,7 @@
 // Every piece is stored where it sits in the source model (library space). Each moving piece hangs in a
 // frame whose matrix is "from the source pose to the pose now" (rdPose), so the piece's own geometry is
 // never moved. The screws and the barrel hang in the upper body's frame, the pulleys in the cage's.
-// All sizes are drawing data, not facts about any part (hard rule 3).
+// All sizes are drawing data, not facts about any part (CLAUDE.md, safety values).
 
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';

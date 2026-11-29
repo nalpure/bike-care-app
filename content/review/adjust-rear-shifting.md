@@ -36,6 +36,6 @@ Each item names the step or inspection ids it affects, so a change can be traced
 | Id | Question | Default in use |
 | --- | --- | --- |
 | RO-01 | Should rapid-rise derailleurs and bikes without a barrel adjuster get their own fact and exits? | **Decided 2026-11-17:** bikes without a barrel adjuster are caught as "not supported". **2026-11-20:** rapid-rise derailleurs are dropped entirely, too rare. |
-| RO-03 | A tutorial opened right after the diagnosis repeated `derailleur-alignment`. | **Decided 2026-11-17:** never the same check twice in a session (hard rule 12). |
+| RO-03 | A tutorial opened right after the diagnosis repeated `derailleur-alignment`. | **Decided 2026-11-17:** never the same check twice in a session (now in `docs/architecture/content-model.md`). |
 | RO-04 | How does your note on the limit screws end ("… turned counter clockwise to get …")? (R-18) | **Answered 2026-11-20:** "… until the upper toothed wheel is in line with the sprocket". The steps say: counterclockwise a quarter turn at a time until the wheel is in line and the chain runs quietly. |
 | RO-02 | Is the test-ride path acceptable for a beginner at all, given R-05 and R-12? | Offered as the fourth option, not recommended. |

@@ -1,6 +1,6 @@
 # Build tool: guide for agents
 
-Read first: `docs/architecture/content-model.md` (the words and how they fit) and, for the content rules the tool enforces, `content/CLAUDE.md` ("Hard rules for content"). Every rule and its one-line meaning is in `lib/rules.ts`; `build/report.md` lists each with its result.
+Read first: `docs/architecture/content-model.md` (the words and how they fit). Every rule the check enforces and its one-line meaning is in `lib/rules.ts`; `build/report.md` lists each with its result; the reasons behind them are in `content/CLAUDE.md`.
 
 `npm run check` runs `tools/check.ts`, which runs `lib/run.ts` in four stages. A stage runs only when the stages before it found no errors.
 
@@ -31,5 +31,3 @@ Read first: `docs/architecture/content-model.md` (the words and how they fit) an
 | `run-tests.mjs` | starts Vitest with the drive-letter fix (`npm test`) |
 | `clean.mjs` | deletes `scratch/` and `dist/` (`npm run clean`) |
 | `assets/` | 3D parts library and source-model tools, own guide in `assets/CLAUDE.md` |
-
-Throw-away scripts and their output go in `scratch/` (git-ignored), never in `tools/`.

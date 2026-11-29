@@ -10,7 +10,7 @@ Real part shapes come from a CC BY model in `assets-src/`, split into pieces and
 - **Credit:** the app must credit every model it uses (`CREDITS.txt` has the text).
 - **Budgets:** at most 35k triangles and 1.5 MB for the library (`parts:check` fails above that).
 - **Add or change a part:** edit `tools/assets/library/library.yaml` (source nodes by their original glTF names, materials to drop, `front`, the share of triangles to keep), add the name to `LIB_NAMES`, run `npm run parts`, then `npm run parts:check` (overlap of at least 0.97 and a box within 0.5 mm of the source, from 6 directions). Another source model is another yaml file and another `source:`.
-- The tables in the yaml are drawing data (shapes), not facts about parts (hard rule 3).
+- The tables in the yaml are drawing data (shapes), not facts about parts (CLAUDE.md, safety values).
 - **Which parts are library and which generated:**
   - Library: derailleur (`rd_*`), crank arms, pedals, saddle, seat collar, stem, flat bar, grips.
   - Generated, because they depend on the bike's facts: frame, fork, wheels, sprockets, chainring, chain.

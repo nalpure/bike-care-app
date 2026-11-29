@@ -8,7 +8,7 @@
 //   body  (the B screw): the gap on the largest sprocket is the target gap;
 //   cage  (its spring): the cage turns back until the chain, which has a fixed length, is taut.
 // The gap on the other sprockets follows from the geometry.
-// Every size here is drawing data, not a fact about any part (hard rule 3).
+// Every size here is drawing data, not a fact about any part (CLAUDE.md, safety values).
 
 import * as T from 'three';
 import { buildPath, newPath, type Circle } from './chain.js';

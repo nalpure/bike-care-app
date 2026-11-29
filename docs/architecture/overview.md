@@ -1,6 +1,6 @@
 # Map of the repo
 
-Every agent reads this first. It says where things are and which guide or skill to load; how an area works is in that area's `CLAUDE.md`, next to its code. Load only the guide for your task.
+Where things are and which guide or skill to load; how an area works is in that area's `CLAUDE.md`, next to its code. Load only the guide for your task.
 
 ## How data flows
 
@@ -15,7 +15,7 @@ Every agent reads this first. It says where things are and which guide or skill 
                                  npm run parts:mounts, parts:rig ──► player/src/stage/mounts.ts, rd-rig.ts
 ```
 
-- All repair knowledge lives in `content/`; the player reads only the bundle (hard rule 1). It evaluates conditions with the build tool's own code (`tools/lib/conditions.ts`, `resolve.ts`), so the app and the reviewed output cannot drift apart. Nothing is planned on the phone.
+- All repair knowledge lives in `content/`; the player reads only the bundle. It evaluates conditions with the build tool's own code (`tools/lib/conditions.ts`, `resolve.ts`), so the app and the reviewed output cannot drift apart. Nothing is planned on the phone.
 - The test bikes' journeys run twice: in the build (`tools/lib/journeys.ts`, written to `build/review/journeys/`) and in the player tests, which compare the app with them.
 - The words content, build tool and app share (fact, check, card, job, flow, finding …): `docs/architecture/content-model.md`.
 
@@ -30,8 +30,7 @@ Every agent reads this first. It says where things are and which guide or skill 
 | Parts library | `tools/assets/`, `assets-src/` (source models, CC BY; `overview.md` has the owner's notes on each) |
 
 - **Generated, never edited by hand:** `build/`, `player/public/parts/`, `player/src/stage/mounts.ts`, `player/src/stage/rd-rig.ts`.
-- `reviews/ledger.yaml`: review sign-offs. `scratch/`: git-ignored, yours (`npm run clean` empties it). `legacy/`: the old prototype, reference only, never imported. `wishlist.md`: agents' ideas for faster work.
-- **The owner's rules live next to what they rule:** the area's guide, a job file's header comment, code comments, `content-model.md`. There is no decisions file.
+- `reviews/ledger.yaml`: review sign-offs. `scratch/`: git-ignored, yours (`npm run clean` empties it). `legacy/`: the old prototype, reference only, never imported.
 
 ## Which guide, which skill
 
@@ -43,8 +42,6 @@ Every agent reads this first. It says where things are and which guide or skill 
 | The 3D view: bike drawing, camera, animations | `player/src/stage/CLAUDE.md` | `check-3d` |
 | The parts library, measuring or inspecting a source model | `tools/assets/CLAUDE.md` | `new-part` (add a part) |
 | Publish the test build | `docs/sharing.md` | `deploy-test-build` |
-| Before every commit | | `verify` |
-| The end of every task | | `finish-task` |
 
 ## Commands
 
@@ -56,10 +53,7 @@ Look first, then write. These needs came up again and again:
 
 | You need | Use |
 | --- | --- |
-| node names, sizes, boxes, true piece sizes of a source model | `tools/assets/explore/` (`tree.mjs`, `bbox.mjs`, `islands.mjs`) |
-| a picture of a source model or GLB | `tools/assets/explore/shot.mjs` |
-| axes, pins and mounting points measured on a model | `tools/assets/measure/` (extend it, do not write a second one) |
-| parts out of the huge hardtail STEP | `tools/assets/explore/step-extract.mjs` |
+| anything about a source model: node names, sizes, pictures, measured axes and mounts, parts out of the hardtail STEP | `tools/assets/explore/`, `tools/assets/measure/` (listed in `tools/assets/CLAUDE.md`) |
 | to prove a 3D refactor changed nothing | `tools/stage-digest.ts` |
 | pictures of the running app | `npm run shots` (3D views), `npm run test:e2e` (journeys) |
 | a content path as the user sees it | `npm run walk` |
@@ -70,7 +64,7 @@ A probe you need only once goes in `scratch/`. One you needed twice gets a heade
 
 | File | What it holds |
 | --- | --- |
-| `docs/schema-requests.md` | what the schema cannot express yet (hard rule 2) |
+| `docs/requests.md` | what the schema cannot express yet, and what slows agents down |
 | `docs/sharing.md` | publishing the test build, how testers send feedback |
 | `docs/architecture/content-model.md` | the shared words, and how a flow runs (the owner's rules) |
 | `content/review/<job>.md` | doubts about mechanics, for a mechanic |
