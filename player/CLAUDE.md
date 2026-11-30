@@ -12,7 +12,7 @@ Run them from the repo root; the general ones are in `docs/architecture/overview
 | --- | --- |
 | `npm run dev` | Dev server; runs the check itself, serves the bundle from memory and rebuilds it (full page reload) when `content/`, `profiles/` or `schema/` change. On errors it keeps the last good bundle and shows them in the terminal and the browser overlay; `npm run check` is not needed for the app. `npm run build` does the same once into `dist/` |
 | `npm test` | also runs `player/test/` (engine, all profile journeys) and `player/test/stage/` (3D, its own guide) |
-| `npm run test:e2e` | builds the player, clicks every profile journey in headless Chromium (portrait and landscape), compares endings with the check's in-memory results (no generated file needed); screenshots in `scratch/shots/e2e/`. Flags and which journeys show 3D: the `verify` skill |
+| `npm run test:e2e` | builds the player and runs five small browser tests in headless Chromium: start-up (no console or page error), navigation, one profile journey with the 3D view (portrait and landscape; its ending is compared with the check's in-memory result), two 3D views on one renderer, opening a link. Screenshots in `scratch/shots/e2e/`. Everything else is covered by the walker tests in `npm test`. When to run it, and the flags: the `verify` skill |
 | `npm run shots` | 3D screenshots with framing numbers: the `check-3d` skill |
 
 ## How it fits together
