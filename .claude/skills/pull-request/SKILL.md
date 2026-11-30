@@ -6,7 +6,7 @@ description: Hand in a task. Rebase its branch on main, run the full verificatio
 # Pull request
 
 1. `git fetch origin`, then `git rebase origin/main`. If files in `build/` conflict, take either side, run `npm run manifest` and `npm run check`, add the result and continue; never resolve them by hand.
-2. The `verify` skill, all of it.
+2. The `verify` skill, full level.
 3. `git push --force-with-lease origin HEAD`.
 4. Write the report below to `scratch/pr.md`, then `gh pr create --base main --title "<what is true now, one line>" --body-file scratch/pr.md`. If the branch already has an open pull request: `gh pr edit --body-file scratch/pr.md`.
 5. Never merge; the owner merges with "Rebase and merge". In the chat: the link and one line on what the owner must do. The PushNotification leads with "Review PR #<n>: ...".
