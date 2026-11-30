@@ -6,6 +6,7 @@ import type { Card, Journey, Peek, Screen, ShopSummary } from '../engine/journey
 import type { StageView } from './stage.js';
 import type { App } from './app.js';
 import { bikeTitle } from '../engine/bikes.js';
+import { copyLinkButton } from './dev.js';
 import { h, icon, ICON } from './dom.js';
 
 const EXIT_TITLE: Record<string, string> = {
@@ -21,6 +22,7 @@ function top(app: App, title: string, small: string, opts: { close?: boolean } =
   return h('div.wh',
     h('button.ib', { 'aria-label': opts.close ? 'Close' : 'Back', 'data-test': opts.close ? 'close' : 'back', onclick: () => (opts.close ? app.closeJourney() : app.back()) }, icon(opts.close ? ICON.close : ICON.back)),
     h('div.t', h('small', small), h('b', title)),
+    copyLinkButton(app),
   );
 }
 
@@ -548,6 +550,7 @@ function cardParts(app: App, j: Journey, card: Card): { gtop: HTMLElement; progr
     gtop: h('div.gtop',
       h('button.ib', { 'aria-label': 'Close', 'data-test': 'close', onclick: () => app.closeJourney() }, icon(ICON.close)),
       h('div.t', `${app.bikeName} · ${flowTitle}`),
+      copyLinkButton(app),
       h('button.toggle', { 'aria-pressed': String(textOnly), 'data-test': 'text-only', onclick: () => app.setTextOnly(!textOnly) }, textOnly ? '3D view' : 'Text only'),
     ),
     progress: h('div.progress', { role: 'progressbar', 'aria-orientation': 'vertical', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(card.progress * 100) }, h('i', { style: `height:${Math.round(card.progress * 100)}%` })),

@@ -10,7 +10,7 @@ const SIZE = 52;
 const EDGE = 10;
 const PAD = 8;
 /** Elements the button must not cover. */
-const PROTECTED = '.pager, .cta, .q, .qopts, .verdict .actions, .tabbar, .helpbtn, .wh .ib, .gtop button, .tabs2, .stage3d .fabs, .stage3d .pfabs';
+const PROTECTED = '.pager, .cta, .q, .qopts, .verdict .actions, .tabbar, .helpbtn, .wh .ib, .wh .toggle, .gtop button, .tabs2, .stage3d .fabs, .stage3d .pfabs';
 /** Text it should not cover if there is room elsewhere. */
 const TEXT = 'article.step h2, article.step p, article.step .kicker, article.step .needs, article.step .verdict, article.step .standing';
 

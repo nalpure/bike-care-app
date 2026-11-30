@@ -31,6 +31,10 @@ tools/lib/conditions.ts            |  screen(): Screen  (what to show; one union
                               stage/three-stage.ts (ThreeStage)  or  ui/stage.ts (PlaceholderStage)
 ```
 
+## Developer tools
+
+`DEV` (`src/ui/dev.ts`) is true while the page address has `?dev`; it is not remembered, so the next visit without it is a normal one. Every developer tool hides behind it and a page without `?dev` looks as before. Now: "Copy link" in the top bar of the journey screens, which copies the link of the screen you are on (`#r=...`, no `?dev` in it); open it in any tab and the same screen shows, read-only (`engine/link.ts`, `App.openLink`). A link is for bug reports and for agents; testers see nothing of it.
+
 ## Other known gaps
 
 - Shop search and the Shop tab are placeholders by design. The assistant panel only shows the context it would receive.

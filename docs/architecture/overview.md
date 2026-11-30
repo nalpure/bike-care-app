@@ -17,6 +17,7 @@ Where things are and which guide to load; how an area works is in that area's `C
 
 - All repair knowledge lives in `content/`; the player reads only the bundle. It evaluates conditions with the build tool's own code (`tools/lib/conditions.ts`, `resolve.ts`), so the app and the reviewed output cannot drift apart. Nothing is planned on the phone.
 - The test bikes' journeys run twice: in the build (`tools/lib/journeys.ts`, written to `build/review/journeys/`) and in the player tests, which compare the app with them.
+- A link (`player/src/engine/link.ts`: page address + `#r=` the recording of a journey) reproduces any screen of any flow read-only, without touching the garage; `?dev` shows "Copy link" (`player/CLAUDE.md`, Developer tools).
 - The words content, build tool and app share (fact, check, card, job, flow, finding …): `docs/architecture/content-model.md`.
 
 ## Areas

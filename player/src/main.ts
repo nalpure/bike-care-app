@@ -1,7 +1,7 @@
 // Starts the player: loads the content bundle, the stored bikes and the stage, then renders.
 
 import { loadBundle } from './engine/content.js';
-import { browserKV, Store } from './engine/store.js';
+import { browserKV, readOnlyKV, Store } from './engine/store.js';
 import { App } from './ui/app.js';
 import { h } from './ui/dom.js';
 import { loadLibrary } from './stage/library.js';
@@ -12,7 +12,9 @@ async function boot(): Promise<void> {
   const root = document.getElementById('root')!;
   try {
     const content = await loadBundle();
-    const store = new Store(browserKV(), content.bundle.demo_bikes ?? []);
+    // A page opened from a link (#r=...) reads the garage but never writes to it.
+    const link = location.hash.startsWith('#r=');
+    const store = new Store(link ? readOnlyKV() : browserKV(), content.bundle.demo_bikes ?? []);
     let stage: Stage;
     try {
       await loadLibrary();
@@ -23,7 +25,8 @@ async function boot(): Promise<void> {
     }
     const app = new App(content, store, root, stage);
     (window as any).__app = app;
-    app.render();
+    if (link) app.openLink(location.hash);
+    else app.render();
   } catch (e) {
     root.replaceChildren(h('section.screen', h('div.scroll',
       h('h1.h1', 'Could not start'),
@@ -32,5 +35,8 @@ async function boot(): Promise<void> {
     )));
   }
 }
+
+// A link pasted into a tab that is already open only changes the hash: load the page again, so it starts read-only.
+window.addEventListener('hashchange', () => location.hash.startsWith('#r=') && location.reload());
 
 boot();

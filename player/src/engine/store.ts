@@ -152,6 +152,13 @@ export function browserKV(): KV {
   };
 }
 
+/** Reads what localStorage holds; writes stay in memory and never reach it (a page opened from a link). */
+export function readOnlyKV(): KV {
+  const real = browserKV();
+  const written = new Map<string, string>();
+  return { get: (key) => written.get(key) ?? real.get(key), set: (key, value) => void written.set(key, value) };
+}
+
 export function memoryKV(): KV {
   const m = new Map<string, string>();
   return { get: (k) => m.get(k) ?? null, set: (k, v) => void m.set(k, v) };

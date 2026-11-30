@@ -4,6 +4,7 @@
 
 import type { Content } from '../engine/content.js';
 import { Journey, Session, type Start } from '../engine/journey.js';
+import { decodeLink } from '../engine/link.js';
 import type { Value } from '../../../tools/lib/conditions.js';
 import { today, type Bike, type Finding, type Store } from '../engine/store.js';
 import { h, icon, ICON } from './dom.js';
@@ -207,6 +208,7 @@ export class App {
   back(): void {
     if (!this.journey) return;
     if (!this.journey.canBack) {
+      if (this.replay) return this.leaveReplay();
       this.journey = null;
       this.go(this.origin);
       return;
@@ -215,7 +217,52 @@ export class App {
     this.advance((j) => j.backCard(), 'back');
   }
 
+  /**
+   * Opens the flow a link holds (`location.hash`, see `engine/link.ts`), read-only: `replay` stays true and
+   * the store was made over `readOnlyKV`, so nothing reaches localStorage. A link that cannot be read, or
+   * was made with other content, says so in a toast; the flow then shows as far as it could be reproduced.
+   */
+  openLink(hash: string): void {
+    this.replay = true;
+    this.journey = null;
+    this.flowBike = null;
+    this.origin = { k: 'home' };
+    this.view = { k: 'home' };
+    const link = decodeLink(hash);
+    if (!link) {
+      this.toast('This link cannot be read. The app is open on the home screen.', 6000);
+      this.render();
+      return;
+    }
+    let journey: Journey | null = null;
+    let failed = false;
+    try {
+      const r = Journey.replay(this.c, link.recording);
+      journey = r.journey;
+      failed = !!r.error;
+    } catch {
+      // a start the content does not know: there is no journey to show
+      failed = true;
+    }
+    if (failed || link.hash !== this.c.bundle.content_hash) {
+      this.toast('This link was made with different content. The screen may differ.', 6000);
+    }
+    if (journey) {
+      this.sitting = new Session();
+      this.journey = journey;
+      this.moved = null;
+      this.view = { k: 'journey' };
+    }
+    this.render();
+  }
+
+  /** A replayed flow ends by loading the page again without the link, so the real garage takes over. */
+  private leaveReplay(): void {
+    location.replace(location.pathname + location.search);
+  }
+
   closeJourney(): void {
+    if (this.replay) return this.leaveReplay();
     this.journey = null;
     this.view = { k: 'home' };
     this.render();
@@ -236,7 +283,7 @@ export class App {
     });
   }
 
-  toast(msg: string): void {
+  toast(msg: string, ms = 2600): void {
     let t = document.querySelector<HTMLElement>('.toast');
     if (!t) {
       t = h('div.toast', { role: 'status' });
@@ -245,7 +292,7 @@ export class App {
     t.textContent = msg;
     t.hidden = false;
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => (t!.hidden = true), 2600);
+    this.toastTimer = window.setTimeout(() => (t!.hidden = true), ms);
   }
 
   setTextOnly(on: boolean): void {

@@ -23,3 +23,5 @@ Anyone with the link can open the site and read the whole content bundle. The bu
 3. When they are done: **Notes** tab → **Copy all** (or **Share**) → paste into a message or email to you.
 
 Each note carries the flow, the step or check id, its review unit id (for example `card:step:check-high-limit`), the path so far, the bike's facts and the content hash. The unit id matches `build/review/` and `reviews/ledger.yaml`, so an agent can find the card the note is about.
+
+For a bug report you can also send a link to the exact screen: open the site with `?dev` after the address, tap **Copy link** in the top bar of any step, and paste it into the message; it opens that screen on any phone without changing the garage there (a link made with older content warns that the screen may differ).
