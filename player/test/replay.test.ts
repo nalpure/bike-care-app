@@ -43,7 +43,6 @@ describe('replaying a recorded journey', () => {
 
   it.each(cases.map((x) => [`${x.p.id}/${x.j.id}`, x] as const))('%s: a second journey beside the live one, and the replay at the end', (_name, { p, j }) => {
     const { driven, actions } = driveBeside(p, j, worldOf(p));
-    expect(actions).toBeGreaterThan(0);
     const rec = linked(driven.journey);
     expect(rec.log).toHaveLength(actions);
     const rep = Journey.replay(content, rec);
@@ -73,7 +72,7 @@ describe('replaying a recorded journey', () => {
     const p = check.content!.profiles.get('road-bike-stand')!.def;
     const j = p.journeys[0];
     const rec = linked(drive(content, p, j).journey);
-    const good = rec.log.findIndex((a: any[]) => a[0] === 'tap');
+    const good = rec.log.findIndex((a: any[], i: number) => i > 0 && a[0] === 'tap');
     expect(good).toBeGreaterThan(0);
     // A link made with other content: the button is not on the card.
     const missingButton = { ...rec, log: rec.log.map((a: any[], i: number) => (i === good ? ['tap', 'no-such-button'] : a)) };

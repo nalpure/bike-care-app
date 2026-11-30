@@ -41,6 +41,22 @@ export interface World {
   preset?: Record<string, Value>;
 }
 
+/**
+ * Every method the UI (or the driver of a test) calls to act on a journey. The constructor wraps each
+ * once: it is logged, then the screen is read to settle. A new action goes into this list.
+ */
+export const ACTIONS = [
+  'answerPosition', 'answerFact', 'answerTool', 'choose', 'partsOk', 'toggleTool', 'startTutorial', 'tap', 'untap', 'next', 'back',
+  'backCard', 'exitShowHow', 'exitFindShop', 'jobDiy', 'jobShop', 'notFixed', 'openTodo', 'keepSave', 'keepSkip', 'close',
+] as const;
+
+/** A journey as a link holds it: where it started and the actions since, `[name, ...args]` as plain JSON. */
+export interface Recording {
+  world: World;
+  start: Start;
+  log: Array<[string, ...any[]]>;
+}
+
 // ---------------------------------------------------------------- screens
 
 export type ExitKind = 'unsafe' | 'not_covered' | 'not_needed' | 'shop_only';
@@ -219,6 +235,13 @@ export class Journey {
   private progressMax = 0;
   /** ids of the cards shown, in order, for feedback notes and the assistant */
   shownPath: string[] = [];
+  /** the actions taken, `[name, ...args]` (see `ACTIONS`); with `world` and `start` it is the whole journey, to replay */
+  log: Array<[string, ...any[]]> = [];
+  /** the world as it was given, never changed */
+  private readonly origin: World;
+  private readonly startedAs: Start;
+  /** how deep inside an action the code is: only the outermost call is logged and settles */
+  private depth = 0;
 
   /** The journey works on a deep copy of `world`; the original is never touched. */
   constructor(
@@ -226,6 +249,8 @@ export class Journey {
     world: World,
     start: Start,
   ) {
+    this.origin = clone(world);
+    this.startedAs = clone(start);
     const w = clone(world);
     this.base = w.bike;
     this.tools = w.tools;
@@ -241,6 +266,50 @@ export class Journey {
     else if ('tutorial' in start) this.st.stage = { k: 'tut', t: this.newTut(start.tutorial, start.params ?? {}) };
     else if ('check' in start) this.st.stage = { k: 'routine', id: start.check, i: 0, made: 0 };
     else this.st.stage = { k: 'job', job: start.job, urgency: start.urgency, params: start.params ?? {} };
+    for (const name of ACTIONS) {
+      const run = (this as any)[name] as (...args: any[]) => void;
+      (this as any)[name] = (...args: any[]) => {
+        // A call from inside another action (`backCard` calls `back`) is part of that action.
+        if (this.depth > 0) return run.apply(this, args);
+        this.log.push(clone([name, ...args]));
+        this.depth++;
+        try {
+          run.apply(this, args);
+        } finally {
+          this.depth--;
+        }
+        // Reading the screen changes state (a diagnosis starts, answers come from the sitting): live, the UI
+        // renders after each action, so a replay must read it at the same points.
+        this.screen();
+      };
+    }
+    this.screen();
+  }
+
+  /** The journey as a link holds it: what it started from and what was done since. Replay it with `Journey.replay`. */
+  recording(): Recording {
+    return { world: clone(this.origin), start: clone(this.startedAs), log: clone(this.log) };
+  }
+
+  /**
+   * A new journey that does the recorded actions in order. An action that fails (a link made with other
+   * content: a button or step that is not there) stops it: `journey` is the state before that action, `error` says which.
+   */
+  static replay(c: Content, rec: Recording): { journey: Journey; error?: string } {
+    const journey = new Journey(c, rec.world, rec.start);
+    for (const [i, [name, ...args]] of rec.log.entries()) {
+      try {
+        if (!(ACTIONS as readonly string[]).includes(name)) throw new Error('no such action');
+        const wrong = misfit(journey.screen(), name, args);
+        if (wrong) throw new Error(wrong);
+        (journey as any)[name](...args);
+      } catch (e) {
+        const good = new Journey(c, rec.world, rec.start);
+        for (const [n, ...a] of rec.log.slice(0, i)) (good as any)[n](...a);
+        return { journey: good, error: `action ${i + 1} (${name}) failed: ${e instanceof Error ? e.message : String(e)}` };
+      }
+    }
+    return { journey };
   }
 
   get bikeName(): string {
@@ -379,6 +448,7 @@ export class Journey {
       newBike: this.newBike,
       kept: JSON.stringify(this.kept),
       history: this.history.slice(),
+      log: this.log.slice(),
       progressMax: this.progressMax,
       shownPath: this.shownPath.slice(),
       session: JSON.stringify(this.session),
@@ -394,6 +464,7 @@ export class Journey {
       this.newBike = keep.newBike;
       this.kept = JSON.parse(keep.kept);
       this.history = keep.history;
+      this.log = keep.log;
       this.progressMax = keep.progressMax;
       this.shownPath = keep.shownPath;
       this.session = JSON.parse(keep.session);
@@ -1329,6 +1400,20 @@ export class Journey {
     this.st.stage = { k: 'job', job: f.job!, urgency: f.urgency, params: f.pos ? { pos: f.pos } : {} };
   }
 
+}
+
+/**
+ * Why an answer does not fit the screen it would be given on (a link made with other content), or null.
+ * The engine ignores such a call; a replay must not, or it would go on from the wrong state.
+ */
+function misfit(s: Screen, name: string, args: any[]): string | null {
+  const [id] = args;
+  if (name === 'tap' && !(s.kind === 'card' && s.card.buttons.some((b) => b.id === id))) return `no button ${id} on this screen`;
+  if (name === 'answerFact' && !(s.kind === 'question' && s.key === id)) return `fact ${id} is not asked here`;
+  if (name === 'answerPosition' && !(s.kind === 'position' && s.param === id)) return `position ${id} is not asked here`;
+  if (name === 'answerTool' && !(s.kind === 'tool-question' && s.tool === id)) return `tool ${id} is not asked here`;
+  if (name === 'choose' && !(s.kind === 'choice' && s.choice.id === id)) return `choice ${id} is not asked here`;
+  return null;
 }
 
 function clone<T>(x: T): T {
