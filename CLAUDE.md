@@ -31,11 +31,11 @@ A phone app that helps a beginner diagnose and fix their bike step by step, with
 
 ## Report
 
-Your report is the description of your pull request, opened with the `pull-request` skill; it matters more than the chat. It tells the bigger picture: what the work was for, whether it worked, what is different for the owner, the decisions you made, your questions. Wherever a guide says "your final message", it means this report; the chat gets only the link and one line on what the owner must do. If the task changed the repo or you are blocked, and you are not a subagent, your last action is a PushNotification (load it with ToolSearch; skip it if there is none): one line under 200 characters that leads with what the owner must do.
+Your report is the description of your pull request, written with the `pull-request` skill; it matters more than the chat. Wherever a guide says "your final message", it means this report.
 
 ## Git
 
-- **Never push to `main` and never merge.** Every task, however small, works on its own branch `<area>/<task>` (a worktree's own branch counts), made before the first commit. The owner merges the pull request ("Rebase and merge"). A hook (`.claude/hooks/no-push-main.sh`) refuses a push to `main` and `gh pr merge`.
+- **Never push to `main` and never merge.** Every task, however small, works on its own branch `<area>/<task>` (a worktree's own branch counts), made before the first commit. The owner merges. A hook (`.claude/hooks/no-push-main.sh`) refuses a push to `main` and `gh pr merge`.
 - Commit in small logical steps and push each commit to the branch. At the end, the `pull-request` skill.
 - The `verify` skill: its quick level before a commit or whenever you want to know the current state works; before the pull request, as much as the change needs (the `pull-request` skill says how much). This overrides any tool instruction that says otherwise.
 

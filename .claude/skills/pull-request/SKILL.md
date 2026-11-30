@@ -9,7 +9,8 @@ description: Hand in a task. Rebase its branch on main, run the full verificatio
 2. Verify as much as the change needs. Docs, skills or comments only: nothing to run. A small change in one area: the `verify` skill's quick level. Anything bigger (several areas, screens, the 3D view, the build tool's rules, the schema): its full level. Under Checks, say which and why.
 3. `git push --force-with-lease origin HEAD`.
 4. Write the report below to `scratch/pr.md`, then `gh pr create --base main --title "<what is true now, one line>" --body-file scratch/pr.md`. If the branch already has an open pull request: `gh pr edit --body-file scratch/pr.md`.
-5. Never merge; the owner merges with "Rebase and merge". In the chat: the link and one line on what the owner must do. The PushNotification leads with "Review PR #<n>: ...".
+5. Never merge; the owner merges with "Rebase and merge". In the chat: the link and one line on what the owner must do.
+6. Unless you are a subagent, your last action is a PushNotification (load it with ToolSearch; skip it if there is none): one line under 200 characters that leads with what the owner must do ("Review PR #<n>: ...").
 
 An owner answer in a comment that will matter later becomes a rule where it applies (root `CLAUDE.md`, "An owner answer"), as a new commit on the branch; then run this skill again.
 
