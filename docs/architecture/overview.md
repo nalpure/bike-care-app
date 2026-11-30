@@ -51,6 +51,7 @@ Look first, then write. These needs came up again and again:
 | pictures of the running app | `npm run shots` (3D views), `npm run test:e2e` (journeys) |
 | a content path as the user sees it | `npm run walk` |
 | to hand in a task: rebase, verify, push, the pull request and its report | `pull-request` skill |
+| to have a plan challenged before a bigger task, then shown to the owner | `challenge-plan` skill (spawns the `plan-challenger` agent in `.claude/agents/`) |
 
 A probe you need only once goes in `scratch/`. One you needed twice gets a header comment (what it does, how to call it) and moves into the tool folder above, or is deleted.
 
