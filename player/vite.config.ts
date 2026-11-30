@@ -12,9 +12,9 @@ import { runCheck } from '../tools/lib/run.js';
 const repo = resolve(import.meta.dirname, '..');
 const WATCHED = ['content', 'profiles', 'schema'];
 
-/** Runs the check without writing anything: the bundle text, or the error lines. */
-function makeBundle(): { bundle: string } | { errors: string } {
-  const r = runCheck(repo, { write: false });
+/** Runs the check without writing anything: the bundle text, or the error lines. `dev`: with the review grid's variants (dev server only). */
+function makeBundle(dev = false): { bundle: string } | { errors: string } {
+  const r = runCheck(repo, { write: false, dev });
   if (r.bundle) return { bundle: r.bundle };
   const lines = r.issues.errors.map(formatIssue);
   return { errors: lines.length ? lines.join('\n') : r.summary.join('\n') };
@@ -24,8 +24,8 @@ function contentBundle(): Plugin {
   return {
     name: 'content-bundle',
     configureServer(server) {
-      // Later: a `dev` option here, so the served bundle can carry dev-only data (not in `vite build`).
-      let current = makeBundle();
+      // The served bundle carries the variants of each flow (card links, the review grid); `vite build` does not (owner, 2026-11-30).
+      let current = makeBundle(true);
       let lastGood = 'bundle' in current ? current.bundle : null;
       if ('errors' in current) console.error(`\nThe content has errors, no bundle:\n${current.errors}\n`);
 
@@ -43,7 +43,7 @@ function contentBundle(): Plugin {
 
       const rebuild = (file: string) => {
         if (!WATCHED.includes(relative(repo, file).split(/[\\/]/)[0])) return;
-        current = makeBundle();
+        current = makeBundle(true);
         if ('bundle' in current) {
           if (current.bundle === lastGood) return;
           lastGood = current.bundle;

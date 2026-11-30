@@ -35,6 +35,8 @@ core/conditions.ts              |  screen(): Screen  (what to show; one union ty
 
 `DEV` (`src/ui/dev.ts`) is true while the page address has `?dev`; it is not remembered, so the next visit without it is a normal one. Every developer tool hides behind it and a page without `?dev` looks as before. Now: "Copy link" in the top bar of the journey screens, which copies the link of the screen you are on (`#r=...`, no `?dev` in it); open it in any tab and the same screen shows, read-only (`core/link.ts`, `App.openLink`). A link is for bug reports and for agents; without `?dev` testers see no button, but every note they write stores the link of its screen (`link`, read back by `describeLink`; see "Notes" in `src/engine/CLAUDE.md`).
 
+**Card links** (owner, 2026-11-30): the review files (`reviews/flows/`) link every card as `http://localhost:5173/?dev#card=<flow>/<card>@<variant>[&via=<card>:<button>,...]`. `App.openLink` decodes it, walks that variant to the card through core (`walkToCard`, the walker with default taps, then the `via` taps) and opens the recording read-only like a `#r=` link; a card that cannot be reached is said so in a toast, nothing is guessed. The variants come from the bundle's `variants`, which only the dev server's bundle carries (`npm run dev`, never `npm run build`, so testers' bundles hold no test-bike data); `content_hash` is computed without them, so a `#r=` link copied on the dev server opens on the test build without the "different content" warning. Copy link and the notes still write `#r=` links.
+
 ## Other known gaps
 
 - Shop search and the Shop tab are placeholders by design. The assistant panel only shows the context it would receive.
