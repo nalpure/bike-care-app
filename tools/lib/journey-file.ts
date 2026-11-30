@@ -320,6 +320,8 @@ class Render {
     let last = -1;
     let finishShown = false;
     let jumped = false;
+    /** the index of the card whose stop the owner left with "Show me how to put it back" */
+    let jumpFrom = -2;
     let stopFound = '';
     let labels = new Set<string>();
     let workStarted = false;
@@ -344,7 +346,7 @@ class Render {
       const card = s.card;
       const idx = all.findIndex((x, k) => k > last && x.id === card.id);
       const it: PathItem = all[idx];
-      if (jumped) {
+      if (jumpFrom === last) {
         L.push(`The owner taps "Show me how to put it back". **Jumped ahead** in the same tutorial to \`${it.id}\`; ${idx - last - 1} step(s) skipped. The progress bar moves forward once.`, '');
       } else passed(idx);
       if (it.list === 'finish' && !finishShown) {
@@ -397,6 +399,7 @@ class Render {
       }
       stopFound = `- Found during the tutorial: "${label}" (\`${it.id}\`)`;
       jumped = true;
+      jumpFrom = idx;
     }
     const end = this.now();
     if (end?.kind === 'done') passed(all.length);
