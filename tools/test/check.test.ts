@@ -1,7 +1,7 @@
 // Tests of the build tool: the real content passes, review units and the ledger, job files. The
 // rules broken on purpose are in rules.test.ts.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatIssue } from '../lib/issues.js';
@@ -154,6 +154,19 @@ describe('the real content', () => {
     expect(readFileSync(ledger, 'utf8')).toBe(text);
     expect(existsSync(join(b.root, 'reviews/index.md'))).toBe(true);
     expect(existsSync(join(b.root, 'reviews/trees/gone-flow.md'))).toBe(false);
+  });
+
+  it('the committed review files equal a fresh render (a diff there is a change for the user)', () => {
+    const r = runCheck(REPO, { write: false });
+    const want = r.outputs!.files;
+    const onDisk = (dir: string): string[] =>
+      readdirSync(join(REPO, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? onDisk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
+    const committed = onDisk('reviews').filter((rel) => rel !== 'reviews/ledger.yaml');
+    expect(committed.sort(), 'run npm run check and commit reviews/').toEqual([...want.keys()].sort());
+    for (const [rel, text] of want) {
+      const disk = readFileSync(join(REPO, rel), 'utf8').replace(/\r\n/g, '\n');
+      expect(disk, `${rel}: run npm run check and commit reviews/`).toBe(text.endsWith('\n') ? text : `${text}\n`);
+    }
   });
 
   it('is deterministic', () => {
