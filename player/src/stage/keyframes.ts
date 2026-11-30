@@ -5,7 +5,7 @@
 // What depends on the bike is named, never written as a number: a gear (smallest, largest, middle), a pivot point
 // (POINTS), the gap of the derailleur's upper pulley (small, ok, big), the direction the card asks for.
 
-import { ease, type Anim, type AnimCtx, type Frame, type NodeMotion } from './anim.js';
+import { ease, type Anim, type AnimCtx, type Colour, type Frame, type NodeMotion } from './anim.js';
 import { fitFor, GAP_BIG, GAP_OK, GAP_SMALL, type BikeSpec } from './bike.js';
 import { partsOf } from './registry.js';
 
@@ -48,10 +48,8 @@ export interface Track {
   fade?: Keys<number>;
   /** turn in degrees of a part that turns about its own axis (a screw, the barrel adjuster); times the card's direction */
   turn?: Keys<number>;
-  /** drawn in the "bad" colour during these windows */
-  mark?: Window[];
-  /** drawn good or bad during these windows */
-  colour?: Array<[number, number, 'good' | 'bad']>;
+  /** drawn good (green), bad (red) or focus (the yellow highlight) during these windows, and drawn then in any case */
+  colour?: Array<[number, number, Colour]>;
   /** a turning arrow on the first node during these windows, turning the card's way */
   arrow?: Window[];
   /** the nodes' outline stays drawn where they rest while they move */
@@ -131,7 +129,6 @@ export function playData(c0: DataClip, sign: 1 | -1, ctx: AnimCtx): Anim {
           (fr.moves ??= []).push(nm);
         }
         if (tr.turn) for (const nd of tr.nodes) (fr.turns ??= {})[nd] = sign * keyAt(tr.turn, t) * RAD;
-        if (tr.mark?.some((w) => inWin(w, t))) (fr.marks ??= []).push(...tr.nodes);
         const col = tr.colour?.find(([a, b]) => inWin([a, b], t));
         if (col) for (const nd of tr.nodes) (fr.colour ??= {})[nd] = col[2];
         if (tr.arrow?.some((w) => inWin(w, t))) fr.arrow = { node: tr.nodes[0], dir: sign };

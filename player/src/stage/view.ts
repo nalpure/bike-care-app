@@ -4,7 +4,7 @@
 // a view to fingerprint what a clip does (tools/stage-digest.ts --clips).
 
 import * as T from 'three';
-import { ease, partStatus, placeMoved, wheelStep, type AnimCtx, type Frame } from './anim.js';
+import { colouredParts, ease, placeMoved, wheelStep, type AnimCtx, type Frame } from './anim.js';
 import { Contours } from './contour.js';
 import { BikeModel, bikeSpec, GAP_OK, GROUND, HP, RP, seg, type BikeSpec } from './bike.js';
 import { barrelPick, turnKey, turnPart, type BarrelPick } from './barrel.js';
@@ -427,13 +427,14 @@ export class ViewScene {
     const f = 1 - Math.exp(-dt * 6);
     const COL = this.COL;
     const frameCol = m.spec.colour ? this.frameCol.set(m.spec.colour) : null;
+    const coloured = exploring ? undefined : colouredParts(fr, this.barrels);
     for (const p of m.parts.values()) {
       let hotT = p.hotT;
       let hotCol = COL.accent;
-      const status = exploring ? undefined : partStatus(fr, p.id, this.barrels);
-      if (status) {
+      const c = coloured?.get(p.id);
+      if (c) {
         hotT = 1;
-        hotCol = status === 'good' ? COL.good : COL.bad;
+        hotCol = c === 'good' ? COL.good : c === 'bad' ? COL.bad : COL.accent;
       }
       p.vis += (p.visT - p.vis) * f;
       p.hot += (hotT - p.hot) * f;

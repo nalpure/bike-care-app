@@ -1,11 +1,12 @@
 // Which parts a card draws. Pure (no three.js), so player/test/stage/cards.test.ts can check it.
 //
-// Two rules:
+// Three rules:
 // - A card with `show` draws its focus parts and its show parts and nothing else: every other part
 //   has target 0, so it fades out over the card change and is then not drawn. Only focus parts are
 //   marked (hot).
 // - A card without `show` keeps the old rule: the focus, its context groups and the frame stay,
 //   the rest of the bike is faded to FADED.
+// - A part a playing clip colours (good, bad or focus: Frame.colour) is always drawn (owner).
 // Explore mode's "show all" shows everything; a part a state label hides stays hidden.
 // When the frame is not drawn, the stand clamp is not either (and ThreeStage hides the stand and
 // the hook): they hold nothing.
@@ -22,6 +23,8 @@ export interface VisCard {
   shown: ReadonlySet<string> | null;
   /** off the bike because of a state label */
   hidden: ReadonlySet<string>;
+  /** parts a playing clip colours now: always drawn */
+  coloured?: ReadonlySet<string>;
   /** the old context rule, used only without `show` */
   context: (id: string) => boolean;
   exploring: boolean;
@@ -57,7 +60,7 @@ export function visTargets(c: VisCard): { targets: Map<string, VisTarget>; frame
   const targets = new Map<string, VisTarget>();
   for (const id of c.ids) {
     const isHot = c.hot.has(id);
-    const isCtx = c.shown ? c.shown.has(id) : c.context(id);
+    const isCtx = (c.shown ? c.shown.has(id) : c.context(id)) || !!c.coloured?.has(id);
     let vis = c.hidden.has(id) ? 0 : c.exploring && c.showAll ? 1 : isHot || isCtx ? 1 : out;
     let hot = isHot ? 1 : 0;
     if (c.exploring && c.selected) {

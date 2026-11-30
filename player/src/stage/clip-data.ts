@@ -39,7 +39,7 @@ export const CLIP_DATA: Record<string, DataClip> = {
         lean: [[0.6, 0], [1.4, HANGER_TILT], [2.0, HANGER_TILT], [3.0, -HANGER_TILT], [3.6, -HANGER_TILT], [4.4, 0]],
         outline: true,
       },
-      { nodes: ['derailleur_hanger'], mark: [[0.77, 2.46], [2.54, 4.23]] },
+      { nodes: ['derailleur_hanger'], colour: [[0.77, 2.46, 'bad'], [2.54, 4.23, 'bad']] },
     ],
   },
 };
