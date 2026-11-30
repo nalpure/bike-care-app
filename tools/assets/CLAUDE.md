@@ -29,7 +29,6 @@ tools/assets/
 | `npm run parts:check` | render every part and its source nodes as silhouettes from 6 directions, print overlap and box difference, check the budget (35k triangles, 1.5 MB); fails on a bad shape. `-- --shots` writes a PNG per part to `scratch/` |
 | `npm run parts:mounts` | measure the crank, pedals, saddle, seat collar, stem, bar and grips mounting points on the built library; run `parts` first |
 | `npm run parts:rig` | measure the derailleur rig on the source model (about 25 s); only when the derailleur pieces or their source change |
-| `npm run manifest` | write `build/3d-manifest.json` from the player's registry |
 
 Source models (owner): realistic parts come from CC BY models only; the app credits every model it uses (title, creator, link, licence, "modified"). Only the touring bike's source is committed; the others stay out of git (`.gitignore`) until they are used. How the player uses the library (names, space, what is library and what is generated): `player/src/stage/library.md`. To add a part: the `new-part` skill.
 

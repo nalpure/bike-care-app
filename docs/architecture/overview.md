@@ -9,7 +9,7 @@ Where things are and which guide to load; how an area works is in that area's `C
  repair text (YAML), test bikes,    (tools/check.ts)   build/review/  what reviewers read
  the JSON Schema of every field            ▲           build/report.md  paths, times, shop share, rules
                                            │
- player/src/stage/registry.ts ──► npm run manifest ──► build/3d-manifest.json  (the 3D names content may use)
+ catalog/3d.ts (the 3D names content may use: plain data, no imports) ──► read directly by the check and by the 3D view
 
                            core/ (conditions, resolver, Content, Journey, garage, links)
                            the check imports the first two, the app all of it; core imports nothing outside itself
@@ -32,6 +32,7 @@ Where things are and which guide to load; how an area works is in that area's `C
 | Core: the flow logic the build and the app share (conditions, resolver, `Content`, `Journey`, garage, links) | `core/` (imports nothing outside itself; `tools/test/imports.test.ts` enforces who may import what) | `core/CLAUDE.md` |
 | App: screens, navigation, storage | `player/` (`src/engine/` storage, bikes, notes, no DOM; `src/ui/` screens; `src/dom.ts`; `test/`, `e2e/`) | `player/CLAUDE.md`, then `src/engine/` or `src/ui/` |
 | 3D view: bike drawing, camera, animations | `player/src/stage/` (also `library.md`, `gaps.md`) | `player/src/stage/CLAUDE.md` |
+| 3D catalog: every 3D name content may use (nodes, groups, views, clips, motions) | `catalog/3d.ts` (plain data, imports nothing; the check and the 3D view read it directly, nothing to export; `tools/test/imports.test.ts` enforces it) | `player/src/stage/CLAUDE.md` |
 | Parts library, source models | `tools/assets/`, `assets-src/` (CC BY; `overview.md` has the owner's notes on each) | `tools/assets/CLAUDE.md` |
 | Publishing the test build | `dist/` | `docs/sharing.md` |
 
@@ -40,7 +41,7 @@ Where things are and which guide to load; how an area works is in that area's `C
 
 ## Commands
 
-`npm run check` (validate, expand, simulate, write `build/`; must pass before a task is done; errors print `ERROR <file>:<line> | <id> | <rule> | <message>`, fix them from the message), `npm test` (build tool and player tests, about 13 s; all of it, in the `verify` skill, before a pull request), `npm run typecheck`, `npm run dev` / `npm run build` (run the app / static build in `dist/`), `npm run clean`. By area: `walk`, `review` in the `change-content` skill; `test:e2e`, `shots` in `player/CLAUDE.md`; `parts*`, `manifest` in `tools/assets/CLAUDE.md`.
+`npm run check` (validate, expand, simulate, write `build/`; must pass before a task is done; errors print `ERROR <file>:<line> | <id> | <rule> | <message>`, fix them from the message), `npm test` (build tool and player tests, about 13 s; all of it, in the `verify` skill, before a pull request), `npm run typecheck`, `npm run dev` / `npm run build` (run the app / static build in `dist/`), `npm run clean`. By area: `walk`, `review` in the `change-content` skill; `test:e2e`, `shots` in `player/CLAUDE.md`; `parts*` in `tools/assets/CLAUDE.md`.
 
 While you work, run only the tests a change touches: `npm test -- --changed` runs the test files that import a file changed since the last commit; `npm test -- <part of a path>` runs matching files (`npm test -- stage/steer`); `npm test -- --project 3d` runs `player/test/stage/`, `--project logic` everything else. Tests read `content/`, `profiles/` and `build/` from disk, so `--changed` misses a content change: after one, run `--project logic`.
 

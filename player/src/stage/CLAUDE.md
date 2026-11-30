@@ -4,7 +4,7 @@
 
 ## Map
 
-- Names content may use: `registry.ts` (pure data; `NODES`, views, clips, state labels).
+- Names content may use: `catalog/3d.ts` at the repo root (plain data, imports nothing; `NODES`, `GROUP_NODES`, `VIEWS`, `CLIPS`, `MOTIONS`), read directly by the check and by this folder. What a node stands for and what a state label changes: `registry.ts` (`NODE_PARTS`, `SPLIT_PARTS`, `HELD_PARTS`, `LABEL_SCENES`, `partsOf`).
 - Which bike: `spec.ts` (`bikeSpec`) -> `bike.ts` (`BikeModel`; import from here, it re-exports) with the builders `drivetrain.ts`, `derailleur.ts`, `cockpit.ts` and the helpers in `geo.ts`.
 - Derailleur: `rd-rig.ts` (measured) -> `rd-kin.ts` (linkage) -> `rd-fit.ts` (fitted to a bike) -> `derailleur.ts` (meshes).
 - Pure, tested in `player/test/stage/`: `visibility`, `barrel`, `pose`, `park`, `pins`, `chain`, `views` (`fitPose`).
@@ -18,11 +18,11 @@
 ## Where to change what
 
 - Shape of a part: its builder. Keep the part id; content refers to it.
-- A new part content may name: add it to `NODES` (and `NODE_PARTS` if it groups meshes) and build it with that id. `builder.test.ts` fails until every node is built, `cards.test.ts` until the manifest matches.
-- Renaming a node: in `content/` and `registry.ts` together.
+- A new part content may name: add it to `NODES` in `catalog/3d.ts` (and `NODE_PARTS` in `registry.ts` if it groups meshes) and build it with that id. `builder.test.ts` fails until every node is built; the check reads the catalog directly, nothing to export.
+- Renaming a node: in `content/` and `catalog/3d.ts` together.
 - Which bike the facts produce: `bikeSpec`. Write a new rule as a comment above it and ask the owner at the end of the session.
 - Camera: `views.ts`. Holding poses: `LABEL_SCENES` and `pose.ts`. Look and lights: `view.ts`.
-- A new clip: its name in `CLIPS`, then as data in `clip-data.ts` (below); as code in `anim.ts` only when it needs mechanics (the derailleur following the gears, a reach the links allow, a camera along the cable).
+- A new clip: its name in `CLIPS` (`catalog/3d.ts`), then as data in `clip-data.ts` (below); as code in `anim.ts` only when it needs mechanics (the derailleur following the gears, a reach the links allow, a camera along the cable).
 - Then the `check-3d` skill and the `verify` skill.
 
 ## A clip as data

@@ -44,8 +44,8 @@ function target(file: string, spec: string): Target {
 
 const inside = (path: string, folder: string) => path === folder || path.startsWith(folder + '/');
 
-/** The dev probes and the 3D manifest export, which read the 3D code of the app. */
-const TOOLS_MAY_IMPORT_PLAYER = (from: string) => from === 'tools/stage-digest.ts' || from === 'tools/export-3d-manifest.ts' || inside(from, 'tools/assets');
+/** The dev probe and the parts tools, which read the 3D code of the app. */
+const TOOLS_MAY_IMPORT_PLAYER = (from: string) => from === 'tools/stage-digest.ts' || inside(from, 'tools/assets');
 
 /** One rule per area: returns why `spec` is not allowed in `from`, or null. */
 const RULES: Array<(from: string, spec: string, to: Target) => string | null> = [
@@ -56,7 +56,7 @@ const RULES: Array<(from: string, spec: string, to: Target) => string | null> = 
   },
   (from, _spec, to) => {
     if (!inside(from, 'tools') || to.kind !== 'repo') return null;
-    if (inside(to.path, 'player/src') && !TOOLS_MAY_IMPORT_PLAYER(from)) return 'tools imports nothing from player/src/ (only stage-digest.ts, export-3d-manifest.ts and tools/assets/ may)';
+    if (inside(to.path, 'player/src') && !TOOLS_MAY_IMPORT_PLAYER(from)) return 'tools imports nothing from player/src/ (only stage-digest.ts and tools/assets/ may)';
     return null;
   },
   (from, _spec, to) => {

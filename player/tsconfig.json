@@ -10,5 +10,5 @@
     "resolveJsonModule": true,
     "types": []
   },
-  "include": ["src/**/*.ts", "../core/**/*.ts"]
+  "include": ["src/**/*.ts", "../catalog/**/*.ts", "../core/**/*.ts"]
 }

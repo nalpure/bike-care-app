@@ -7,7 +7,8 @@ import type { StageView } from './types.js';
 import type { Frame } from './anim.js';
 import { BARREL_HOLDERS, pickedParts, type BarrelPick } from './barrel.js';
 import type { BikeModel } from './bike.js';
-import { CLIPS, HELD_PARTS, LABEL_SCENES, MOTIONS, NODES, partsOf, showPartsOf, VIEWS, type Pose } from './registry.js';
+import { CLIPS, MOTIONS, NODES, VIEWS } from '../../../catalog/3d.js';
+import { HELD_PARTS, LABEL_SCENES, partsOf, showPartsOf, type Pose } from './registry.js';
 import { addHeld, shownParts } from './visibility.js';
 
 export interface CardScene {

@@ -1,7 +1,8 @@
 // Loads every content file, validates it against its schema and builds an index by id.
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
+import { CLIPS, MOTIONS, NODES, VIEWS } from '../../catalog/3d.js';
 import type { Issues } from './issues.js';
 import { SchemaValidator, type SchemaName } from './schema.js';
 import { expandJobFile } from './jobfile.js';
@@ -194,19 +195,11 @@ export function loadContent(root: string, issues: Issues): Content | null {
   const ledger = load('reviews/ledger.yaml', 'ledger', false);
   if (ledger) c.ledger = ledger;
 
-  // 3D names: the player's registry, exported by npm run manifest.
-  const manifest = join(root, 'build/3d-manifest.json');
-  if (!existsSync(manifest)) {
-    issues.error('build/3d-manifest.json', '-', 'missing-file', 'The 3D names are missing. Run npm run manifest.');
-    ok = false;
-  } else {
-    const m = JSON.parse(readFileSync(manifest, 'utf8'));
-    c.catalog = {
-      nodes: new Set(m.nodes ?? []), views: new Set(m.views ?? []), clips: new Set(m.clips ?? []),
-      motions: new Set(m.motions ?? ['rotate', 'push', 'pull', 'slide', 'squeeze', 'remove', 'insert']),
-      source: 'build/3d-manifest.json',
-    };
-  }
+  // 3D names: catalog/3d.ts, plain data, imported directly (nothing to export).
+  c.catalog = {
+    nodes: new Set(Object.keys(NODES)), views: new Set<string>(VIEWS), clips: new Set<string>(CLIPS), motions: new Set<string>(MOTIONS),
+    source: 'catalog/3d.ts',
+  };
 
   // Files in content/ that no loader reads
   const known = new Set(c.files.map((f) => f.rel));

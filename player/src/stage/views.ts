@@ -8,7 +8,7 @@
 
 import { barrelTurn, GAP_OK, lowerPulley, upperPulley, type BikeSpec } from './bike.js';
 import { barrelPick, frontPlace, type BarrelPart } from './barrel.js';
-import type { VIEWS } from './registry.js';
+import type { VIEWS } from '../../../catalog/3d.js';
 
 export interface ViewPose {
   /** camera position and the point it looks at */

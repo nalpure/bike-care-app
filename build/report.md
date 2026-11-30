@@ -8,7 +8,7 @@
 
 - Result: **passed**, 0 warning(s)
 - Files validated: 16
-- 3D names checked against: `build/3d-manifest.json`
+- 3D names checked against: `catalog/3d.ts`
 - Bundle: `build/bundle.json`
 
 ## Flows

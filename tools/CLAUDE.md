@@ -6,7 +6,7 @@ Read first: `docs/architecture/content-model.md` (the words and how they fit). E
 
 | Stage | Files |
 | --- | --- |
-| 1 Load and schema | `lib/content.ts`, `lib/jobfile.ts` (a job file into the job, a tutorial with one case per way, and steps), `lib/schema.ts`, `lib/yamlfile.ts` (YAML 1.2, keeps lines for errors) |
+| 1 Load and schema | `lib/content.ts` (also takes the 3D names from `catalog/3d.ts`), `lib/jobfile.ts` (a job file into the job, a tutorial with one case per way, and steps), `lib/schema.ts`, `lib/yamlfile.ts` (YAML 1.2, keeps lines for errors) |
 | 2 References and static rules | `lib/refs.ts` |
 | 3 Expand, simulate, coverage, profile journeys | `lib/expand.ts`, `core/resolve.ts`, `lib/flows.ts`, `lib/journeys.ts` |
 | 4 Output | `lib/output.ts`, `lib/render.ts` (what reviewers read), `lib/review.ts` (review units, hashes, ledger), `lib/bundle.ts` |
@@ -26,7 +26,6 @@ Read first: `docs/architecture/content-model.md` (the words and how they fit). E
 | `check.ts`, `lib/` | the build tool above (`npm run check`) |
 | `walk.ts` | render paths on demand (`npm run walk`) |
 | `review.ts` | review status and sign-off (`npm run review`) |
-| `export-3d-manifest.ts` | write `build/3d-manifest.json` from the player's registry (`npm run manifest`) |
 | `stage-digest.ts` | fingerprint of the generated 3D bike (`--clips`: of every animation played on it), to prove a refactor of `player/src/stage/` changes nothing |
 | `run-tests.mjs` | starts Vitest with the drive-letter fix (`npm test`) |
 | `clean.mjs` | deletes `scratch/` and `dist/` (`npm run clean`) |

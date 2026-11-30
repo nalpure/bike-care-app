@@ -5,7 +5,7 @@ import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import { dirSign, makeAnim, partColour, placeMoved } from '../../src/stage/anim.js';
 import { BikeModel, bikeSpec, GAP_OK } from '../../src/stage/bike.js';
-import { CLIPS, MOTIONS, NODES, VIEWS } from '../../src/stage/registry.js';
+import { CLIPS, MOTIONS, NODES, VIEWS } from '../../../catalog/3d.js';
 import { viewPose } from '../../src/stage/views.js';
 import { ctxFor, mat } from './helpers.js';
 

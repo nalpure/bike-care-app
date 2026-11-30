@@ -1,7 +1,7 @@
 // Tests of the build tool: the real content passes, review units and the ledger, job files. The
 // rules broken on purpose are in rules.test.ts.
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatIssue } from '../lib/issues.js';
@@ -70,12 +70,11 @@ describe('the real content', () => {
     expect(r.profiles.get('unknown-bike')!.results[0].questions).toBe(3);
   });
 
-  it('reads the 3D names from catalog/3d.ts: no manifest file is needed, an unknown node still fails', () => {
-    const noManifest = (b: Sandbox) => { rmSync(join(b.root, 'build/3d-manifest.json'), { force: true }); return b; };
-    const ok = noManifest(sandbox()).run();
+  it('reads the 3D names from catalog/3d.ts (a copy without build/ passes), and an unknown node still fails', () => {
+    const ok = sandbox().run();
     expect(show(ok)).toBe('');
 
-    const bad = noManifest(sandbox()).edit(JOB, (d) => { step(d, 'check-high-limit').focus = ['no_such_part']; }).run();
+    const bad = sandbox().edit(JOB, (d) => { step(d, 'check-high-limit').focus = ['no_such_part']; }).run();
     expect(errorsOf(bad, 'unknown-node').map((e) => e.message)).toEqual([expect.stringContaining('"no_such_part" is not a 3D node in catalog/3d.ts')]);
   });
 
