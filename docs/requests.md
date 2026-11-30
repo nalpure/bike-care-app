@@ -65,7 +65,7 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 
 ## R-10 Shorter screen links
 - 2026-11-30, the owner, during part 2. Schema change: no. Importance: 1
-- Needed for: "Copy link" and the link stored with every tester's note (`player/src/engine/link.ts`)
+- Needed for: "Copy link" and the link stored with every tester's note (`core/link.ts`)
 - Problem: a link carries the whole recording (bike, facts, tools, every tap) as base64 JSON: 1,200 to 1,700 characters on the road-bike journey, long to paste into chats and bug reports.
 - Meanwhile: long links; they work.
 - Proposal: compress the JSON before base64 (e.g. deflate with `CompressionStream`), roughly 3 to 4 times shorter; a new link version, old links still decode.

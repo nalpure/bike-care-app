@@ -2,7 +2,7 @@
 // enforces the simulation rules (SIM_RULES, listed with the others in rules.ts) and checks coverage.
 
 import type { Content, Entry, TutorialEntry } from './content.js';
-import { substParams, type Value } from './conditions.js';
+import { substParams, type Value } from '../../core/conditions.js';
 import {
   combined, comboId, diagnosisPaths, enumerate, paramCombos, readRoutine, resolveDiagnosis, resolveTutorial, variantsOf,
   type DiagnosisPath, type DiagnosisRun, type Exit, type PathItem, type Src, type TutorialRun, type Variant,

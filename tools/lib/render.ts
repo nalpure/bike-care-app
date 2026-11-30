@@ -1,9 +1,9 @@
 // Plain Markdown renderings of what the user sees. Reviewers read these, never the YAML.
 
 import type { Content } from './content.js';
-import { fillText, UNKNOWN, type Value } from './conditions.js';
+import { fillText, UNKNOWN, type Value } from '../../core/conditions.js';
 import { combined, type DiagnosisCheck, type PathItem } from './expand.js';
-import { mergeTools, type ToolList, type ToolSetUse } from './resolve.js';
+import { mergeTools, type ToolList, type ToolSetUse } from '../../core/resolve.js';
 import { tutorialTimeRange, type Combo, type DiagnosisFlow, type DiagnosisFlowPath, type TutorialFlow, type TutorialPath } from './flows.js';
 import { factDef, has3dFields } from './refs.js';
 

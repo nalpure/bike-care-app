@@ -9,9 +9,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runCheck } from '../../tools/lib/run.js';
 import { REPO } from '../../tools/test/helpers.js';
-import { Content } from '../src/engine/content.js';
-import { Journey, Session } from '../src/engine/journey.js';
-import { memoryKV, Store, type Finding } from '../src/engine/store.js';
+import { Content } from '../../core/content.js';
+import { Journey, Session } from '../../core/journey.js';
+import type { Finding } from '../../core/garage.js';
+import { memoryKV, Store } from '../src/engine/store.js';
 import { DATE, drive, startOf, worldWith } from './drive.js';
 
 const check = runCheck(REPO, { write: false });

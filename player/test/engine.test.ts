@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { REPO } from '../../tools/test/helpers.js';
-import { Content } from '../src/engine/content.js';
-import { Journey, type Screen } from '../src/engine/journey.js';
+import { Content } from '../../core/content.js';
+import { Journey, type Screen } from '../../core/journey.js';
 import { worldWith } from './drive.js';
 
 const raw = readFileSync(join(REPO, 'build/bundle.json'), 'utf8');

@@ -1,7 +1,7 @@
 // Swipe a row to the left to reveal an action behind it (the garage's delete button).
 // Pointer events, so it works with a finger and with a mouse; vertical drags still scroll.
 
-import { h } from './dom.js';
+import { h } from '../dom.js';
 
 const OPEN = 96;
 

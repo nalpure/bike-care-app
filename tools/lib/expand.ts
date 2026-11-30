@@ -7,13 +7,13 @@
 //  - wrappers that run the shared resolver on this content's bundle data, with YAML source locations.
 
 import type { Content, Entry, TutorialEntry } from './content.js';
-import { UNKNOWN, type Value } from './conditions.js';
+import { UNKNOWN, type Value } from '../../core/conditions.js';
 import { bundleOf } from './bundle.js';
-import * as R from './resolve.js';
+import * as R from '../../core/resolve.js';
 import type { YamlFile, YPath } from './yamlfile.js';
 
-export { combined, findJumpTarget, skippedBy, stopPoints } from './resolve.js';
-export type { ExitKind, Reader, StopPoint, ToolList } from './resolve.js';
+export { combined, findJumpTarget, skippedBy, stopPoints } from '../../core/resolve.js';
+export type { ExitKind, Reader, StopPoint, ToolList } from '../../core/resolve.js';
 
 // ---------------------------------------------------------------- shared shapes with source locations
 
@@ -41,7 +41,7 @@ export function resolveDiagnosis(c: Content, d: Entry, r: R.Reader, params: Reco
 
 // ---------------------------------------------------------------- enumeration
 
-export { NeedKey, type Enumerated } from './resolve.js';
+export { NeedKey, type Enumerated } from '../../core/resolve.js';
 
 export function enumerate<T>(c: Content, resolve: (r: R.Reader) => T, fixed: Record<string, Value> = {}): R.Enumerated<T>[] {
   return R.enumerate(bundleOf(c).index, resolve, fixed);
@@ -55,7 +55,7 @@ export function readRoutine(c: Content, ch: Entry, r: R.Reader): void {
   R.readRoutine(bundleOf(c).index, ch.def, r);
 }
 
-export { nextQuestion } from './resolve.js';
+export { nextQuestion } from '../../core/resolve.js';
 
 // ---------------------------------------------------------------- tutorial path variants
 

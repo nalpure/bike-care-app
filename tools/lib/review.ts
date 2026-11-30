@@ -15,7 +15,7 @@
 
 import { createHash } from 'node:crypto';
 import type { Content } from './content.js';
-import type { Condition } from './conditions.js';
+import type { Condition } from '../../core/conditions.js';
 import { combined } from './expand.js';
 import type { Flows, TutorialFlow } from './flows.js';
 import type { JourneyResult } from './journeys.js';

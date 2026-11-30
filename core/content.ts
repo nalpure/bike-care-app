@@ -1,8 +1,8 @@
 // The content bundle as the player sees it: the shared index plus small lookups for display.
 // Every text shown to the user comes from here. The player holds no repair text of its own.
 
-import { fillText, UNKNOWN, type Value } from '../../../tools/lib/conditions.js';
-import { factOf, indexBundle, posify, type BundleData, type Index } from '../../../tools/lib/resolve.js';
+import { fillText, UNKNOWN, type Value } from './conditions.js';
+import { factOf, indexBundle, posify, type BundleData, type Index } from './resolve.js';
 
 export interface Bundle extends BundleData {
   format: number;

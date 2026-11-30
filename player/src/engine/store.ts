@@ -2,35 +2,8 @@
 // feedback notes and small settings. Stored in localStorage, wrapped so the app still works
 // (for this visit only) when storage is unavailable, full or blocked.
 
-import type { Value } from '../../../tools/lib/conditions.js';
-
-export interface Finding {
-  inspection: string;
-  /** position for positional inspections (front, rear) */
-  pos?: string;
-  state: string;
-  /** job and urgency this state calls for; none = not a to-do */
-  job?: string;
-  urgency?: string;
-  /** where it was found: diagnosis id, routine check id, or tutorial id */
-  source: string;
-  date: string;
-  /** set when the job was done or a later check reported this inspection as fine */
-  cleared?: string;
-}
-
-export interface Bike {
-  id: string;
-  name: string;
-  facts: Record<string, Value>;
-  findings: Finding[];
-  /** day the bike came into the garage (YYYY-MM-DD) */
-  added: string;
-  /** job id -> day it was last done (a finished tutorial) */
-  done: Record<string, string>;
-  /** rough distance ridden per week, for the service estimate */
-  kmPerWeek?: number;
-}
+import type { Value } from '../../../core/conditions.js';
+import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult } from '../../../core/garage.js';
 
 export interface Note {
   id: string;
@@ -39,7 +12,7 @@ export interface Note {
   /** review unit id and title of the screen the note was written on */
   unit?: string;
   title?: string;
-  /** the link of that screen (`engine/link.ts`); a note outside a flow has none */
+  /** the link of that screen (`core/link.ts`); a note outside a flow has none */
   link?: string;
   bike: string;
   content_hash: string;
@@ -61,37 +34,6 @@ export interface AppData {
   textOnly: boolean;
   /** where the user put the assistant button: the screen edge it sticks to and its height (0 top, 1 bottom) */
   assistant?: { side: 'left' | 'right'; y: number };
-}
-
-/**
- * What the garage should hold after a flow so far (`Journey.garage()`); `Store.apply` writes it.
- * bike: facts, findings and finished jobs of the garage bike, null for an unknown bike not saved yet.
- * newBike: the name given on the keep screen; apply creates the bike once.
- */
-export interface GarageResult {
-  bike: { facts: Record<string, Value>; findings: Finding[]; done: Record<string, string> } | null;
-  newBike?: string;
-  tools: string[];
-  session: { answers: Record<string, string>; unknown: string[] };
-}
-
-/** Stores a finding. A later finding for the same inspection replaces the open one. */
-export function addFinding(bike: Bike, f: Finding): void {
-  for (const old of bike.findings) {
-    if (!old.cleared && old.inspection === f.inspection && old.pos === f.pos) old.cleared = f.date;
-  }
-  bike.findings.push(f);
-}
-
-/** Open to-do items: findings with a job that are not cleared. */
-export function todos(bike: Bike): Finding[] {
-  return bike.findings.filter((f) => f.job && !f.cleared);
-}
-
-/** The job was done: its to-do items are cleared and the day is kept for the service estimate. */
-export function clearJob(bike: Bike, job: string, date: string): void {
-  for (const f of bike.findings) if (f.job === job && !f.cleared) f.cleared = date;
-  bike.done = { ...(bike.done ?? {}), [job]: date };
 }
 
 /** A test bike from the bundle (demo_bikes). */

@@ -1,8 +1,8 @@
 // Notes as text, for the Notes tab and the export. No DOM. A note written in a flow keeps only its
 // screen and its link (`describeLink` reads the link back); an old note keeps the fields it was written with.
 
-import type { Content } from './content.js';
-import { describeLink } from './link.js';
+import type { Content } from '../../../core/content.js';
+import { describeLink } from '../../../core/link.js';
 import type { Note } from './store.js';
 
 /** The unit id and title of the screen a note was written on. */

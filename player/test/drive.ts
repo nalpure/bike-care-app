@@ -4,9 +4,9 @@
 // The profile says what the owner knows, answers, has, sees and taps. The driver answers
 // exactly that; any screen the profile does not answer fails the journey.
 
-import { Content } from '../src/engine/content.js';
-import { Journey, Session, type Screen, type Start, type World } from '../src/engine/journey.js';
-import type { Bike } from '../src/engine/store.js';
+import { Content } from '../../core/content.js';
+import { Journey, Session, type Screen, type Start, type World } from '../../core/journey.js';
+import type { Bike } from '../../core/garage.js';
 
 export interface Driven {
   ending: string;

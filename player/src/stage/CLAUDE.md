@@ -12,6 +12,7 @@
 - Generated, never edit by hand: `mounts.ts`, `rd-rig.ts`.
 - Animations: `anim.ts` (`Frame`, the clips written as code, generic motions, `makeAnim`), `keyframes.ts` (the format of clips written as data), `clip-data.ts` (those clips).
 - The view: `three-stage.ts` (`ThreeStage`: the Stage interface, DOM, tags, explore and picking, garage preview) on `view.ts` (`ViewScene`: one view's scene, camera and motion state; `step` applies a clip's frame; no WebGL, so Node can run it), `card-scene.ts` (a card to its scene, pure), `framing.ts` (the numbers `npm run shots` prints), `renderer.ts` (`StageRenderer`: WebGL and snapshots).
+- What the app tells the 3D view and what a stage offers: `types.ts` (`StageView`, `Stage`; types only). This folder imports neither `core/` nor `ui/` (`tools/test/imports.test.ts`); the shared `h()` is in `player/src/dom.ts`.
 - Several views on one page: `new ThreeStage(shared)` with one `new StageRenderer()`; each picture is copied into its view's canvas, and `dispose()` drops a view. `player/stage-dev.html` (`dev-views.ts`) shows two bikes this way (`?clip=<name>`); `npm run test:e2e` checks it (extras/two-views).
 
 ## Where to change what

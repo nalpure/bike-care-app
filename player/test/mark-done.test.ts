@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runCheck } from '../../tools/lib/run.js';
 import { REPO } from '../../tools/test/helpers.js';
-import { Content } from '../src/engine/content.js';
-import { Journey } from '../src/engine/journey.js';
+import { Content } from '../../core/content.js';
+import { Journey } from '../../core/journey.js';
 import { DATE, drive } from './drive.js';
 
 const check = runCheck(REPO, { write: false });

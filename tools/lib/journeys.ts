@@ -3,7 +3,7 @@
 // in the profile, or the check fails. Profiles are for reviewers only; the app never reads them.
 
 import type { Content, Entry, TutorialEntry } from './content.js';
-import { evaluate, substCondition, substParams, UNKNOWN, type Value } from './conditions.js';
+import { evaluate, substCondition, substParams, UNKNOWN, type Value } from '../../core/conditions.js';
 import {
   combined, factsAhead, findJumpTarget, NeedKey, nextQuestion, readRoutine, resolveDiagnosis, resolveTutorial, type DiagnosisCheck, type Reader,
 } from './expand.js';

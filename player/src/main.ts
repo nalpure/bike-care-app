@@ -1,12 +1,13 @@
 // Starts the player: loads the content bundle, the stored bikes and the stage, then renders.
 
-import { loadBundle } from './engine/content.js';
+import { loadBundle } from '../../core/content.js';
 import { browserKV, readOnlyKV, Store } from './engine/store.js';
 import { App } from './ui/app.js';
-import { h } from './ui/dom.js';
+import { h } from './dom.js';
 import { loadLibrary } from './stage/library.js';
 import { ThreeStage } from './stage/three-stage.js';
-import { PlaceholderStage, type Stage } from './ui/stage.js';
+import type { Stage } from './stage/types.js';
+import { PlaceholderStage } from './ui/stage.js';
 
 async function boot(): Promise<void> {
   const root = document.getElementById('root')!;

@@ -765,9 +765,9 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
   const expect = (ok: boolean, what: string) => ok || errors.push(what);
   try {
     // The recording of a profile journey: the state at its third tutorial card that Next can leave.
-    const { Content } = await import('../src/engine/content.js');
+    const { Content } = await import('../../core/content.js');
     const { drive, worldOf } = await import('../test/drive.js');
-    const { encodeLink } = await import('../src/engine/link.js');
+    const { encodeLink } = await import('../../core/link.js');
     const bundle = JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8'));
     const c = new Content(bundle);
     const p = YAML.parse(readFileSync(join(REPO, 'profiles/road-bike-stand.yaml'), 'utf8')).profile;

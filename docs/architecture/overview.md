@@ -11,13 +11,16 @@ Where things are and which guide to load; how an area works is in that area's `C
                                            │
  player/src/stage/registry.ts ──► npm run manifest ──► build/3d-manifest.json  (the 3D names content may use)
 
+                           core/ (conditions, resolver, Content, Journey, garage, links)
+                           the check imports the first two, the app all of it; core imports nothing outside itself
+
  assets-src/ (source models) ──► npm run parts ──► player/public/parts/ (parts library) ──► player/src/stage/ (3D view)
                                  npm run parts:mounts, parts:rig ──► player/src/stage/mounts.ts, rd-rig.ts
 ```
 
-- All repair knowledge lives in `content/`; the player reads only the bundle. It evaluates conditions with the build tool's own code (`tools/lib/conditions.ts`, `resolve.ts`), so the app and the reviewed output cannot drift apart. Nothing is planned on the phone.
+- All repair knowledge lives in `content/`; the player reads only the bundle. It evaluates conditions and plans flows with the code it shares with the build tool (`core/conditions.ts`, `core/resolve.ts`), so the app and the reviewed output cannot drift apart. Nothing is planned on the phone.
 - The test bikes' journeys run twice: in the build (`tools/lib/journeys.ts`, written to `build/review/journeys/`) and in the player tests, which compare the app with them.
-- A link (`player/src/engine/link.ts`: page address + `#r=` the recording of a journey) reproduces any screen of any flow read-only, without touching the garage; `?dev` shows "Copy link" (`player/CLAUDE.md`, Developer tools). Every feedback note stores the link of its screen; `engine/notes.ts` turns notes into the Notes tab lines and the export text (`docs/sharing.md`).
+- A link (`core/link.ts`: page address + `#r=` the recording of a journey) reproduces any screen of any flow read-only, without touching the garage; `?dev` shows "Copy link" (`player/CLAUDE.md`, Developer tools). Every feedback note stores the link of its screen; `engine/notes.ts` turns notes into the Notes tab lines and the export text (`docs/sharing.md`).
 - The words content, build tool and app share (fact, check, card, job, flow, finding …): `docs/architecture/content-model.md`.
 
 ## Areas
@@ -26,7 +29,8 @@ Where things are and which guide to load; how an area works is in that area's `C
 | --- | --- | --- |
 | Content: tutorials, diagnoses, the routine check, facts, cards, checks, test bikes | `content/` (one file per job in `jobs/`, shared blocks beside it), `profiles/` (test bikes), `schema/` (every field) | `content/CLAUDE.md` |
 | Build tool, its rules, the review output | `tools/` (`check.ts`, `lib/`, `walk.ts`, `review.ts`, `test/`) | `tools/CLAUDE.md` |
-| App: screens, navigation, journeys, storage | `player/` (`src/engine/` journey and storage, no DOM; `src/ui/` screens; `test/`, `e2e/`) | `player/CLAUDE.md`, then `src/engine/` or `src/ui/` |
+| Core: the flow logic the build and the app share (conditions, resolver, `Content`, `Journey`, garage, links) | `core/` (imports nothing outside itself; `tools/test/imports.test.ts` enforces who may import what) | `core/CLAUDE.md` |
+| App: screens, navigation, storage | `player/` (`src/engine/` storage, bikes, notes, no DOM; `src/ui/` screens; `src/dom.ts`; `test/`, `e2e/`) | `player/CLAUDE.md`, then `src/engine/` or `src/ui/` |
 | 3D view: bike drawing, camera, animations | `player/src/stage/` (also `library.md`, `gaps.md`) | `player/src/stage/CLAUDE.md` |
 | Parts library, source models | `tools/assets/`, `assets-src/` (CC BY; `overview.md` has the owner's notes on each) | `tools/assets/CLAUDE.md` |
 | Publishing the test build | `dist/` | `docs/sharing.md` |

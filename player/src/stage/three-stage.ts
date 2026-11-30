@@ -1,5 +1,5 @@
 // The 3D stage: a three.js port of the prototype's pinned view (legacy/Bikefix-garage-guide v2.html).
-// It implements the Stage interface of ui/stage.ts. Its element is created once and moved into
+// It implements the Stage interface of stage/types.ts. Its element is created once and moved into
 // each card, so the canvas, camera and animation carry on while the text changes.
 //
 // What it shows comes only from the StageView: focus nodes, a named view, an animation, the
@@ -11,8 +11,8 @@
 
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { h, icon } from '../ui/dom.js';
-import type { Stage, StageView } from '../ui/stage.js';
+import { h, icon } from '../dom.js';
+import type { Stage, StageView } from './types.js';
 import { makeAnim, type Anim, type AnimCtx, type Frame } from './anim.js';
 import { bikeSpec, HP, type BikeSpec, type Part } from './bike.js';
 import { StageRenderer } from './renderer.js';
@@ -495,7 +495,7 @@ export class ThreeStage implements Stage {
    * small text. The stage element moves into `host`, which gives it its size. Showing a card
    * (`show`) or `endPreview()` leaves the preview. Calling it again with other facts redraws.
    * There is one stage (one WebGL context), so for a list of bikes use `snapshot`. Without WebGL
-   * the host shows a one-line note. `PlaceholderStage` (ui/stage.ts) has no preview: callers check
+   * the host shows a one-line note. `PlaceholderStage` (ui/stage.ts, the Stage type is in stage/types.ts) has no preview: callers check
    * `'preview' in stage`. The tag shows `NODES[node].name` and `modelOf(node, facts)`, of the node
    * `previewNode` maps the tapped part to.
    */

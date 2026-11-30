@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runCheck } from '../../tools/lib/run.js';
 import { REPO } from '../../tools/test/helpers.js';
-import { Content } from '../src/engine/content.js';
-import { Journey, type World } from '../src/engine/journey.js';
+import { Content } from '../../core/content.js';
+import { Journey, type World } from '../../core/journey.js';
 import { drive, startOf, worldOf, type Driven } from './drive.js';
 
 const check = runCheck(REPO, { write: false });

@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runCheck } from '../../tools/lib/run.js';
 import { REPO, Sandbox, show, step } from '../../tools/test/helpers.js';
-import { Content } from '../src/engine/content.js';
-import { Journey, Session, type Screen } from '../src/engine/journey.js';
+import { Content } from '../../core/content.js';
+import { Journey, Session, type Screen } from '../../core/journey.js';
 import { memoryKV, Store, today } from '../src/engine/store.js';
 import { drive } from './drive.js';
 

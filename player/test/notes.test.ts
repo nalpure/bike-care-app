@@ -6,11 +6,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runCheck } from '../../tools/lib/run.js';
 import { REPO } from '../../tools/test/helpers.js';
-import { Content } from '../src/engine/content.js';
-import type { Recording } from '../src/engine/journey.js';
-import * as linkModule from '../src/engine/link.js';
+import { Content } from '../../core/content.js';
+import type { Recording } from '../../core/journey.js';
+import * as linkModule from '../../core/link.js';
 import * as notesModule from '../src/engine/notes.js';
-import { encodeLink } from '../src/engine/link.js';
+import { encodeLink } from '../../core/link.js';
 import type { Note } from '../src/engine/store.js';
 import { drive, worldOf } from './drive.js';
 

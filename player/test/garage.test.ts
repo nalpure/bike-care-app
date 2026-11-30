@@ -4,12 +4,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { UNKNOWN } from '../../tools/lib/conditions.js';
+import { UNKNOWN } from '../../core/conditions.js';
 import { REPO } from '../../tools/test/helpers.js';
 import { fitProblem, lookupBike, numberProblem } from '../src/engine/bikes.js';
 import { kmSince, serviceItems } from '../src/engine/service.js';
-import { Content } from '../src/engine/content.js';
-import { Journey } from '../src/engine/journey.js';
+import { Content } from '../../core/content.js';
+import { Journey } from '../../core/journey.js';
 import { memoryKV, Store } from '../src/engine/store.js';
 import { worldWith } from './drive.js';
 

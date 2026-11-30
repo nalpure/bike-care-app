@@ -1,7 +1,7 @@
 // Small pure helpers about bikes in the garage: the complete-bike lookup (a stub in the test
 // build) and the range check for number facts. No DOM, no repair content.
 
-import type { Value } from '../../../tools/lib/conditions.js';
+import type { Value } from '../../../core/conditions.js';
 import type { DemoBike } from './store.js';
 
 export interface BikeForm {

@@ -3,7 +3,7 @@
 // named view, and where the derailleur rests. Also a clip's Frame.scene added to the card's. Pure: no three.js
 // objects are changed here; ThreeStage applies the result.
 
-import type { StageView } from '../ui/stage.js';
+import type { StageView } from './types.js';
 import type { Frame } from './anim.js';
 import { BARREL_HOLDERS, pickedParts, type BarrelPick } from './barrel.js';
 import type { BikeModel } from './bike.js';

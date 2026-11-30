@@ -10,5 +10,5 @@
     "resolveJsonModule": true,
     "types": []
   },
-  "include": ["src/**/*.ts", "../tools/lib/conditions.ts", "../tools/lib/resolve.ts"]
+  "include": ["src/**/*.ts", "../core/**/*.ts"]
 }

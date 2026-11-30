@@ -1,6 +1,6 @@
 # UI: guide for agents
 
-`player/src/ui/` renders one screen at a time with `h()` from `dom.ts`.
+`player/src/ui/` renders one screen at a time with `h()` from `player/src/dom.ts` (shared with the 3D view).
 
 Read first: `docs/architecture/content-model.md`, section "How a flow runs".
 

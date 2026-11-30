@@ -1,10 +1,10 @@
-// The player resolves flows from build/bundle.json with the shared resolver (tools/lib/resolve.ts).
+// The player resolves flows from build/bundle.json with the shared resolver (core/resolve.ts).
 // These tests make sure that gives exactly what the build tool expanded from the YAML files.
 
 import { describe, expect, it } from 'vitest';
-import { decide, UNKNOWN, type Value } from '../lib/conditions.js';
+import { decide, UNKNOWN, type Value } from '../../core/conditions.js';
 import { enumerate, resolveDiagnosis, resolveTutorial } from '../lib/expand.js';
-import * as R from '../lib/resolve.js';
+import * as R from '../../core/resolve.js';
 import { runCheck } from '../lib/run.js';
 import { REPO } from './helpers.js';
 

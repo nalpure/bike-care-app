@@ -2,7 +2,7 @@
 
 The player is the web app that plays `build/bundle.json`. Vite, TypeScript, three.js, no UI framework, no backend. Everything shown comes from the bundle; when it lacks something, add a request to `docs/requests.md` instead of hard-coding it. Neutral UI wording ("Which one?", "Do not ride") is fine.
 
-Each part has its own guide that loads when you work in it: `src/engine/CLAUDE.md` (journey state machine, storage, bikes), `src/ui/CLAUDE.md` (screens, navigation, assistant), `src/stage/CLAUDE.md` (3D view).
+The flow logic (journey state machine, resolver, `Content`, links) is `../core/`, shared with the build (`core/CLAUDE.md`). Each part of the player has its own guide that loads when you work in it: `src/engine/CLAUDE.md` (storage, bikes, notes), `src/ui/CLAUDE.md` (screens, navigation, assistant), `src/stage/CLAUDE.md` (3D view).
 
 ## Commands
 
@@ -18,22 +18,22 @@ Run them from the repo root; the general ones are in `docs/architecture/overview
 ## How it fits together
 
 ```
-build/bundle.json --fetch--> engine/content.ts (Content: lookups, text filling)
+build/bundle.json --fetch--> core/content.ts (Content: lookups, text filling)
                                    |
-tools/lib/resolve.ts  ----->  engine/journey.ts (Journey: state machine, no DOM) <--- engine/store.ts (localStorage)
-tools/lib/conditions.ts            |  screen(): Screen  (what to show; one union type)
+core/resolve.ts       ----->  core/journey.ts (Journey: state machine, no DOM) <--- engine/store.ts (localStorage)
+core/conditions.ts              |  screen(): Screen  (what to show; one union type)
                                    v
                               ui/app.ts (shell, tabs, overlays) -> ui/flow.ts (journey screens, card) / ui/home.ts (home, garage list)
                                    |                                  ui/pick.ts (which bike, before a flow) / ui/bike.ts (bike page) / ui/swipe.ts
                                    |                                  ui/assistant.ts (floating button) / ui/edge.ts (edge swipe back)
                                    |  stage.show(StageView)
                                    v
-                              stage/three-stage.ts (ThreeStage)  or  ui/stage.ts (PlaceholderStage)
+                              stage/three-stage.ts (ThreeStage)  or  ui/stage.ts (PlaceholderStage); both implement stage/types.ts
 ```
 
 ## Developer tools
 
-`DEV` (`src/ui/dev.ts`) is true while the page address has `?dev`; it is not remembered, so the next visit without it is a normal one. Every developer tool hides behind it and a page without `?dev` looks as before. Now: "Copy link" in the top bar of the journey screens, which copies the link of the screen you are on (`#r=...`, no `?dev` in it); open it in any tab and the same screen shows, read-only (`engine/link.ts`, `App.openLink`). A link is for bug reports and for agents; without `?dev` testers see no button, but every note they write stores the link of its screen (`link`, read back by `describeLink`; see "Notes" in `engine/CLAUDE.md`).
+`DEV` (`src/ui/dev.ts`) is true while the page address has `?dev`; it is not remembered, so the next visit without it is a normal one. Every developer tool hides behind it and a page without `?dev` looks as before. Now: "Copy link" in the top bar of the journey screens, which copies the link of the screen you are on (`#r=...`, no `?dev` in it); open it in any tab and the same screen shows, read-only (`core/link.ts`, `App.openLink`). A link is for bug reports and for agents; without `?dev` testers see no button, but every note they write stores the link of its screen (`link`, read back by `describeLink`; see "Notes" in `src/engine/CLAUDE.md`).
 
 ## Other known gaps
 
