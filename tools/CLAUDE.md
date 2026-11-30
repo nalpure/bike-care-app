@@ -16,7 +16,7 @@ Read first: `docs/architecture/content-model.md` (the words and how they fit). E
 - **`lib/journeys.ts` is independent on purpose.** The player tests compare the app's journeys with it. Do not make one call the other.
 - **A new rule:** add it to `lib/rules.ts` with a one-line meaning, report it through `lib/issues.ts` in the one-line format, and add a test in `test/rules.test.ts` (rules broken on purpose; `test/check.test.ts` holds the real content, the ledger and job files). `test/helpers.ts` copies the content to a temp folder so a test can break it on purpose.
 - **A schema change touches:** `schema/*.schema.json`, the content, `render.ts` (so reviewers see the new field), the bundle, and the player if it reads the field. Say any bundle change in your final message.
-- **Output must stay deterministic** (no timestamps, stable order). `build/` is committed.
+- **Output must stay deterministic** (no timestamps, stable order): `reviews/` is committed (the check writes everything in it except `ledger.yaml`, which it never touches); `build/` (`bundle.json`, `report.md`) is git-ignored and made on demand.
 
 
 ## What else is in tools/

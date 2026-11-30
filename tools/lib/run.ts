@@ -59,7 +59,7 @@ export function runCheck(root: string, opts: RunOptions): RunResult {
   for (const d of flows.diagnoses) result.summary.push(`  diagnosis ${d.id}: ${d.paths.length} paths, ${d.exits.length} not-covered exits`);
   for (const [id, p] of result.profiles) for (const r of p.results) result.summary.push(`  profile ${id} / ${r.journey}: ${r.ending}, ${r.minutes} min`);
   const open = result.review.filter((s) => !isApproved(s)).length;
-  result.summary.push(`Review: ${units.length} units, ${open} not approved by a mechanic. See build/review/index.md.`);
-  if (opts.write) result.summary.push(`Wrote build/review/ (${result.outputs.files.size} files), build/report.md${result.bundle ? ', build/bundle.json' : ''}.`);
+  result.summary.push(`Review: ${units.length} units, ${open} not approved by a mechanic. See reviews/index.md.`);
+  if (opts.write) result.summary.push(`Wrote reviews/ (${result.outputs.files.size} files), build/report.md${result.bundle ? ', build/bundle.json' : ''}.`);
   return result;
 }

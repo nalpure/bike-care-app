@@ -15,15 +15,15 @@
 
 | Flow | Kind | Paths | Complete paths | Time of complete paths | Stop paths | Exits before the first step |
 | --- | --- | --- | --- | --- | --- | --- |
-| [adjust-rear-shifting](review/trees/adjust-rear-shifting.md) | tutorial | 36 | 12 | 24 to 29 min | 24 | 6 |
-| [gears-shift-badly](review/trees/gears-shift-badly.md) | diagnosis | 6 | 6 | 1 to 5 min | - | 6 |
-| [routine-check](review/trees/routine-check.md) | routine check | - | - | - | - | - |
+| [adjust-rear-shifting](../reviews/trees/adjust-rear-shifting.md) | tutorial | 36 | 12 | 24 to 29 min | 24 | 6 |
+| [gears-shift-badly](../reviews/trees/gears-shift-badly.md) | diagnosis | 6 | 6 | 1 to 5 min | - | 6 |
+| [routine-check](../reviews/trees/routine-check.md) | routine check | - | - | - | - | - |
 
 Read any single path with `npm run walk -- --list` and `npm run walk -- <path-id>`.
 
 ## Review status
 
-Details per unit in [review/index.md](review/index.md).
+Details per unit in [reviews/index.md](../reviews/index.md).
 
 Only a mechanic approves; an agent's read never counts as approval.
 
@@ -73,13 +73,13 @@ Use this list to decide what to cover next.
 
 | Profile | Journey | Ends | Time | Questions asked |
 | --- | --- | --- | --- | --- |
-| [city-derailleur-no-stand](review/journeys/city-derailleur-no-stand.md) | Slow shifting, adjusted at home with the bike upside down | tutorial complete | 29 min | 2 |
-| [city-derailleur-no-stand](review/journeys/city-derailleur-no-stand.md) | The derailleur looks bent, so the owner goes to a shop | shop: Have the rear gears checked | 1 min | 1 |
-| [city-derailleur-no-stand](review/journeys/city-derailleur-no-stand.md) | Routine check finds slow shifting; the to-do item opens the guide | 1 to-do item(s) | 5 min | 0 |
-| [e-trekking-hub-gear](review/journeys/e-trekking-hub-gear.md) | Gears do not shift cleanly on a hub gear | not covered (gears-shift-badly) | 0 min | 0 |
-| [road-bike-stand](review/journeys/road-bike-stand.md) | Adjusting in the stand, but the chain falls off on the test ride | exit (unsafe) at test-ride-gears | 29 min | 1 |
-| [road-bike-stand](review/journeys/road-bike-stand.md) | Routine check finds a dirty chain | 1 to-do item(s) | 5 min | 0 |
-| [unknown-bike](review/journeys/unknown-bike.md) | Slow shifting, adjusted between short test rides | tutorial complete | 34 min | 3 |
+| [city-derailleur-no-stand](../reviews/journeys/city-derailleur-no-stand.md) | Slow shifting, adjusted at home with the bike upside down | tutorial complete | 29 min | 2 |
+| [city-derailleur-no-stand](../reviews/journeys/city-derailleur-no-stand.md) | The derailleur looks bent, so the owner goes to a shop | shop: Have the rear gears checked | 1 min | 1 |
+| [city-derailleur-no-stand](../reviews/journeys/city-derailleur-no-stand.md) | Routine check finds slow shifting; the to-do item opens the guide | 1 to-do item(s) | 5 min | 0 |
+| [e-trekking-hub-gear](../reviews/journeys/e-trekking-hub-gear.md) | Gears do not shift cleanly on a hub gear | not covered (gears-shift-badly) | 0 min | 0 |
+| [road-bike-stand](../reviews/journeys/road-bike-stand.md) | Adjusting in the stand, but the chain falls off on the test ride | exit (unsafe) at test-ride-gears | 29 min | 1 |
+| [road-bike-stand](../reviews/journeys/road-bike-stand.md) | Routine check finds a dirty chain | 1 to-do item(s) | 5 min | 0 |
+| [unknown-bike](../reviews/journeys/unknown-bike.md) | Slow shifting, adjusted between short test rides | tutorial complete | 34 min | 3 |
 
 Journeys that end at a shop, a stop or not covered: 2 of 7.
 

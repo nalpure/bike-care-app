@@ -53,7 +53,7 @@ export interface Unit {
   hash: string;
   /** roles that must sign this unit */
   roles: Role[];
-  /** the file in build/review/ that shows it */
+  /** the file in reviews/ that shows it */
   file: string;
   lines: string[];
 }
@@ -218,7 +218,7 @@ function inspectionCard(c: Content, d: any, ctx: Map<string, Context> | undefine
 export function cardUnits(c: Content, flows: Flows): Unit[] {
   const ctx = contextsOf(c, flows);
   const units: Unit[] = [];
-  const file = 'build/review/cards.md';
+  const file = 'reviews/cards.md';
   const add = (kind: string, id: string, title: string, def: unknown, roles: Role[], body: string[]) =>
     units.push({ id: `card:${kind}:${id}`, kind: 'card', title, hash: hashOf(def), roles, file, lines: body });
 
@@ -484,15 +484,15 @@ export function treeUnits(c: Content, flows: Flows): Unit[] {
   const units: Unit[] = [];
   for (const f of flows.tutorials) {
     const { lines, structure } = tutorialTree(c, f);
-    units.push({ id: `tree:tutorial:${f.id}`, kind: 'tree', title: `Tutorial: ${c.jobs.get(f.entry.def.job)?.def.title ?? f.id}`, hash: hashOf(structure), roles: ['mechanic'], file: `build/review/trees/${f.id}.md`, lines });
+    units.push({ id: `tree:tutorial:${f.id}`, kind: 'tree', title: `Tutorial: ${c.jobs.get(f.entry.def.job)?.def.title ?? f.id}`, hash: hashOf(structure), roles: ['mechanic'], file: `reviews/trees/${f.id}.md`, lines });
   }
   for (const d of flows.diagnoses) {
     const { lines, structure } = diagnosisTree(c, d.entry.def);
-    units.push({ id: `tree:diagnosis:${d.id}`, kind: 'tree', title: `Diagnosis: ${d.entry.def.symptom}`, hash: hashOf(structure), roles: ['mechanic'], file: `build/review/trees/${d.id}.md`, lines });
+    units.push({ id: `tree:diagnosis:${d.id}`, kind: 'tree', title: `Diagnosis: ${d.entry.def.symptom}`, hash: hashOf(structure), roles: ['mechanic'], file: `reviews/trees/${d.id}.md`, lines });
   }
   for (const [id, ch] of c.checks) {
     const { lines, structure } = checkTree(c, ch.def);
-    units.push({ id: `tree:check:${id}`, kind: 'tree', title: ch.def.title, hash: hashOf(structure), roles: ['mechanic'], file: `build/review/trees/${id}.md`, lines });
+    units.push({ id: `tree:check:${id}`, kind: 'tree', title: ch.def.title, hash: hashOf(structure), roles: ['mechanic'], file: `reviews/trees/${id}.md`, lines });
   }
   return units;
 }
@@ -501,7 +501,7 @@ export function journeyUnits(profiles: Map<string, { results: JourneyResult[] }>
   const units: Unit[] = [];
   for (const [pid, p] of profiles) {
     for (const r of p.results) {
-      units.push({ id: `journey:${pid}/${r.journey}`, kind: 'journey', title: r.title, hash: hashOf(r.markdown), roles: ['mechanic', 'agent'], file: `build/review/journeys/${pid}.md`, lines: [] });
+      units.push({ id: `journey:${pid}/${r.journey}`, kind: 'journey', title: r.title, hash: hashOf(r.markdown), roles: ['mechanic', 'agent'], file: `reviews/journeys/${pid}.md`, lines: [] });
     }
   }
   return units;
@@ -572,7 +572,7 @@ export function reviewFiles(statuses: UnitStatus[], journeyMarkdown: Map<string,
     C.push(`## ${title}`, '');
     for (const s of list) C.push(`### ${s.unit.title}`, '', statusLine(s), '', ...s.unit.lines, '');
   }
-  files.set('build/review/cards.md', C.join('\n'));
+  files.set('reviews/cards.md', C.join('\n'));
 
   // trees
   for (const s of statuses.filter((x) => x.unit.kind === 'tree')) {
@@ -602,8 +602,8 @@ export function reviewFiles(statuses: UnitStatus[], journeyMarkdown: Map<string,
   I.push('| Unit | Title | Mechanic | Agent | File |', '| --- | --- | --- | --- | --- |');
   for (const s of statuses) {
     const cell = (r: string) => (s.byRole[r] ? MARK[s.byRole[r].status] : '—');
-    I.push(`| \`${s.unit.id}\` | ${s.unit.title.replace(/\|/g, '\\|')} | ${cell('mechanic')} | ${cell('agent')} | [${s.unit.file.replace('build/review/', '')}](${s.unit.file.replace('build/review/', '')}) |`);
+    I.push(`| \`${s.unit.id}\` | ${s.unit.title.replace(/\|/g, '\\|')} | ${cell('mechanic')} | ${cell('agent')} | [${s.unit.file.replace('reviews/', '')}](${s.unit.file.replace('reviews/', '')}) |`);
   }
-  files.set('build/review/index.md', [...I, ''].join('\n'));
+  files.set('reviews/index.md', [...I, ''].join('\n'));
   return files;
 }

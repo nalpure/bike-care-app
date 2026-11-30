@@ -38,7 +38,7 @@ npm run review -- sign <unit-or-pattern>... --role mechanic|agent --by "<name>" 
 
 Verdicts: mechanic approved (default) | changes_requested; agent read (default) | changes_requested.
 Only a mechanic's approval counts. Agents sign only as agent.
-Units: card:<kind>:<id>, tree:<kind>:<id>, journey:<profile>/<journey>. See build/review/index.md.`);
+Units: card:<kind>:<id>, tree:<kind>:<id>, journey:<profile>/<journey>. See reviews/index.md.`);
   process.exit(0);
 }
 
@@ -84,7 +84,7 @@ if (command === 'sign') {
   );
   if (lines.length && !existsSync(file)) {
     mkdirSync(join(root, 'reviews'), { recursive: true });
-    writeFileSync(file, '# Sign-offs of review units. Append only: write entries with npm run review -- sign.\n# A sign-off counts while the unit keeps the same hash. See build/review/index.md.\n\nreviews:\n');
+    writeFileSync(file, '# Sign-offs of review units. Append only: write entries with npm run review -- sign.\n# A sign-off counts while the unit keeps the same hash. See reviews/index.md.\n\nreviews:\n');
   }
   if (lines.length) appendFileSync(file, `${lines.join('\n')}\n`);
   console.log(`Signed ${signing.length} unit(s) as ${verdict} for ${role}.`);
