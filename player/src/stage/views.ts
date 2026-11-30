@@ -25,7 +25,10 @@ export interface ViewPose {
 
 type V3 = [number, number, number];
 
-/** The wide views that frame what a card with `show` draws; close-ups keep their own framing. */
+/**
+ * The wide views that frame what a card with `show` draws (fitPose, every frame, so it follows the picture's size).
+ * Close-ups are authored and keep their own framing: never add one here.
+ */
 export const FIT_VIEWS: readonly string[] = ['drive_side'];
 
 /**

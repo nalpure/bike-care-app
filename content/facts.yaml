@@ -112,6 +112,7 @@ facts:
     allow_unknown: false   # only the places, no "I'll check later" (owner, 2026-11-27)
     # 3D (owner, 2026-11-27): a tour from the derailleur along the cable to the front, both barrel places the
     # bar type has marked (clip barrel-tour). Shown with the question, after every plain question.
+    # Focus names both places, not barrel_adjuster (the picked one), so both stay marked when the user comes back with an answer.
     focus: [rear_barrel, front_barrel]
     show: [bike]
     view: barrel_adjuster_close

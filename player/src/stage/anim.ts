@@ -28,7 +28,11 @@ export interface NodeMotion {
   move: [number, number, number];
   scale: number;
   fade: number;
-  /** turn and scale about this point (in the parts' parent space, bike space for parts on the bike) instead of each part's centre: the parts move as one */
+  /**
+   * Turn and scale about this point (in the parts' parent space, bike space for parts on the bike) instead of each
+   * part's centre: the parts move as one. List only part groups that sit on the bike (rear_derailleur carries its
+   * screws, pulleys and cable stop).
+   */
   about?: [number, number, number];
 }
 
@@ -74,7 +78,10 @@ export interface Frame {
    * focus colour. When the clip stops (or another card shows), the card's own scene comes back.
    */
   scene?: { show?: string[]; focus?: string[] };
-  /** where the camera is and what it looks at, in bike space (clips only); the stage follows it smoothly */
+  /**
+   * Where the camera is and what it looks at, in bike space (clips only); the stage follows it smoothly. It wins
+   * over the card's view; when the clip stops, the camera eases back to the card's view.
+   */
   cam?: { p: V3; t: V3 };
 }
 

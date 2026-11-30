@@ -86,7 +86,10 @@ export const NODE_PARTS: Record<string, string[]> = {
 /** Nodes that only group parts for `show` and `focus`: no part is "its own" one, so a tap never means them. */
 export const GROUP_NODES: readonly string[] = ['drivetrain', 'rear_end'];
 
-/** The parts that are cut out of another part, and the part they are cut from. */
+/**
+ * The parts that are cut out of another part, and the part they are cut from. They share the parent's centre and
+ * context. Wherever you need the whole frame or wheel, use `partsOf('frame')` / `partsOf('rear_wheel')`.
+ */
 export const SPLIT_PARTS: Record<string, string> = { frame_dropout: 'frame', rear_hub: 'rear_wheel' };
 
 /** Named camera positions. */

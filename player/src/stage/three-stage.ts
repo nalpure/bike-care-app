@@ -153,7 +153,10 @@ export class ThreeStage implements Stage {
   private contours: Contours | null = null;
   /** a clip time held for pictures (holdClip), else null */
   private heldT: number | null = null;
-  /** the barrel adjuster the card's facts pick (barrel.ts) */
+  /**
+   * The barrel adjuster the card's facts pick (barrel.ts), read on every `show`. Not in BikeSpec, so an
+   * answer to drive.barrel_adjuster does not rebuild the bike; it is in the card key, so the card redraws.
+   */
   private barrels: BarrelPick = barrelPick('flat', undefined);
   /** the card's own marked and drawn parts; a clip's Frame.scene adds to them while it plays */
   private cardHot = new Set<string>();
@@ -816,6 +819,10 @@ export class ThreeStage implements Stage {
    * to zoom; tap a part for a tag with its name and, when the bike's facts know it, its model in
    * small text. The stage element moves into `host`, which gives it its size. Showing a card
    * (`show`) or `endPreview()` leaves the preview. Calling it again with other facts redraws.
+   * There is one stage (one WebGL context), so for a list of bikes use `snapshot`. Without WebGL
+   * the host shows a one-line note. `PlaceholderStage` (ui/stage.ts) has no preview: callers check
+   * `'preview' in stage`. The tag shows `NODES[node].name` and `modelOf(node, facts)`, of the node
+   * `previewNode` maps the tapped part to.
    */
   preview(facts: Record<string, unknown>, host: HTMLElement, opts: PreviewOptions = {}): void {
     if (this.el.parentElement !== host) host.append(this.el);
@@ -865,11 +872,11 @@ export class ThreeStage implements Stage {
     this.resize();
   }
 
-  /** Leaves the garage preview; the next `show` flies the camera to its card. */
   /**
    * A still picture of the bike drawn from `facts` (the preview's camera, transparent
    * background), as a PNG data URL, or null without WebGL. For lists that show several bikes;
-   * it does not disturb the live stage. Width and height in CSS pixels.
+   * it does not disturb the live stage. A few milliseconds per bike: cache it per bike and its
+   * facts. Width and height in CSS pixels.
    */
   snapshot(facts: Record<string, unknown>, width = 320, height = 200, name?: string): string | null {
     const gl = this.gl;
@@ -932,6 +939,7 @@ export class ThreeStage implements Stage {
     }
   }
 
+  /** Leaves the garage preview; the next `show` flies the camera to its card. Optional: `show` also ends it. */
   endPreview(): void {
     if (!this.previewing) return;
     this.previewing = false;
@@ -1216,6 +1224,10 @@ export class ThreeStage implements Stage {
     return !!(this.sol?.list.length ? this.sol.list.some((p) => p.anim) : this.stepAnim?.anim);
   }
 
+  /**
+   * How the bike is held now: a clip's Frame.pose while it plays; when it stops, the bike eases back to
+   * the card's pose from where it is. A part the pose fades out (PARK_HIDES) loses its tag too.
+   */
   private applyPose(fr: Frame, dt: number): void {
     const m = this.model!;
     let vals: PoseVals;
