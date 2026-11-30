@@ -1,4 +1,4 @@
-// Which area may import which. Scans every .ts file of core/, tools/ and player/src/ and checks each
+// Which area may import which. Scans every .ts file of catalog/, core/, tools/ and player/src/ and checks each
 // import specifier (import, import type, export ... from, side-effect import, dynamic import()).
 // The rules are in RULES below; the failure lists each offending file and specifier, one per line.
 
@@ -7,7 +7,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { REPO } from './helpers.js';
 
-const ROOTS = ['core', 'tools', 'player/src'];
+const ROOTS = ['catalog', 'core', 'tools', 'player/src'];
 const SKIP_DIRS = new Set(['node_modules', 'scratch']);
 
 function tsFiles(dir: string): string[] {
@@ -69,7 +69,8 @@ const RULES: Array<(from: string, spec: string, to: Target) => string | null> = 
     if (inside(to.path, 'player/src/ui')) return 'the 3D view (player/src/stage/) does not import player/src/ui/';
     return null;
   },
-  // Step 2 adds the rule for a `catalog/` folder here: it imports nothing, anyone may import it.
+  // catalog/ is plain data: it imports nothing at all (no relative path, no package). Any area may import it.
+  (from, _spec, _to) => (inside(from, 'catalog') ? 'catalog/ imports nothing at all' : null),
 ];
 
 describe('import boundaries', () => {
@@ -102,5 +103,11 @@ describe('import boundaries', () => {
       "// import x from './commented.js';",
     ].join('\n');
     expect(specifiers(source).sort()).toEqual(['./a.js', './b.js', './c.js', './d.js', './e.js', './f.js', './g.js']);
+  });
+});
+
+describe('the 3D catalog', () => {
+  it('is one file of plain data that lists every 3D name content may use', () => {
+    expect(existsSync(join(REPO, 'catalog/3d.ts'))).toBe(true);
   });
 });
