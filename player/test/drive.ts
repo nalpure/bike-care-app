@@ -5,8 +5,8 @@
 // exactly that; any screen the profile does not answer fails the journey.
 
 import { Content } from '../src/engine/content.js';
-import { Journey, Session, type Screen, type Start } from '../src/engine/journey.js';
-import { memoryKV, Store } from '../src/engine/store.js';
+import { Journey, Session, type Screen, type Start, type World } from '../src/engine/journey.js';
+import type { Bike } from '../src/engine/store.js';
 
 export interface Driven {
   ending: string;
@@ -14,6 +14,27 @@ export interface Driven {
   screens: string[];
   blocks: number;
   error?: string;
+  /** the journey after the drive, to read `garage()` from */
+  journey: Journey;
+}
+
+/** The date every test world has. */
+export const DATE = '2026-01-15';
+
+/** A world with one garage bike (or none: `null`, an unknown bike), the way the app builds it from the store. */
+export function worldWith(bike: Partial<Bike> | null, over: Partial<World> = {}): World {
+  return {
+    bike: bike && { id: 'b1', name: 'Test bike', facts: {}, findings: [], added: DATE, done: {}, ...bike },
+    tools: [],
+    session: new Session(),
+    date: DATE,
+    ...over,
+  };
+}
+
+/** The world of a profile: its bike with its facts and tools. */
+export function worldOf(profile: any): World {
+  return worldWith({ id: profile.id, name: profile.name, facts: { ...(profile.facts ?? {}) } }, { tools: [...(profile.tools ?? [])] });
 }
 
 export function startOf(j: any): Start {
@@ -22,13 +43,10 @@ export function startOf(j: any): Start {
   return { check: j.start.check };
 }
 
-/** onScreen: called on every screen before the owner acts (the peek test looks around there). */
-export function drive(c: Content, profile: any, j: any, onScreen?: (journey: Journey, store: Store) => void): Driven {
-  const store = new Store(memoryKV());
-  const bike = store.addBike(profile.name, profile.facts ?? {});
-  store.setTools(profile.tools ?? []);
-  const journey = new Journey(c, store, bike, new Session(), startOf(j));
-  const out: Driven = { ending: '', minutes: 0, screens: [], blocks: 0 };
+/** onScreen: called on every screen before the owner acts (the peek test looks around there). world: where the journey starts (default: the profile's). */
+export function drive(c: Content, profile: any, j: any, onScreen?: (journey: Journey) => void, world: World = worldOf(profile)): Driven {
+  const journey = new Journey(c, world, startOf(j));
+  const out: Driven = { ending: '', minutes: 0, screens: [], blocks: 0, journey };
   const fail = (msg: string) => {
     out.error = msg;
     out.ending = 'incomplete profile';
@@ -38,7 +56,7 @@ export function drive(c: Content, profile: any, j: any, onScreen?: (journey: Jou
   let jumped = false;
   let fromJob = '';
   for (let guard = 0; guard < 400; guard++) {
-    onScreen?.(journey, store);
+    onScreen?.(journey);
     const s: Screen = journey.screen();
     out.screens.push(s.kind === 'card' ? `card ${s.card.id}` : s.kind);
     switch (s.kind) {

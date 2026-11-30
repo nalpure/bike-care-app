@@ -140,7 +140,7 @@ function renderKeep(app: App, j: Journey, s: Extract<Screen, { kind: 'keep' }>):
       lines,
     ], [h('div.row2', skip, h('button.btn.primary', { 'data-test': 'keep-save', onclick: () => {
       app.act((x) => x.keepSave(), 'next');
-      app.toast(`Saved to ${s.bike}`);
+      if (!app.replay) app.toast(`Saved to ${s.bike}`);
     } }, 'Save'))]);
   }
   const title = bikeTitle(j.bikeFacts);
@@ -149,8 +149,9 @@ function renderKeep(app: App, j: Journey, s: Extract<Screen, { kind: 'keep' }>):
     const n = name.value.trim();
     if (!n) return;
     app.act((x) => x.keepSave(n), 'next');
-    const b = j.garageBike;
-    if (b) {
+    // act() has written the new bike to the garage (never while a flow is replayed)
+    const b = app.flowBike;
+    if (b && !app.replay) {
       app.adoptSession(b);
       app.toast(`Added "${b.name}" to your garage`);
     }

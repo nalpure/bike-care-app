@@ -9,8 +9,9 @@ import { REPO } from '../../tools/test/helpers.js';
 import { fitProblem, lookupBike, numberProblem } from '../src/engine/bikes.js';
 import { kmSince, serviceItems } from '../src/engine/service.js';
 import { Content } from '../src/engine/content.js';
-import { Journey, Session } from '../src/engine/journey.js';
+import { Journey } from '../src/engine/journey.js';
 import { memoryKV, Store } from '../src/engine/store.js';
+import { worldWith } from './drive.js';
 
 const c = new Content(JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8')));
 const demos = c.bundle.demo_bikes;
@@ -117,11 +118,15 @@ describe('service lights', () => {
 });
 
 describe('keeping what a flow learned', () => {
+  /** The app writes the journey's garage result into the store after each move. */
+  const write = (store: Store, j: Journey, b: { id: string } | null) => store.apply(j.garage(), b?.id ?? null);
+
   it('a garage bike gets the answers only when the user saves them', () => {
     const store = new Store(memoryKV());
     const b = store.addBike('Blue');
-    const j = new Journey(c, store, b, new Session(), shifting);
+    const j = new Journey(c, worldWith(b), shifting);
     answerShifting(j);
+    write(store, j, b);
     expect(b.facts).toEqual({});
     const s = j.screen();
     expect(s.kind).toBe('keep');
@@ -129,6 +134,7 @@ describe('keeping what a flow learned', () => {
     expect(s.bike).toBe('Blue');
     expect(s.learned.map(([k]) => k)).toEqual(Object.keys(LEARNED));
     j.keepSave();
+    write(store, j, b);
     expect(b.facts).toEqual(LEARNED);
     expect(j.screen().kind).toBe('choice');
   });
@@ -136,32 +142,38 @@ describe('keeping what a flow learned', () => {
   it('skipping keeps the garage bike as it was, and the offer comes once', () => {
     const store = new Store(memoryKV());
     const b = store.addBike('Blue');
-    const j = new Journey(c, store, b, new Session(), shifting);
+    const j = new Journey(c, worldWith(b), shifting);
     answerShifting(j);
     j.keepSkip();
     expect(j.screen().kind).toBe('choice');
     j.choose('hold_bike', 'stand');
     expect(j.screen().kind).not.toBe('keep');
+    write(store, j, b);
     expect(b.facts).toEqual({});
   });
 
   it('an unknown bike becomes a garage bike with a name, keeping facts and findings', () => {
     const store = new Store(memoryKV());
-    const j = new Journey(c, store, null, new Session(), shifting);
+    const j = new Journey(c, worldWith(null), shifting);
     answerShifting(j);
     const s = j.screen();
     expect(s.kind === 'keep' && s.bike).toBeNull();
     j.keepSave('   ');
+    write(store, j, null);
     expect(store.garage()).toHaveLength(0);
     j.keepSave('Red one');
+    const made = write(store, j, null);
     expect(store.garage().map((b) => [b.name, b.facts])).toEqual([['Red one', LEARNED]]);
-    expect(j.garageBike?.name).toBe('Red one');
+    expect(made?.name).toBe('Red one');
+    // later calls pass the bike's id: the bike is created once
+    write(store, j, made);
+    expect(store.garage()).toHaveLength(1);
   });
 
   it('"I\'ll check later" is never stored', () => {
     const store = new Store(memoryKV());
     const b = store.addBike('Blue');
-    const j = new Journey(c, store, b, new Session(), shifting);
+    const j = new Journey(c, worldWith(b), shifting);
     j.answerFact('drive.gear_type', 'derailleur');
     j.answerFact('drive.shifting', UNKNOWN);
     const s = j.screen();
@@ -169,13 +181,13 @@ describe('keeping what a flow learned', () => {
       expect(s.learned.map(([k]) => k)).toEqual(['drive.gear_type']);
       j.keepSave();
     }
+    write(store, j, b);
     expect('drive.shifting' in b.facts).toBe(false);
   });
 
   it('facts from the complete-bike form count as learned', () => {
-    const store = new Store(memoryKV());
     const road = demos.find((d) => d.id === 'road-bike-stand')!;
-    const j = new Journey(c, store, null, new Session(), shifting, road.facts);
+    const j = new Journey(c, worldWith(null, { preset: road.facts }), shifting);
     // the road bike's data does not say where its barrel adjuster is: that is asked first
     expect(j.screen().kind === 'question').toBe(true);
     j.answerFact('drive.barrel_adjuster', 'derailleur');
@@ -188,7 +200,7 @@ describe('keeping what a flow learned', () => {
     const p = { facts: { 'bike.category': 'trekking_city', 'bike.ebike': false, 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical' } };
     const store = new Store(memoryKV());
     const b = store.addBike('Blue', p.facts);
-    const j = new Journey(c, store, b, new Session(), { check: c.routineCheck().id });
+    const j = new Journey(c, worldWith(b), { check: c.routineCheck().id });
     for (let i = 0; i < 30; i++) {
       const s = j.screen();
       if (s.kind !== 'card') break;
@@ -196,6 +208,7 @@ describe('keeping what a flow learned', () => {
       j.tap(s.card.buttons[s.card.buttons.length - 1].id);
       if (j.screen().kind === 'card') j.next();
     }
+    write(store, j, b);
     expect(b.findings.length).toBeGreaterThan(0);
   });
 });

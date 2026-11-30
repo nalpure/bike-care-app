@@ -8,7 +8,7 @@ import { runCheck } from '../../tools/lib/run.js';
 import { REPO, Sandbox, show, step } from '../../tools/test/helpers.js';
 import { Content } from '../src/engine/content.js';
 import { Journey, Session, type Screen } from '../src/engine/journey.js';
-import { memoryKV, Store } from '../src/engine/store.js';
+import { memoryKV, Store, today } from '../src/engine/store.js';
 import { drive } from './drive.js';
 
 const check = runCheck(REPO, { write: false });
@@ -33,7 +33,7 @@ describe('profile journeys in the player', () => {
     let peeks = 0;
     for (const { p, j } of cases) {
       let last: { from: string; next: ReturnType<Journey['peekNext']> } | null = null;
-      const got = drive(content, p, j, (journey, store) => {
+      const got = drive(content, p, j, (journey) => {
         const s = journey.screen();
         // What the last card's peek promised is where the owner arrived.
         if (last && id(s) !== last.from && last.next) {
@@ -43,10 +43,10 @@ describe('profile journeys in the player', () => {
         }
         last = null;
         if (s.kind !== 'card') return;
-        const before = JSON.stringify([s, journey.canBack, journey.context(), journey.minutes, store.data]);
+        const before = JSON.stringify([s, journey.canBack, journey.context(), journey.minutes, journey.garage()]);
         const next = journey.peekNext();
         journey.peekBack();
-        expect(JSON.stringify([journey.screen(), journey.canBack, journey.context(), journey.minutes, store.data])).toBe(before);
+        expect(JSON.stringify([journey.screen(), journey.canBack, journey.context(), journey.minutes, journey.garage()])).toBe(before);
         if (next) peeks++;
         // Next's promise holds when the owner just taps Next; a card the profile answers first may go elsewhere.
         const sees = s.card.flowKind === 'tutorial' ? j.tutorial_sees ?? {} : j.sees ?? {};
@@ -100,7 +100,9 @@ describe('profile journeys in the player', () => {
     const store = new Store(memoryKV());
     const bike = store.addBike(p.name, { ...p.facts, ...p.answers });
     const session = new Session();
-    const routine = new Journey(content, store, bike, session, { check: j.start.check });
+    // As the app does: the world comes from the store, and each journey's garage result is written back.
+    const world = () => ({ bike: store.bike(bike.id)!, tools: store.data.tools, session, date: today() });
+    const routine = new Journey(content, world(), { check: j.start.check });
     for (let i = 0; i < 20 && routine.screen().kind === 'card'; i++) {
       const s = routine.screen();
       if (s.kind !== 'card') break;
@@ -109,10 +111,13 @@ describe('profile journeys in the player', () => {
     }
     const end = routine.screen();
     expect(end.kind).toBe('todo');
+    const g = routine.garage();
+    store.apply(g, bike.id);
+    Object.assign(session, g.session);
     const item = store.todos(bike).find((f) => f.job === 'adjust-rear-shifting')!;
     expect(item).toBeDefined();
     // Opened later from the home screen: the job screen, then the tutorial's first pre-step.
-    const todo = new Journey(content, store, bike, session, { job: item.job!, urgency: item.urgency });
+    const todo = new Journey(content, world(), { job: item.job!, urgency: item.urgency });
     expect(todo.screen().kind).toBe('job');
     todo.jobDiy();
     const first = todo.screen();

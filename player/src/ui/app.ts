@@ -5,7 +5,7 @@
 import type { Content } from '../engine/content.js';
 import { Journey, Session, type Start } from '../engine/journey.js';
 import type { Value } from '../../../tools/lib/conditions.js';
-import type { Bike, Finding, Store } from '../engine/store.js';
+import { today, type Bike, type Finding, type Store } from '../engine/store.js';
 import { h, icon, ICON } from './dom.js';
 import { patchCard, renderJourney } from './flow.js';
 import { endPreview, renderBike } from './bike.js';
@@ -42,6 +42,12 @@ export class App {
   private origin: View = { k: 'home' };
   /** the sitting of the open journey */
   private sitting = new Session();
+  /** the garage bike of the open flow: the one it started on, or the one the keep screen created */
+  flowBike: Bike | null = null;
+  /** the last garage result written to the store (JSON), so only a change is written */
+  private applied = '';
+  /** while true, moves never reach the garage or the sitting (a flow reproduced from a link) */
+  replay = false;
   overlay: Overlay = null;
   /** direction of the last card move */
   moved: 'next' | 'back' | null = null;
@@ -126,15 +132,39 @@ export class App {
       if (bike) this.sessions.set(bike.id, session);
     }
     this.sitting = session;
-    this.journey = new Journey(this.c, this.store, bike, session, start, preset);
+    this.replay = false;
+    this.flowBike = bike;
+    const journey = new Journey(this.c, { bike, tools: this.store.data.tools, session, date: today(), preset }, start);
+    this.journey = journey;
+    this.applied = JSON.stringify(journey.garage());
+    // The first screen may already record findings (a diagnosis answers from the sitting); they are saved at once.
+    journey.screen();
+    this.commit();
     this.origin = origin;
     this.moved = null;
     this.view = { k: 'journey' };
     this.render();
   }
 
+  /**
+   * Writes what the journey says the garage should hold into the store and the sitting, when it changed.
+   * Never while a flow is replayed.
+   */
+  private commit(): void {
+    const j = this.journey;
+    if (!j || this.replay) return;
+    const g = j.garage();
+    this.sitting.answers = g.session.answers;
+    this.sitting.unknown = g.session.unknown;
+    const now = JSON.stringify(g);
+    if (now === this.applied) return;
+    this.applied = now;
+    this.flowBike = this.store.apply(g, this.flowBike?.id ?? null) ?? this.flowBike;
+  }
+
   /** The keep screen saved an unknown bike: later flows on it share its sitting. */
   adoptSession(bike: Bike): void {
+    if (this.replay) return;
     if (!this.sessions.has(bike.id)) this.sessions.set(bike.id, this.sitting);
   }
 
@@ -147,6 +177,7 @@ export class App {
   changeBike(): void {
     if (this.origin.k !== 'pick') return;
     const start = this.origin.start;
+    this.replay = false;
     this.journey = null;
     this.go({ k: 'pick', start, step: { k: 'list' } });
   }
@@ -164,8 +195,11 @@ export class App {
   act(fn: (j: Journey) => void, moved: 'next' | 'back' | null = null): void {
     if (!this.journey) return;
     fn(this.journey);
+    // Reading the screen can still record findings (a diagnosis starts on its first check), so it comes before the write.
+    const closed = this.journey.screen().kind === 'closed';
+    this.commit();
     this.moved = moved;
-    if (this.journey.screen().kind === 'closed') this.closeJourney();
+    if (closed) this.closeJourney();
     else this.render();
   }
 

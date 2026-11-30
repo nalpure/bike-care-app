@@ -13,7 +13,7 @@ import {
   type DiagnosisRun, type PathItem, type Reader, type ToolList, type ToolSetUse, type TutorialRun, mergeTools,
 } from '../../../tools/lib/resolve.js';
 import type { Content } from './content.js';
-import type { Bike, Finding, Store } from './store.js';
+import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult } from './store.js';
 
 // ---------------------------------------------------------------- session
 
@@ -23,6 +23,22 @@ export class Session {
   answers: Record<string, string> = {};
   /** facts answered with "I'll check later" in this sitting; asked again next time */
   unknown: string[] = [];
+}
+
+/**
+ * Everything a journey starts from, as plain JSON. The journey copies it and never changes the original;
+ * what the flow did to the copy is read back with `Journey.garage()`.
+ */
+export interface World {
+  /** the garage bike chosen for the flow; null for an unknown bike */
+  bike: Bike | null;
+  /** ids of the tools the user owns */
+  tools: string[];
+  session: Session;
+  /** today, YYYY-MM-DD: the date of findings and finished jobs */
+  date: string;
+  /** facts given before the flow (the complete-bike form); they count as learned */
+  preset?: Record<string, Value>;
 }
 
 // ---------------------------------------------------------------- screens
@@ -158,6 +174,7 @@ interface Snapshot {
   facts: string;
   findings: string;
   session: string;
+  tools: string;
 }
 
 /** How a screen without a card is named in notes. */
@@ -182,9 +199,20 @@ export class Journey {
   private st: State;
   /** the bike the flow works on: a copy, so answers reach the garage only when the user keeps them */
   private bike: Bike;
-  /** the garage bike chosen at the start; null for an unknown bike until the user saves it */
-  private home: Bike | null;
+  /** the garage bike of the world, as it was at the start (never changed); null for an unknown bike */
+  private readonly base: Bike | null;
+  /** the user's tools: part of the journey, so Back takes back what "Start the guide" ticked */
+  private tools: string[];
+  private session: Session;
+  private readonly date: string;
   private offer: Offer = 'ask';
+  /** the name given on the keep screen for an unknown bike; undefined until then */
+  private newBike: string | undefined;
+  /**
+   * Facts the user saved on the keep screen, and later ones while the offer stays "saved". Not in the
+   * snapshot: Back undoes an answer for the flow, not what was saved.
+   */
+  private kept: Record<string, Value> = {};
   /** the tutorial this journey was started as (not one reached from a diagnosis or a job screen) */
   private readonly ownTutorial: string | undefined;
   private history: Snapshot[] = [];
@@ -192,22 +220,21 @@ export class Journey {
   /** ids of the cards shown, in order, for feedback notes and the assistant */
   shownPath: string[] = [];
 
-  /**
-   * bike: the garage bike chosen for this flow, or null for an unknown bike.
-   * preset: facts given before the flow (the complete-bike form); they count as learned.
-   */
+  /** The journey works on a deep copy of `world`; the original is never touched. */
   constructor(
     private c: Content,
-    private store: Store,
-    bike: Bike | null,
-    private session: Session,
+    world: World,
     start: Start,
-    preset: Record<string, Value> = {},
   ) {
-    this.home = bike;
+    const w = clone(world);
+    this.base = w.bike;
+    this.tools = w.tools;
+    this.session = w.session;
+    this.date = w.date;
+    const preset = w.preset ?? {};
     this.ownTutorial = 'tutorial' in start ? start.tutorial : undefined;
-    this.bike = bike
-      ? { ...bike, facts: { ...bike.facts, ...preset }, findings: clone(bike.findings), done: { ...bike.done } }
+    this.bike = w.bike
+      ? { ...w.bike, facts: { ...w.bike.facts, ...preset }, findings: clone(w.bike.findings), done: { ...w.bike.done } }
       : { id: 'unknown', name: 'Unknown bike', facts: { ...preset }, findings: [], added: '', done: {} };
     this.st = { stage: { k: 'closed' }, found: [], minutes: 0 };
     if ('diagnosis' in start) this.st.stage = { k: 'diag', id: start.diagnosis, params: start.params ?? {}, i: 0, started: false };
@@ -225,36 +252,43 @@ export class Journey {
     return this.bike.facts;
   }
 
-  /** The garage bike this flow works on, if any (null for an unknown bike not saved yet). */
-  get garageBike(): Bike | null {
-    return this.home;
+  /** What the garage holds for this bike: its facts at the start plus what was saved (all of it, for a new bike). */
+  private saved(): Record<string, Value> {
+    return { ...(this.base?.facts ?? {}), ...this.kept };
   }
 
-  /** Facts this flow knows that the garage bike does not (all of them for an unknown bike). */
+  /** Facts this flow knows that the garage does not (all of them for an unknown bike not saved). */
   learned(): Array<[string, Value]> {
-    return Object.entries(this.bike.facts).filter(([k, v]) => String(v) !== UNKNOWN && (!this.home || String(this.home.facts[k]) !== String(v)));
+    const saved = this.saved();
+    return Object.entries(this.bike.facts).filter(([k, v]) => String(v) !== UNKNOWN && String(saved[k]) !== String(v));
   }
 
-  /** Copies findings and finished jobs to the garage bike, and facts once the user kept them. */
-  private persist(): void {
-    if (this.home) {
-      this.home.findings = clone(this.bike.findings);
-      this.home.done = { ...this.bike.done };
-      if (this.offer === 'saved') Object.assign(this.home.facts, this.bike.facts);
-    }
-    this.store.save();
+  /**
+   * What the garage should hold after the flow so far: the one place that says it. Findings and finished
+   * jobs are the flow's own (a finding taken back by Back is gone); facts are the bike's own plus what
+   * was saved on the keep screen. `Store.apply` writes this; nothing else in the journey touches the garage.
+   */
+  garage(): GarageResult {
+    const bike = this.base || this.newBike !== undefined
+      ? { facts: this.saved(), findings: clone(this.bike.findings), done: { ...this.bike.done } }
+      : null;
+    return { bike, ...(this.newBike !== undefined ? { newBike: this.newBike } : {}), tools: [...this.tools], session: clone(this.session) };
+  }
+
+  /** While the offer is "saved", every fact the flow knows goes to the garage, also after a Back. */
+  private keepFacts(): void {
+    if (this.offer === 'saved') Object.assign(this.kept, this.bike.facts);
   }
 
   /** Keep screen: save what was learned. An unknown bike becomes a garage bike and needs a name. */
   keepSave(name?: string): void {
-    if (!this.home) {
+    if (!this.base && this.newBike === undefined) {
       if (!name?.trim()) return;
-      this.home = this.store.addBike(name, {}, []);
-      this.bike.id = this.home.id;
-      this.bike.name = this.home.name;
+      this.newBike = name.trim();
+      this.bike.name = this.newBike;
     }
     this.offer = 'saved';
-    this.persist();
+    this.keepFacts();
   }
 
   /** Keep screen: go on without saving. Answers still count for this flow. */
@@ -296,18 +330,20 @@ export class Journey {
       facts: JSON.stringify(this.bike.facts),
       findings: JSON.stringify(this.bike.findings),
       session: JSON.stringify(this.session),
+      tools: JSON.stringify(this.tools),
     });
   }
 
-  /** Back by hand. Restores the journey, the facts learned and the findings made since. */
+  /** Back by hand. Restores the journey, the facts learned, the findings made, the session and the tools since. */
   back(): void {
     const s = this.history.pop();
     if (!s) return;
     this.st = JSON.parse(s.st);
     this.bike.facts = JSON.parse(s.facts);
     this.bike.findings = JSON.parse(s.findings);
-    Object.assign(this.session, JSON.parse(s.session));
-    this.persist();
+    this.session = JSON.parse(s.session);
+    this.tools = JSON.parse(s.tools);
+    this.keepFacts();
   }
 
   get canBack(): boolean {
@@ -331,50 +367,37 @@ export class Journey {
   // ------------------------------------------------------------ peeking
 
   /**
-   * What `fn` leads to, without doing it: runs it, reads the screen, its title and the bike's facts, then puts the
-   * journey, the bike, the garage bike, the session and the user's tools back as they were.
-   * Nothing is stored meanwhile. The card column (`ui/flow.ts`) draws the cards around the
+   * What `fn` leads to, without doing it: runs it, reads the screen, its title and the bike's facts, then puts
+   * every field a move changes back as it was. The card column (`ui/flow.ts`) draws the cards around the
    * current one from this, so they are the very cards Next and Back lead to.
    */
   peek(fn: (j: Journey) => void): Peek {
     const keep = {
       st: JSON.stringify(this.st),
       bike: JSON.stringify(this.bike),
-      homeRef: this.home,
-      home: this.home ? JSON.stringify(this.home) : '',
       offer: this.offer,
+      newBike: this.newBike,
+      kept: JSON.stringify(this.kept),
       history: this.history.slice(),
       progressMax: this.progressMax,
       shownPath: this.shownPath.slice(),
       session: JSON.stringify(this.session),
-      tools: this.store.data.tools.slice(),
+      tools: JSON.stringify(this.tools),
     };
-    const store = this.store as any;
-    const ownSave = Object.prototype.hasOwnProperty.call(store, 'save');
-    const save = store.save;
-    store.save = () => undefined;
     try {
       fn(this);
       return { screen: this.screen(), title: this.context().title, facts: { ...this.bike.facts } };
     } finally {
-      if (ownSave) store.save = save;
-      else delete store.save;
       this.st = JSON.parse(keep.st);
       this.bike = JSON.parse(keep.bike);
-      this.home = keep.homeRef;
-      if (this.home) {
-        const was = JSON.parse(keep.home);
-        for (const k of Object.keys(this.home)) if (!(k in was)) delete (this.home as any)[k];
-        Object.assign(this.home, was);
-      }
       this.offer = keep.offer;
+      this.newBike = keep.newBike;
+      this.kept = JSON.parse(keep.kept);
       this.history = keep.history;
       this.progressMax = keep.progressMax;
       this.shownPath = keep.shownPath;
-      const sess = JSON.parse(keep.session);
-      for (const k of Object.keys(this.session)) if (!(k in sess)) delete (this.session as any)[k];
-      Object.assign(this.session, sess);
-      this.store.data.tools = keep.tools;
+      this.session = JSON.parse(keep.session);
+      this.tools = JSON.parse(keep.tools);
     }
   }
 
@@ -441,7 +464,7 @@ export class Journey {
   }
 
   private toolValue(tool: string, t: TutState | undefined, asking: boolean): boolean {
-    if (!t) return this.store.data.tools.includes(tool);
+    if (!t) return this.tools.includes(tool);
     if (this.impliedTools(t).includes(tool)) return true;
     if (t.tools) return t.tools.includes(tool);
     if (tool in t.toolAnswers) return t.toolAnswers[tool];
@@ -498,7 +521,7 @@ export class Journey {
     } else {
       this.bike.facts[key] = v;
     }
-    this.persist();
+    this.keepFacts();
   }
 
   answerTool(tool: string, has: boolean): void {
@@ -524,8 +547,8 @@ export class Journey {
     // the flow made findings (to-do items need a garage bike).
     const learned = this.learned();
     const end = s.kind === 'done' || s.kind === 'todo' || s.kind === 'shop';
-    const findings = this.home ? 0 : this.bike.findings.length;
-    if (learned.length || (end && findings)) return { kind: 'keep', learned, bike: this.home?.name ?? null, findings, canBack: this.canBack };
+    const findings = this.base ? 0 : this.bike.findings.length;
+    if (learned.length || (end && findings)) return { kind: 'keep', learned, bike: this.base?.name ?? null, findings, canBack: this.canBack };
     return s;
   }
 
@@ -550,7 +573,7 @@ export class Journey {
       case 'done':
         return { kind: 'done', title: s.title, minutes: s.minutes, askFixed: s.askFixed, canBack: this.canBack };
       case 'todo':
-        return { kind: 'todo', title: s.title, items: this.store.todos(this.bike), canBack: this.canBack };
+        return { kind: 'todo', title: s.title, items: todos(this.bike), canBack: this.canBack };
       case 'exit':
         return { kind: 'exit', exitKind: s.kind, message: s.message, canJump: false, putBack: [], labels: [], canBack: this.canBack };
     }
@@ -645,10 +668,7 @@ export class Journey {
   private recordFinding(inspection: string, state: string, pos: string | undefined, hit: { job: string; urgency: string } | null, source: string): void {
     const insp = this.c.inspection(inspection);
     const st = insp?.states.find((x: any) => x.id === state);
-    this.store.addFinding(this.bike, {
-      inspection, pos, state, job: hit?.job, urgency: hit?.urgency, source, date: new Date().toISOString().slice(0, 10),
-    });
-    this.persist();
+    addFinding(this.bike, { inspection, pos, state, job: hit?.job, urgency: hit?.urgency, source, date: this.date });
     if (hit && st) this.st.found.push(st.label);
   }
 
@@ -821,7 +841,7 @@ export class Journey {
 
   private findingLabels(job?: string): string[] {
     const out = new Set(this.st.found);
-    for (const f of this.store.todos(this.bike)) {
+    for (const f of todos(this.bike)) {
       if (job && f.job !== job) continue;
       const st = this.c.inspection(f.inspection)?.states.find((x: any) => x.id === f.state);
       if (st) out.add(st.label);
@@ -882,7 +902,7 @@ export class Journey {
 
   private newTut(id: string, params: Record<string, string>): TutState {
     return {
-      id, params, choices: {}, tools: null, ticked: [...this.store.data.tools], toolAnswers: {},
+      id, params, choices: {}, tools: null, ticked: [...this.tools], toolAnswers: {},
       partsDone: false, started: false, path: [], taps: {}, jumped: false,
     };
   }
@@ -1142,7 +1162,7 @@ export class Journey {
     t.tools = [...new Set([...t.ticked, ...this.impliedTools(t)])];
     // Remember the user's tools for the next run.
     const listed = [...scr.required, ...scr.oneOf.flatMap((u) => u.options), ...scr.helpful];
-    this.store.setTools([...new Set([...this.store.data.tools.filter((x) => !listed.includes(x)), ...t.ticked])]);
+    this.tools = [...new Set([...this.tools.filter((x) => !listed.includes(x)), ...t.ticked])];
     const res = this.tutRun(t);
     if (!('ok' in res)) return;
     t.started = true;
@@ -1285,8 +1305,7 @@ export class Journey {
       return;
     }
     if (def?.job) {
-      this.store.clearJob(this.bike, def.job, new Date().toISOString().slice(0, 10));
-      this.persist();
+      clearJob(this.bike, def.job, this.date);
     }
     const askFixed = !!this.st.diag && this.st.diag.next < (this.c.ix.diagnoses.get(this.st.diag.id)?.checks.length ?? 0);
     this.st.stage = { k: 'done', title: this.c.jobTitle(def?.job ?? t.id), minutes: this.st.minutes, askFixed };

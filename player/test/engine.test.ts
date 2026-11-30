@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { REPO } from '../../tools/test/helpers.js';
 import { Content } from '../src/engine/content.js';
-import { Journey, Session, type Screen } from '../src/engine/journey.js';
-import { memoryKV, Store } from '../src/engine/store.js';
+import { Journey, type Screen } from '../src/engine/journey.js';
+import { worldWith } from './drive.js';
 
 const raw = readFileSync(join(REPO, 'build/bundle.json'), 'utf8');
 
@@ -15,9 +15,7 @@ function setup(change: (b: any) => void): Journey {
   const b = JSON.parse(raw);
   change(b);
   const c = new Content(b);
-  const store = new Store(memoryKV());
-  const bike = store.addBike('Test bike', KNOWN);
-  const j = new Journey(c, store, bike, new Session(), { tutorial: 'adjust-rear-shifting' });
+  const j = new Journey(c, worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
   j.choose('hold_bike', 'stand');
   j.startTutorial();
   return j;
@@ -133,7 +131,6 @@ describe('engine', () => {
   });
 
   it('an inspection with a default: in a tutorial its state has no button and Next takes it', () => {
-    const s = new Session();
     const b = JSON.parse(raw);
     const insp = b.inspections.find((x: any) => x.id === 'derailleur-alignment');
     insp.default = 'straight';
@@ -142,9 +139,7 @@ describe('engine', () => {
     for (const cs of b.tutorials.find((t: any) => t.id === 'adjust-rear-shifting').cases) {
       cs.case.sequence.unshift({ inspect: 'derailleur-alignment', outcomes: { straight: 'continue', crooked: { exit: { kind: 'unsafe', text: 'Do not ride.' } } } });
     }
-    const store = new Store(memoryKV());
-    const bike = store.addBike('Test bike', KNOWN);
-    const j = new Journey(new Content(b), store, bike, s, { tutorial: 'adjust-rear-shifting' });
+    const j = new Journey(new Content(b), worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
     j.choose('hold_bike', 'stand');
     j.startTutorial();
     const card = j.screen();
@@ -153,7 +148,7 @@ describe('engine', () => {
     expect(card.kind === 'card' && card.card.question).toBe('Looks bent?');
     expect(card.kind === 'card' && card.card.nextEnabled).toBe(true);
     j.next();
-    expect(s.answers['derailleur-alignment']).toBe('straight');
+    expect(j.garage().session.answers['derailleur-alignment']).toBe('straight');
     const nx = j.screen();
     expect(nx.kind === 'card' && nx.card.id).not.toBe('derailleur-alignment');
   });
@@ -173,9 +168,7 @@ describe('the barrel adjuster: a fact with 3D, asked last in the facts phase (ow
   function start(facts: Record<string, string> | null, change: (b: any) => void = () => {}, flow: { tutorial: string } | { diagnosis: string } = { tutorial: 'adjust-rear-shifting' }) {
     const b = JSON.parse(raw);
     change(b);
-    const store = new Store(memoryKV());
-    const bike = facts ? store.addBike('Test bike', facts) : null;
-    return { j: new Journey(new Content(b), store, bike, new Session(), flow), store, bike };
+    return { j: new Journey(new Content(b), worldWith(facts && { facts }), flow) };
   }
   /** Answers each question from `answers` until another screen comes; returns the keys asked, in order. */
   function answer(j: Journey, answers: Record<string, any>): string[] {
@@ -272,9 +265,7 @@ describe('a tutorial started on a bike it does not fit', () => {
     const b = JSON.parse(raw);
     change(b);
     const c = new Content(b);
-    const store = new Store(memoryKV());
-    const bike = facts ? store.addBike('Test bike', facts) : null;
-    return { j: new Journey(c, store, bike, new Session(), { tutorial: 'adjust-rear-shifting' }), c };
+    return { j: new Journey(c, worldWith(facts && { facts }), { tutorial: 'adjust-rear-shifting' }), c };
   };
   const hubText = (c: Content) => c.job('adjust-rear-shifting').covers.not_covered.find((n: any) => n.when['drive.gear_type']?.[0] === 'hub_gear').text;
 
