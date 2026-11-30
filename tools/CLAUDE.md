@@ -14,7 +14,7 @@ Read first: `docs/architecture/content-model.md` (the words and how they fit). E
 - **Shared with the player:** `lib/conditions.ts` and `lib/resolve.ts`. They are dependency-free and work on bundle data. Change them only with the player in mind, and run `npm test` (the player tests use them).
 - **Job files are expanded at load time** (`lib/jobfile.ts`), so everything after stage 1 sees the old shapes: a tutorial, its cases (one per way, named after it) and steps. The tutorial and cases are views of the job file (`YamlFile.toDoc` maps their paths into it): always get lines through `lineAt(file, path)`, never from `file.doc` with their paths.
 - **`lib/journeys.ts` is independent on purpose.** The player tests compare the app's journeys with it. Do not make one call the other.
-- **A new rule:** add it to `lib/rules.ts` with a one-line meaning, report it through `lib/issues.ts` in the one-line format, and add a test in `test/check.test.ts`. `test/helpers.ts` copies the content to a temp folder so a test can break it on purpose.
+- **A new rule:** add it to `lib/rules.ts` with a one-line meaning, report it through `lib/issues.ts` in the one-line format, and add a test in `test/rules.test.ts` (rules broken on purpose; `test/check.test.ts` holds the real content, the ledger and job files). `test/helpers.ts` copies the content to a temp folder so a test can break it on purpose.
 - **A schema change touches:** `schema/*.schema.json`, the content, `render.ts` (so reviewers see the new field), the bundle, and the player if it reads the field. Say any bundle change in your final message.
 - **Output must stay deterministic** (no timestamps, stable order). `build/` is committed.
 

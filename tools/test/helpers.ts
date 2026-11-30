@@ -9,6 +9,12 @@ import { runCheck, type RunResult } from '../lib/run.js';
 
 export const REPO = resolve(import.meta.dirname, '../..');
 
+/** The job file of the golden example. */
+export const JOB = 'content/jobs/adjust-rear-shifting.yaml';
+
+/** The one-line format every error prints in. */
+export const ERROR_LINE = /^ERROR [^\s|]+(:\d+)? \| [^|]+ \| [a-z0-9-]+ \| .+$/;
+
 export class Sandbox {
   readonly root: string;
 
