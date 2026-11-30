@@ -31,7 +31,7 @@ Where things are and which guide to load; how an area works is in that area's `C
 | Publishing the test build | `dist/` | `docs/sharing.md` |
 
 - **Generated, never edited by hand:** `build/`, `player/public/parts/`, `player/src/stage/mounts.ts`, `player/src/stage/rd-rig.ts`.
-- `reviews/ledger.yaml`: review sign-offs (created by the first sign). `scratch/`: git-ignored, yours (`npm run clean` empties it). `legacy/`: the old prototype, reference only, never imported.
+- `reviews/ledger.yaml`: review sign-offs (created by the first sign); only a mechanic approves, agents sign as `agent`, which never counts. `scratch/`: git-ignored, yours (`npm run clean` empties it). `legacy/`: the old prototype, reference only, never imported.
 
 ## Commands
 

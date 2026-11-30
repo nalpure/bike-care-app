@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatIssue } from '../lib/issues.js';
+import { isApproved, roleRefusal } from '../lib/review.js';
 import { runCheck } from '../lib/run.js';
 import { errorsOf, REPO, Sandbox, show, step } from './helpers.js';
 
@@ -180,7 +181,38 @@ describe('review units and the ledger', () => {
     const after = b.run();
     expect(show(after)).toBe('');
     expect(unit(after, 'card:step:check-high-limit').byRole.mechanic.status).toBe('approved');
-    expect(unit(after, 'card:step:check-high-limit').byRole.beginner.status).toBe('unreviewed');
+    expect(unit(after, 'card:step:check-high-limit').byRole.agent.status).toBe('unreviewed');
+    expect(isApproved(unit(after, 'card:step:check-high-limit'))).toBe(true);
+  });
+
+  it('an agent sign-off is a read, never an approval; every unit needs the mechanic', () => {
+    const b = sandbox();
+    mkdirSync(join(b.root, 'reviews'));
+    const before = b.run();
+    for (const s of before.review) expect(s.unit.roles, s.unit.id).toContain('mechanic');
+    const j = unit(before, 'journey:road-bike-stand/chain-falls-off-on-test-ride').unit;
+    writeFileSync(join(b.root, 'reviews/ledger.yaml'), `reviews:\n  - { unit: "${j.id}", hash: "${j.hash}", role: agent, by: "run-1", date: "2026-11-29", verdict: read }\n`);
+    const after = b.run();
+    expect(show(after)).toBe('');
+    expect(unit(after, j.id).byRole.agent.status).toBe('read');
+    expect(unit(after, j.id).byRole.mechanic.status).toBe('unreviewed');
+    expect(isApproved(unit(after, j.id))).toBe(false);
+  });
+
+  it('the ledger refuses an agent approval and the old beginner role', () => {
+    for (const [role, verdict] of [['agent', 'approved'], ['beginner', 'approved'], ['mechanic', 'read']]) {
+      const b = sandbox();
+      mkdirSync(join(b.root, 'reviews'));
+      writeFileSync(join(b.root, 'reviews/ledger.yaml'), `reviews:\n  - { unit: "card:step:check-high-limit", hash: "abcdefabcdef", role: ${role}, by: "x", date: "2026-11-29", verdict: ${verdict} }\n`);
+      expect(b.run().issues.errors.length, `${role} ${verdict}`).toBeGreaterThan(0);
+      b.dispose();
+    }
+  });
+
+  it('an agent may sign only as agent', () => {
+    expect(roleRefusal('mechanic', { CLAUDECODE: '1' })).toMatch(/agent/);
+    expect(roleRefusal('agent', { CLAUDECODE: '1' })).toBeNull();
+    expect(roleRefusal('mechanic', {})).toBeNull();
   });
 
   it('rewording a step invalidates its card and the journeys that show it, not the flow tree', () => {

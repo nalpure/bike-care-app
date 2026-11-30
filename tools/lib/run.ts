@@ -9,7 +9,7 @@ import { Issues } from './issues.js';
 import { runProfile, type JourneyResult } from './journeys.js';
 import { buildBundle, journeyFiles, pathCount, renderReport, writeOutputs, type Outputs } from './output.js';
 import { checkStatic } from './refs.js';
-import { cardUnits, checkLedger, journeyUnits, reviewFiles, statusOf, treeUnits, type UnitStatus } from './review.js';
+import { cardUnits, checkLedger, isApproved, journeyUnits, reviewFiles, statusOf, treeUnits, type UnitStatus } from './review.js';
 
 export interface RunOptions {
   /** write build/ (bundle only when there are no errors) */
@@ -58,8 +58,8 @@ export function runCheck(root: string, opts: RunOptions): RunResult {
   for (const t of flows.tutorials) result.summary.push(`  tutorial ${t.id}: ${t.paths.length} paths, ${t.exits.length} exits before the first step`);
   for (const d of flows.diagnoses) result.summary.push(`  diagnosis ${d.id}: ${d.paths.length} paths, ${d.exits.length} not-covered exits`);
   for (const [id, p] of result.profiles) for (const r of p.results) result.summary.push(`  profile ${id} / ${r.journey}: ${r.ending}, ${r.minutes} min`);
-  const open = result.review.filter((s) => Object.values(s.byRole).some((x) => x.status !== 'approved')).length;
-  result.summary.push(`Review: ${units.length} units, ${open} not fully signed. See build/review/index.md.`);
+  const open = result.review.filter((s) => !isApproved(s)).length;
+  result.summary.push(`Review: ${units.length} units, ${open} not approved by a mechanic. See build/review/index.md.`);
   if (opts.write) result.summary.push(`Wrote build/review/ (${result.outputs.files.size} files), build/report.md${result.bundle ? ', build/bundle.json' : ''}.`);
   return result;
 }

@@ -2,14 +2,14 @@
 
 > Test build. The repair steps are unverified drafts and were not checked by a mechanic.
 
-Every piece of text the user sees, exactly once. Review the wording as a beginner, the mechanics as a mechanic.
+Every piece of text the user sees, exactly once. A mechanic reviews the mechanics and approves; an agent reads the wording as a beginner would, which never counts as approval.
 Where a card appears, and what is apart at that moment, is listed under it. Order, branches and exits are reviewed in the flow trees.
 
 ## Inspections
 
 ### Look at the rear derailleur
 
-<sub>Unit `card:inspection:derailleur-alignment` · hash `a089a90aeda5` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:inspection:derailleur-alignment` · hash `a089a90aeda5` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>inspection · 1 min</sub>
 
@@ -33,7 +33,7 @@ Animation: "A bent hanger tilts the derailleur" (clip hanger-bend)
 
 ### Look at the chain
 
-<sub>Unit `card:inspection:chain-condition` · hash `9e85446a8c95` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:inspection:chain-condition` · hash `9e85446a8c95` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>inspection · 1 min</sub>
 
@@ -58,7 +58,7 @@ Animation: "Turn the pedals backwards" (crank rotate, backward, slowly, two full
 
 ### Test ride the gears
 
-<sub>Unit `card:inspection:shift-test-ride` · hash `a4ee81a4e584` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:inspection:shift-test-ride` · hash `a4ee81a4e584` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>inspection · 3 min</sub>
 
@@ -87,7 +87,7 @@ Animation: "Shift one gear at a time while you ride" (clip shift-test-ride)
 
 ### Clamp the bike in the stand
 
-<sub>Unit `card:step:clamp-in-stand` · hash `627f7668f32a` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:clamp-in-stand` · hash `627f7668f32a` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>action · 2 min</sub>
 
@@ -107,7 +107,7 @@ Animation: "Close the clamp around the seat post" (stand_clamp rotate, clockwise
 
 ### Hang the bike up
 
-<sub>Unit `card:step:hang-bike` · hash `319aca2f1366` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:hang-bike` · hash `319aca2f1366` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>action · 3 min</sub>
 
@@ -127,7 +127,7 @@ Animation: "Lift the rear of the bike onto the hook" (bike pull, up, until the r
 
 ### Turn the bike over
 
-<sub>Unit `card:step:turn-upside-down` · hash `75a66efc971c` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:turn-upside-down` · hash `75a66efc971c` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>action · 2 min</sub>
 
@@ -147,7 +147,7 @@ Animation: "Turn the bike over onto the mat" (bike rotate, half a turn)
 
 ### Take the bike out of the stand
 
-<sub>Unit `card:step:unclamp-from-stand` · hash `273e3c96cda3` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:unclamp-from-stand` · hash `273e3c96cda3` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>action · 1 min</sub>
 
@@ -167,7 +167,7 @@ Animation: "Open the clamp while you hold the bike" (stand_clamp rotate, counter
 
 ### Take the bike down
 
-<sub>Unit `card:step:take-bike-down` · hash `3d4218aaf45a` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:take-bike-down` · hash `3d4218aaf45a` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>action · 1 min</sub>
 
@@ -187,7 +187,7 @@ Animation: "Lift the bike off and set it down" (bike push, down, until the rear 
 
 ### Turn the bike back over
 
-<sub>Unit `card:step:turn-bike-upright` · hash `acf187848562` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:turn-bike-upright` · hash `acf187848562` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>action · 1 min</sub>
 
@@ -205,7 +205,7 @@ Animation: "Turn the bike back onto its wheels" (bike rotate, half a turn)
 
 ### Park the bike
 
-<sub>Unit `card:step:park-bike` · hash `91886468e7d5` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:park-bike` · hash `91886468e7d5` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>action · 1 min</sub>
 
@@ -223,7 +223,7 @@ Animation: "Lean the rear wheel against the wall" (clip park-at-wall)
 
 ### Shift to the hardest gear
 
-<sub>Unit `card:step:shift-to-smallest-sprocket` · hash `156f6e7b1792` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:shift-to-smallest-sprocket` · hash `156f6e7b1792` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>action · 1 min</sub>
 
@@ -239,7 +239,7 @@ Animation: "Shift while the pedals turn" (clip shift-to-smallest)
 
 ### Ride into the hardest gear
 
-<sub>Unit `card:step:ride-to-smallest-sprocket` · hash `852e7f1bd03e` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:ride-to-smallest-sprocket` · hash `852e7f1bd03e` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>action · 2 min</sub>
 
@@ -255,7 +255,7 @@ Ride slowly on a quiet path and shift into the hardest gear, the smallest sprock
 
 ### Set the outer limit (H screw)
 
-<sub>Unit `card:step:check-high-limit` · hash `4cc9d7937d2a` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:check-high-limit` · hash `4cc9d7937d2a` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>check · 3 min</sub>
 
@@ -277,7 +277,7 @@ Tools. Needed: none. One of these, depending on your part: A tool for the small 
 
 ### Shift to the easiest gear
 
-<sub>Unit `card:step:shift-to-largest-sprocket` · hash `84010c3d43a1` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:shift-to-largest-sprocket` · hash `84010c3d43a1` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>action · 1 min</sub>
 
@@ -293,7 +293,7 @@ Animation: "Shift one gear at a time" (clip shift-to-largest)
 
 ### Ride into the easiest gear
 
-<sub>Unit `card:step:ride-to-largest-sprocket` · hash `90395c756aef` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:ride-to-largest-sprocket` · hash `90395c756aef` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>action · 2 min</sub>
 
@@ -309,7 +309,7 @@ Ride slowly and shift one gear at a time into the easiest gear, the largest spro
 
 ### Set the inner limit (L screw)
 
-<sub>Unit `card:step:check-low-limit` · hash `ac7756e385e2` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:check-low-limit` · hash `ac7756e385e2` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>check · 3 min</sub>
 
@@ -331,7 +331,7 @@ Tools. Needed: none. One of these, depending on your part: A tool for the small 
 
 ### Double-check the inner limit
 
-<sub>Unit `card:step:check-low-limit-by-hand` · hash `f8eb85e78459` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:check-low-limit-by-hand` · hash `f8eb85e78459` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>safety check · 2 min</sub>
 
@@ -353,7 +353,7 @@ Animation: "Push the derailleur in by hand" (clip limit-push-past)
 
 ### Check the gap to the sprockets
 
-<sub>Unit `card:step:check-b-gap` · hash `cbc97d614bc5` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:check-b-gap` · hash `cbc97d614bc5` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>check · 3 min</sub>
 
@@ -377,7 +377,7 @@ Tools. Needed: none. One of these, depending on your part: A tool for the small 
 
 ### Set the cable tension
 
-<sub>Unit `card:step:check-cable-tension` · hash `83ca5a504d14` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:check-cable-tension` · hash `83ca5a504d14` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>check · 5 min</sub>
 
@@ -400,7 +400,7 @@ Animation: "Shift through every gear and back" (clip shift-through-gears)
 
 ### Set the cable tension on short rides
 
-<sub>Unit `card:step:check-cable-tension-riding` · hash `d1b65c550b0e` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:check-cable-tension-riding` · hash `d1b65c550b0e` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>check · 10 min</sub>
 
@@ -423,7 +423,7 @@ Ride slowly and shift one gear at a time, through all gears and back: every shif
 
 ### Test ride the gears
 
-<sub>Unit `card:step:test-ride-gears` · hash `adc36640ba27` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:step:test-ride-gears` · hash `adc36640ba27` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>safety check · 3 min</sub>
 
@@ -449,7 +449,7 @@ Animation: "Shift one gear at a time while you ride" (clip shift-test-ride)
 
 ### Question: bike.category
 
-<sub>Unit `card:fact:bike.category` · hash `a9d4793040d3` · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:fact:bike.category` · hash `a9d4793040d3` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 "What type of bike is it?" / "Was für ein Fahrradtyp ist es?"
 
@@ -467,7 +467,7 @@ Help behind "?": A mountain bike has wide, knobbly tyres and a straight handleba
 
 ### Question: bike.ebike
 
-<sub>Unit `card:fact:bike.ebike` · hash `7dcf2e2a2e4b` · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:fact:bike.ebike` · hash `7dcf2e2a2e4b` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 "Is your bike an e-bike?" / "Ist dein Fahrrad ein E-Bike?"
 
@@ -481,7 +481,7 @@ Help behind "?": An e-bike has a battery, usually on the frame or behind the sea
 
 ### Question: drive.gear_type
 
-<sub>Unit `card:fact:drive.gear_type` · hash `9d033d9585fc` · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:fact:drive.gear_type` · hash `9d033d9585fc` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 "Which gears does your bike have?" / "Welche Schaltung hat dein Fahrrad?"
 
@@ -499,7 +499,7 @@ Help behind "?": Look at the rear wheel. Chain and derailleur: several sprockets
 
 ### Question: drive.shifting
 
-<sub>Unit `card:fact:drive.shifting` · hash `95a38227ad3d` · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:fact:drive.shifting` · hash `95a38227ad3d` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 "How is your rear derailleur shifted?" / "Wie wird dein Schaltwerk geschaltet?"
 
@@ -515,7 +515,7 @@ Help behind "?": Follow the shifter on the right of the handlebar to the rear de
 
 ### Question: drive.barrel_adjuster
 
-<sub>Unit `card:fact:drive.barrel_adjuster` · hash `dbc63f9f9fb2` · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:fact:drive.barrel_adjuster` · hash `dbc63f9f9fb2` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 "Where is the barrel adjuster?" / "Wo ist der Zugeinsteller?"
 
@@ -538,7 +538,7 @@ Animation: "A small ribbed knob you can turn by hand, where the gear cable goes 
 
 ### Bike sheet: Bike / Fahrrad
 
-<sub>Unit `card:fact-group:bike` · hash `29365e6d18e4` · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:fact-group:bike` · hash `29365e6d18e4` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>The bike sheet's group "Bike / Fahrrad", icon `bike`. One line per fact: its label, then what the user can enter.</sub>
 
@@ -556,7 +556,7 @@ Animation: "A small ribbed knob you can turn by hand, where the gear cable goes 
 
 ### Bike sheet: Drivetrain / Antrieb
 
-<sub>Unit `card:fact-group:drive` · hash `54c2145882ca` · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:fact-group:drive` · hash `54c2145882ca` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>The bike sheet's group "Drivetrain / Antrieb", icon `drivetrain`. One line per fact: its label, then what the user can enter.</sub>
 
@@ -575,7 +575,7 @@ Animation: "A small ribbed knob you can turn by hand, where the gear cable goes 
 
 ### Bike sheet: Geometry / Geometrie
 
-<sub>Unit `card:fact-group:geometry` · hash `a6a307fe530a` · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:fact-group:geometry` · hash `a6a307fe530a` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 <sub>The bike sheet's group "Geometry / Geometrie", icon `geometry`. One line per fact: its label, then what the user can enter.</sub>
 
@@ -598,7 +598,7 @@ Animation: "A small ribbed knob you can turn by hand, where the gear cable goes 
 
 ### Run choice: hold_bike
 
-<sub>Unit `card:choice:hold_bike` · hash `a20395db4319` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:choice:hold_bike` · hash `a20395db4319` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 "How will you hold the bike while you work?"
 
@@ -618,7 +618,7 @@ Animation: "A small ribbed knob you can turn by hand, where the gear cable goes 
 
 ### Adjust the rear gears
 
-<sub>Unit `card:job:adjust-rear-shifting` · hash `8f20f9c2eb03` · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:job:adjust-rear-shifting` · hash `8f20f9c2eb03` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Shop text: "The rear gears shift slowly or noisily. Please adjust the rear derailleur and check the gear cable."
 
@@ -630,7 +630,7 @@ Tutorial: `adjust-rear-shifting`
 
 ### Clean and oil the chain
 
-<sub>Unit `card:job:chain-care` · hash `df6d8765457e` · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:job:chain-care` · hash `df6d8765457e` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Shop text: "The chain is dry, dirty or rusty. Please clean and oil it, and check it for wear."
 
@@ -642,7 +642,7 @@ Tutorial: none (shop only)
 
 ### Have the rear gears checked
 
-<sub>Unit `card:job:derailleur-check-at-shop` · hash `82b753e49088` · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:job:derailleur-check-at-shop` · hash `82b753e49088` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Shop text: "The rear gears do not work as they should. Please check the rear derailleur, the part that holds it, and the gear cable."
 
@@ -654,7 +654,7 @@ Tutorial: none (shop only)
 
 ### State: bike_in_stand
 
-<sub>Unit `card:state:bike_in_stand` · hash `a87311ed8f9d` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:state:bike_in_stand` · hash `a87311ed8f9d` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 The bike is clamped in a work stand.
 
@@ -662,7 +662,7 @@ Put back: "Take the bike out of the stand."
 
 ### State: bike_hung
 
-<sub>Unit `card:state:bike_hung` · hash `1a0436a1b739` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:state:bike_hung` · hash `1a0436a1b739` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 The bike hangs from a hook or a rope.
 
@@ -670,7 +670,7 @@ Put back: "Take the bike down."
 
 ### State: bike_upside_down
 
-<sub>Unit `card:state:bike_upside_down` · hash `aec4728757ec` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:state:bike_upside_down` · hash `aec4728757ec` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 The bike stands upside down on its saddle and handlebar.
 
@@ -680,21 +680,21 @@ Put back: "Turn the bike back onto its wheels."
 
 ### Bike work stand
 
-<sub>Unit `card:tool:bike-stand` · hash `77a55a73cbcf` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:tool:bike-stand` · hash `77a55a73cbcf` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Name: "Bike work stand" (tool)
 <sub>Step texts may call it: "stand"</sub>
 
 ### Strong hook or rope that can carry the bike
 
-<sub>Unit `card:tool:hook-or-rope` · hash `b3f0606029b5` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:tool:hook-or-rope` · hash `b3f0606029b5` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Name: "Strong hook or rope that can carry the bike" (tool)
 <sub>Step texts may call it: "hook or rope"</sub>
 
 ### Soft mat or old blanket
 
-<sub>Unit `card:tool:work-mat` · hash `31eb57c9c5b3` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:tool:work-mat` · hash `31eb57c9c5b3` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Name: "Soft mat or old blanket" (tool)
 <sub>Step texts may call it: "mat", "blanket"</sub>
@@ -702,7 +702,7 @@ Name: "Soft mat or old blanket" (tool)
 
 ### Small cross-head screwdriver
 
-<sub>Unit `card:tool:small-cross-screwdriver` · hash `9c6cedcfa56d` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:tool:small-cross-screwdriver` · hash `9c6cedcfa56d` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Name: "Small cross-head screwdriver" (tool)
 <sub>Step texts may call it: "screwdriver"</sub>
@@ -710,7 +710,7 @@ Name: "Small cross-head screwdriver" (tool)
 
 ### Small hex keys
 
-<sub>Unit `card:tool:small-hex-keys` · hash `29b1356bf29a` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:tool:small-hex-keys` · hash `29b1356bf29a` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Name: "Small hex keys" (tool)
 <sub>Step texts may call it: "hex key"</sub>
@@ -720,7 +720,7 @@ Name: "Small hex keys" (tool)
 
 ### A tool for the small screws on the rear derailleur
 
-<sub>Unit `card:tool-set:derailleur-screw-tool` · hash `5513ce84a7c2` · mechanic: ⬜ not reviewed · beginner: ⬜ not reviewed</sub>
+<sub>Unit `card:tool-set:derailleur-screw-tool` · hash `5513ce84a7c2` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Name: "A tool for the small screws on the rear derailleur" (one of these, depending on your part)
 

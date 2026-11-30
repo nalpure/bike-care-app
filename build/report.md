@@ -25,11 +25,13 @@ Read any single path with `npm run walk -- --list` and `npm run walk -- <path-id
 
 Details per unit in [review/index.md](review/index.md).
 
-| Unit kind | Units | Mechanic signed | Beginner signed | Changed since sign-off |
+Only a mechanic approves; an agent's read never counts as approval.
+
+| Unit kind | Units | Approved by a mechanic | Read by an agent | Changed since sign-off |
 | --- | --- | --- | --- | --- |
-| card | 42 | 0 of 31 | 0 of 42 | 0 |
+| card | 42 | 0 of 42 | 0 of 42 | 0 |
 | tree | 3 | 0 of 3 | — | 0 |
-| journey | 7 | — | 0 of 7 | 0 |
+| journey | 7 | 0 of 7 | 0 of 7 | 0 |
 
 ## Time per bike and choice (complete paths)
 

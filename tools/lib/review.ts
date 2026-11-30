@@ -8,6 +8,10 @@
 //
 // A sign-off in reviews/ledger.yaml names a unit, its hash at review time, a role and a verdict.
 // A unit counts as reviewed for a role only while its hash is unchanged.
+//
+// Roles (owner, 2026-11-29): a mechanic is a person and the only one who approves; every unit needs one.
+// An agent signs only as agent, reading a card or journey as a beginner would; its verdict is "read" or
+// "changes_requested" and never counts as approved. trees have no agent role.
 
 import { createHash } from 'node:crypto';
 import type { Content } from './content.js';
@@ -19,8 +23,22 @@ import { exitTag, NOTICE, toolName } from './render.js';
 import { lineAt } from './yamlfile.js';
 import type { Issues } from './issues.js';
 
-export type Role = 'mechanic' | 'beginner';
-export const ROLES: Role[] = ['mechanic', 'beginner'];
+export type Role = 'mechanic' | 'agent';
+export const ROLES: Role[] = ['mechanic', 'agent'];
+/** The verdicts each role may give; the first is the default of npm run review -- sign. */
+export const VERDICTS: Record<Role, Verdict[]> = { mechanic: ['approved', 'changes_requested'], agent: ['read', 'changes_requested'] };
+export type Verdict = 'approved' | 'changes_requested' | 'read';
+
+/** Why this process may not sign with the role, or null. Claude Code sets CLAUDECODE in the shells it runs. */
+export function roleRefusal(role: Role, env: Record<string, string | undefined>): string | null {
+  if (role === 'mechanic' && env.CLAUDECODE) return 'An agent signs only with --role agent. A mechanic signs from their own terminal.';
+  return null;
+}
+
+/** A unit is approved when the mechanic approved its current hash. The agent's read does not count. */
+export function isApproved(s: UnitStatus): boolean {
+  return s.byRole.mechanic?.status === 'approved';
+}
 
 export interface Unit {
   id: string;
@@ -34,7 +52,7 @@ export interface Unit {
   lines: string[];
 }
 
-export type Status = 'approved' | 'changes_requested' | 'changed' | 'unreviewed';
+export type Status = Verdict | 'changed' | 'unreviewed';
 
 export interface UnitStatus {
   unit: Unit;
@@ -198,8 +216,8 @@ export function cardUnits(c: Content, flows: Flows): Unit[] {
   const add = (kind: string, id: string, title: string, def: unknown, roles: Role[], body: string[]) =>
     units.push({ id: `card:${kind}:${id}`, kind: 'card', title, hash: hashOf(def), roles, file, lines: body });
 
-  for (const [id, e] of c.inspections) add('inspection', id, e.def.title, e.def, ['mechanic', 'beginner'], inspectionCard(c, e.def, ctx.get(`inspection:${id}`)));
-  for (const [id, e] of c.steps) add('step', id, e.def.title, e.def, ['mechanic', 'beginner'], stepCard(c, e.def, ctx.get(`step:${id}`)));
+  for (const [id, e] of c.inspections) add('inspection', id, e.def.title, e.def, ['mechanic', 'agent'], inspectionCard(c, e.def, ctx.get(`inspection:${id}`)));
+  for (const [id, e] of c.steps) add('step', id, e.def.title, e.def, ['mechanic', 'agent'], stepCard(c, e.def, ctx.get(`step:${id}`)));
   for (const [key, e] of c.facts) {
     const f = e.def;
     if (!f.question) continue;
@@ -213,7 +231,7 @@ export function cardUnits(c: Content, flows: Flows): Unit[] {
     if (scene || f.animation) body.push('', '<sub>Asked with the 3D view; a flow lists it after its plain questions.</sub>');
     if (scene) body.push('', scene);
     if (f.animation) body.push('', `Animation: ${anim(f.animation)}`);
-    add('fact', key, `Question: ${key}`, f, ['beginner'], body);
+    add('fact', key, `Question: ${key}`, f, ['mechanic', 'agent'], body);
   }
   const tr = (t: any) => `${t?.en ?? ''}${t?.de ? ` / ${t.de}` : ''}`;
   for (const [id, g] of c.factGroups) {
@@ -227,7 +245,7 @@ export function cardUnits(c: Content, flows: Flows): Unit[] {
       if (!f.question) for (const [v, a] of Object.entries<any>(f.answers ?? {})) body.push(`  - \`${v}\`: ${tr(a)}`);
     }
     const def = { group: g.def, facts: facts.map((f) => ({ key: f.key, label: f.label, type: f.type, unit: f.unit, min: f.min, max: f.max, values: f.values, answers: f.question ? undefined : f.answers })) };
-    add('fact-group', id, `Bike sheet: ${tr(g.def.label)}`, def, ['beginner'], body);
+    add('fact-group', id, `Bike sheet: ${tr(g.def.label)}`, def, ['mechanic', 'agent'], body);
   }
   for (const [id, e] of c.choices) {
     const body = [`"${e.def.question}"`, ''];
@@ -236,17 +254,17 @@ export function cardUnits(c: Content, flows: Flows): Unit[] {
       if (o.note) body.push(`  - ${o.note}`);
       if (o.warning) body.push(`  - ⚠ ${o.warning}`);
     }
-    add('choice', id, `Run choice: ${id}`, e.def, ['mechanic', 'beginner'], body);
+    add('choice', id, `Run choice: ${id}`, e.def, ['mechanic', 'agent'], body);
   }
   for (const [id, e] of c.jobs) {
-    add('job', id, e.def.title, e.def, ['beginner'], [
+    add('job', id, e.def.title, e.def, ['mechanic', 'agent'], [
       `Shop text: "${e.def.shop.tell}"`, '', `Price: ${e.def.shop.price_eur} (${e.def.shop.price_source})`, '',
       ...(e.def.service ? [`Service: every ${e.def.service.interval_km} km (${e.def.service.source})`, ''] : []),
       `Tutorial: ${e.def.tutorial ? `\`${e.def.tutorial}\`` : 'none (shop only)'}`,
     ]);
   }
   for (const [id, e] of c.states) {
-    add('state', id, `State: ${id}`, e.def, ['mechanic', 'beginner'], [
+    add('state', id, `State: ${id}`, e.def, ['mechanic', 'agent'], [
       e.def.description, '', `Put back: "${e.def.put_back}"`, ...(e.def.warning ? ['', `Standing warning: "${e.def.warning}"`] : []),
       ...(e.def.safety_checks?.length ? ['', `Safety checks after it is cleared: ${e.def.safety_checks.map((s: string) => `\`${s}\``).join(', ')}`] : []),
     ]);
@@ -255,12 +273,12 @@ export function cardUnits(c: Content, flows: Flows): Unit[] {
     const body = [`Name: "${e.def.name}" (${e.def.kind})`];
     if (e.def.mentions?.length) body.push(`<sub>Step texts may call it: ${e.def.mentions.map((m: string) => `"${m}"`).join(', ')}</sub>`);
     for (const s of e.def.substitutes ?? []) body.push(`- Instead you can use: ${s.name}${s.note ? ` (${s.note})` : ''}`);
-    add('tool', id, e.def.name, e.def, ['mechanic', 'beginner'], body);
+    add('tool', id, e.def.name, e.def, ['mechanic', 'agent'], body);
   }
   for (const [id, e] of c.toolSets) {
     const body = [`Name: "${e.def.name}" (one of these, depending on your part)`, '', `How to tell: "${e.def.tell_apart}"`, ''];
     for (const o of e.def.options) body.push(`- ${toolName(c, o.tool)}${o.when ? ` <sub>shown alone when ${cond(o.when)}</sub>` : ''}`);
-    add('tool-set', id, e.def.name, e.def, ['mechanic', 'beginner'], body);
+    add('tool-set', id, e.def.name, e.def, ['mechanic', 'agent'], body);
   }
   return units;
 }
@@ -477,7 +495,7 @@ export function journeyUnits(profiles: Map<string, { results: JourneyResult[] }>
   const units: Unit[] = [];
   for (const [pid, p] of profiles) {
     for (const r of p.results) {
-      units.push({ id: `journey:${pid}/${r.journey}`, kind: 'journey', title: r.title, hash: hashOf(r.markdown), roles: ['beginner'], file: `build/review/journeys/${pid}.md`, lines: [] });
+      units.push({ id: `journey:${pid}/${r.journey}`, kind: 'journey', title: r.title, hash: hashOf(r.markdown), roles: ['mechanic', 'agent'], file: `build/review/journeys/${pid}.md`, lines: [] });
     }
   }
   return units;
@@ -491,7 +509,7 @@ export interface LedgerEntry {
   role: Role;
   by: string;
   date: string;
-  verdict: 'approved' | 'changes_requested';
+  verdict: Verdict;
   note?: string;
 }
 
@@ -521,7 +539,7 @@ export function checkLedger(c: Content, units: Unit[], issues: Issues): LedgerEn
 
 // ---------------------------------------------------------------- files
 
-const MARK: Record<Status, string> = { approved: '✅ approved', changes_requested: '✏️ changes requested', changed: '🔄 changed since review', unreviewed: '⬜ not reviewed' };
+const MARK: Record<Status, string> = { approved: '✅ approved', read: '👁 read by agent', changes_requested: '✏️ changes requested', changed: '🔄 changed since review', unreviewed: '⬜ not reviewed' };
 
 function statusLine(s: UnitStatus): string {
   const roles = Object.entries(s.byRole).map(([r, x]) => `${r}: ${MARK[x.status]}${x.by ? ` (${x.by}, ${x.date})` : ''}`);
@@ -539,7 +557,7 @@ export function reviewFiles(statuses: UnitStatus[], journeyMarkdown: Map<string,
     ['job', 'Jobs and shop texts'], ['state', 'State labels'], ['tool', 'Tools'], ['tool-set', 'Tool sets (one of these)'],
   ];
   const C = head('Card sheet', [
-    'Every piece of text the user sees, exactly once. Review the wording as a beginner, the mechanics as a mechanic.',
+    'Every piece of text the user sees, exactly once. A mechanic reviews the mechanics and approves; an agent reads the wording as a beginner would, which never counts as approval.',
     'Where a card appears, and what is apart at that moment, is listed under it. Order, branches and exits are reviewed in the flow trees.',
   ]);
   for (const [kind, title] of groups) {
@@ -567,18 +585,18 @@ export function reviewFiles(statuses: UnitStatus[], journeyMarkdown: Map<string,
   // index
   const I = head('Review status', [
     'One line per review unit. A sign-off counts only while the unit is unchanged (same hash).',
-    'Sign with `npm run review -- sign <unit> --role mechanic|beginner --by "<name>"`. See `npm run review -- help`.',
+    'A unit is approved only when a mechanic approved it. An agent\'s read is shown but never counts as approval.',
+    'Sign with `npm run review -- sign <unit> --role mechanic|agent --by "<name>"`. See `npm run review -- help`.',
   ]);
   const counts = (kind: string) => {
     const list = statuses.filter((s) => s.unit.kind === kind);
-    const open = list.filter((s) => Object.values(s.byRole).some((x) => x.status !== 'approved')).length;
-    return `${list.length - open} of ${list.length} fully approved`;
+    return `${list.filter(isApproved).length} of ${list.length} approved by a mechanic`;
   };
   I.push(`- Cards: ${counts('card')}`, `- Flow trees: ${counts('tree')}`, `- Journeys: ${counts('journey')}`, '');
-  I.push('| Unit | Title | Mechanic | Beginner | File |', '| --- | --- | --- | --- | --- |');
+  I.push('| Unit | Title | Mechanic | Agent | File |', '| --- | --- | --- | --- | --- |');
   for (const s of statuses) {
     const cell = (r: string) => (s.byRole[r] ? MARK[s.byRole[r].status] : '—');
-    I.push(`| \`${s.unit.id}\` | ${s.unit.title.replace(/\|/g, '\\|')} | ${cell('mechanic')} | ${cell('beginner')} | [${s.unit.file.replace('build/review/', '')}](${s.unit.file.replace('build/review/', '')}) |`);
+    I.push(`| \`${s.unit.id}\` | ${s.unit.title.replace(/\|/g, '\\|')} | ${cell('mechanic')} | ${cell('agent')} | [${s.unit.file.replace('build/review/', '')}](${s.unit.file.replace('build/review/', '')}) |`);
   }
   files.set('build/review/index.md', [...I, ''].join('\n'));
   return files;

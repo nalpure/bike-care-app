@@ -47,15 +47,15 @@ export function renderReport(c: Content, flows: Flows, profiles: Map<string, { r
   for (const id of c.checks.keys()) L.push(`| [${id}](review/trees/${id}.md) | routine check | - | - | - | - | - |`);
   L.push('', 'Read any single path with `npm run walk -- --list` and `npm run walk -- <path-id>`.', '');
 
-  L.push('## Review status', '', 'Details per unit in [review/index.md](review/index.md).', '', '| Unit kind | Units | Mechanic signed | Beginner signed | Changed since sign-off |', '| --- | --- | --- | --- | --- |');
+  L.push('## Review status', '', 'Details per unit in [review/index.md](review/index.md).', '', 'Only a mechanic approves; an agent\'s read never counts as approval.', '', '| Unit kind | Units | Approved by a mechanic | Read by an agent | Changed since sign-off |', '| --- | --- | --- | --- | --- |');
   for (const kind of ['card', 'tree', 'journey'] as const) {
     const list = statuses.filter((s) => s.unit.kind === kind);
-    const signed = (role: string) => {
+    const signed = (role: string, status: string) => {
       const need = list.filter((s) => s.byRole[role]);
-      return need.length ? `${need.filter((s) => s.byRole[role].status === 'approved').length} of ${need.length}` : '—';
+      return need.length ? `${need.filter((s) => s.byRole[role].status === status).length} of ${need.length}` : '—';
     };
     const changed = list.filter((s) => Object.values(s.byRole).some((x) => x.status === 'changed')).length;
-    L.push(`| ${kind} | ${list.length} | ${signed('mechanic')} | ${signed('beginner')} | ${changed} |`);
+    L.push(`| ${kind} | ${list.length} | ${signed('mechanic', 'approved')} | ${signed('agent', 'read')} | ${changed} |`);
   }
   L.push('');
 

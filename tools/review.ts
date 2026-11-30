@@ -1,15 +1,19 @@
 // npm run review: see what needs review, and sign review units.
 //
-//   npm run review -- status [--role mechanic|beginner] [--all]
-//       units that are not approved for the role (or every unit with --all)
-//   npm run review -- sign <unit-or-pattern>... --role <role> --by "<name>" [--verdict approved|changes_requested] [--note "..."]
+//   npm run review -- status [--role mechanic|agent] [--all]
+//       units not yet signed off for the role (or every unit with --all)
+//   npm run review -- sign <unit-or-pattern>... --role <role> --by "<name>" [--verdict ...] [--note "..."]
 //       appends one entry per unit to reviews/ledger.yaml, with the unit's current hash.
 //       Patterns may use *, for example card:step:* or tree:*.
+//
+// Only a mechanic (a person) approves: verdict approved | changes_requested. An agent signs only as
+// agent: verdict read | changes_requested, never counted as approved. Inside Claude Code
+// (CLAUDECODE is set) --role mechanic is refused.
 
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { formatIssue } from './lib/issues.js';
-import { ROLES, type Role } from './lib/review.js';
+import { isApproved, roleRefusal, ROLES, VERDICTS, type Role } from './lib/review.js';
 import { runCheck } from './lib/run.js';
 
 const args = process.argv.slice(2);
@@ -22,16 +26,18 @@ const flag = (name: string): string | undefined => {
 };
 const role = flag('--role') as Role | undefined;
 const by = flag('--by');
-const verdict = flag('--verdict') ?? 'approved';
+const verdictFlag = flag('--verdict');
 const note = flag('--note');
 const showAll = flag('--all') !== undefined;
 const root = resolve(flag('--root') || '.');
 const [command, ...rest] = args;
 
 if (!command || command === 'help' || command === '--help') {
-  console.log(`npm run review -- status [--role mechanic|beginner] [--all]
-npm run review -- sign <unit-or-pattern>... --role mechanic|beginner --by "<name>" [--verdict approved|changes_requested] [--note "..."]
+  console.log(`npm run review -- status [--role mechanic|agent] [--all]
+npm run review -- sign <unit-or-pattern>... --role mechanic|agent --by "<name>" [--verdict ...] [--note "..."]
 
+Verdicts: mechanic approved (default) | changes_requested; agent read (default) | changes_requested.
+Only a mechanic's approval counts. Agents sign only as agent.
 Units: card:<kind>:<id>, tree:<kind>:<id>, journey:<profile>/<journey>. See build/review/index.md.`);
   process.exit(0);
 }
@@ -46,20 +52,24 @@ if (!r.flows) {
 if (command === 'status') {
   let shown = 0;
   for (const s of r.review) {
-    const roles = Object.entries(s.byRole).filter(([rl, x]) => (!role || rl === role) && (showAll || x.status !== 'approved'));
+    const done = (rl: string, st: string) => (rl === 'agent' ? st === 'read' : st === 'approved');
+    const roles = Object.entries(s.byRole).filter(([rl, x]) => (!role || rl === role) && (showAll || !done(rl, x.status)));
     if (!roles.length) continue;
     shown++;
     console.log(`${s.unit.id}  [${s.unit.hash}]  ${roles.map(([rl, x]) => `${rl}: ${x.status}`).join(', ')}  ${s.unit.file}`);
   }
   const total = r.review.length;
-  console.log(`\n${shown} of ${total} units listed${showAll ? '' : ' (not yet approved)'}${role ? ` for ${role}` : ''}.`);
+  console.log(`\n${shown} of ${total} units listed${showAll ? '' : ' (not yet signed off)'}${role ? ` for ${role}` : ''}. ${r.review.filter(isApproved).length} of ${total} approved by a mechanic.`);
   process.exit(0);
 }
 
 if (command === 'sign') {
   if (!role || !ROLES.includes(role)) fail(`--role must be one of ${ROLES.join(', ')}.`);
+  const refusal = roleRefusal(role!, process.env);
+  if (refusal) fail(refusal);
   if (!by) fail('--by "<name or agent run id>" is required.');
-  if (!['approved', 'changes_requested'].includes(verdict)) fail('--verdict must be approved or changes_requested.');
+  const verdict = verdictFlag || VERDICTS[role!][0];
+  if (!VERDICTS[role!].includes(verdict as any)) fail(`--verdict for ${role} must be ${VERDICTS[role!].join(' or ')}.`);
   if (!rest.length) fail('Name at least one unit or pattern.');
   const toRegex = (p: string) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
   const picked = r.review.filter((s) => rest.some((p) => toRegex(p).test(s.unit.id)));
