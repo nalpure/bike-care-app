@@ -94,4 +94,27 @@ describe('the notes text', () => {
     expect(text).toContain(HASH);
     for (const n of ['#1', '#2', '#3']) expect(text).toContain(n);
   });
+
+  it('says the screen once per note, with its unit id and title', () => {
+    const text = notesModule.notesText(content, [fresh]);
+    expect(text.match(/Screen:/g)).toHaveLength(1);
+    expect(text).toContain(`Screen: ${at.ctx.unit} · ${at.ctx.title}`);
+    // the rest of what the link says is still there
+    for (const want of [`Bike: ${at.bike}`, `Flow: ${at.ctx.flow}`, 'Cards on the way:', 'Facts:']) expect(text).toContain(want);
+  });
+});
+
+describe('the line under a note in the Notes tab', () => {
+  const mk = (id: string, bike: string, date: string): Note => ({ id, date, text: 't', bike, unit: 'card:step:x', title: 'X', content_hash: HASH });
+
+  it('shows the date only, when the group header already has the screen and the bike is the same', () => {
+    expect(notesModule.noteMeta).toBeTypeOf('function');
+    const g = [mk('a', 'Blue', '2026-02-03T10:20:30.000Z'), mk('b', 'Blue', '2026-02-04T10:00:00.000Z')];
+    expect(g.map((n) => notesModule.noteMeta(g, n))).toEqual(['2026-02-03', '2026-02-04']);
+  });
+
+  it('adds the bike when the notes of a group were written on different bikes', () => {
+    const g = [mk('a', 'Blue', '2026-02-03T10:20:30.000Z'), mk('b', 'Red', '2026-02-04T10:00:00.000Z')];
+    expect(g.map((n) => notesModule.noteMeta(g, n))).toEqual(['2026-02-03 · Blue', '2026-02-04 · Red']);
+  });
 });

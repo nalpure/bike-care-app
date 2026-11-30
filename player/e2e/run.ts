@@ -173,6 +173,16 @@ async function walk(page: Page, p: any, j: any, shotDir: string, demoIds: string
     } else if (kind === 'shop') {
       return { ending: jumped ? 'stop, jump ahead, bike put back, shop' : `shop: ${fromJob}` };
     } else if (kind === 'done') {
+      // The app asks before the job is marked done (owner, 2026-11-29): nothing is marked until "Yes".
+      const count = (t: string) => page.locator(`[data-test="${t}"]`).count();
+      const asks = (await count('mark-done')) + (await count('fixed-yes'));
+      if (asks !== 1) return { ending: 'tutorial complete', error: 'the done screen does not ask whether the job is done' };
+      const doneOf = () => page.evaluate((id) => (window as any).__app.store.bike(id)?.done ?? null, p.id);
+      if (demoIds.includes(p.id)) {
+        if (Object.keys((await doneOf()) ?? {}).length) return { ending: 'tutorial complete', error: 'the job was marked done before the user said so' };
+        await click(page, (await count('mark-done')) ? 'mark-done' : 'fixed-yes');
+        if (!Object.keys((await doneOf()) ?? {}).length) return { ending: 'tutorial complete', error: 'the job was not marked done after "Yes"' };
+      }
       return { ending: 'tutorial complete' };
     } else if (kind === 'todo') {
       const items = await page.locator('[data-test^="todo-"]').count();
@@ -263,6 +273,9 @@ async function extras(browser: import('playwright').Browser): Promise<Result> {
     const want = ['card:step:clamp-in-stand', 'Flow: adjust-rear-shifting', 'Cards on the way:', '#r=', 'drive.gear_type=derailleur', 'Which side is behind?', 'Bike: Blue city bike'];
     const missing = want.filter((w) => !exported.includes(w));
     expect(!missing.length, `notes export lacks: ${missing.join('; ')}`);
+    expect((exported.match(/Screen:/g) ?? []).length === 1, 'the notes export says the screen more than once for one note');
+    const line = (await page.locator('[data-test="note-item"] > span.s').first().textContent()) ?? '';
+    expect(/^\d{4}-\d\d-\d\d$/.test(line), `the note line is not just the date: ${line}`);
 
     // The saved bike is in the garage with what was learned; the next flow offers it.
     await page.locator('.tabbar button', { hasText: 'Garage' }).click();
