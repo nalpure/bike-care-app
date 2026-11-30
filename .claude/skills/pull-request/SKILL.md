@@ -28,6 +28,12 @@ differently than planned. The next part, if there is one.
 ## What's different for you
 What the owner sees or does differently: the app, the content, how agents work.
 
+## Try it yourself
+Only when there is something to see or run (leave it out for docs, skills and
+the like). Exact steps from a fresh terminal: `gh pr checkout <n>`, then the
+command (`npm run dev`, `npm run walk ...`), which test bike, which screens or
+a link that opens them, and what the owner should see there.
+
 ## Decisions I made
 One line each: what you chose over what, why, how to undo it.
 
@@ -36,6 +42,11 @@ Numbered, one per point you could not settle or want the owner to confirm.
 Each answerable without opening the code: what it affects, the options,
 your recommendation.
 
+## Further notes
+Optional: anything else the owner should know that fits nowhere above.
+Leave it out when there is nothing.
+
 ## Checks
-One line per verify step: passed, or failed with the first error line.
+Which verify level and why, then one line per step: passed, or failed with
+the first error line.
 ```
