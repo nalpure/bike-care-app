@@ -36,7 +36,7 @@ Where things are and which guide to load; how an area works is in that area's `C
 
 ## Commands
 
-`npm run check` (validate, expand, simulate, write `build/`; must pass before a task is done; errors print `ERROR <file>:<line> | <id> | <rule> | <message>`, fix them from the message), `npm test` (build tool and player tests, about 13 s; all of it, in the `verify` skill, before a pull request or a push to `main`), `npm run typecheck`, `npm run dev` / `npm run build` (run the app / static build in `dist/`), `npm run clean`. By area: `walk`, `review` in the `change-content` skill; `test:e2e`, `shots` in `player/CLAUDE.md`; `parts*`, `manifest` in `tools/assets/CLAUDE.md`.
+`npm run check` (validate, expand, simulate, write `build/`; must pass before a task is done; errors print `ERROR <file>:<line> | <id> | <rule> | <message>`, fix them from the message), `npm test` (build tool and player tests, about 13 s; all of it, in the `verify` skill, before a pull request), `npm run typecheck`, `npm run dev` / `npm run build` (run the app / static build in `dist/`), `npm run clean`. By area: `walk`, `review` in the `change-content` skill; `test:e2e`, `shots` in `player/CLAUDE.md`; `parts*`, `manifest` in `tools/assets/CLAUDE.md`.
 
 While you work, run only the tests a change touches: `npm test -- --changed` runs the test files that import a file changed since the last commit; `npm test -- <part of a path>` runs matching files (`npm test -- stage/steer`); `npm test -- --project 3d` runs `player/test/stage/`, `--project logic` everything else. Tests read `content/`, `profiles/` and `build/` from disk, so `--changed` misses a content change: after one, run `--project logic`.
 
@@ -50,6 +50,7 @@ Look first, then write. These needs came up again and again:
 | to prove a 3D refactor changed nothing | `tools/stage-digest.ts` |
 | pictures of the running app | `npm run shots` (3D views), `npm run test:e2e` (journeys) |
 | a content path as the user sees it | `npm run walk` |
+| to hand in a task: rebase, verify, push, the pull request and its report | `pull-request` skill |
 
 A probe you need only once goes in `scratch/`. One you needed twice gets a header comment (what it does, how to call it) and moves into the tool folder above, or is deleted.
 
