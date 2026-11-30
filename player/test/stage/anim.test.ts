@@ -58,8 +58,8 @@ describe('views and animations', () => {
     // z grows away from the spokes; the smallest sprocket is the outermost
     expect(start.derZ!).toBeLessThan(m.zOf(0));
     expect(end.derZ!).toBeCloseTo(m.zOf(0));
-    expect(start.status).toBe('bad');
-    expect(end.status).toBe('good');
+    expect(start.colour?.rear_derailleur).toBe('bad');
+    expect(end.colour?.rear_derailleur).toBe('good');
   });
 
   it('shift-through-gears: the pedals turn all the time, the front wheel never, while the chain goes up through every gear and back down', () => {
@@ -123,11 +123,12 @@ describe('views and animations', () => {
     }
   });
 
-  it('colours marked parts bad, and the derailleur by status', () => {
+  it('colours marked parts bad, and the parts of a coloured node in its colour', () => {
     expect(partStatus({ marks: ['derailleur_hanger'] }, 'derailleur_hanger')).toBe('bad');
     expect(partStatus({ marks: ['cassette'] }, 'largest_sprocket')).toBe('bad');
-    expect(partStatus({ marks: ['derailleur_hanger'], status: 'good' }, 'upper_pulley')).toBe('good');
-    expect(partStatus({ status: 'good' }, 'derailleur_hanger')).toBeUndefined();
+    expect(partStatus({ marks: ['derailleur_hanger'], colour: { rear_derailleur: 'good' } }, 'upper_pulley')).toBe('good');
+    expect(partStatus({ marks: ['upper_pulley'], colour: { rear_derailleur: 'good' } }, 'upper_pulley')).toBe('bad');
+    expect(partStatus({ colour: { rear_derailleur: 'good' } }, 'derailleur_hanger')).toBeUndefined();
     expect(partStatus({}, 'rear_derailleur')).toBeUndefined();
   });
 
@@ -146,7 +147,8 @@ describe('views and animations', () => {
         const pulley = (f?: ReturnType<typeof an.frame>) => {
           for (const p of [der, hanger]) {
             if (!p) continue;
-            if (f?.node?.parts.includes(p.id)) placeMoved(f.node, p.basePos, p.center, p.group.position, p.group.quaternion);
+            const nm = f?.moves?.find((x) => x.parts.includes(p.id));
+            if (nm) placeMoved(nm, p.basePos, p.center, p.group.position, p.group.quaternion);
             else {
               p.group.position.copy(p.basePos);
               p.group.quaternion.identity();
@@ -166,12 +168,12 @@ describe('views and animations', () => {
             maxDz = Math.max(maxDz, p.z - rest.z);
             // one rigid tilt about the hanger's root: both groups have the same transform, the root stays put
             expect(der!.group.matrixWorld.equals(hanger!.group.matrixWorld), `${label} t=${t}`).toBe(true);
-            const root = new T.Vector3(...f.node!.about!);
+            const root = new T.Vector3(...f.moves![0].about!);
             expect(root.clone().applyMatrix4(hanger!.group.matrix).distanceTo(root), label).toBeLessThan(1e-9);
           }
-          const bent = Math.abs(f.node!.rot[0]) > 0.02;
-          if (bent) expect(partStatus(f, 'derailleur_hanger'), `${label} t=${t}`).toBe('bad');
-          if (Math.abs(f.node!.rot[0]) < 0.005) expect(partStatus(f, 'derailleur_hanger'), `${label} t=${t}`).toBeUndefined();
+          const tilt = Math.abs(f.moves![0].rot[0]);
+          if (tilt > 0.02) expect(partStatus(f, 'derailleur_hanger'), `${label} t=${t}`).toBe('bad');
+          if (tilt < 0.005) expect(partStatus(f, 'derailleur_hanger'), `${label} t=${t}`).toBeUndefined();
           expect(partStatus(f, 'rear_derailleur')).toBeUndefined();
         }
         if (rest) {

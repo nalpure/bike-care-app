@@ -19,10 +19,10 @@ describe('a frame on any part', () => {
   const glow = (part: string) => (m.parts.get(part)!.mats.find((mt) => !mt.userData.dark) as T.MeshStandardMaterial).emissive.clone();
 
   it('colours any node good or bad, and only while the frame says so', () => {
-    apply({ colour: { chain: 'bad', crank: 'good' } });
+    apply({ colour: { chain: 'bad', chainring: 'good' } });
     expect(glow('chain').equals(vs.COL.bad.clone().multiplyScalar(0.06)), 'chain in the bad colour').toBe(true);
-    expect(glow('crank').equals(vs.COL.good.clone().multiplyScalar(0.06)), 'crank in the good colour').toBe(true);
-    expect(glow('saddle').equals(new T.Color(0, 0, 0)), 'other parts plain').toBe(true);
+    expect(glow('chainring').equals(vs.COL.good.clone().multiplyScalar(0.06)), 'chainring in the good colour').toBe(true);
+    expect(glow('frame').equals(new T.Color(0, 0, 0)), 'other parts plain').toBe(true);
     apply({});
     expect(glow('chain').getHex(), 'plain again').toBe(0);
   });

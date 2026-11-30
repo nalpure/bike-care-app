@@ -4,11 +4,11 @@
 // a view to fingerprint what a clip does (tools/stage-digest.ts --clips).
 
 import * as T from 'three';
-import { ease, partStatus, placeMoved, wheelStep, type AnimCtx, type Frame, type ScrewNode } from './anim.js';
+import { ease, partStatus, placeMoved, wheelStep, type AnimCtx, type Frame } from './anim.js';
 import { Contours } from './contour.js';
 import { BikeModel, bikeSpec, GAP_OK, GROUND, HP, RP, seg, type BikeSpec } from './bike.js';
 import { barrelPick, turnKey, turnPart, type BarrelPick } from './barrel.js';
-import type { Pose } from './registry.js';
+import { partsOf, type Pose } from './registry.js';
 import { mixPose, poseVals, type PoseVals } from './pose.js';
 import { PARK_HIDES } from './park.js';
 import { buildWall, wallFor } from './wall.js';
@@ -245,10 +245,10 @@ export class ViewScene {
     m.setCrank(-this.crankAngle);
     m.rearHub.rotation.z = -this.wheelAngle.rear_wheel;
     m.frontHub.rotation.z = -this.wheelAngle.front_wheel;
-    for (const [id, t] of m.turns) t.spin.rotation.y = fr.screws?.[turnKey(id, this.barrels) as ScrewNode] ?? 0;
+    for (const [id, t] of m.turns) t.spin.rotation.y = fr.turns?.[turnKey(id, this.barrels)] ?? fr.turns?.[id] ?? 0;
     const lever = m.parts.get('stand_clamp')?.group.userData.lever as T.Object3D | undefined;
     if (lever) lever.rotation.z = fr.lever ?? 0;
-    this.applyNodeMotion(fr);
+    this.applyMoves(fr);
     this.contours?.update(o.exploring ? undefined : fr.contour, dt, this.COL.contour);
 
     this.placeGhost(o.exploring ? undefined : fr.ghost);
@@ -389,10 +389,10 @@ export class ViewScene {
     this.wallMat.depthWrite = k > 0.98;
   }
 
-  private applyNodeMotion(fr: Frame): void {
+  /** Frame.moves: the listed part groups moved, turned, scaled, faded; parts no longer listed go back where they rest. */
+  private applyMoves(fr: Frame): void {
     const m = this.model!;
-    const nm = fr.node;
-    const now = new Set(nm?.parts ?? []);
+    const now = new Set((fr.moves ?? []).flatMap((nm) => nm.parts));
     for (const id of this.moved) {
       if (now.has(id)) continue;
       const p = m.parts.get(id);
@@ -404,14 +404,15 @@ export class ViewScene {
       }
     }
     this.moved = now;
-    if (!nm) return;
-    for (const id of nm.parts) {
-      const p = m.parts.get(id);
-      if (!p) continue;
-      // rotate and scale about the centre of the part (or the motion's pivot), then move
-      placeMoved(nm, p.basePos, p.center, p.group.position, p.group.quaternion);
-      p.group.scale.setScalar(nm.scale);
-      p.fade = nm.fade;
+    for (const nm of fr.moves ?? []) {
+      for (const id of nm.parts) {
+        const p = m.parts.get(id);
+        if (!p) continue;
+        // rotate and scale about the centre of the part (or the motion's pivot), then move
+        placeMoved(nm, p.basePos, p.center, p.group.position, p.group.quaternion);
+        p.group.scale.setScalar(nm.scale);
+        p.fade = nm.fade;
+      }
     }
   }
 
@@ -429,7 +430,7 @@ export class ViewScene {
     for (const p of m.parts.values()) {
       let hotT = p.hotT;
       let hotCol = COL.accent;
-      const status = exploring ? undefined : partStatus(fr, p.id);
+      const status = exploring ? undefined : partStatus(fr, p.id, this.barrels);
       if (status) {
         hotT = 1;
         hotCol = status === 'good' ? COL.good : COL.bad;
@@ -464,26 +465,28 @@ export class ViewScene {
 
   // ------------------------------------------------------------------ arrow and ghost
 
-  private placeArrow(a: Frame['arrow']): void {
-    // the arrow on barrel_adjuster sits on the barrel the facts pick
-    const part = a ? turnPart(a.node, this.barrels) : '';
-    const key = a ? `${part}|${a.dir}` : '';
+  /** The part an arrow on `node` sits on: the barrel the facts pick, the node's own part, or its first part on this bike. */
+  private arrowPart(node: string): string | undefined {
     const m = this.model!;
+    const part = turnPart(node, this.barrels);
+    if (m.has(part)) return part;
+    return node === 'barrel_adjuster' ? undefined : partsOf(node).find((p) => m.has(p));
+  }
+
+  private placeArrow(a: Frame['arrow']): void {
+    const part = a ? this.arrowPart(a.node) : undefined;
+    const key = a ? `${part}|${a.dir}|${a.axis ?? ''}` : '';
     if (key === this.arrowKey) {
       if (a && this.arrow.visible) this.poseArrow(a);
       return;
     }
     this.arrowKey = key;
-    if (!a || !m.has(part)) {
+    if (!a || !part) {
       this.arrow.visible = false;
       return;
     }
-    const turn = m.turns.get(part);
-    if (!turn) {
-      this.arrow.visible = false;
-      return;
-    }
-    const r = a.node === 'barrel_adjuster' ? 0.04 : 0.03;
+    // a screw's arrow is small; on a part without its own axis it rings the part
+    const r = !this.model!.turns.get(part) ? 0.05 : a.node === 'barrel_adjuster' ? 0.04 : 0.03;
     this.arrow.children.slice().forEach((c) => {
       this.arrow.remove(c);
       (c as T.Mesh).geometry.dispose();
@@ -501,13 +504,25 @@ export class ViewScene {
   /**
    * Puts the turn arrow on its screw, which may move with the derailleur's body. The ring sits
    * just off the head and turns counterclockwise about its normal; the normal points into the
-   * thread when screwing in, so seen from the head it turns clockwise.
+   * thread when screwing in, so seen from the head it turns clockwise. On a part without its own axis the ring sits
+   * at the part's centre, a little out along the arrow's axis, and turns about that axis the same way.
    */
   private poseArrow(a: NonNullable<Frame['arrow']>): void {
-    const turn = this.model?.turns.get(turnPart(a.node, this.barrels));
+    const id = this.arrowPart(a.node);
+    const m = this.model;
+    if (!id || !m) return;
+    const turn = m.turns.get(id);
     const orient = turn?.spin.parent;
-    if (!turn || !orient) return;
     this.root.updateMatrixWorld(true);
+    if (!turn || !orient) {
+      const p = m.parts.get(id);
+      if (!p) return;
+      const at = this.root.worldToLocal(p.group.parent ? p.group.parent.localToWorld(p.center.clone()) : p.center.clone());
+      const ax = new T.Vector3(...(a.axis ?? [0, 0, 1])).normalize();
+      this.arrow.position.copy(at).addScaledVector(ax, 0.03);
+      this.arrow.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), a.dir > 0 ? ax : ax.negate());
+      return;
+    }
     const head = orient.localToWorld(new T.Vector3(0, -(turn.len / 2 + 0.014), 0));
     const tip = orient.localToWorld(new T.Vector3(0, 1, 0));
     const base = orient.localToWorld(new T.Vector3(0, 0, 0));

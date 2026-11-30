@@ -1,11 +1,11 @@
 // Animations: named clips (ported from the prototype's alignAnim, gapAnim, shiftAnim and the
 // prep step) and generic motions on any node. An animation is a function of time that returns a
-// Frame: what the derailleur, screws, cranks and the bike's pose should do at that moment.
-// The stage applies frames; nothing here touches three.js objects.
+// Frame: what the derailleur, the cranks, the wheels and the bike's pose do at that moment, and what any part does
+// (turn, move, fade, colour, arrow, outline). The stage applies frames (view.ts); nothing here touches three.js objects.
 
 import * as T from 'three';
 import { GAP_BIG, GAP_OK, GAP_SMALL, rAt, type BikeSpec } from './bike.js';
-import type { BarrelPick } from './barrel.js';
+import { pickedParts, type BarrelPick } from './barrel.js';
 import { derLayout, fitFor } from './derailleur.js';
 import { parkCam } from './park.js';
 import { CLIPS, MOTIONS, NODES, partsOf, type Pose } from './registry.js';
@@ -48,31 +48,42 @@ export function placeMoved(nm: NodeMotion, basePos: T.Vector3, center: T.Vector3
   pos.copy(basePos).sub(c).multiplyScalar(nm.scale).applyQuaternion(quat).add(c).add(tPivot.set(...nm.move));
 }
 
+/**
+ * What an animation shows at one moment. The derailleur's own fields (derZ, gap, ghost) drive its mechanics; every
+ * other field works on any node: `turns`, `colour`, `marks`, `contour`, `arrow`, `moves`.
+ */
 export interface Frame {
   /** where the derailleur should be (z) and the gap of its upper pulley */
   derZ?: number;
   gap?: number;
-  /** screw angles in rad; positive means screwing in */
-  screws?: Partial<Record<ScrewNode, number>>;
+  /**
+   * Turn angles in rad of nodes that turn about their own axis (BikeModel.turns: the derailleur's screws, the barrel
+   * adjuster, which means the picked barrel); positive means screwing in. Other nodes turn with `moves`.
+   */
+  turns?: Record<string, number>;
   /** pedalling speed in rad/s; positive is forward */
   crankSpeed?: number;
   /** turning a wheel by hand, rad/s */
   wheelSpeed?: { rear_wheel?: number; front_wheel?: number };
-  /** colours the derailleur: still wrong, or right now */
-  status?: 'good' | 'bad';
-  /** nodes drawn in the "bad" colour while the frame says so: a bent or wrong part (clips only) */
+  /** nodes drawn in the good or bad colour: right now, or still wrong (clips only) */
+  colour?: Record<string, 'good' | 'bad'>;
+  /** nodes drawn in the "bad" colour while the frame says so: a bent or wrong part (clips only); wins over colour */
   marks?: string[];
   /** nodes whose outline is drawn where they rest (the correct or starting pose) while the clip moves them (clips only) */
   contour?: string[];
   /** a marker for where the pulley should be */
   ghost?: { kind: 'align'; z: number } | { kind: 'gap' };
-  /** a turning arrow on a screw; dir 1 = screw in */
-  arrow?: { node: ScrewNode; dir: 1 | -1 };
+  /**
+   * A turning arrow on any node; dir 1 = screw in (clockwise seen from the head). On a node that turns about its own
+   * axis it sits on that axis; on any other node at the part, about `axis` (bike space, default the bike's side axis).
+   */
+  arrow?: { node: string; dir: 1 | -1; axis?: [number, number, number] };
   /** the bike moving from one way of holding to another */
   pose?: { from: Pose; to: Pose; k: number };
   /** the stand's clamp lever, rad; positive closes */
   lever?: number;
-  node?: NodeMotion;
+  /** part groups moved, turned, scaled or faded; a part in two of them takes the last */
+  moves?: NodeMotion[];
   /**
    * What the clip adds to the card's scene while it plays (clips only): nodes drawn as well, and nodes marked in the
    * focus colour. When the clip stops (or another card shows), the card's own scene comes back.
@@ -85,13 +96,15 @@ export interface Frame {
   cam?: { p: V3; t: V3 };
 }
 
-/** The parts a frame's `status` colours. */
-const STATUS_PARTS = partsOf('rear_derailleur');
-
-/** The status colour of one part in a frame: marked parts are 'bad'; `status` colours the derailleur. */
-export function partStatus(fr: Frame, part: string): 'good' | 'bad' | undefined {
-  if (fr.marks?.some((n) => partsOf(n).includes(part))) return 'bad';
-  return fr.status && STATUS_PARTS.includes(part) ? fr.status : undefined;
+/**
+ * The status colour of one part in a frame: marked parts are 'bad'; else the colour of a node in `colour` that the
+ * part belongs to (barrel_adjuster: the barrels `pick` marks).
+ */
+export function partStatus(fr: Frame, part: string, pick?: BarrelPick): 'good' | 'bad' | undefined {
+  const of = (n: string) => (pick ? pickedParts(n, pick, partsOf) : partsOf(n));
+  if (fr.marks?.some((n) => of(n).includes(part))) return 'bad';
+  for (const [n, c] of Object.entries(fr.colour ?? {})) if (of(n).includes(part)) return c;
+  return undefined;
 }
 
 /**
@@ -225,8 +238,8 @@ export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
           const left = off * (1 - ramp(t, 0.9, 2.6));
           return {
             derZ: base + left,
-            screws: { [screw]: sign * QUARTER * ramp(t, 0.2, 2.6) },
-            status: Math.abs(left) < o * 0.18 ? 'good' : 'bad',
+            turns: { [screw]: sign * QUARTER * ramp(t, 0.2, 2.6) },
+            colour: { rear_derailleur: Math.abs(left) < o * 0.18 ? 'good' : 'bad' },
             ghost: { kind: 'align', z: base },
             arrow: t < 2.9 ? { node: screw, dir: sign } : undefined,
           };
@@ -261,8 +274,8 @@ export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
           return {
             derZ: large,
             gap,
-            screws: { b_screw: sign * QUARTER * ramp(t, 0.2, 2.6) },
-            status: Math.abs(gap - GAP_OK) < 0.0025 ? 'good' : 'bad',
+            turns: { b_screw: sign * QUARTER * ramp(t, 0.2, 2.6) },
+            colour: { rear_derailleur: Math.abs(gap - GAP_OK) < 0.0025 ? 'good' : 'bad' },
             ghost: { kind: 'gap' },
             arrow: t < 2.9 ? { node: 'b_screw', dir: sign } : undefined,
           };
@@ -286,8 +299,8 @@ export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
         frame: (t) => ({
           derZ: zb,
           crankSpeed: 0,
-          screws: { barrel_adjuster: sign * QUARTER * ramp(t, 1.4, 2.8) },
-          status: t < 2.8 ? 'bad' : 'good',
+          turns: { barrel_adjuster: sign * QUARTER * ramp(t, 1.4, 2.8) },
+          colour: { rear_derailleur: t < 2.8 ? 'bad' : 'good' },
           arrow: t > 1.2 && t < 3.0 ? { node: 'barrel_adjuster', dir: sign } : undefined,
           scene,
         }),
@@ -324,7 +337,7 @@ export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
         frame: (t) => {
           const k = ramp(t, 0.6, 1.4) - 2 * ramp(t, 2.0, 3.0) + ramp(t, 3.6, 4.4);
           const nm: NodeMotion = { parts: ['derailleur_hanger', 'rear_derailleur'], rot: [inward * HANGER_TILT * k, 0, 0], move: [0, 0, 0], scale: 1, fade: 1, about: root };
-          return { node: nm, contour, marks: Math.abs(k) > 0.12 ? ['derailleur_hanger'] : undefined };
+          return { moves: [nm], contour, marks: Math.abs(k) > 0.12 ? ['derailleur_hanger'] : undefined };
         },
       };
     }
@@ -483,7 +496,7 @@ export function motion(a: any, ctx: AnimCtx): Anim | undefined {
         nm.move = [-inward[0] * 0.3 * out, -inward[1] * 0.3 * out + 0.1 * out, -inward[2] * 0.3 * out];
         nm.fade = 1 - 0.85 * out;
       }
-      return { node: nm };
+      return { moves: [nm] };
     },
   };
 }
