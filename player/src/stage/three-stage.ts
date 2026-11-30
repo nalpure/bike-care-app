@@ -14,13 +14,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { h, icon } from '../ui/dom.js';
 import type { Stage, StageView } from '../ui/stage.js';
 import { makeAnim, type Anim, type AnimCtx, type Frame } from './anim.js';
-import { BikeModel, bikeSpec, HP, type BikeSpec, type Part } from './bike.js';
-import { addHeld, shownParts, visTargets } from './visibility.js';
-import { BARREL_FACT, BARREL_HOLDERS, barrelPick, pickedParts } from './barrel.js';
-import { CLIPS, HELD_PARTS, LABEL_SCENES, modelOf, MOTIONS, NODES, partsOf, previewNode, showPartsOf, VIEWS, type Pose } from './registry.js';
+import { bikeSpec, HP, type BikeSpec, type Part } from './bike.js';
+import { StageRenderer } from './renderer.js';
+import { visTargets } from './visibility.js';
+import { BARREL_FACT, barrelPick } from './barrel.js';
+import { animProblems, cardScene, withClipScene } from './card-scene.js';
+import { boxOf, seenShare, shownPoints, type Box } from './framing.js';
+import { modelOf, NODES, partsOf, previewNode } from './registry.js';
 import { poseVals } from './pose.js';
 import { FIT_VIEWS, previewPose, viewPose, type ViewPose } from './views.js';
-import { addLights, fovFor, reduceMotion, ViewScene } from './view.js';
+import { reduceMotion, ViewScene } from './view.js';
 
 const nowS = () => performance.now() / 1000;
 const ICON_REPLAY = 'M3 12a9 9 0 1 0 3-6.7|M3 4v5h5';
@@ -28,9 +31,6 @@ const ICON_EXPAND = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';
 const ICON_CLOSE = 'M6 6l12 12|M18 6L6 18';
 
 interface Playing { anim?: Anim; caption: string; view?: string }
-
-/** How far parts sit from each edge of the 3D view (framing). */
-type Box = { left: number; right: number; top: number; bottom: number; behind: number };
 
 /** What the user tapped in the garage preview. */
 export interface PreviewPick {
@@ -82,12 +82,15 @@ export class ThreeStage implements Stage {
   /** the preview's full-screen button (expand, or close while full) */
   private pfull: HTMLButtonElement;
 
+  /** the renderer: this stage's own, or one shared with other stages (renderer.ts); null without WebGL */
+  private r: StageRenderer | null = null;
   private gl: T.WebGLRenderer | null = null;
   /** the scene, the bike and what moves in it */
   private v = new ViewScene();
-  /** lights only; snapshot() renders a bike in it */
-  private snapScene = new T.Scene();
   private controls: OrbitControls | null = null;
+  /** removes the page listeners and observers this stage added (dispose) */
+  private stops: Array<() => void> = [];
+  private disposed = false;
 
   // what the current card asks for
   private view: StageView = { focus: [], labels: [], facts: {} };
@@ -128,7 +131,11 @@ export class ThreeStage implements Stage {
   private last = nowS();
   private first = true;
 
-  constructor() {
+  /**
+   * A stage with its own renderer (the app), or one that shares `shared` with other stages, to show several 3D views
+   * on one page. Without WebGL it shows the written steps only.
+   */
+  constructor(shared?: StageRenderer) {
     this.canvas = h('canvas.gl', { 'aria-hidden': 'true' }) as HTMLCanvasElement;
     this.noglEl = h('div.nogl', { hidden: true });
     this.tagsEl = h('div.tags3d', { 'aria-hidden': 'true' });
@@ -157,25 +164,18 @@ export class ThreeStage implements Stage {
     this.setFull(false);
 
     try {
-      this.gl = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
+      this.r = shared ?? new StageRenderer(this.canvas);
+      this.gl = this.r.gl;
     } catch (e) {
-      this.gl = null;
       console.warn('[stage] WebGL is not available; showing the written steps only.', e);
     }
-    if (this.gl) this.setUp(this.gl);
+    if (this.gl) this.setUp();
     else this.el.classList.add('no3d');
   }
 
   // ------------------------------------------------------------------ set-up
 
-  private setUp(gl: T.WebGLRenderer): void {
-    // The prototype ran on three r128 without colour management and with legacy light units.
-    // Keep that look: colours pass through unchanged, and light intensities are scaled by pi (addLights).
-    T.ColorManagement.enabled = false;
-    gl.outputColorSpace = T.LinearSRGBColorSpace;
-    gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    addLights(this.snapScene);
-
+  private setUp(): void {
     const controls = new OrbitControls(this.v.camera, this.canvas);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
@@ -196,10 +196,14 @@ export class ThreeStage implements Stage {
     if (!document.getElementById('stage-preview-css')) document.head.append(h('style', { id: 'stage-preview-css' }, PREVIEW_CSS));
 
     this.readColors();
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.readColors());
-    new MutationObserver(() => this.readColors()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const off = new AbortController();
+    const themeObs = new MutationObserver(() => this.readColors());
+    const sizeObs = new ResizeObserver(() => this.resize());
+    this.stops.push(() => off.abort(), () => themeObs.disconnect(), () => sizeObs.disconnect(), () => controls.dispose());
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.readColors(), { signal: off.signal });
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     document.fonts?.ready.then(() => this.v.model?.redrawDecal());
-    new ResizeObserver(() => this.resize()).observe(this.el);
+    sizeObs.observe(this.el);
     document.addEventListener('keydown', (e) => {
       if (this.previewing && this.el.classList.contains('full')) {
         e.stopPropagation();
@@ -209,10 +213,26 @@ export class ThreeStage implements Stage {
       if (!this.exploring) return;
       e.stopPropagation();
       if (e.key === 'Escape') this.exitExplore();
-    }, true);
+    }, { capture: true, signal: off.signal });
     this.attachPicking();
     this.rebuild(bikeSpec({}));
     requestAnimationFrame(this.tick);
+  }
+
+  /**
+   * Stops this stage for good: no more frames, page listeners removed, its bike freed. Its own renderer is freed too;
+   * a shared one stays for the other stages. For pages that make and drop stages (several views); the app keeps its one.
+   */
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    for (const stop of this.stops) stop();
+    clearTimeout(this.tagTimer);
+    clearTimeout(this.noteTimer);
+    clearTimeout(this.idleTimer);
+    this.v.dispose();
+    if (this.r?.own) this.r.dispose();
+    this.el.remove();
   }
 
   private readColors(): void {
@@ -226,11 +246,11 @@ export class ThreeStage implements Stage {
   }
 
   private resize = (): void => {
-    if (!this.gl) return;
+    if (!this.r) return;
     const w = this.el.clientWidth;
     const hgt = this.el.clientHeight;
     if (!w || !hgt) return;
-    this.gl.setSize(w, hgt, false);
+    this.r.setSize(this.canvas, w, hgt);
     this.v.setAspect(w / hgt);
   };
 
@@ -262,67 +282,37 @@ export class ThreeStage implements Stage {
     this.sol = null;
     vs.barrels = pick;
     const m = vs.model!;
-    const parts = (n: string) => pickedParts(n, pick, partsOf);
-
+    const cs = cardScene(v, m, pick);
     // Unknown names: whole bike, no highlight, a warning. Never block the card.
-    const problems: string[] = [];
-    for (const f of [...v.focus, ...(v.show ?? [])]) if (!NODES[f]) problems.push(`node "${f}"`);
-    if (v.view && !(VIEWS as readonly string[]).includes(v.view)) problems.push(`view "${v.view}"`);
-    const a = v.animation;
-    if (a?.clip && !(CLIPS as readonly string[]).includes(a.clip)) problems.push(`clip "${a.clip}"`);
-    if (a && !a.clip && (!NODES[a.target] || !(MOTIONS as readonly string[]).includes(a.motion))) problems.push(`animation ${a.motion ?? '?'} on "${a.target ?? '?'}"`);
-    if (a?.view && !(VIEWS as readonly string[]).includes(a.view)) problems.push(`view "${a.view}"`);
-    const fallback = problems.length > 0;
-    if (fallback) this.warnOnce(`${v.id}|${problems.join()}`, `[stage] ${v.id ?? 'card'}: unknown ${problems.join(', ')}. Showing the whole bike without highlight.`);
+    const fallback = cs.problems.length > 0;
+    if (fallback) this.warnOnce(`${v.id}|${cs.problems.join()}`, `[stage] ${v.id ?? 'card'}: unknown ${cs.problems.join(', ')}. Showing the whole bike without highlight.`);
+    for (const l of cs.unknownLabels) this.warnOnce(`label|${l}`, `[stage] state label "${l}" has no scene; the bike is drawn as usual.`);
 
-    // How the bike is held, and what is off the bike. A step that sets or clears a label shows
-    // the bike held during the step (in the stand while the clamp opens), and a part is hidden
-    // only when it is off both before and after the step, so taking it off or putting it on shows.
-    const after = this.sceneOf(v.labels);
-    const before = this.sceneOf(v.labelsBefore ?? v.labels);
-    vs.poseAfter = after.pose;
-    vs.poseBefore = before.pose;
-    const pose: Pose = after.pose !== 'ground' ? after.pose : before.pose;
-    this.hidden = new Set([...after.hides].filter((p) => before.hides.has(p)));
-    if (pose !== vs.poseTo) {
+    vs.poseAfter = cs.poseAfter;
+    vs.poseBefore = cs.poseBefore;
+    this.hidden = cs.hidden;
+    if (cs.pose !== vs.poseTo) {
       vs.poseFrom = { ...vs.poseNow };
       vs.posePrev = vs.poseTo;
-      vs.poseTo = pose;
+      vs.poseTo = cs.pose;
       vs.poseK = this.first || reduceMotion() ? 1 : 0;
     }
-
-    // Focus: highlighted parts, and the parts that stay visible around them
-    const focus = fallback ? [] : v.focus.filter((f) => f !== 'bike');
-    this.hotParts = new Set();
-    for (const f of focus) {
-      const ps = parts(f).filter((p) => m.has(p));
-      if (!ps.length) console.debug(`[stage] ${f} is not on this bike`);
-      for (const p of ps) this.hotParts.add(p);
-    }
-    // Show: only the focus parts and these are drawn; every other part fades out and is then not drawn.
-    // A card without show keeps the old rule (the rest of the bike stays, faded).
-    this.shown = null;
-    if (v.show && !fallback) {
-      this.shown = addHeld(addHeld(shownParts(this.hotParts, v.show, (n) => pickedParts(n, pick, showPartsOf), (p) => m.has(p)), BARREL_HOLDERS, (p) => m.has(p)), HELD_PARTS, (p) => m.has(p));
-    }
+    this.hotParts = cs.hot;
+    this.shown = cs.shown;
     this.cardHot = new Set(this.hotParts);
     this.cardShown = this.shown && new Set(this.shown);
     this.sceneKey = '';
-    const viewName = fallback ? 'whole_bike' : v.view ?? 'whole_bike';
-    this.ctxAll = viewName === 'whole_bike' || this.hotParts.size === 0;
+    this.ctxAll = cs.ctxAll;
     this.applyFocus();
     if (this.first || reduceMotion()) vs.standVis = vs.frameGone ? 0 : 1;
+    vs.restZ = cs.restGear === 'smallest' ? m.zOf(0) : cs.restGear === 'largest' ? m.zOf(m.spec.n - 1) : undefined;
 
-    // Where the derailleur rests on this card
-    if (focus.includes('smallest_sprocket')) vs.restZ = m.zOf(0);
-    else if (focus.includes('largest_sprocket')) vs.restZ = m.zOf(m.spec.n - 1);
-    else vs.restZ = undefined;
-
+    const a = v.animation;
     this.stepAnim = !fallback && a ? { anim: makeAnim(a, this.animCtx()), caption: a.caption ?? '', view: a.view } : null;
     this.t0 = nowS();
-    this.cardView = this.poseFor(viewName);
+    this.cardView = this.poseFor(cs.viewName);
     if (!this.exploring) vs.goCam(this.stepAnim?.view ? this.vpose(this.stepAnim.view) : this.cardView, this.first);
-    this.buildTags(focus);
+    this.buildTags(cs.focus);
     this.setNote();
     this.first = false;
   }
@@ -331,7 +321,7 @@ export class ThreeStage implements Stage {
     if (!this.gl || !this.v.model) return;
     const list: Playing[] = [];
     for (const a of anims ?? []) {
-      const bad = (a.clip && !(CLIPS as readonly string[]).includes(a.clip)) || (!a.clip && (!NODES[a.target] || !(MOTIONS as readonly string[]).includes(a.motion))) || (a.view && !(VIEWS as readonly string[]).includes(a.view));
+      const bad = animProblems(a).length > 0;
       if (bad) this.warnOnce(`sol|${JSON.stringify(a)}`, `[stage] solution ${JSON.stringify(a)} names something the stage does not have; showing its caption only.`);
       list.push({ anim: bad ? undefined : makeAnim(a, this.animCtx()), caption: a.caption ?? '', view: bad ? undefined : a.view });
     }
@@ -363,21 +353,6 @@ export class ThreeStage implements Stage {
       names.length ? h('div.tags', names.map((n) => h('span.tag', n))) : null,
       v.animation?.caption ? h('small', v.animation.caption) : null,
     ));
-  }
-
-  private sceneOf(labels: string[]): { pose: Pose; hides: Set<string> } {
-    let pose: Pose = 'ground';
-    const hides = new Set<string>();
-    for (const l of labels) {
-      const sc = LABEL_SCENES[l];
-      if (!sc) {
-        this.warnOnce(`label|${l}`, `[stage] state label "${l}" has no scene; the bike is drawn as usual.`);
-        continue;
-      }
-      if (sc.pose) pose = sc.pose;
-      for (const n of sc.hides ?? []) for (const p of partsOf(n)) hides.add(p);
-    }
-    return { pose, hides };
   }
 
   private warnOnce(key: string, msg: string): void {
@@ -466,18 +441,9 @@ export class ThreeStage implements Stage {
     const key = sc && !this.exploring && !this.previewing ? JSON.stringify(sc) : '';
     if (key === this.sceneKey) return;
     this.sceneKey = key;
-    const m = this.v.model!;
-    const parts = (n: string) => pickedParts(n, this.v.barrels, partsOf).filter((p) => m.has(p));
-    this.hotParts = new Set(this.cardHot);
-    this.shown = this.cardShown && new Set(this.cardShown);
-    if (key && sc) {
-      for (const n of sc.focus ?? []) for (const p of parts(n)) this.hotParts.add(p);
-      if (this.shown) {
-        for (const p of this.hotParts) this.shown.add(p);
-        for (const n of sc.show ?? []) for (const p of parts(n)) this.shown.add(p);
-        this.shown = addHeld(addHeld(this.shown, BARREL_HOLDERS, (p) => m.has(p)), HELD_PARTS, (p) => m.has(p));
-      }
-    }
+    const s = withClipScene(this.cardHot, this.cardShown, key ? sc : undefined, this.v.model!, this.v.barrels);
+    this.hotParts = s.hot;
+    this.shown = s.shown;
     this.applyFocus();
   }
 
@@ -485,46 +451,7 @@ export class ThreeStage implements Stage {
   private poseFor(name: string): ViewPose | undefined {
     const vp = this.vpose(name);
     if (!vp || !this.shown || vp.space !== 'bike' || !FIT_VIEWS.includes(name)) return vp;
-    return { ...vp, fit: this.shownPoints() };
-  }
-
-  /**
-   * Corners of the box of every mesh of a drawn part, in bike space. A mesh in the crank set is
-   * also taken turned about the bottom bracket, so the pedals' circle fits whatever the crank angle.
-   */
-  private shownPoints(shown: Set<string> = this.shown!): Array<[number, number, number]> {
-    const m = this.v.model!;
-    m.bike.updateMatrixWorld(true);
-    const inv = m.bike.matrixWorld.clone().invert();
-    const pts: Array<[number, number, number]> = [];
-    const mat = new T.Matrix4();
-    const v = new T.Vector3();
-    const turn = new T.Matrix4();
-    const bb = m.crankset.position;
-    m.bike.traverse((o: any) => {
-      if (!o.isMesh || !shown.has(o.userData.partId)) return;
-      const g = o.geometry as T.BufferGeometry;
-      if (!g.boundingBox) g.computeBoundingBox();
-      const b = g.boundingBox!;
-      let inCranks = false;
-      for (let a: T.Object3D | null = o; a; a = a.parent) if (a === m.crankset) inCranks = true;
-      const turns = inCranks ? 8 : 1;
-      const n = o.isInstancedMesh ? o.count : 1;
-      for (let i = 0; i < n; i++) {
-        if (o.isInstancedMesh) o.getMatrixAt(i, mat);
-        else mat.identity();
-        mat.premultiply(o.matrixWorld).premultiply(inv);
-        for (let k = 0; k < turns; k++) {
-          if (inCranks) turn.makeTranslation(bb.x, bb.y, 0).multiply(new T.Matrix4().makeRotationZ((k / turns) * 2 * Math.PI)).multiply(new T.Matrix4().makeTranslation(-bb.x, -bb.y, 0));
-          for (let c = 0; c < 8; c++) {
-            v.set(c & 1 ? b.max.x : b.min.x, c & 2 ? b.max.y : b.min.y, c & 4 ? b.max.z : b.min.z).applyMatrix4(mat);
-            if (inCranks) v.applyMatrix4(turn);
-            pts.push([v.x, v.y, v.z]);
-          }
-        }
-      }
-    });
-    return pts;
+    return { ...vp, fit: shownPoints(this.v.model!, this.shown) };
   }
 
   /**
@@ -544,126 +471,14 @@ export class ThreeStage implements Stage {
     const parts = [...m.parts.values()].filter((p) => p.visT > 0.5).map((p) => p.id);
     const subject = this.shown ? parts : parts.filter((id) => this.hotParts.has(id));
     const hot = parts.filter((id) => this.hotParts.has(id));
-    const seen = opts.seen && hot.length && this.gl ? this.seenShare(hot) : null;
-    const marked = hot.length ? { ids: hot, ...this.boxOf(hot), each: Object.fromEntries(hot.map((id) => [id, { ...this.boxOf([id]), ...(seen ? { seen: seen[id] } : {}) }])) } : null;
-    return { parts, subject, playing: this.playing(), ...this.boxOf(subject), marked };
-  }
-
-  /**
-   * How much of each part is in sight, for framing's `seen`: a small picture where every drawn mesh has the colour
-   * of its part, against one picture per part with only that part drawn. 1: nothing covers it; 0.3: something in
-   * front covers 70 % of it. Everything drawn covers (the stand too); faded parts, see-through helpers and lines do
-   * not. null: the part has no pixel in view (outside it, or smaller than a pixel); the box numbers tell which.
-   */
-  private seenShare(ids: string[]): Record<string, number | null> {
-    const gl = this.gl!;
-    const m = this.v.model!;
-    const scene = this.v.scene;
+    // seen: a few small pictures, at most 480 pixels wide
     const k = Math.min(1, 480 / Math.max(this.el.clientWidth, this.el.clientHeight, 1));
     const W = Math.max(1, Math.round(this.el.clientWidth * k));
     const H = Math.max(1, Math.round(this.el.clientHeight * k));
-    // a mesh belongs to the part whose material it has (BikeModel.add gives each mesh its own, and may hang the
-    // mesh under another part's frame), else to its nearest part group
-    const matPart = new Map<T.Material, string>();
-    const groupPart = new Map<T.Object3D, string>();
-    for (const p of m.parts.values()) {
-      groupPart.set(p.group, p.id);
-      for (const mt of p.mats) matPart.set(mt, p.id);
-    }
-    const partOf = (o: T.Mesh) => {
-      const mt = Array.isArray(o.material) ? o.material[0] : o.material;
-      if (matPart.has(mt)) return matPart.get(mt)!;
-      for (let x: T.Object3D | null = o; x; x = x.parent) if (groupPart.has(x)) return groupPart.get(x)!;
-      return null;
-    };
-    // colour codes: 0 nothing, 1 anything else drawn, 2.. the parts asked about
-    const code = new Map(ids.map((id, i) => [id, i + 2]));
-    const mats = new Map<string, T.MeshBasicMaterial>();
-    const matFor = (c: number, side: T.Side) => {
-      const key = `${c}|${side}`;
-      let mt = mats.get(key);
-      if (!mt) mats.set(key, (mt = new T.MeshBasicMaterial({ color: new T.Color((c & 255) / 255, (c >> 8) / 255, 0), side, toneMapped: false, fog: false })));
-      return mt;
-    };
-    const meshes: Array<{ o: T.Mesh; mat: T.Material | T.Material[]; c: number | null }> = [];
-    const hide: T.Object3D[] = [];
-    scene.traverseVisible((o) => {
-      const mesh = o as T.Mesh;
-      if (!mesh.isMesh) {
-        if ((o as T.Line).isLine || (o as T.Points).isPoints || (o as T.Sprite).isSprite) hide.push(o);
-        return;
-      }
-      const mat0 = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-      const inSight = mat0 && mat0.visible && mat0.colorWrite && (!mat0.transparent || mat0.opacity >= 0.5);
-      const id = partOf(mesh);
-      meshes.push({ o: mesh, mat: mesh.material, c: inSight ? (id && code.get(id)) || 1 : null });
-    });
-    const target = new T.WebGLRenderTarget(W, H);
-    const bg = scene.background;
-    const clearCol = gl.getClearColor(new T.Color());
-    const clearA = gl.getClearAlpha();
-    const px = new Uint8Array(W * H * 4);
-    // not drawn in a picture: a material that writes nothing (hiding the mesh would hide meshes inside it too)
-    const none = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-    const count = (only: number | null): number[] => {
-      for (const it of meshes) {
-        const drawn = it.c !== null && (only === null || it.c === only);
-        it.o.material = drawn ? matFor(it.c!, (Array.isArray(it.mat) ? it.mat[0] : it.mat).side) : none;
-      }
-      gl.setRenderTarget(target);
-      gl.clear();
-      gl.render(scene, this.v.camera);
-      gl.readRenderTargetPixels(target, 0, 0, W, H, px);
-      const n = new Array(ids.length + 2).fill(0);
-      for (let i = 0; i < px.length; i += 4) {
-        const c = px[i] + px[i + 1] * 256;
-        if (c < n.length) n[c]++;
-      }
-      return n;
-    };
-    try {
-      for (const o of hide) o.visible = false;
-      scene.background = null;
-      gl.setClearColor(0x000000, 1);
-      const all = count(null);
-      return Object.fromEntries(ids.map((id, i) => {
-        const alone = count(i + 2)[i + 2];
-        return [id, alone ? Math.min(1, all[i + 2] / alone) : null];
-      }));
-    } finally {
-      for (const it of meshes) it.o.material = it.mat;
-      for (const o of hide) o.visible = true;
-      scene.background = bg;
-      gl.setRenderTarget(null);
-      gl.setClearColor(clearCol, clearA);
-      target.dispose();
-      none.dispose();
-      for (const mt of mats.values()) mt.dispose();
-    }
-  }
-
-  /** How far the parts sit from each edge of the 3D view now (see framing). */
-  private boxOf(ids: string[]): Box {
-    const m = this.v.model!;
-    const camera = this.v.camera;
-    const pts = this.shownPoints(new Set(ids));
-    if (!pts.length) return { left: 0, right: 0, top: 0, bottom: 0, behind: 0 };
-    m.bike.updateMatrixWorld(true);
-    camera.updateMatrixWorld(true);
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, behind = 0;
-    const v = new T.Vector3();
-    const toCam = new T.Vector3();
-    for (const p of pts) {
-      v.set(...p).applyMatrix4(m.bike.matrixWorld);
-      if (toCam.copy(v).applyMatrix4(camera.matrixWorldInverse).z > -camera.near) {
-        behind++;
-        continue;
-      }
-      v.project(camera);
-      x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x);
-      y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
-    }
-    return { left: (x0 + 1) / 2, right: (1 - x1) / 2, top: (1 - y1) / 2, bottom: (y0 + 1) / 2, behind };
+    const seen = opts.seen && hot.length && this.gl ? seenShare(this.gl, this.v.scene, this.v.camera, m, hot, W, H) : null;
+    const box = (ids: string[]) => boxOf(m, this.v.camera, ids);
+    const marked = hot.length ? { ids: hot, ...box(hot), each: Object.fromEntries(hot.map((id) => [id, { ...box([id]), ...(seen ? { seen: seen[id] } : {}) }])) } : null;
+    return { parts, subject, playing: this.playing(), ...box(subject), marked };
   }
 
   // ------------------------------------------------------------------ garage preview
@@ -735,65 +550,7 @@ export class ThreeStage implements Stage {
    * facts. Width and height in CSS pixels.
    */
   snapshot(facts: Record<string, unknown>, width = 320, height = 200, name?: string): string | null {
-    const gl = this.gl;
-    if (!gl || typeof document === 'undefined') return null;
-    const k = 2;
-    const W = Math.round(width * k);
-    const H = Math.round(height * k);
-    const COL = this.v.COL;
-    const m = new BikeModel(bikeSpec(facts), this.v.standMat);
-    const target = new T.WebGLRenderTarget(W, H);
-    try {
-      const frameCol = m.spec.colour ? new T.Color(m.spec.colour) : null;
-      for (const p of m.parts.values()) {
-        for (const mat of p.mats) {
-          mat.opacity = 1;
-          mat.depthWrite = true;
-          if (mat.userData.dark) mat.color.copy(COL.part).multiplyScalar(0.22);
-          else if (frameCol && mat.userData.tint === 'frame') mat.color.copy(frameCol);
-          else mat.color.copy(COL.part).multiplyScalar(mat.userData.k);
-        }
-      }
-      m.drawDecal(name ?? '', frameCol ?? COL.part, 1);
-      this.snapScene.add(m.bike);
-      const vp = previewPose(m.spec);
-      const cam = new T.PerspectiveCamera(35, W / H, 0.05, 60);
-      cam.fov = fovFor(cam.aspect);
-      cam.updateProjectionMatrix();
-      cam.position.set(...vp.p);
-      cam.lookAt(...vp.t);
-      const clear = gl.getClearAlpha();
-      gl.setRenderTarget(target);
-      gl.setClearAlpha(0);
-      gl.clear();
-      gl.render(this.snapScene, cam);
-      const px = new Uint8Array(W * H * 4);
-      gl.readRenderTargetPixels(target, 0, 0, W, H, px);
-      gl.setRenderTarget(null);
-      gl.setClearAlpha(clear);
-      // WebGL rows run bottom to top; draw at double size, then scale down for smooth edges
-      const big = document.createElement('canvas');
-      big.width = W;
-      big.height = H;
-      const img = new ImageData(W, H);
-      for (let y = 0; y < H; y++) img.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
-      big.getContext('2d')?.putImageData(img, 0, 0);
-      const out = document.createElement('canvas');
-      out.width = Math.round(width);
-      out.height = Math.round(height);
-      const c = out.getContext('2d');
-      if (!c) return null;
-      c.imageSmoothingQuality = 'high';
-      c.drawImage(big, 0, 0, out.width, out.height);
-      return out.toDataURL('image/png');
-    } catch (e) {
-      console.warn('[stage] snapshot failed', e);
-      return null;
-    } finally {
-      this.snapScene.remove(m.bike);
-      m.dispose();
-      target.dispose();
-    }
+    return this.r ? this.r.snapshot(facts, width, height, name, this.v.COL, this.v.standMat) : null;
   }
 
   /** Leaves the garage preview; the next `show` flies the camera to its card. Optional: `show` also ends it. */
@@ -996,6 +753,7 @@ export class ThreeStage implements Stage {
   }
 
   private tick = (): void => {
+    if (this.disposed) return;
     requestAnimationFrame(this.tick);
     const now = nowS();
     const dt = Math.min(0.05, now - this.last);
@@ -1038,7 +796,7 @@ export class ThreeStage implements Stage {
 
     if (this.previewing) this.placePickTag();
     else if (!this.exploring) this.placeTags();
-    this.gl.render(vs.scene, vs.camera);
+    this.r!.render(this.canvas, vs.scene, vs.camera, this.el.clientWidth, this.el.clientHeight);
   };
 
   /**
