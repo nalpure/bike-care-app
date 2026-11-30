@@ -4,9 +4,11 @@
 // (turn, move, fade, colour, arrow, outline). The stage applies frames (view.ts); nothing here touches three.js objects.
 
 import * as T from 'three';
-import { GAP_BIG, GAP_OK, GAP_SMALL, rAt, type BikeSpec } from './bike.js';
+import { GAP_OK, rAt, type BikeSpec } from './bike.js';
 import { pickedParts, type BarrelPick } from './barrel.js';
-import { derLayout, fitFor } from './derailleur.js';
+import { CLIP_DATA } from './clip-data.js';
+import { derLayout } from './derailleur.js';
+import { playData } from './keyframes.js';
 import { parkCam } from './park.js';
 import { CLIPS, MOTIONS, NODES, partsOf, type Pose } from './registry.js';
 import { barrelClose, type ViewPose } from './views.js';
@@ -107,13 +109,6 @@ export function partStatus(fr: Frame, part: string, pick?: BarrelPick): 'good' |
   return undefined;
 }
 
-/**
- * The hanger-bend clip's tilt, in rad (drawing data, exaggerated so it reads on a phone; not how far a real hanger
- * bends). And where the hanger bends: this far along it from the axle to the derailleur's bolt.
- */
-export const HANGER_TILT = 0.2;
-const HANGER_ROOT = 0.4;
-
 export interface Anim {
   /** one loop, in seconds */
   duration: number;
@@ -177,10 +172,16 @@ export function wheelStep(rate: number, dt: number): number {
 }
 
 /**
- * A named clip, or undefined when the clip does not exist. Content names a clip without a
- * direction (the build allows none); the screw clips then show screwing in, and the generic
+ * A named clip: written as data (clip-data.ts) or as code (`clip`), or undefined when it does not exist. Content
+ * names a clip without a direction (the build allows none); the screw clips then show screwing in, and the generic
  * rotate motion on a screw (with its direction) uses the same clip.
  */
+export function named(name: string, a: any, ctx: AnimCtx): Anim | undefined {
+  const data = CLIP_DATA[name];
+  return data ? playData(data, dirSign(a.direction), ctx) : clip(name, a, ctx);
+}
+
+/** A clip written as code: one with real mechanics (the derailleur following the gears, its reach, the cable route). */
 export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
   const { spec } = ctx;
   const n = spec.n;
@@ -263,26 +264,6 @@ export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
       };
     }
 
-    case 'b-gap-adjust': {
-      // Screwing in the B screw opens a gap that is too small; unscrewing closes one too big.
-      const start = sign > 0 ? GAP_SMALL : GAP_BIG;
-      return {
-        duration: 4.4,
-        frame: (t) => {
-          // the gap follows the screw as it turns
-          const gap = start + (GAP_OK - start) * ramp(t, 0.2, 2.6);
-          return {
-            derZ: large,
-            gap,
-            turns: { b_screw: sign * QUARTER * ramp(t, 0.2, 2.6) },
-            colour: { rear_derailleur: Math.abs(gap - GAP_OK) < 0.0025 ? 'good' : 'bad' },
-            ghost: { kind: 'gap' },
-            arrow: t < 2.9 ? { node: 'b_screw', dir: sign } : undefined,
-          };
-        },
-      };
-    }
-
     case 'cable-tension-shift': {
       // The pedals stand still (owner, 2026-11-26: once a problem is tapped the shifting stops) and the barrel
       // adjuster turns. The chain stays on its sprocket in the middle: without pedalling it cannot shift.
@@ -318,27 +299,6 @@ export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
         duration: TOUR.end,
         once: true,
         frame: (t) => ({ cam: tourCam(route, from, to, t), scene }),
-      };
-    }
-
-    case 'hanger-bend': {
-      // The hanger, and with it the whole derailleur (screws, pulleys, cable stop), tilts about the bike's length
-      // axis where the hanger leaves the dropout: towards the spokes, back through straight, outwards, back.
-      // The hanger is red while it is off straight; the straight hanger and derailleur stay drawn as an outline.
-      const bolt = fitFor(spec).bolt;
-      const root: [number, number, number] = [
-        spec.rx + (bolt.x - spec.rx) * HANGER_ROOT, spec.huby + (bolt.y - spec.huby) * HANGER_ROOT, spec.zDrop,
-      ];
-      // a positive turn about x moves a point below the root towards -z; the drive side is +z, so that is inwards
-      const inward = Math.sign(spec.zDrop || 1) * Math.sign(root[1] - bolt.y || 1);
-      const contour = ['derailleur_hanger', 'rear_derailleur'];
-      return {
-        duration: 5.6,
-        frame: (t) => {
-          const k = ramp(t, 0.6, 1.4) - 2 * ramp(t, 2.0, 3.0) + ramp(t, 3.6, 4.4);
-          const nm: NodeMotion = { parts: ['derailleur_hanger', 'rear_derailleur'], rot: [inward * HANGER_TILT * k, 0, 0], move: [0, 0, 0], scale: 1, fade: 1, about: root };
-          return { moves: [nm], contour, marks: Math.abs(k) > 0.12 ? ['derailleur_hanger'] : undefined };
-        },
       };
     }
 
@@ -459,9 +419,9 @@ export function motion(a: any, ctx: AnimCtx): Anim | undefined {
   }
   // Turning a derailleur screw or the barrel adjuster shows what it does:
   // the limit screws bring the pulley into line, the B screw sets the gap, the barrel the cable.
-  if ((target === 'h_screw' || target === 'l_screw') && kind === 'rotate') return clip('limit-screw-align', a, ctx);
-  if (target === 'b_screw' && kind === 'rotate') return clip('b-gap-adjust', a, ctx);
-  if (target === 'barrel_adjuster' && kind === 'rotate') return clip('cable-tension-shift', a, ctx);
+  if ((target === 'h_screw' || target === 'l_screw') && kind === 'rotate') return named('limit-screw-align', a, ctx);
+  if (target === 'b_screw' && kind === 'rotate') return named('b-gap-adjust', a, ctx);
+  if (target === 'barrel_adjuster' && kind === 'rotate') return named('cable-tension-shift', a, ctx);
   if (target === 'stand_clamp' && kind === 'rotate') {
     // tighten: the lever closes; loosen: it opens
     return { duration: 3.4, frame: (t) => ({ lever: sign > 0 ? -1.4 + 1.4 * ramp(t, 0.5, 1.8) : -1.4 * ramp(t, 0.5, 1.8) }) };
@@ -504,6 +464,6 @@ export function motion(a: any, ctx: AnimCtx): Anim | undefined {
 /** Any animation from content: a clip or a generic motion. Undefined when it cannot be played. */
 export function makeAnim(a: any, ctx: AnimCtx): Anim | undefined {
   if (!a) return undefined;
-  if (a.clip) return (CLIPS as readonly string[]).includes(a.clip) ? clip(a.clip, a, ctx) : undefined;
+  if (a.clip) return (CLIPS as readonly string[]).includes(a.clip) ? named(a.clip, a, ctx) : undefined;
   return motion(a, ctx);
 }

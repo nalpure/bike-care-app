@@ -10,6 +10,7 @@
 - Pure, tested in `player/test/stage/`: `visibility`, `barrel`, `pose`, `park`, `pins`, `chain`, `views` (`fitPose`).
 - Tests: `player/test/stage/`, one file per topic (cards and registry, builder, chain, sprockets, geometry, barrel, anim, steer, steer-cable, parts, derailleur, library); shared helpers in `helpers.ts`. Only this folder loads the parts library. While you work: `npm test -- --project 3d`, or one file, `npm test -- stage/steer`.
 - Generated, never edit by hand: `mounts.ts`, `rd-rig.ts`.
+- Animations: `anim.ts` (`Frame`, the clips written as code, generic motions, `makeAnim`), `keyframes.ts` (the format of clips written as data), `clip-data.ts` (those clips).
 - The view: `three-stage.ts` (`ThreeStage`: the Stage interface, DOM, tags, explore and picking, garage preview) on `view.ts` (`ViewScene`: one view's scene, camera and motion state; `step` applies a clip's frame; no WebGL, so Node can run it), `card-scene.ts` (a card to its scene, pure), `framing.ts` (the numbers `npm run shots` prints), `renderer.ts` (`StageRenderer`: WebGL and snapshots).
 - Several views on one page: `new ThreeStage(shared)` with one `new StageRenderer()`; each picture is copied into its view's canvas, and `dispose()` drops a view. `player/stage-dev.html` (`dev-views.ts`) shows two bikes this way (`?clip=<name>`); `npm run test:e2e` checks it (extras/two-views).
 
@@ -19,12 +20,23 @@
 - A new part content may name: add it to `NODES` (and `NODE_PARTS` if it groups meshes) and build it with that id. `builder.test.ts` fails until every node is built, `cards.test.ts` until the manifest matches.
 - Renaming a node: in `content/` and `registry.ts` together.
 - Which bike the facts produce: `bikeSpec`. Write a new rule as a comment above it and ask the owner at the end of the session.
-- Camera: `views.ts`. Holding poses: `LABEL_SCENES` and `pose.ts`. Look and lights: `three-stage.ts`.
+- Camera: `views.ts`. Holding poses: `LABEL_SCENES` and `pose.ts`. Look and lights: `view.ts`.
+- A new clip: its name in `CLIPS`, then as data in `clip-data.ts` (below); as code in `anim.ts` only when it needs mechanics (the derailleur following the gears, a reach the links allow, a camera along the cable).
 - Then the `check-3d` skill and the `verify` skill.
+
+## A clip as data
+
+A clip is keyframes per node, played into the `Frame` a stage applies (`keyframes.ts` holds the format, `clip-data.ts` the clips; `b-gap-adjust` and `hanger-bend` are examples). Clip data lives here, not in content: it is drawing data, typed and checked by the compiler, and content only names the clip.
+
+- `duration` (s), `once` to stop on the last frame, `tracks`: each names `nodes` and what they do: `move` [out, up, forward] in bike units from where the part is mounted (out: away from the bike's centre plane on its own side), `lean` and `tilt` in degrees (about a named pivot `about`, else the part's centre), `fade`, `turn` (a screw or the barrel adjuster, times the card's direction), and windows [from, to] for `mark`, `colour`, `arrow`; `outline` keeps the rest pose drawn.
+- Keys are `[time, value]`; the value eases from key to key. Never write a number that depends on the bike: name it (`der.gear` smallest, largest or middle; `der.gap` small, ok or big; a pivot in `POINTS`). A new kind of bike value: add a name in `keyframes.ts`, computed per bike.
+- `unscrew` replaces fields when the card turns the other way. Values are drawing data, chosen to read on a phone, never facts about a part.
+- See it: `npm run dev`, then `stage-dev.html?clip=<name>` plays it on two bikes. A port of a code clip must leave `stage-digest --clips` identical (`check-3d` skill).
 
 ## Traps
 
 - Put new stage rules in pure modules and test them in `player/test/stage/`: `ThreeStage` needs WebGL and has no unit tests. Tests in one file run one after another, files in parallel: a test that builds many bikes goes in a small file of its own topic, or `npm test` slows down again.
-- Clips own the scene (owner): only a named clip may mark a part red or draw contours, set a scene, a camera or a pose (`Frame` in `anim.ts`); generic motions never do (tested).
+- Clips own the scene (owner): only a named clip may mark or colour a part, draw contours, set a scene, a camera or a pose (`Frame` in `anim.ts`); generic motions never do (tested).
+- `Frame.moves` lists part groups: a part hung in another part's group (the derailleur's screws, pulleys and cable stop in `rear_derailleur`) moves with it; listing both moves it twice.
 - `frame_dropout` and `rear_hub` are cut out of `frame` and `rear_wheel`: for the whole, use `partsOf('frame')` / `partsOf('rear_wheel')`.
 - Everything that means "the" barrel adjuster (focus, tags, turns, arrow, view) goes through `barrel.ts`.
