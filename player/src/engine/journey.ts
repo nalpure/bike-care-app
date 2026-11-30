@@ -47,7 +47,7 @@ export interface World {
  */
 export const ACTIONS = [
   'answerPosition', 'answerFact', 'answerTool', 'choose', 'partsOk', 'toggleTool', 'startTutorial', 'tap', 'untap', 'next', 'back',
-  'backCard', 'exitShowHow', 'exitFindShop', 'jobDiy', 'jobShop', 'notFixed', 'openTodo', 'keepSave', 'keepSkip', 'close',
+  'backCard', 'exitShowHow', 'exitFindShop', 'jobDiy', 'jobShop', 'notFixed', 'markDone', 'openTodo', 'keepSave', 'keepSkip', 'close',
 ] as const;
 
 /** A journey as a link holds it: where it started and the actions since, `[name, ...args]` as plain JSON. */
@@ -130,7 +130,8 @@ export type Screen =
   | { kind: 'not-covered'; message: string; wrongBike?: boolean; canBack: boolean }
   | { kind: 'job'; job: any; urgency?: string; diy?: { minutes: string | null; difficulty?: number }; tell: string; findings: string[]; price: string; canBack: boolean }
   | { kind: 'shop'; summary: ShopSummary; canBack: boolean }
-  | { kind: 'done'; title: string; minutes: number; askFixed: boolean; canBack: boolean }
+  /** job: the job the guide did, if any; marked: the user said it is done (`markDone`) */
+  | { kind: 'done'; title: string; minutes: number; askFixed: boolean; job?: string; marked: boolean; canBack: boolean }
   | { kind: 'todo'; items: Finding[]; title: string; canBack: boolean }
   /** Offer to keep what this flow learned: on the garage bike in use, or as a new garage bike. */
   | { kind: 'keep'; learned: Array<[string, Value]>; bike: string | null; findings: number; canBack: boolean }
@@ -171,7 +172,7 @@ type Stage =
   | { k: 'tut'; t: TutState }
   | { k: 'shop'; summary: ShopSummary }
   | { k: 'not-covered'; message: string; job?: string }
-  | { k: 'done'; title: string; minutes: number; askFixed: boolean }
+  | { k: 'done'; title: string; minutes: number; askFixed: boolean; job?: string; marked: boolean }
   | { k: 'todo'; title: string }
   | { k: 'exit'; kind: ExitKind; message: string; job?: string }
   | { k: 'closed' };
@@ -189,6 +190,7 @@ interface Snapshot {
   st: string;
   facts: string;
   findings: string;
+  done: string;
   session: string;
   tools: string;
 }
@@ -398,6 +400,7 @@ export class Journey {
       st: JSON.stringify(this.st),
       facts: JSON.stringify(this.bike.facts),
       findings: JSON.stringify(this.bike.findings),
+      done: JSON.stringify(this.bike.done ?? {}),
       session: JSON.stringify(this.session),
       tools: JSON.stringify(this.tools),
     });
@@ -410,6 +413,7 @@ export class Journey {
     this.st = JSON.parse(s.st);
     this.bike.facts = JSON.parse(s.facts);
     this.bike.findings = JSON.parse(s.findings);
+    this.bike.done = JSON.parse(s.done);
     this.session = JSON.parse(s.session);
     this.tools = JSON.parse(s.tools);
     this.keepFacts();
@@ -642,7 +646,7 @@ export class Journey {
       case 'not-covered':
         return { kind: 'not-covered', message: s.message, canBack: this.canBack };
       case 'done':
-        return { kind: 'done', title: s.title, minutes: s.minutes, askFixed: s.askFixed, canBack: this.canBack };
+        return { kind: 'done', title: s.title, minutes: s.minutes, askFixed: s.askFixed, job: s.job, marked: s.marked, canBack: this.canBack };
       case 'todo':
         return { kind: 'todo', title: s.title, items: todos(this.bike), canBack: this.canBack };
       case 'exit':
@@ -1375,11 +1379,18 @@ export class Journey {
       this.st.stage = { k: 'shop', summary: this.shopSummary(def?.job, extra, still) };
       return;
     }
-    if (def?.job) {
-      clearJob(this.bike, def.job, this.date);
-    }
+    // The job is not marked done here: the app asks first (`markDone`).
     const askFixed = !!this.st.diag && this.st.diag.next < (this.c.ix.diagnoses.get(this.st.diag.id)?.checks.length ?? 0);
-    this.st.stage = { k: 'done', title: this.c.jobTitle(def?.job ?? t.id), minutes: this.st.minutes, askFixed };
+    this.st.stage = { k: 'done', title: this.c.jobTitle(def?.job ?? t.id), minutes: this.st.minutes, askFixed, job: def?.job, marked: false };
+  }
+
+  /** The user says the job is done: its to-do is cleared and the day written, once. Back undoes it. */
+  markDone(): void {
+    const s = this.st.stage;
+    if (s.k !== 'done' || !s.job || s.marked) return;
+    this.snapshot();
+    clearJob(this.bike, s.job, this.date);
+    s.marked = true;
   }
 
   /** "Did it fix it?" No: the diagnosis goes on with the checks after the hit. */
@@ -1413,6 +1424,7 @@ function misfit(s: Screen, name: string, args: any[]): string | null {
   if (name === 'answerPosition' && !(s.kind === 'position' && s.param === id)) return `position ${id} is not asked here`;
   if (name === 'answerTool' && !(s.kind === 'tool-question' && s.tool === id)) return `tool ${id} is not asked here`;
   if (name === 'choose' && !(s.kind === 'choice' && s.choice.id === id)) return `choice ${id} is not asked here`;
+  if (name === 'markDone' && !(s.kind === 'done' && s.job)) return 'there is no job to mark done here';
   return null;
 }
 

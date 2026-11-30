@@ -89,23 +89,33 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
       return renderJob(app, s);
     case 'shop':
       return renderShop(app, s.summary);
-    case 'done':
+    case 'done': {
+      // Only a yes marks the job done (owner, 2026-11-29): after a diagnosis "Did it fix it?" is that ask.
+      const finish = (mark: boolean) => () => {
+        if (mark) app.act((x) => x.markDone());
+        app.closeJourney();
+        if (mark) app.toast('Nice work. Happy riding.');
+      };
+      const ask = !s.askFixed && s.job && !s.marked;
       return screenWith(app, top(app, s.title, 'Done', { close: true }), [
         h('h1.h1', 'Done'),
         h('p.lead', `Nothing is left apart.${s.minutes ? ` That took about ${s.minutes} minutes of work.` : ''}`),
-        s.askFixed ? h('h2.h2', 'Did it fix it?') : null,
+        s.askFixed ? h('h2.h2', 'Did it fix it?') : ask ? h('h2.h2', 'Mark this job as done?') : null,
       ], s.askFixed
         ? [
-          h('button.btn.primary.wide', { 'data-test': 'fixed-yes', onclick: () => {
-            app.closeJourney();
-            app.toast('Nice work. Happy riding.');
-          } }, 'Yes, it works'),
+          h('button.btn.primary.wide', { 'data-test': 'fixed-yes', onclick: finish(true) }, 'Yes, it works'),
           h('button.btn.wide', { 'data-test': 'fixed-no', onclick: () => app.act((x) => x.notFixed(), 'next') }, 'No, still not right'),
         ]
-        : [h('button.btn.primary.wide', { 'data-test': 'done', onclick: () => {
-          app.closeJourney();
-          app.toast('Nice work. Happy riding.');
-        } }, 'Back to the start')]);
+        : ask
+          ? [
+            h('button.btn.primary.wide', { 'data-test': 'mark-done', onclick: finish(true) }, 'Yes, mark it done'),
+            h('button.btn.wide', { 'data-test': 'not-yet', onclick: finish(false) }, 'Not yet'),
+          ]
+          : [h('button.btn.primary.wide', { 'data-test': 'done', onclick: () => {
+            app.closeJourney();
+            app.toast('Nice work. Happy riding.');
+          } }, 'Back to the start')]);
+    }
     case 'todo':
       return screenWith(app, top(app, s.title, 'Result', { close: true }), [
         h('h1.h1', s.items.length ? 'To do on this bike' : 'All looks fine'),
