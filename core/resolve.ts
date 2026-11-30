@@ -1,5 +1,5 @@
 // The resolver, shared by the build tool and the player. Dependency-free on purpose (only
-// conditions.ts): it works on the data of build/bundle.json, so the app and the reviewed output
+// conditions.ts): it works on the data of the bundle, so the app and the reviewed output
 // cannot drift apart.
 //
 // It turns a tutorial or a diagnosis into the concrete list the user sees: case selection,
@@ -13,7 +13,7 @@ import { decide, evaluate, substCondition, substParams, UNKNOWN, type Condition,
 
 // ---------------------------------------------------------------- bundle data
 
-/** The content lists of build/bundle.json. Each tutorial case has its way's sequence and finish inlined as `case`. */
+/** The content lists of the bundle. Each tutorial case has its way's sequence and finish inlined as `case`. */
 export interface BundleData {
   /** { id, label, icon }: a fact's group is the part of its key before the first dot */
   fact_groups: any[];

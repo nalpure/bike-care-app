@@ -12,7 +12,7 @@ Run from the repo root.
 
 1. `npm run check`. It must print `check passed`. On errors, fix them from the message and run it again.
 2. `npm test`.
-3. If anything under `player/` or `build/bundle.json` changed: `npm run test:e2e`, once. It is slow and keeps the machine busy for other sessions, so do not repeat it to be sure. While fixing a failure, re-run only that journey with `npm run test:e2e -- --no-build --only <id>` (add the build back after a change under `player/src/`), then run the full set once before you open the pull request. Then read 2 to 4 PNGs (no more) in `scratch/shots/e2e/` that show the screens you changed (portrait and landscape where layout matters). Only the journeys in `WITH_3D` and the `extras/*` journeys (both in `player/e2e/run.ts`) show the 3D view.
+3. If anything under `player/`, `content/`, `profiles/` or `schema/` changed: `npm run test:e2e`, once. It is slow and keeps the machine busy for other sessions, so do not repeat it to be sure. While fixing a failure, re-run only that journey with `npm run test:e2e -- --no-build --only <id>` (add the build back after a change under `player/src/`), then run the full set once before you open the pull request. Then read 2 to 4 PNGs (no more) in `scratch/shots/e2e/` that show the screens you changed (portrait and landscape where layout matters). Only the journeys in `WITH_3D` and the `extras/*` journeys (both in `player/e2e/run.ts`) show the 3D view.
 4. If anything under `player/src/stage/` changed: the shots of the `check-3d` skill (steps 2 to 4), unless you ran them after your last change.
 5. `npm run typecheck` if you changed TypeScript.
 

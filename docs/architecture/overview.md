@@ -5,10 +5,11 @@ Where things are and which guide to load; how an area works is in that area's `C
 ## How data flows
 
 ```
- content/ + profiles/ + schema/ ──► npm run check ──► build/bundle.json ───────► player/ (the app)
- repair text (YAML), test bikes,    (tools/check.ts)   build/review/  what reviewers read
- the JSON Schema of every field            ▲           build/report.md  paths, times, shop share, rules
-                                           │
+ content/ + profiles/ + schema/ ──► the check ──────► bundle, in memory ──► player/ (the app)
+ repair text (YAML), test bikes,    tools/lib/run.ts   (npm run dev and build serve it; tests use it)
+ the JSON Schema of every field     = npm run check ─► reviews/  what reviewers read (committed)
+                                           └──────────► build/  report.md (paths, times, shop share, rules), bundle.json (git-ignored)
+                                        │
  catalog/3d.ts (the 3D names content may use: plain data, no imports) ──► read directly by the check and by the 3D view
 
                            core/ (conditions, resolver, Content, Journey, garage, links)
@@ -19,7 +20,7 @@ Where things are and which guide to load; how an area works is in that area's `C
 ```
 
 - All repair knowledge lives in `content/`; the player reads only the bundle. It evaluates conditions and plans flows with the code it shares with the build tool (`core/conditions.ts`, `core/resolve.ts`), so the app and the reviewed output cannot drift apart. Nothing is planned on the phone.
-- The test bikes' journeys run twice: in the build (`tools/lib/journeys.ts`, written to `build/review/journeys/`) and in the player tests, which compare the app with them.
+- The test bikes' journeys run twice: in the build (`tools/lib/journeys.ts`, written to `reviews/journeys/`) and in the player tests, which compare the app with them.
 - A link (`core/link.ts`: page address + `#r=` the recording of a journey) reproduces any screen of any flow read-only, without touching the garage; `?dev` shows "Copy link" (`player/CLAUDE.md`, Developer tools). Every feedback note stores the link of its screen; `engine/notes.ts` turns notes into the Notes tab lines and the export text (`docs/sharing.md`).
 - The words content, build tool and app share (fact, check, card, job, flow, finding …): `docs/architecture/content-model.md`.
 
@@ -36,12 +37,12 @@ Where things are and which guide to load; how an area works is in that area's `C
 | Parts library, source models | `tools/assets/`, `assets-src/` (CC BY; `overview.md` has the owner's notes on each) | `tools/assets/CLAUDE.md` |
 | Publishing the test build | `dist/` | `docs/sharing.md` |
 
-- **Generated, never edited by hand:** `build/`, `player/public/parts/`, `player/src/stage/mounts.ts`, `player/src/stage/rd-rig.ts`.
+- **Generated, never edited by hand:** `build/` (git-ignored), `reviews/` (committed; everything but `ledger.yaml`), `player/public/parts/`, `player/src/stage/mounts.ts`, `player/src/stage/rd-rig.ts`.
 - `reviews/ledger.yaml`: review sign-offs (created by the first sign); only a mechanic approves, agents sign as `agent`, which never counts. `scratch/`: git-ignored, yours (`npm run clean` empties it). `legacy/`: the old prototype, reference only, never imported.
 
 ## Commands
 
-`npm run check` (validate, expand, simulate, write `build/`; must pass before a task is done; errors print `ERROR <file>:<line> | <id> | <rule> | <message>`, fix them from the message), `npm test` (build tool and player tests, about 13 s; all of it, in the `verify` skill, before a pull request), `npm run typecheck`, `npm run dev` / `npm run build` (run the app / static build in `dist/`), `npm run clean`. By area: `walk`, `review` in the `change-content` skill; `test:e2e`, `shots` in `player/CLAUDE.md`; `parts*` in `tools/assets/CLAUDE.md`.
+`npm run check` (validate, expand, simulate, write `reviews/` and `build/`; must pass before a task is done; errors print `ERROR <file>:<line> | <id> | <rule> | <message>`, fix them from the message), `npm test` (build tool and player tests, about 13 s; all of it, in the `verify` skill, before a pull request), `npm run typecheck`, `npm run dev` / `npm run build` (run the app / static build in `dist/`; both run the check themselves, no `npm run check` first), `npm run clean`. By area: `walk`, `review` in the `change-content` skill; `test:e2e`, `shots` in `player/CLAUDE.md`; `parts*` in `tools/assets/CLAUDE.md`.
 
 While you work, run only the tests a change touches: `npm test -- --changed` runs the test files that import a file changed since the last commit; `npm test -- <part of a path>` runs matching files (`npm test -- stage/steer`); `npm test -- --project 3d` runs `player/test/stage/`, `--project logic` everything else. Tests run the check in memory on `content/` and `profiles/`, so `--changed` misses a content change: after one, run `--project logic`.
 
