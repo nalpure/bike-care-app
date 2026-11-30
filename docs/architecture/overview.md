@@ -13,14 +13,14 @@ Where things are and which guide to load; how an area works is in that area's `C
  catalog/3d.ts (the 3D names content may use: plain data, no imports) ──► read directly by the check and by the 3D view
 
                            core/ (conditions, resolver, Content, Journey, garage, links, walker)
-                           the check imports the first two, the app all of it; core imports nothing outside itself
+                           the check walks the test bikes with it, the app runs all of it; core imports nothing outside itself
 
  assets-src/ (source models) ──► npm run parts ──► player/public/parts/ (parts library) ──► player/src/stage/ (3D view)
                                  npm run parts:mounts, parts:rig ──► player/src/stage/mounts.ts, rd-rig.ts
 ```
 
 - All repair knowledge lives in `content/`; the player reads only the bundle. It evaluates conditions and plans flows with the code it shares with the build tool (`core/conditions.ts`, `core/resolve.ts`), so the app and the reviewed output cannot drift apart. Nothing is planned on the phone.
-- The test bikes' journeys run twice: in the build (`tools/lib/journeys.ts`, written to `reviews/journeys/`) and in the player tests, which compare the app with them.
+- The test bikes' journeys are walked once, by core (`core/walk.ts`): the build renders `reviews/journeys/` from the walks and the player tests use the same walker. The committed journey files are the cross-check: a diff there after a change to core is a change for the user.
 - A link (`core/link.ts`: page address + `#r=` the recording of a journey) reproduces any screen of any flow read-only, without touching the garage; `?dev` shows "Copy link" (`player/CLAUDE.md`, Developer tools). Every feedback note stores the link of its screen; `engine/notes.ts` turns notes into the Notes tab lines and the export text (`docs/sharing.md`).
 - The words content, build tool and app share (fact, check, card, job, flow, finding …): `docs/architecture/content-model.md`.
 

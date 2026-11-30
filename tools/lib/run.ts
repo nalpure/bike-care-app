@@ -6,8 +6,9 @@
 import { loadContent, type Content } from './content.js';
 import { buildFlows, type Flows } from './flows.js';
 import { Issues } from './issues.js';
-import { runProfile, type JourneyResult } from './journeys.js';
-import { buildBundle, journeyFiles, pathCount, renderReport, writeOutputs, type Outputs } from './output.js';
+import { Content as CoreContent } from '../../core/content.js';
+import { runProfile, type JourneyResult } from './journey-file.js';
+import { bundleObject, bundleText, journeyFiles, pathCount, renderReport, writeOutputs, type Outputs } from './output.js';
 import { checkStatic } from './refs.js';
 import { cardUnits, checkLedger, isApproved, journeyUnits, reviewFiles, statusOf, treeUnits, type UnitStatus } from './review.js';
 
@@ -45,13 +46,16 @@ export function runCheck(root: string, opts: RunOptions): RunResult {
   }
   const flows = buildFlows(content, issues);
   result.flows = flows;
-  for (const p of content.profiles.values()) result.profiles.set(p.def.id, runProfile(content, p, issues));
+  // The profile journeys walk through core on the very bundle the app gets.
+  const bundle = bundleObject(content);
+  const core = new CoreContent(bundle);
+  for (const p of content.profiles.values()) result.profiles.set(p.def.id, runProfile(content, core, p, issues));
 
   const units = [...treeUnits(content, flows), ...cardUnits(content, flows), ...journeyUnits(result.profiles)];
   result.review = statusOf(units, checkLedger(content, units, issues));
   result.outputs = { files: reviewFiles(result.review, journeyFiles(result.profiles)) };
   result.report = renderReport(content, flows, result.profiles, issues, result.review);
-  result.bundle = issues.errors.length ? null : buildBundle(content);
+  result.bundle = issues.errors.length ? null : bundleText(bundle);
   if (opts.write) writeOutputs(root, result.outputs, result.report, result.bundle);
 
   result.summary.push(`Validated ${content.files.length} files; expanded ${pathCount(flows)} paths.`);

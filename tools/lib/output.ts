@@ -4,11 +4,12 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import type { Bundle } from '../../core/content.js';
 import { bundleOf } from './bundle.js';
 import type { Content } from './content.js';
 import type { Flows } from './flows.js';
 import { formatIssue, type Issues } from './issues.js';
-import type { JourneyResult } from './journeys.js';
+import type { JourneyResult } from './journey-file.js';
 import { factsCell, NOTICE } from './render.js';
 import type { UnitStatus } from './review.js';
 import { ALL_RULES } from './rules.js';
@@ -105,10 +106,16 @@ export function renderReport(c: Content, flows: Flows, profiles: Map<string, { r
   return L.join('\n');
 }
 
-export function buildBundle(c: Content): string {
+/** The bundle as an object: the header and the bundle data (shared with `bundleOf`, never changed). */
+export function bundleObject(c: Content): Bundle {
   const payload = bundleOf(c).data;
   const hash = createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 16);
-  return JSON.stringify({ format: 1, content_hash: hash, notice: NOTICE, unverified: true, ...payload }, null, 2) + '\n';
+  return { format: 1, content_hash: hash, notice: NOTICE, unverified: true, ...payload };
+}
+
+/** The bundle as the app fetches it (`bundle.json`). */
+export function bundleText(b: Bundle): string {
+  return JSON.stringify(b, null, 2) + '\n';
 }
 
 /** What the check owns in reviews/ and replaces on every write. Everything else there (ledger.yaml) is never touched. */

@@ -18,7 +18,7 @@ import type { Content } from './content.js';
 import type { Condition } from '../../core/conditions.js';
 import { combined } from './expand.js';
 import type { Flows, TutorialFlow } from './flows.js';
-import type { JourneyResult } from './journeys.js';
+import type { JourneyResult } from './journey-file.js';
 import { exitTag, NOTICE, toolName } from './render.js';
 import { lineAt } from './yamlfile.js';
 import type { Issues } from './issues.js';

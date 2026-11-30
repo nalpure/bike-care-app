@@ -1,5 +1,6 @@
-// Walks every profile journey through the player's engine and checks that it ends where
-// the check says it ends (the in-memory result of runCheck, Profiles), with the same time.
+// The profile journeys walked through core (core/walk.ts) on the app's bundle: peeking, blocks and stops,
+// the stand's jump ahead, a routine to-do. That every journey ends as its committed review file says is
+// the check's test (tools/test/check.test.ts: the committed review files equal a fresh render).
 
 import { describe, expect, it } from 'vitest';
 import { Sandbox, show, step } from '../../tools/test/helpers.js';
@@ -11,13 +12,6 @@ import { screensOf, walkProfile } from './helpers.js';
 
 describe('profile journeys in the player', () => {
   const cases = [...check.content!.profiles.values()].flatMap((p) => (p.def.journeys as any[]).map((j) => ({ p: p.def, j })));
-  it.each(cases.map((x) => [`${x.p.id}/${x.j.id}`, x] as const))('%s', (_name, { p, j }) => {
-    const expected = check.profiles.get(p.id)!.results.find((r) => r.journey === j.id)!;
-    const got = walkProfile(content, p, j);
-    expect(got.missing).toBeUndefined();
-    expect(got.ending).toBe(expected.ending);
-    expect(got.minutes).toBe(expected.minutes);
-  });
 
   it('peeking at the previous and next card changes nothing, and Next leads to the peeked card', () => {
     const id = (s: Screen) => (s.kind === 'card' ? `card ${s.card.id}` : s.kind);
