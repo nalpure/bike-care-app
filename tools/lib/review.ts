@@ -35,6 +35,12 @@ export function roleRefusal(role: Role, env: Record<string, string | undefined>)
   return null;
 }
 
+/** YYYY-MM-DD of the day where the signer is (owner, 2026-11-29: a sign-off carries the local date, not UTC's). */
+export function localDate(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 /** A unit is approved when the mechanic approved its current hash. The agent's read does not count. */
 export function isApproved(s: UnitStatus): boolean {
   return s.byRole.mechanic?.status === 'approved';

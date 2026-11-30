@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatIssue } from '../lib/issues.js';
-import { isApproved, roleRefusal } from '../lib/review.js';
+import { isApproved, localDate, roleRefusal } from '../lib/review.js';
 import { runCheck } from '../lib/run.js';
 import { errorsOf, REPO, Sandbox, show, step } from './helpers.js';
 
@@ -207,6 +207,13 @@ describe('review units and the ledger', () => {
       expect(b.run().issues.errors.length, `${role} ${verdict}`).toBeGreaterThan(0);
       b.dispose();
     }
+  });
+
+  it('a sign-off is dated with the local day', () => {
+    // Late evening and just after midnight: a UTC date would be off by one on one of them in any time zone but UTC.
+    expect(localDate(new Date(2026, 10, 29, 23, 30))).toBe('2026-11-29');
+    expect(localDate(new Date(2026, 10, 29, 0, 30))).toBe('2026-11-29');
+    expect(localDate(new Date(2026, 0, 5, 12))).toBe('2026-01-05');
   });
 
   it('an agent may sign only as agent', () => {

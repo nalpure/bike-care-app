@@ -13,7 +13,7 @@
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { formatIssue } from './lib/issues.js';
-import { isApproved, roleRefusal, ROLES, VERDICTS, type Role } from './lib/review.js';
+import { isApproved, localDate, roleRefusal, ROLES, VERDICTS, type Role } from './lib/review.js';
 import { runCheck } from './lib/run.js';
 
 const args = process.argv.slice(2);
@@ -77,7 +77,7 @@ if (command === 'sign') {
   const skipped = picked.filter((s) => !s.unit.roles.includes(role!));
   const signing = picked.filter((s) => s.unit.roles.includes(role!));
   const file = join(root, 'reviews/ledger.yaml');
-  const date = new Date().toISOString().slice(0, 10);
+  const date = localDate(new Date());
   const q = (s: string) => JSON.stringify(s);
   const lines = signing.map((s) =>
     [`  - unit: ${q(s.unit.id)}`, `    hash: "${s.unit.hash}"`, `    role: ${role}`, `    by: ${q(by!)}`, `    date: "${date}"`, `    verdict: ${verdict}`, ...(note ? [`    note: ${q(note)}`] : [])].join('\n'),
