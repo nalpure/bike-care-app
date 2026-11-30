@@ -13,12 +13,12 @@ The rule behind it: **all repair knowledge lives in `content/`; the player has n
 There are no session prompt files. You describe a task in chat; for a big one the agent proposes a plan and a split into parts and waits for your okay. All state is in:
 
 - **`git log`**: what was done.
-- **the agent's final message**: the choices it made without you, each asked as a question with enough context to answer it. Nothing is kept in a file of choices or decisions; an answer that matters later becomes a rule where it applies (a guide, a job file, `docs/architecture/content-model.md`).
+- **the pull request**: a task of more than one commit is done on a branch; its pull request says what the work was for, whether it worked, the choices the agent made without you, and its questions. You merge it ("Rebase and merge"). A one-commit task goes straight to `main` and the agent's final message says the same. Nothing is kept in a file of choices or decisions; an answer that matters later becomes a rule where it applies (a guide, a job file, `docs/architecture/content-model.md`).
 - **the `CLAUDE.md` guides**: how each area works, kept short and next to its code, so an agent loads only the area it works in. The root `CLAUDE.md` has only the rules for every agent.
 - **the skills** in `.claude/skills/`: step-by-step recipes (change content, check the 3D view, deploy the test build, verify, add a 3D part).
 - **`docs/requests.md`**: what the schema cannot express yet, and what slows agents down. Agents do cheap, revertible fixes at once and ask you about them afterwards; schema changes wait for you.
 
-Before every commit the `verify` skill runs the checks (`npm run check`, `npm test`, and for player changes the e2e journeys plus a few screenshots).
+Before a pull request or a push to `main` the `verify` skill runs the checks (`npm run check`, `npm test`, and for player changes the e2e journeys plus a few screenshots).
 
 ## Pictures
 
