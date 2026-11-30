@@ -211,6 +211,11 @@ function clipDigest(file: string): void {
         per[JSON.stringify(a)] = 'none';
         continue;
       }
+      // settle what the animation before left behind (colours and poses ease), so each hash shows one animation only
+      for (let i = 0; i < 3; i++) {
+        vs.step({}, 10, { held: true, exploring: false });
+        vs.colourParts({}, 10, false);
+      }
       const shots: string[] = [];
       for (let t = 0; t <= an.duration + 1e-9; t += 0.25) {
         const fr = an.frame(t);
