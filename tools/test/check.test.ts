@@ -126,19 +126,34 @@ describe('the real content', () => {
     for (const rel of [
       'build/bundle.json',
       'build/report.md',
-      'build/review/index.md',
-      'build/review/cards.md',
-      'build/review/trees/adjust-rear-shifting.md',
-      'build/review/trees/gears-shift-badly.md',
-      'build/review/trees/routine-check.md',
-      'build/review/journeys/unknown-bike.md',
+      'reviews/index.md',
+      'reviews/cards.md',
+      'reviews/trees/adjust-rear-shifting.md',
+      'reviews/trees/gears-shift-badly.md',
+      'reviews/trees/routine-check.md',
+      'reviews/journeys/unknown-bike.md',
     ]) {
       expect(existsSync(join(b.root, rel)), rel).toBe(true);
     }
     expect(existsSync(join(b.root, 'build/walkthroughs'))).toBe(false);
+    expect(existsSync(join(b.root, 'build/review'))).toBe(false);
     const bundle = JSON.parse(r.bundle!);
     expect(bundle.unverified).toBe(true);
     expect(bundle.tutorials[0].cases[0].case.sequence.length).toBeGreaterThan(5);
+  });
+
+  it('writing the review files replaces what the check owns in reviews/ and keeps the ledger', () => {
+    const b = sandbox();
+    const ledger = join(b.root, 'reviews/ledger.yaml');
+    const text = '# Sign-offs\nreviews:\n  - { unit: "card:step:check-high-limit", hash: "abcdefabcdef", role: mechanic, by: "test", date: "2026-11-29", verdict: approved }\n';
+    mkdirSync(join(b.root, 'reviews/trees'), { recursive: true });
+    writeFileSync(ledger, text);
+    writeFileSync(join(b.root, 'reviews/trees/gone-flow.md'), 'left over from a flow that no longer exists');
+    const r = b.run(true);
+    expect(show(r)).toBe('');
+    expect(readFileSync(ledger, 'utf8')).toBe(text);
+    expect(existsSync(join(b.root, 'reviews/index.md'))).toBe(true);
+    expect(existsSync(join(b.root, 'reviews/trees/gone-flow.md'))).toBe(false);
   });
 
   it('is deterministic', () => {
@@ -164,7 +179,7 @@ describe('review units and the ledger', () => {
     expect(ids).toContain('tree:tutorial:adjust-rear-shifting');
     expect(ids).toContain('journey:road-bike-stand/chain-falls-off-on-test-ride');
     // Each step appears once in the card sheet, however many paths use it.
-    const cards = r.outputs!.files.get('build/review/cards.md')!;
+    const cards = r.outputs!.files.get('reviews/cards.md')!;
     expect(cards.match(/`check-high-limit`/g)?.length ?? 0).toBeLessThanOrEqual(2);
   });
 
