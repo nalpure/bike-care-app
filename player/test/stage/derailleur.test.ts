@@ -1,8 +1,8 @@
 // The rear derailleur's measured rig (rd-rig.ts) and its kinematics (rd-kin.ts).
 import { describe, expect, it } from 'vitest';
 import * as T from 'three';
-import { anglesOf, LINK_SWING, pulleySpin, rdPose, RIG, type RdAngles, type RdPose } from '../src/stage/rd-kin.js';
-import { libGeo, type LibName } from '../src/stage/library.js';
+import { anglesOf, LINK_SWING, pulleySpin, rdPose, RIG, type RdAngles, type RdPose } from '../../src/stage/rd-kin.js';
+import { libGeo, type LibName } from '../../src/stage/library.js';
 
 const MM = 1 / 500; // scene units per mm
 const DEG = Math.PI / 180;

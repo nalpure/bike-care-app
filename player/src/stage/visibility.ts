@@ -1,4 +1,4 @@
-// Which parts a card draws. Pure (no three.js), so player/test/stage.test.ts can check it.
+// Which parts a card draws. Pure (no three.js), so player/test/stage/cards.test.ts can check it.
 //
 // Two rules:
 // - A card with `show` draws its focus parts and its show parts and nothing else: every other part

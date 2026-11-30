@@ -21,7 +21,7 @@ import { BikeModel, bikeSpec, GAP_BIG, GAP_OK, GAP_SMALL, GEOMETRY_RANGES } from
 import { loadLibrary } from '../player/src/stage/library.js';
 
 const root = resolve(import.meta.dirname, '..');
-// the parts library, as the app loads it at start (player/test/setup-library.ts does the same)
+// the parts library, as the app loads it at start (player/test/stage/setup-library.ts does the same)
 const lib = readFileSync(join(root, 'player/public/parts/library.glb'));
 await loadLibrary(lib.buffer.slice(lib.byteOffset, lib.byteOffset + lib.byteLength) as ArrayBuffer);
 const out = process.argv[2];

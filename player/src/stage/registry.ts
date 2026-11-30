@@ -4,7 +4,7 @@
 // Pure data, no three.js, so tools/export-3d-manifest.ts can write build/3d-manifest.json from it
 // and npm run check verifies content against the names the player really has.
 // The bike builder (bike.ts), the views (views.ts) and the clips (anim.ts) must provide every
-// name listed here; player/test/stage.test.ts checks that.
+// name listed here; the tests in player/test/stage/ check that.
 //
 // Part names, other names and the one-line "what it does" are shown when the user taps a part.
 // They describe the part only, never how to repair it (request R-06).

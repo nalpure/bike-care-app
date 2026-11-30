@@ -3,10 +3,10 @@ import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as T from 'three';
 import { describe, expect, it } from 'vitest';
-import { disposeTree } from '../src/stage/geo.js';
-import { hasLibrary, libGeo, LIB_NAMES, type LibName } from '../src/stage/library.js';
+import { disposeTree } from '../../src/stage/geo.js';
+import { hasLibrary, libGeo, LIB_NAMES, type LibName } from '../../src/stage/library.js';
 
-const dir = resolve(import.meta.dirname, '../public/parts');
+const dir = resolve(import.meta.dirname, '../../public/parts');
 const meta = JSON.parse(readFileSync(resolve(dir, 'library.json'), 'utf8'));
 const tris = (g: T.BufferGeometry) => (g.index ? g.index.count : g.getAttribute('position').count) / 3;
 

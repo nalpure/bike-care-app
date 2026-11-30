@@ -3,14 +3,14 @@
 
 import { describe, expect, it } from 'vitest';
 import * as T from 'three';
-import { PEDAL, CRANK_SPIN, WHEEL_MAX_STEP, wheelStep } from '../src/stage/anim.js';
-import { BikeModel, bikeSpec, GEOMETRY_RANGES, GROUND } from '../src/stage/bike.js';
-import { MOUNTS as M } from '../src/stage/mounts.js';
-import { mixPose, poseVals, type PoseVals } from '../src/stage/pose.js';
-import { PARK_HIDES, PARK_STEER, WALL_GAP, wallDist } from '../src/stage/park.js';
-import { wallFor } from '../src/stage/wall.js';
-import { RING_T, xfPt } from '../src/stage/spec.js';
-import { chainringGeo, sprocketGeo } from '../src/stage/geo.js';
+import { PEDAL, CRANK_SPIN, WHEEL_MAX_STEP, wheelStep } from '../../src/stage/anim.js';
+import { BikeModel, bikeSpec, GEOMETRY_RANGES, GROUND } from '../../src/stage/bike.js';
+import { MOUNTS as M } from '../../src/stage/mounts.js';
+import { mixPose, poseVals, type PoseVals } from '../../src/stage/pose.js';
+import { PARK_HIDES, PARK_STEER, WALL_GAP, wallDist } from '../../src/stage/park.js';
+import { wallFor } from '../../src/stage/wall.js';
+import { RING_T, xfPt } from '../../src/stage/spec.js';
+import { chainringGeo, sprocketGeo } from '../../src/stage/geo.js';
 
 const mat = new T.MeshStandardMaterial();
 

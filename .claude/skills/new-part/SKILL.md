@@ -13,6 +13,6 @@ Read `player/src/stage/library.md` first (library space, API, which parts are li
 4. **Mounting point:** if the part attaches to something, add the point to `tools/assets/measure/mounts.ts`, run `npm run parts:mounts`.
 5. **Build it in the player** under its registry node, in the builder of its area (`bike.ts`, `drivetrain.ts`, `derailleur.ts`, `cockpit.ts`). Keep every node, view and clip name in `registry.ts`.
 6. **A second variant** of a slot (for example clipless pedals next to the flat ones): new pieces under new names in the yaml and `LIB_NAMES`, measure its mount the same way, choose between variants in `bikeSpec` (`spec.ts`) from a fact. Delete the old or generated shape the new one replaces; never keep two drawings for one case.
-7. **Test:** add a placement check to `player/test/parts.test.ts`.
+7. **Test:** add a placement check to `player/test/stage/parts.test.ts`.
 8. **Credit:** a model without a `credit.txt` or with open usage rights ships nothing; ask the owner about it at the end of the session.
 9. Look at the new part with the `check-3d` skill; it ends with `verify`.

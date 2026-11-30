@@ -87,7 +87,7 @@ const CTX: Record<string, string[]> = {
 
 /**
  * The parts that turn with the handlebar about the steering axis (BikeModel.setSteer). Their builders put them, their
- * tag anchors and their turns in `BikeModel.steer`; everything else stays on the frame. stage.test.ts checks this list
+ * tag anchors and their turns in `BikeModel.steer`; everything else stays on the frame. stage/steer.test.ts checks this list
  * against what is built under `steer`.
  */
 export const STEER_PARTS: readonly string[] = ['fork', 'front_wheel', 'handlebar', 'brake_lever', 'shifter_rear', 'front_barrel'];

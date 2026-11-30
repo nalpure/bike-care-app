@@ -1,0 +1,129 @@
+// What a card draws and how it is framed (visibility.ts, fitPose in views.ts), and the 3D registry
+// with its manifest.
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import * as T from 'three';
+import { describe, expect, it } from 'vitest';
+import YAML from 'yaml';
+import { BikeModel, bikeSpec } from '../../src/stage/bike.js';
+import { LABEL_SCENES, manifest, NODES, partsOf } from '../../src/stage/registry.js';
+import { FADED, visTargets } from '../../src/stage/visibility.js';
+import { fitPose, FIT_VIEWS, viewPose } from '../../src/stage/views.js';
+import { card, mat, REPO } from './helpers.js';
+
+describe('framing what a card draws (fitPose)', () => {
+  const B = bikeSpec({ 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.rear_speeds': 11 });
+  const vp = viewPose('drive_side', B)!;
+  const tanV = Math.tan((17.5 * Math.PI) / 180);
+
+  /** where points land on the picture: x / tanH and y / tanV, -1 to 1 inside */
+  function onScreen(pose: { p: number[]; t: number[] }, pts: Array<[number, number, number]>, aspect: number) {
+    const cam = new T.PerspectiveCamera(2 * 17.5, aspect, 0.1, 100);
+    cam.position.set(...(pose.p as [number, number, number]));
+    cam.lookAt(...(pose.t as [number, number, number]));
+    cam.updateMatrixWorld(true);
+    const xs = pts.map((p) => new T.Vector3(...p).project(cam));
+    return { minX: Math.min(...xs.map((v) => v.x)), maxX: Math.max(...xs.map((v) => v.x)), minY: Math.min(...xs.map((v) => v.y)), maxY: Math.max(...xs.map((v) => v.y)) };
+  }
+
+  it('centres the points, fills the picture on one side and keeps them all inside', () => {
+    const pts: Array<[number, number, number]> = [[-0.9, 0.3, 0.1], [-0.9, 0.0, -0.1], [0.4, 0.5, 0.1], [0.4, -0.2, -0.1], [-0.2, 0.9, 0], [-0.2, -0.4, 0]];
+    for (const aspect of [0.9, 1.78]) {
+      const s = onScreen(fitPose(vp, pts, tanV, aspect), pts, aspect);
+      expect(s.minX, `aspect ${aspect}`).toBeGreaterThan(-1);
+      expect(s.maxX).toBeLessThan(1);
+      expect(s.minY).toBeGreaterThan(-1);
+      expect(s.maxY).toBeLessThan(1);
+      // centred
+      expect(Math.abs(s.minX + s.maxX)).toBeLessThan(0.03);
+      expect(Math.abs(s.minY + s.maxY)).toBeLessThan(0.03);
+      // filling: the larger side takes at least 80 % of the picture
+      expect(Math.max(s.maxX - s.minX, s.maxY - s.minY)).toBeGreaterThan(1.6);
+    }
+  });
+
+  it('keeps the view direction and does nothing without points', () => {
+    expect(fitPose(vp, [], tanV, 1)).toBe(vp);
+    const f = fitPose(vp, [[0, 0, 0], [0.3, 0.2, 0]], tanV, 1);
+    const dir = (a: number[], b: number[]) => { const d = [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; const l = Math.hypot(...d); return d.map((x) => x / l); };
+    const d0 = dir(vp.p, vp.t);
+    const d1 = dir(f.p, f.t);
+    for (let i = 0; i < 3; i++) expect(d1[i]).toBeCloseTo(d0[i], 6);
+  });
+
+  it('only wide views are framed', () => {
+    expect(FIT_VIEWS).toEqual(['drive_side']);
+  });
+});
+
+describe('which parts a card draws (visibility.ts)', () => {
+  const m = new BikeModel(bikeSpec({ 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.rear_speeds': 11 }), mat);
+
+  it('with show: focus and show parts are drawn, every other part has target 0 (not drawn), only focus is marked', () => {
+    const { targets, frameGone } = visTargets(card(m, ['chain'], ['drivetrain']));
+    const drawn = [...targets].filter(([, t]) => t.vis === 1).map(([id]) => id).sort();
+    expect(drawn).toEqual(partsOf('drivetrain').filter((p) => m.has(p)).sort());
+    for (const id of ['frame', 'frame_dropout', 'rear_wheel', 'rear_hub', 'front_wheel', 'fork', 'saddle', 'seat_post', 'handlebar', 'brake_lever', 'shift_cable', 'shifter_rear', 'stand_clamp']) {
+      expect(targets.get(id)!.vis, id).toBe(0);
+    }
+    for (const [id, t] of targets) expect(t.hot, id).toBe(id === 'chain' ? 1 : 0);
+    expect(frameGone).toBe(true);
+    // nothing is faded on such a card: a part is in or out
+    for (const t of targets.values()) expect([0, 1]).toContain(t.vis);
+  });
+
+  it('with show: the rear end shows stay ends and hub, and a focus part outside show is drawn too', () => {
+    const { targets } = visTargets(card(m, ['smallest_sprocket'], ['rear_end']));
+    expect([...targets].filter(([, t]) => t.vis === 1).map(([id]) => id).sort()).toEqual(['frame_dropout', 'rear_hub', 'smallest_sprocket']);
+  });
+
+  it('the stand clamp is hidden with the frame, shown with it', () => {
+    expect(visTargets(card(m, ['chain'], ['stand_clamp'])).targets.get('stand_clamp')!.vis).toBe(0);
+    const withFrame = visTargets(card(m, ['chain'], ['frame', 'stand_clamp']));
+    expect(withFrame.frameGone).toBe(false);
+    expect(withFrame.targets.get('stand_clamp')!.vis).toBe(1);
+    expect(withFrame.targets.get('frame_dropout')!.vis).toBe(1);
+  });
+
+  it('without show: the context stays and the rest is faded, as before', () => {
+    const { targets, frameGone } = visTargets(card(m, ['chain'], null, { context: (id) => id === 'frame' || id === 'cassette' }));
+    expect(targets.get('chain')!.vis).toBe(1);
+    expect(targets.get('frame')!.vis).toBe(1);
+    expect(targets.get('cassette')!.vis).toBe(1);
+    expect(targets.get('saddle')!.vis).toBe(FADED);
+    expect(frameGone).toBe(false);
+  });
+
+  it('explore mode: show all draws everything; the step focus keeps the card rule', () => {
+    const all = visTargets(card(m, ['chain'], ['drivetrain'], { exploring: true, showAll: true }));
+    for (const t of all.targets.values()) expect(t.vis).toBe(1);
+    expect(all.frameGone).toBe(false);
+    const step = visTargets(card(m, ['chain'], ['drivetrain'], { exploring: true, showAll: false }));
+    expect(step.targets.get('saddle')!.vis).toBe(0);
+    expect(step.targets.get('chain')!.vis).toBe(1);
+  });
+
+  it('a part that a state label hides stays hidden', () => {
+    const { targets } = visTargets(card(m, ['chain'], ['drivetrain'], { hidden: new Set(['chain']), exploring: true, showAll: true }));
+    expect(targets.get('chain')!.vis).toBe(0);
+  });
+});
+
+describe('3D registry and manifest', () => {
+  it('build/3d-manifest.json is the registry export (run npm run manifest after changing the registry)', () => {
+    const file = JSON.parse(readFileSync(join(REPO, 'build/3d-manifest.json'), 'utf8'));
+    expect(file).toEqual(manifest());
+  });
+
+  it('maps only state labels that exist in content/states.yaml', () => {
+    const ids = YAML.parse(readFileSync(join(REPO, 'content/states.yaml'), 'utf8')).states.map((s: any) => s.id);
+    expect(Object.keys(LABEL_SCENES).filter((l) => !ids.includes(l))).toEqual([]);
+  });
+
+  it('names every node for the tap card', () => {
+    for (const [k, n] of Object.entries(NODES)) {
+      expect(n.label && n.name && n.aliases && n.about, k).toBeTruthy();
+    }
+  });
+});
