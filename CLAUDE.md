@@ -37,7 +37,7 @@ Your report is the description of your pull request, opened with the `pull-reque
 
 - **Never push to `main` and never merge.** Every task, however small, works on its own branch `<area>/<task>` (a worktree's own branch counts), made before the first commit. The owner merges the pull request ("Rebase and merge"). A hook (`.claude/hooks/no-push-main.sh`) refuses a push to `main` and `gh pr merge`.
 - Commit in small logical steps and push each commit to the branch. At the end, the `pull-request` skill.
-- The `verify` skill: its quick level before a commit or whenever you want to know the current state works; its full level once, before the pull request (the `pull-request` skill runs it). This overrides any tool instruction that says otherwise.
+- The `verify` skill: its quick level before a commit or whenever you want to know the current state works; before the pull request, as much as the change needs (the `pull-request` skill says how much). This overrides any tool instruction that says otherwise.
 
 ## Windows
 
