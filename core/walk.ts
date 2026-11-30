@@ -3,11 +3,13 @@
 // from these walks and raises the profile rules from `Walk.missing`; the player tests walk the same way.
 //
 // The walker answers exactly what the variant and the taps say; a screen they do not answer stops the
-// walk with `missing` (the tools map its kind and key to a rule and a profile line).
+// walk with `missing` (the tools map its kind and key to a rule and a profile line). With `taps.defaults`
+// it takes the default instead (`defaultButton`; a job screen or a stop with a jump ends the walk): the
+// review files' card links and the dev app's `walkToCard` walk this way, so both reach the same card.
 
 import type { Value } from './conditions.js';
 import type { Content } from './content.js';
-import { Journey, Session, type Screen, type Start, type World } from './journey.js';
+import { Journey, Session, type Card, type Recording, type Screen, type Start, type World } from './journey.js';
 
 /** A test bike as the app would hold it: what part 1b's review grid shows in one column. Plain JSON. */
 export interface Variant {
@@ -34,6 +36,38 @@ export interface Taps {
   tutorial_sees?: Record<string, string>;
   job_choice?: 'diy' | 'shop';
   after_stop?: 'show_how' | 'find_shop';
+  /**
+   * A card that needs a tap the taps do not name gets `defaultButton`; a job screen and a stop with a jump
+   * (without job_choice / after_stop) end the walk. Profile journeys never set it: there a missing tap is an error.
+   */
+  defaults?: boolean;
+}
+
+/** One flow's test bikes as the dev bundle carries them (`Bundle.variants`): where the flow starts, then each variant. */
+export interface VariantSet {
+  start: Start;
+  variants: Variant[];
+}
+
+/**
+ * The button a default walk taps on a card that needs one: the first whose tap reads as good (a state
+ * that leads nowhere bad, or a tap that moves on), else the first neutral one, else the first button.
+ * Judged by peeking at the tap, so it is the app's own reading of the card.
+ */
+export function defaultButton(journey: Journey, card: Card): string {
+  const rank = (id: string): number => {
+    const s = journey.peek((j) => j.tap(id)).screen;
+    if (s.kind !== 'card') return 3;
+    if (s.card.id !== card.id || s.card.position?.n !== card.position?.n) return 0;
+    return s.card.chosenTone === 'good' ? 0 : s.card.chosenTone === 'info' ? 1 : s.card.chosenTone === 'bad' ? 3 : 2;
+  };
+  let best = card.buttons[0]?.id ?? '';
+  let bestRank = 4;
+  for (const b of card.buttons) {
+    const r = rank(b.id);
+    if (r < bestRank) [best, bestRank] = [b.id, r];
+  }
+  return best;
 }
 
 /** The screen, then what the owner did on it (a block card holds the tries: tap, back, tap). */
@@ -175,7 +209,8 @@ export function walk(
             if (!card.buttons.some((b) => b.id === want)) return fail('button', card.id, `card ${card.id} has no button ${want}`);
             act('tap', want);
           } else if (!card.nextEnabled) {
-            return fail(which, card.id, `card ${card.id} needs a tap, but the journey names none`);
+            if (!taps.defaults) return fail(which, card.id, `card ${card.id} needs a tap, but the journey names none`);
+            act('tap', defaultButton(journey, card));
           }
         }
         let now = journey.screen();
@@ -206,7 +241,7 @@ export function walk(
             act('exitShowHow');
             break;
           }
-          if (taps.after_stop === 'find_shop') return end(`stop at ${lastCard}`);
+          if (taps.after_stop === 'find_shop' || taps.defaults) return end(`stop at ${lastCard}`);
           return fail('after_stop', lastCard, `stop at ${lastCard} with a jump, but no after_stop`);
         }
         return end(s.exitKind === 'not_needed' ? `not needed at ${lastCard}` : lastCard ? `exit (${s.exitKind}) at ${lastCard}` : `${s.exitKind} before the first step`);
@@ -215,6 +250,7 @@ export function walk(
         return end(journey.stageKind === 'diag' ? `not covered (${journey.flowId})` : 'not covered');
       case 'job': {
         const choice = s.diy ? taps.job_choice : 'shop';
+        if (taps.defaults && !taps.job_choice) return end(`job ${s.job.id}`);
         if (!choice) return fail('job_choice', s.job.id, `job screen ${s.job.id} without job_choice`);
         fromJob = s.job.title;
         act(choice === 'diy' ? 'jobDiy' : 'jobShop');
@@ -233,4 +269,31 @@ export function walk(
     }
   }
   return fail('too-long', '', 'more than 400 screens');
+}
+
+/**
+ * The recording that opens `cardId` of a flow: the variant walked with default taps, plus `via` (card id ->
+ * button id) where it names a card, up to the card's first appearance. Null when the variant is unknown
+ * or the walk never shows the card (the content changed since the link was made). The dev app opens
+ * card links with it, and the review files' links are made by walks of the same kind.
+ */
+export function walkToCard(content: Content, set: VariantSet | undefined, variantId: string, cardId: string, via: Record<string, string> = {}): Recording | null {
+  const v = set?.variants.find((x) => x.id === variantId);
+  if (!set || !v) return null;
+  let w: Walk;
+  try {
+    w = walk(content, v, set.start, { sees: via, tutorial_sees: via, defaults: true });
+  } catch {
+    return null;
+  }
+  // The journey's log is the walk's actions in order, so the actions before the card's step lead to it.
+  let done = 0;
+  for (const s of w.steps) {
+    if (s.screen.kind === 'card' && s.screen.card.id === cardId) {
+      const rec = w.journey.recording();
+      return { ...rec, log: rec.log.slice(0, done) };
+    }
+    done += s.actions.length;
+  }
+  return null;
 }
