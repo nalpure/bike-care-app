@@ -259,7 +259,8 @@ async function extras(browser: import('playwright').Browser): Promise<Result> {
     expect(await page.locator('[data-test="note-group"]').count() === 1, 'the notes are not grouped by screen');
     await shot('07-notes');
     const exported = await page.locator('[data-test="notes-export"]').inputValue();
-    const want = ['Screen: card:step:clamp-in-stand','Flow: adjust-rear-shifting', 'Last steps:', 'Details', 'drive.gear_type=derailleur', 'Which side is behind?', 'Bike: Blue city bike'];
+    // a note written in a flow carries the link of its screen (no ?dev needed) and what the link says
+    const want = ['card:step:clamp-in-stand', 'Flow: adjust-rear-shifting', 'Cards on the way:', '#r=', 'drive.gear_type=derailleur', 'Which side is behind?', 'Bike: Blue city bike'];
     const missing = want.filter((w) => !exported.includes(w));
     expect(!missing.length, `notes export lacks: ${missing.join('; ')}`);
 
