@@ -1,7 +1,7 @@
 // Home, garage, bike sheet, shop placeholder and feedback notes.
 
 import { UNKNOWN, type Value } from '../../../tools/lib/conditions.js';
-import { noteLines, notesText, screenOf } from '../engine/notes.js';
+import { noteLines, noteMeta, notesText } from '../engine/notes.js';
 import type { Bike, Note } from '../engine/store.js';
 import type { App } from './app.js';
 import { h, icon, ICON } from './dom.js';
@@ -181,7 +181,7 @@ function noteGroups(app: App, notes: Note[]): HTMLElement {
       h('span.s', g[0].unit ?? g[0].flow ?? ''),
       g.map((n) => h('div.note1', { 'data-test': 'note-item' },
         h('p', n.text),
-        h('span.s', `${screenOf(n)} · ${n.date.slice(0, 10)}`),
+        h('span.s', noteMeta(g, n)),
         h('details', h('summary.s', 'Details'), noteLines(app.c, n).map((l) => h('p.s', l))),
       )),
     )));

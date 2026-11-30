@@ -263,6 +263,9 @@ async function extras(browser: import('playwright').Browser): Promise<Result> {
     const want = ['card:step:clamp-in-stand', 'Flow: adjust-rear-shifting', 'Cards on the way:', '#r=', 'drive.gear_type=derailleur', 'Which side is behind?', 'Bike: Blue city bike'];
     const missing = want.filter((w) => !exported.includes(w));
     expect(!missing.length, `notes export lacks: ${missing.join('; ')}`);
+    expect((exported.match(/Screen:/g) ?? []).length === 1, 'the notes export says the screen more than once for one note');
+    const line = (await page.locator('[data-test="note-item"] > span.s').first().textContent()) ?? '';
+    expect(/^\d{4}-\d\d-\d\d$/.test(line), `the note line is not just the date: ${line}`);
 
     // The saved bike is in the garage with what was learned; the next flow offers it.
     await page.locator('.tabbar button', { hasText: 'Garage' }).click();

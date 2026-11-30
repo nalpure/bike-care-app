@@ -6,13 +6,19 @@ import { describeLink } from './link.js';
 import type { Note } from './store.js';
 
 /** The unit id and title of the screen a note was written on. */
-export function screenOf(n: Note): string {
+function screenOf(n: Note): string {
   return [n.unit ?? n.item ?? n.flow ?? 'general', n.title].filter(Boolean).join(' · ');
 }
 
-/** What a note says about where it was written, after its text: the link read back, or the old fields. */
+/** The line under a note in a group of the Notes tab: the group header has the screen, so only the date, and the bike when the group's notes differ in it. */
+export function noteMeta(group: Note[], n: Note): string {
+  const date = n.date.slice(0, 10);
+  return group.some((m) => m.bike !== n.bike) ? `${date} · ${n.bike}` : date;
+}
+
+/** What a note says about where it was written, after its text: the link read back (without its Screen line: the note's own says it with the unit id), or the old fields. */
 export function noteLines(c: Content, n: Note): string[] {
-  if (n.link) return [...describeLink(c, n.link), `Link: ${n.link}`];
+  if (n.link) return [...describeLink(c, n.link).filter((l) => !l.startsWith('Screen: ')), `Link: ${n.link}`];
   const L = [`Bike: ${n.bike}`];
   if (n.flow) L.push(`Flow: ${n.flow}`);
   if (n.last?.length) L.push(`Last steps: ${n.last.join(' > ')}`);
