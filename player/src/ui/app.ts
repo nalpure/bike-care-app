@@ -8,6 +8,7 @@ import { decodeLink } from '../engine/link.js';
 import type { Value } from '../../../tools/lib/conditions.js';
 import { today, type Bike, type Finding, type Store } from '../engine/store.js';
 import { h, icon, ICON } from './dom.js';
+import { currentLink } from './dev.js';
 import { patchCard, renderJourney } from './flow.js';
 import { endPreview, renderBike } from './bike.js';
 import { renderGarage, renderHome, renderNotes, renderShopTab } from './home.js';
@@ -482,13 +483,9 @@ export class App {
             id: `n${Date.now().toString(36)}`,
             date: new Date().toISOString(),
             text,
-            flow: ctx.flow,
-            item: ctx.item,
             unit: ctx.unit,
             title: ctx.title,
-            last: ctx.path.slice(-3),
-            path: ctx.path,
-            facts: ctx.facts,
+            link: currentLink(this) ?? undefined,
             bike: this.journey?.bikeName ?? '(none chosen)',
             content_hash: this.c.bundle.content_hash,
           });

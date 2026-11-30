@@ -36,17 +36,19 @@ export interface Note {
   id: string;
   date: string;
   text: string;
-  flow?: string;
-  item?: string;
+  /** review unit id and title of the screen the note was written on */
   unit?: string;
-  /** title of the screen the note was written on */
   title?: string;
-  /** the last steps before the note, for a quick read; `path` is the whole way */
-  last?: string[];
-  path: string[];
-  facts: Record<string, Value>;
+  /** the link of that screen (`engine/link.ts`); a note outside a flow has none */
+  link?: string;
   bike: string;
   content_hash: string;
+  /** Written by older builds, no longer: they still show and export (`engine/notes.ts`). */
+  flow?: string;
+  item?: string;
+  last?: string[];
+  path?: string[];
+  facts?: Record<string, Value>;
 }
 
 export interface AppData {

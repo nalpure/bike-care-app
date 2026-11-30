@@ -2,7 +2,8 @@
 // (`Journey.recording()`), the content hash it was made with, and a version. No DOM; no compression.
 // The query string is left out on purpose: `?dev` (ui/dev.ts) must not travel to testers.
 
-import type { Recording } from './journey.js';
+import type { Content } from './content.js';
+import { Journey, type Recording } from './journey.js';
 
 const PREFIX = '#r=';
 
@@ -41,4 +42,36 @@ export function decodeLink(hash: string): { hash: string; recording: Recording }
   } catch {
     return null;
   }
+}
+
+/**
+ * A link read as a few lines for a person or an agent: bike, flow, screen, the cards on the way, the
+ * bike's facts, and a warning when the content has changed since the link was made. `link` is a whole
+ * link or just its `#r=...` part. Never throws: a link that cannot be read says so in one line.
+ */
+export function describeLink(content: Content, link: string): string[] {
+  const hash = link.includes('#') ? link.slice(link.indexOf('#')) : link;
+  const d = decodeLink(hash);
+  if (!d) return ['The link cannot be read.'];
+  let journey: Journey;
+  let error: string | undefined;
+  try {
+    ({ journey, error } = Journey.replay(content, d.recording));
+  } catch (e) {
+    return [`The link cannot be opened with this content (${e instanceof Error ? e.message : String(e)}).`];
+  }
+  const ctx = journey.context();
+  const facts = Object.entries(ctx.facts).map(([k, v]) => `${k}=${v}`).join(', ');
+  const lines = [
+    `Bike: ${journey.bikeName}`,
+    `Flow: ${ctx.flow ?? '(none)'}`,
+    `Screen: ${ctx.title ?? '(none)'}`,
+    `Cards on the way: ${ctx.path.join(' > ') || '(none yet)'}`,
+    `Facts: ${facts || 'none'}`,
+  ];
+  if (error) lines.push(`Warning: the link could not be followed to the end (${error}).`);
+  if (d.hash !== content.bundle.content_hash) {
+    lines.push(`Warning: the link was made with content ${d.hash}, this is ${content.bundle.content_hash}; the screen may differ.`);
+  }
+  return lines;
 }

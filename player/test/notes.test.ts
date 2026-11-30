@@ -58,11 +58,11 @@ describe('describeLink', () => {
   it('reads a bare hash too, and never throws on a link that is broken or starts what the content does not know', () => {
     expect(linkModule.describeLink(content, link.slice(link.indexOf('#'))).join('\n')).toContain(at.ctx.title);
     const unknownStart: Recording = { ...at.rec, start: { tutorial: 'no-such-job', params: {} }, log: [] };
-    for (const bad of ['', 'https://example.org/#r=%%%', encodeLink('https://example.org/', unknownStart, HASH)]) {
-      const lines = linkModule.describeLink(content, bad);
-      expect(lines.length).toBeGreaterThan(0);
-      expect(lines.join('\n')).toMatch(/cannot|could not|unreadable/i);
+    for (const bad of ['', 'https://example.org/#r=%%%']) {
+      expect(linkModule.describeLink(content, bad).join('\n')).toMatch(/cannot be read/i);
     }
+    // the journey shows its "not covered" screen for a job it does not know; it is described like any other
+    expect(linkModule.describeLink(content, encodeLink('https://example.org/', unknownStart, HASH)).join('\n')).toContain('no-such-job');
   });
 });
 

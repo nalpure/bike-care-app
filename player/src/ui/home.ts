@@ -1,6 +1,7 @@
 // Home, garage, bike sheet, shop placeholder and feedback notes.
 
 import { UNKNOWN, type Value } from '../../../tools/lib/conditions.js';
+import { noteLines, notesText, screenOf } from '../engine/notes.js';
 import type { Bike, Note } from '../engine/store.js';
 import type { App } from './app.js';
 import { h, icon, ICON } from './dom.js';
@@ -167,40 +168,8 @@ export function renderShopTab(app: App): HTMLElement {
 
 // ---------------------------------------------------------------- feedback notes
 
-/** Where a note was written: the screen's unit id and title. */
-function screenOf(n: Note): string {
-  return [n.unit ?? n.item ?? n.flow ?? 'general', n.title].filter(Boolean).join(' · ');
-}
-
-/**
- * The notes as text to send. Each note is short: the screen (unit and title), the bike, the flow
- * and the last steps. The whole path and the bike's facts follow at the end, under "Details".
- */
-export function notesText(app: App): string {
-  const notes = app.store.data.notes;
-  const L = [`Feedback notes (${notes.length}) · content ${app.c.bundle.content_hash}`, ''];
-  notes.forEach((n, i) => {
-    L.push(`#${i + 1} · ${n.date.slice(0, 16).replace('T', ' ')}`);
-    L.push(`Screen: ${screenOf(n)}`);
-    L.push(`Note: ${n.text}`);
-    L.push(`Bike: ${n.bike}${n.flow ? ` · Flow: ${n.flow}` : ''}`);
-    const last = n.last ?? n.path.slice(-3);
-    if (last.length) L.push(`Last steps: ${last.join(' > ')}`);
-    L.push('');
-  });
-  if (notes.length) {
-    L.push('Details', '');
-    notes.forEach((n, i) => {
-      L.push(`#${i + 1} Path: ${n.path.join(' > ') || '(none)'}`);
-      L.push(`#${i + 1} Facts: ${Object.entries(n.facts).map(([k, v]) => `${k}=${v}`).join(', ') || 'none'}`);
-    });
-    L.push('');
-  }
-  return L.join('\n');
-}
-
 /** Notes grouped by the screen they were written on, newest group first. */
-function noteGroups(notes: Note[]): HTMLElement {
+function noteGroups(app: App, notes: Note[]): HTMLElement {
   const groups = new Map<string, Note[]>();
   for (const n of notes) {
     const k = n.unit ?? n.item ?? n.flow ?? 'general';
@@ -212,18 +181,15 @@ function noteGroups(notes: Note[]): HTMLElement {
       h('span.s', g[0].unit ?? g[0].flow ?? ''),
       g.map((n) => h('div.note1', { 'data-test': 'note-item' },
         h('p', n.text),
-        h('span.s', [n.bike, n.flow, n.date.slice(0, 10)].filter(Boolean).join(' · ')),
-        (n.last ?? n.path.slice(-3)).length ? h('span.s', `Last steps: ${(n.last ?? n.path.slice(-3)).join(' > ')}`) : null,
-        h('details', h('summary.s', 'Details'),
-          h('p.s', `Path: ${n.path.join(' > ') || '(none)'}`),
-          h('p.s', `Facts: ${Object.entries(n.facts).map(([k, v]) => `${k}=${v}`).join(', ') || 'none'}`)),
+        h('span.s', `${screenOf(n)} · ${n.date.slice(0, 10)}`),
+        h('details', h('summary.s', 'Details'), noteLines(app.c, n).map((l) => h('p.s', l))),
       )),
     )));
 }
 
 export function renderNotes(app: App): HTMLElement {
   const notes = app.store.data.notes;
-  const text = notesText(app);
+  const text = notesText(app.c, notes);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -245,7 +211,7 @@ export function renderNotes(app: App): HTMLElement {
     brand(app, 'Notes'),
     h('div.scroll',
       h('p.lead', 'Your feedback on this test build. Tap "Note" on any step to add one. Send them to the team when you are done.'),
-      notes.length ? noteGroups(notes) : h('div.note', 'No notes yet.'),
+      notes.length ? noteGroups(app, notes) : h('div.note', 'No notes yet.'),
       notes.length ? h('div.field',
         h('span.lbl', 'Text to send'),
         h('textarea.text', { readonly: true, rows: 8, 'data-test': 'notes-export' }, text),
