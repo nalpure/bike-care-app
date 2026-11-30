@@ -12,7 +12,7 @@ import { checkStatic } from './refs.js';
 import { cardUnits, checkLedger, isApproved, journeyUnits, reviewFiles, statusOf, treeUnits, type UnitStatus } from './review.js';
 
 export interface RunOptions {
-  /** write build/ (bundle only when there are no errors) */
+  /** write the review files (reviews/) and build/ (the bundle only when there are no errors) */
   write: boolean;
 }
 

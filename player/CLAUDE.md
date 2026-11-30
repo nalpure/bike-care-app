@@ -1,6 +1,6 @@
 # Player: guide for agents
 
-The player is the web app that plays `build/bundle.json`. Vite, TypeScript, three.js, no UI framework, no backend. Everything shown comes from the bundle; when it lacks something, add a request to `docs/requests.md` instead of hard-coding it. Neutral UI wording ("Which one?", "Do not ride") is fine.
+The player is the web app that plays the content bundle (made by the check, `tools/lib/bundle.ts`; `player/vite.config.ts` serves it as `/bundle.json`, nothing is read from `build/`). Vite, TypeScript, three.js, no UI framework, no backend. Everything shown comes from the bundle; when it lacks something, add a request to `docs/requests.md` instead of hard-coding it. Neutral UI wording ("Which one?", "Do not ride") is fine.
 
 The flow logic (journey state machine, resolver, `Content`, links) is `../core/`, shared with the build (`core/CLAUDE.md`). Each part of the player has its own guide that loads when you work in it: `src/engine/CLAUDE.md` (storage, bikes, notes), `src/ui/CLAUDE.md` (screens, navigation, assistant), `src/stage/CLAUDE.md` (3D view).
 
@@ -10,7 +10,7 @@ Run them from the repo root; the general ones are in `docs/architecture/overview
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Dev server; reads `build/bundle.json` live (run `npm run check` after content changes) |
+| `npm run dev` | Dev server; runs the check itself, serves the bundle from memory and rebuilds it (full page reload) when `content/`, `profiles/` or `schema/` change. On errors it keeps the last good bundle and shows them in the terminal and the browser overlay; `npm run check` is not needed for the app. `npm run build` does the same once into `dist/` |
 | `npm test` | also runs `player/test/` (engine, all profile journeys) and `player/test/stage/` (3D, its own guide) |
 | `npm run test:e2e` | builds the player, clicks every profile journey in headless Chromium (portrait and landscape), compares endings with the check's in-memory results (no generated file needed); screenshots in `scratch/shots/e2e/`. Flags and which journeys show 3D: the `verify` skill |
 | `npm run shots` | 3D screenshots with framing numbers: the `check-3d` skill |
@@ -18,7 +18,7 @@ Run them from the repo root; the general ones are in `docs/architecture/overview
 ## How it fits together
 
 ```
-build/bundle.json --fetch--> core/content.ts (Content: lookups, text filling)
+/bundle.json --fetch--> core/content.ts (Content: lookups, text filling)
                                    |
 core/resolve.ts       ----->  core/journey.ts (Journey: state machine, no DOM) <--- engine/store.ts (localStorage)
 core/conditions.ts              |  screen(): Screen  (what to show; one union type)
