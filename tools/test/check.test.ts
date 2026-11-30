@@ -127,10 +127,10 @@ describe('the real content', () => {
       'build/bundle.json',
       'build/report.md',
       'reviews/index.md',
-      'reviews/cards.md',
-      'reviews/trees/adjust-rear-shifting.md',
-      'reviews/trees/gears-shift-badly.md',
-      'reviews/trees/routine-check.md',
+      'reviews/sheet.md',
+      'reviews/flows/adjust-rear-shifting.md',
+      'reviews/flows/gears-shift-badly.md',
+      'reviews/flows/routine-check.md',
       'reviews/journeys/unknown-bike.md',
     ]) {
       expect(existsSync(join(b.root, rel)), rel).toBe(true);
@@ -145,15 +145,15 @@ describe('the real content', () => {
   it('writing the review files replaces what the check owns in reviews/ and keeps the ledger', () => {
     const b = sandbox();
     const ledger = join(b.root, 'reviews/ledger.yaml');
-    const text = '# Sign-offs\nreviews:\n  - { unit: "card:step:check-high-limit", hash: "abcdefabcdef", role: mechanic, by: "test", date: "2026-11-29", verdict: approved }\n';
-    mkdirSync(join(b.root, 'reviews/trees'), { recursive: true });
+    const text = '# Sign-offs\nreviews:\n  - { unit: "flow:tutorial:adjust-rear-shifting", hash: "abcdefabcdef", role: mechanic, by: "test", date: "2026-11-29", verdict: approved }\n';
+    mkdirSync(join(b.root, 'reviews/flows'), { recursive: true });
     writeFileSync(ledger, text);
-    writeFileSync(join(b.root, 'reviews/trees/gone-flow.md'), 'left over from a flow that no longer exists');
+    writeFileSync(join(b.root, 'reviews/flows/gone-flow.md'), 'left over from a flow that no longer exists');
     const r = b.run(true);
     expect(show(r)).toBe('');
     expect(readFileSync(ledger, 'utf8')).toBe(text);
     expect(existsSync(join(b.root, 'reviews/index.md'))).toBe(true);
-    expect(existsSync(join(b.root, 'reviews/trees/gone-flow.md'))).toBe(false);
+    expect(existsSync(join(b.root, 'reviews/flows/gone-flow.md'))).toBe(false);
   });
 
   it('the committed review files equal a fresh render (a diff there is a change for the user)', () => {
@@ -182,31 +182,17 @@ describe('review units and the ledger', () => {
   const sign = (b: Sandbox, id: string, hash: string, role: string) =>
     writeFileSync(join(b.root, 'reviews/ledger.yaml'), `reviews:\n  - { unit: "${id}", hash: "${hash}", role: ${role}, by: "test", date: "2026-11-17", verdict: approved }\n`);
 
-  it('lists every card, tree and journey once', () => {
-    const r = runCheck(REPO, { write: false });
-    const ids = r.review.map((s) => s.unit.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toContain('card:step:check-high-limit');
-    expect(ids).toContain('card:inspection:derailleur-alignment');
-    expect(ids).toContain('card:choice:hold_bike');
-    expect(ids).toContain('tree:tutorial:adjust-rear-shifting');
-    expect(ids).toContain('journey:road-bike-stand/chain-falls-off-on-test-ride');
-    // Each step appears once in the card sheet, however many paths use it.
-    const cards = r.outputs!.files.get('reviews/cards.md')!;
-    expect(cards.match(/`check-high-limit`/g)?.length ?? 0).toBeLessThanOrEqual(2);
-  });
-
   it('a sign-off holds while the unit is unchanged', () => {
     const b = sandbox();
     mkdirSync(join(b.root, 'reviews'));
     const before = b.run();
-    const card = unit(before, 'card:step:check-high-limit');
+    const card = unit(before, 'flow:tutorial:adjust-rear-shifting');
     sign(b, card.unit.id, card.unit.hash, 'mechanic');
     const after = b.run();
     expect(show(after)).toBe('');
-    expect(unit(after, 'card:step:check-high-limit').byRole.mechanic.status).toBe('approved');
-    expect(unit(after, 'card:step:check-high-limit').byRole.agent.status).toBe('unreviewed');
-    expect(isApproved(unit(after, 'card:step:check-high-limit'))).toBe(true);
+    expect(unit(after, 'flow:tutorial:adjust-rear-shifting').byRole.mechanic.status).toBe('approved');
+    expect(unit(after, 'flow:tutorial:adjust-rear-shifting').byRole.agent.status).toBe('unreviewed');
+    expect(isApproved(unit(after, 'flow:tutorial:adjust-rear-shifting'))).toBe(true);
   });
 
   it('an agent sign-off is a read, never an approval; every unit needs the mechanic', () => {
@@ -227,7 +213,7 @@ describe('review units and the ledger', () => {
     for (const [role, verdict] of [['agent', 'approved'], ['beginner', 'approved'], ['mechanic', 'read']]) {
       const b = sandbox();
       mkdirSync(join(b.root, 'reviews'));
-      writeFileSync(join(b.root, 'reviews/ledger.yaml'), `reviews:\n  - { unit: "card:step:check-high-limit", hash: "abcdefabcdef", role: ${role}, by: "x", date: "2026-11-29", verdict: ${verdict} }\n`);
+      writeFileSync(join(b.root, 'reviews/ledger.yaml'), `reviews:\n  - { unit: "flow:tutorial:adjust-rear-shifting", hash: "abcdefabcdef", role: ${role}, by: "x", date: "2026-11-29", verdict: ${verdict} }\n`);
       expect(b.run().issues.errors.length, `${role} ${verdict}`).toBeGreaterThan(0);
       b.dispose();
     }
@@ -246,12 +232,12 @@ describe('review units and the ledger', () => {
     expect(roleRefusal('mechanic', {})).toBeNull();
   });
 
-  it('rewording a step invalidates its card and the journeys that show it, not the flow tree', () => {
+  it('rewording a step invalidates the flow and the journeys that show it, not another flow', () => {
     const b = sandbox();
     mkdirSync(join(b.root, 'reviews'));
     const before = b.run();
-    const card = unit(before, 'card:step:check-b-gap').unit;
-    const tree = unit(before, 'tree:tutorial:adjust-rear-shifting').unit;
+    const card = unit(before, 'flow:tutorial:adjust-rear-shifting').unit;
+    const tree = unit(before, 'flow:diagnosis:gears-shift-badly').unit;
     writeFileSync(join(b.root, 'reviews/ledger.yaml'), `reviews:
   - { unit: "${card.id}", hash: "${card.hash}", role: mechanic, by: "test", date: "2026-11-17", verdict: approved }
   - { unit: "${tree.id}", hash: "${tree.hash}", role: mechanic, by: "test", date: "2026-11-17", verdict: approved }
@@ -263,7 +249,7 @@ describe('review units and the ledger', () => {
     expect(unit(after, 'journey:road-bike-stand/chain-falls-off-on-test-ride').unit.hash).not.toBe(unit(before, 'journey:road-bike-stand/chain-falls-off-on-test-ride').unit.hash);
   });
 
-  it('reordering steps invalidates the flow tree', () => {
+  it('reordering steps invalidates the flow', () => {
     const b = sandbox();
     const before = b.run();
     b.edit(JOB, (d) => {
@@ -272,7 +258,7 @@ describe('review units and the ledger', () => {
       d.flow.work.splice(i + 1, 0, item);
     });
     const after = b.run();
-    expect(unit(after, 'tree:tutorial:adjust-rear-shifting').unit.hash).not.toBe(unit(before, 'tree:tutorial:adjust-rear-shifting').unit.hash);
+    expect(unit(after, 'flow:tutorial:adjust-rear-shifting').unit.hash).not.toBe(unit(before, 'flow:tutorial:adjust-rear-shifting').unit.hash);
   });
 
   it('warns about a ledger entry for a unit that no longer exists', () => {
