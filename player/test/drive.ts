@@ -43,10 +43,21 @@ export function startOf(j: any): Start {
   return { check: j.start.check };
 }
 
-/** onScreen: called on every screen before the owner acts (the peek test looks around there). world: where the journey starts (default: the profile's). */
-export function drive(c: Content, profile: any, j: any, onScreen?: (journey: Journey) => void, world: World = worldOf(profile)): Driven {
+/**
+ * onScreen: called on every screen before the owner acts (the peek test looks around there).
+ * world: where the journey starts (default: the profile's).
+ * onAction: called after each action the owner takes (one screen can hold several: a tap, then Next).
+ */
+export function drive(
+  c: Content, profile: any, j: any, onScreen?: (journey: Journey) => void, world: World = worldOf(profile),
+  onAction?: (journey: Journey, name: string, args: any[]) => void,
+): Driven {
   const journey = new Journey(c, world, startOf(j));
   const out: Driven = { ending: '', minutes: 0, screens: [], blocks: 0, journey };
+  const act = (name: string, ...args: any[]) => {
+    (journey as any)[name](...args);
+    onAction?.(journey, name, args);
+  };
   const fail = (msg: string) => {
     out.error = msg;
     out.ending = 'incomplete profile';
@@ -63,33 +74,33 @@ export function drive(c: Content, profile: any, j: any, onScreen?: (journey: Jou
       case 'position': {
         const v = j.params?.[s.param];
         if (!v) return fail(`no params.${s.param}`);
-        journey.answerPosition(s.param, v);
+        act('answerPosition', s.param, v);
         break;
       }
       case 'question': {
         const answers = profile.answers ?? {};
         if (!(s.key in answers)) return fail(`question ${s.key} has no answer`);
-        journey.answerFact(s.key, answers[s.key]);
+        act('answerFact', s.key, answers[s.key]);
         break;
       }
       case 'tool-question':
-        journey.answerTool(s.tool, (profile.tools ?? []).includes(s.tool));
+        act('answerTool', s.tool, (profile.tools ?? []).includes(s.tool));
         break;
       case 'choice': {
         const v = j.choices?.[s.choice.id];
         if (!v) return fail(`run choice ${s.choice.id} has no answer`);
-        journey.choose(s.choice.id, v);
+        act('choose', s.choice.id, v);
         break;
       }
       case 'keep':
         // The owner goes on without saving; the answers still count for this flow.
-        journey.keepSkip();
+        act('keepSkip');
         break;
       case 'parts':
-        journey.partsOk();
+        act('partsOk');
         break;
       case 'tools':
-        journey.startTutorial();
+        act('startTutorial');
         break;
       case 'card': {
         const card = s.card;
@@ -99,7 +110,7 @@ export function drive(c: Content, profile: any, j: any, onScreen?: (journey: Jou
         if (card.chosen === undefined) {
           if (want !== undefined) {
             if (!card.buttons.some((b) => b.id === want)) return fail(`card ${card.id} has no button ${want}`);
-            journey.tap(want);
+            act('tap', want);
           } else if (!card.nextEnabled) {
             return fail(`card ${card.id} needs a tap, but the journey names none`);
           }
@@ -113,23 +124,23 @@ export function drive(c: Content, profile: any, j: any, onScreen?: (journey: Jou
           // A block: after the fix, the owner taps the good state and goes on.
           out.blocks++;
           const good = now.card.buttons.find((b) => {
-            journey.tap(b.id);
+            act('tap', b.id);
             const after = journey.screen();
             if (after.kind === 'card' && after.card.nextEnabled) return true;
-            journey.back();
+            act('back');
             return false;
           });
           if (!good) return fail(`card ${card.id} blocks and has no good state`);
           now = journey.screen();
         }
-        if (now.kind === 'card') journey.next();
+        if (now.kind === 'card') act('next');
         break;
       }
       case 'exit': {
         if (s.canJump) {
           if (j.after_stop === 'show_how') {
             jumped = true;
-            journey.exitShowHow();
+            act('exitShowHow');
             break;
           }
           if (j.after_stop === 'find_shop') {
@@ -151,8 +162,7 @@ export function drive(c: Content, profile: any, j: any, onScreen?: (journey: Jou
         const choice = s.diy ? j.job_choice : 'shop';
         if (!choice) return fail(`job screen ${s.job.id} without job_choice`);
         fromJob = s.job.title;
-        if (choice === 'diy') journey.jobDiy();
-        else journey.jobShop();
+        act(choice === 'diy' ? 'jobDiy' : 'jobShop');
         break;
       }
       case 'shop':
