@@ -104,6 +104,19 @@ describe('which parts a card draws (visibility.ts)', () => {
     expect(step.targets.get('chain')!.vis).toBe(1);
   });
 
+  it('a part a clip colours (good, bad or focus) is always drawn, with show and without', () => {
+    const coloured = new Set(['saddle', 'front_wheel']);
+    const withShow = visTargets(card(m, ['chain'], ['drivetrain'], { coloured })).targets;
+    const without = visTargets(card(m, ['chain'], null, { coloured, context: () => false })).targets;
+    for (const id of coloured) {
+      expect(withShow.get(id)!.vis, `${id} with show`).toBe(1);
+      expect(without.get(id)!.vis, `${id} without show`).toBe(1);
+    }
+    expect(withShow.get('fork')!.vis, 'not coloured: as before').toBe(0);
+    // the colour itself comes from the frame, not from the card's marking
+    expect(withShow.get('saddle')!.hot).toBe(0);
+  });
+
   it('a part that a state label hides stays hidden', () => {
     const { targets } = visTargets(card(m, ['chain'], ['drivetrain'], { hidden: new Set(['chain']), exploring: true, showAll: true }));
     expect(targets.get('chain')!.vis).toBe(0);

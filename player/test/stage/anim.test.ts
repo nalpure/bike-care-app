@@ -110,13 +110,15 @@ describe('views and animations', () => {
     expect(an.frame(an.duration).derZ).toBeCloseTo(large);
   });
 
-  it('generic motions never mark parts or draw contours; only clips do', () => {
+  it('generic motions never colour parts or draw contours; only clips do (turning a screw or the barrel plays its clip)', () => {
+    const playsClip = (target: string, motion: string) => motion === 'rotate' && ['h_screw', 'l_screw', 'b_screw', 'barrel_adjuster'].includes(target);
     for (const target of Object.keys(NODES)) {
       for (const motion of MOTIONS) {
+        if (playsClip(target, motion)) continue;
         const an = makeAnim({ target, motion, caption: 'x' }, ctxFor(m))!;
         for (let t = 0; t <= an.duration; t += 0.5) {
           const f = an.frame(t);
-          expect(f.marks, `${target} ${motion}`).toBeUndefined();
+          expect(f.colour, `${target} ${motion}`).toBeUndefined();
           expect(f.contour, `${target} ${motion}`).toBeUndefined();
         }
       }
