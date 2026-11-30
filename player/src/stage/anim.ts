@@ -52,7 +52,7 @@ export function placeMoved(nm: NodeMotion, basePos: T.Vector3, center: T.Vector3
 
 /**
  * What an animation shows at one moment. The derailleur's own fields (derZ, gap, ghost) drive its mechanics; every
- * other field works on any node: `turns`, `colour`, `marks`, `contour`, `arrow`, `moves`.
+ * other field works on any node: `turns`, `colour`, `contour`, `arrow`, `moves`.
  */
 export interface Frame {
   /** where the derailleur should be (z) and the gap of its upper pulley */
@@ -67,10 +67,11 @@ export interface Frame {
   crankSpeed?: number;
   /** turning a wheel by hand, rad/s */
   wheelSpeed?: { rear_wheel?: number; front_wheel?: number };
-  /** nodes drawn in the good or bad colour: right now, or still wrong (clips only) */
-  colour?: Record<string, 'good' | 'bad'>;
-  /** nodes drawn in the "bad" colour while the frame says so: a bent or wrong part (clips only); wins over colour */
-  marks?: string[];
+  /**
+   * Nodes drawn in a colour while the frame says so (clips only): good (right now), bad (still wrong, bent), focus
+   * (the highlight: look here). A coloured part is always drawn, also where the card leaves it out (owner).
+   */
+  colour?: Record<string, Colour>;
   /** nodes whose outline is drawn where they rest (the correct or starting pose) while the clip moves them (clips only) */
   contour?: string[];
   /** a marker for where the pulley should be */
@@ -87,10 +88,10 @@ export interface Frame {
   /** part groups moved, turned, scaled or faded; a part in two of them takes the last */
   moves?: NodeMotion[];
   /**
-   * What the clip adds to the card's scene while it plays (clips only): nodes drawn as well, and nodes marked in the
-   * focus colour. When the clip stops (or another card shows), the card's own scene comes back.
+   * What the clip adds to the card's scene while it plays (clips only): nodes drawn as well, plain (coloured nodes are
+   * drawn anyway). When the clip stops (or another card shows), the card's own scene comes back.
    */
-  scene?: { show?: string[]; focus?: string[] };
+  scene?: { show?: string[] };
   /**
    * Where the camera is and what it looks at, in bike space (clips only); the stage follows it smoothly. It wins
    * over the card's view; when the clip stops, the camera eases back to the card's view.
@@ -98,15 +99,19 @@ export interface Frame {
   cam?: { p: V3; t: V3 };
 }
 
-/**
- * The status colour of one part in a frame: marked parts are 'bad'; else the colour of a node in `colour` that the
- * part belongs to (barrel_adjuster: the barrels `pick` marks).
- */
-export function partStatus(fr: Frame, part: string, pick?: BarrelPick): 'good' | 'bad' | undefined {
-  const of = (n: string) => (pick ? pickedParts(n, pick, partsOf) : partsOf(n));
-  if (fr.marks?.some((n) => of(n).includes(part))) return 'bad';
-  for (const [n, c] of Object.entries(fr.colour ?? {})) if (of(n).includes(part)) return c;
-  return undefined;
+/** The colours a clip draws parts in: right (green), wrong (red), look here (the highlight, yellow). */
+export type Colour = 'good' | 'bad' | 'focus';
+
+/** The parts of a frame's coloured nodes (barrel_adjuster: the barrels `pick` marks). */
+export function colouredParts(fr: Frame, pick?: BarrelPick): Map<string, Colour> {
+  const out = new Map<string, Colour>();
+  for (const [n, c] of Object.entries(fr.colour ?? {})) for (const p of pick ? pickedParts(n, pick, partsOf) : partsOf(n)) out.set(p, c);
+  return out;
+}
+
+/** The colour of one part in a frame, or undefined. */
+export function partColour(fr: Frame, part: string, pick?: BarrelPick): Colour | undefined {
+  return colouredParts(fr, pick).get(part);
 }
 
 export interface Anim {
@@ -259,7 +264,7 @@ export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
         duration: 4.6,
         frame: (t) => {
           const k = ramp(t, 0.8, 1.8) - ramp(t, 3.2, 4.0);
-          return { derZ: large + o * k, marks: k > 0.15 ? ['upper_pulley'] : undefined };
+          return { derZ: large + o * k, colour: k > 0.15 ? { upper_pulley: 'bad' } : undefined };
         },
       };
     }
@@ -273,15 +278,15 @@ export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
       // and the frame (its head tube is what the close-up shows). Owner decision 2026-11-26.
       const at = ctx.barrel.main;
       const scene = at === 'rear_barrel'
-        ? { show: ['rear_end', 'derailleur_hanger', 'rear_derailleur', 'shift_cable'], focus: [at] }
-        : { show: ['handlebar', 'shifter_rear', 'shift_cable', 'frame'], focus: [at] };
+        ? { show: ['rear_end', 'derailleur_hanger', 'rear_derailleur', 'shift_cable'] }
+        : { show: ['handlebar', 'shifter_rear', 'shift_cable', 'frame'] };
       return {
         duration: 5.4,
         frame: (t) => ({
           derZ: zb,
           crankSpeed: 0,
           turns: { barrel_adjuster: sign * QUARTER * ramp(t, 1.4, 2.8) },
-          colour: { rear_derailleur: t < 2.8 ? 'bad' : 'good' },
+          colour: { rear_derailleur: t < 2.8 ? 'bad' : 'good', [at]: 'focus' },
           arrow: t > 1.2 && t < 3.0 ? { node: 'barrel_adjuster', dir: sign } : undefined,
           scene,
         }),
@@ -294,11 +299,11 @@ export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
       const route = tourRoute(ctx.route);
       const from = barrelClose(spec, 'rear_barrel');
       const to = barrelClose(spec, 'front_barrel');
-      const scene = { focus: ['rear_barrel', 'front_barrel'] };
+      const colour = { rear_barrel: 'focus', front_barrel: 'focus' } as const;
       return {
         duration: TOUR.end,
         once: true,
-        frame: (t) => ({ cam: tourCam(route, from, to, t), scene }),
+        frame: (t) => ({ cam: tourCam(route, from, to, t), colour }),
       };
     }
 

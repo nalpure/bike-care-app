@@ -107,9 +107,10 @@ export class ThreeStage implements Stage {
   private warned = new Set<string>();
   /** a clip time held for pictures (holdClip), else null */
   private heldT: number | null = null;
-  /** the card's own marked and drawn parts; a clip's Frame.scene adds to them while it plays */
-  private cardHot = new Set<string>();
+  /** the card's own drawn parts; a playing clip's Frame.scene and Frame.colour add to them */
   private cardShown: Set<string> | null = null;
+  /** the parts the playing clip colours now: always drawn */
+  private coloured = new Set<string>();
   private sceneKey = '';
 
   // tags, explore
@@ -299,8 +300,8 @@ export class ThreeStage implements Stage {
     }
     this.hotParts = cs.hot;
     this.shown = cs.shown;
-    this.cardHot = new Set(this.hotParts);
     this.cardShown = this.shown && new Set(this.shown);
+    this.coloured = new Set();
     this.sceneKey = '';
     this.ctxAll = cs.ctxAll;
     this.applyFocus();
@@ -385,6 +386,7 @@ export class ThreeStage implements Stage {
       hot: this.hotParts,
       shown: this.shown,
       hidden: this.hidden,
+      coloured: this.coloured,
       context: (id) => this.ctxAll || m.parts.get(id)!.ctx.includes('frame') || m.parts.get(id)!.ctx.some((c) => hotCtx.has(c)),
       exploring: this.exploring,
       showAll: this.showAll,
@@ -434,16 +436,19 @@ export class ThreeStage implements Stage {
   }
 
   /**
-   * A clip's Frame.scene: its show and focus nodes are drawn and marked as well as the card's own; without one, the
-   * card's own scene. Applied only when it changes.
+   * What the playing clip adds to the card's scene (card-scene.ts, withClipScene): its Frame.scene.show nodes and the
+   * nodes it colours are drawn as well as the card's own. Applied only when that changes; while exploring or in the
+   * preview, the card's own scene.
    */
-  private applyScene(sc: Frame['scene']): void {
-    const key = sc && !this.exploring && !this.previewing ? JSON.stringify(sc) : '';
+  private applyScene(fr: Frame): void {
+    const own = this.exploring || this.previewing;
+    const add = { scene: own ? undefined : fr.scene, colour: own ? undefined : fr.colour };
+    const key = add.scene || add.colour ? JSON.stringify([add.scene?.show, Object.keys(add.colour ?? {}).sort()]) : '';
     if (key === this.sceneKey) return;
     this.sceneKey = key;
-    const s = withClipScene(this.cardHot, this.cardShown, key ? sc : undefined, this.v.model!, this.v.barrels);
-    this.hotParts = s.hot;
+    const s = withClipScene(this.cardShown, add, this.v.model!, this.v.barrels);
     this.shown = s.shown;
+    this.coloured = s.coloured;
     this.applyFocus();
   }
 
@@ -456,7 +461,7 @@ export class ThreeStage implements Stage {
 
   /**
    * For checks without pictures (`npm run shots` prints it): the parts drawn now, and how far the
-   * card's subject (the focus parts, and the show parts on a card with `show`) sits from each edge
+   * card's subject (the marked parts: its focus and what a playing clip colours; and the show parts on a card with `show`) sits from each edge
    * of the 3D view, as a fraction of its width or height (negative: cut off). Corners behind the
    * camera are counted in `behind`, not in the box; no subject gives an empty `subject` and zeros.
    * Uses the camera as it is now, so call it once the camera has settled. `marked` is the same box for the
@@ -469,8 +474,9 @@ export class ThreeStage implements Stage {
     const m = this.v.model;
     if (!m) return null;
     const parts = [...m.parts.values()].filter((p) => p.visT > 0.5).map((p) => p.id);
-    const subject = this.shown ? parts : parts.filter((id) => this.hotParts.has(id));
-    const hot = parts.filter((id) => this.hotParts.has(id));
+    // marked: the card's focus and whatever the playing clip colours (green, red or yellow)
+    const hot = parts.filter((id) => this.hotParts.has(id) || this.coloured.has(id));
+    const subject = this.shown ? parts : hot;
     // seen: a few small pictures, at most 480 pixels wide
     const k = Math.min(1, 480 / Math.max(this.el.clientWidth, this.el.clientHeight, 1));
     const W = Math.max(1, Math.round(this.el.clientWidth * k));
@@ -774,7 +780,7 @@ export class ThreeStage implements Stage {
     }
 
     const held = this.heldT !== null;
-    this.applyScene(fr.scene);
+    this.applyScene(fr);
     vs.step(fr, dt, { held, exploring: this.exploring });
     vs.pulseArrow(now);
 

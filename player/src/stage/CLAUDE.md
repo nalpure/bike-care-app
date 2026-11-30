@@ -28,7 +28,8 @@
 
 A clip is keyframes per node, played into the `Frame` a stage applies (`keyframes.ts` holds the format, `clip-data.ts` the clips; `b-gap-adjust` and `hanger-bend` are examples). Clip data lives here, not in content: it is drawing data, typed and checked by the compiler, and content only names the clip.
 
-- `duration` (s), `once` to stop on the last frame, `tracks`: each names `nodes` and what they do: `move` [out, up, forward] in bike units from where the part is mounted (out: away from the bike's centre plane on its own side), `lean` and `tilt` in degrees (about a named pivot `about`, else the part's centre), `fade`, `turn` (a screw or the barrel adjuster, times the card's direction), and windows [from, to] for `mark`, `colour`, `arrow`; `outline` keeps the rest pose drawn.
+- `duration` (s), `once` to stop on the last frame, `tracks`: each names `nodes` and what they do: `move` [out, up, forward] in bike units from where the part is mounted (out: away from the bike's centre plane on its own side), `lean` and `tilt` in degrees (about a named pivot `about`, else the part's centre), `fade`, `turn` (a screw or the barrel adjuster, times the card's direction), windows [from, to] for `arrow`, and [from, to, colour] for `colour`; `outline` keeps the rest pose drawn.
+- Colours (owner): `good` green, `bad` red, `focus` the yellow highlight; one field, one rule: a part a clip colours is always drawn, also where the card leaves it out.
 - Keys are `[time, value]`; the value eases from key to key. Never write a number that depends on the bike: name it (`der.gear` smallest, largest or middle; `der.gap` small, ok or big; a pivot in `POINTS`). A new kind of bike value: add a name in `keyframes.ts`, computed per bike.
 - `unscrew` replaces fields when the card turns the other way. Values are drawing data, chosen to read on a phone, never facts about a part.
 - See it: `npm run dev`, then `stage-dev.html?clip=<name>` plays it on two bikes. A port of a code clip must leave `stage-digest --clips` identical (`check-3d` skill).
@@ -36,7 +37,7 @@ A clip is keyframes per node, played into the `Frame` a stage applies (`keyframe
 ## Traps
 
 - Put new stage rules in pure modules and test them in `player/test/stage/`: `ThreeStage` needs WebGL and has no unit tests. Tests in one file run one after another, files in parallel: a test that builds many bikes goes in a small file of its own topic, or `npm test` slows down again.
-- Clips own the scene (owner): only a named clip may mark or colour a part, draw contours, set a scene, a camera or a pose (`Frame` in `anim.ts`); generic motions never do (tested).
+- Clips own the scene (owner): only a named clip may colour a part, draw contours, set a scene, a camera or a pose (`Frame` in `anim.ts`); generic motions never do (tested).
 - `Frame.moves` lists part groups: a part hung in another part's group (the derailleur's screws, pulleys and cable stop in `rear_derailleur`) moves with it; listing both moves it twice.
 - `frame_dropout` and `rear_hub` are cut out of `frame` and `rear_wheel`: for the whole, use `partsOf('frame')` / `partsOf('rear_wheel')`.
 - Everything that means "the" barrel adjuster (focus, tags, turns, arrow, view) goes through `barrel.ts`.

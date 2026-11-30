@@ -165,9 +165,9 @@ describe('barrel adjusters (barrel.ts)', () => {
             expect(an.frame(t).crankSpeed ?? 0).toBe(0);
             expect(an.frame(t).derZ).toBeCloseTo(m.zOf(mid));
           }
-          expect(end.scene?.focus).toEqual([main]);
+          expect(end.colour?.[main]).toBe('focus');
           expect(end.scene?.show).toEqual(main === 'rear_barrel' ? ['rear_end', 'derailleur_hanger', 'rear_derailleur', 'shift_cable'] : ['handlebar', 'shifter_rear', 'shift_cable', 'frame']);
-          expect(end.marks).toBeUndefined();
+          expect(Object.values(end.colour ?? {})).not.toContain('bad');
         }
       }
       m.dispose();
@@ -188,7 +188,7 @@ describe('barrel adjusters (barrel.ts)', () => {
         expect(last.p[i]).toBeCloseTo(to.p[i], 6);
         expect(last.t[i]).toBeCloseTo(to.t[i], 6);
       }
-      expect(an.frame(1).scene).toEqual({ focus: ['rear_barrel', 'front_barrel'] });
+      expect(an.frame(1).colour).toEqual({ rear_barrel: 'focus', front_barrel: 'focus' });
       // smooth: the camera never jumps, and half way it looks at the cable from the drive side
       let prev = an.frame(0).cam!;
       for (let t = 0.05; t <= an.duration; t += 0.05) {

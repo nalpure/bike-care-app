@@ -3,7 +3,7 @@
 
 import * as T from 'three';
 import { describe, expect, it } from 'vitest';
-import { dirSign, makeAnim, partStatus, placeMoved } from '../../src/stage/anim.js';
+import { dirSign, makeAnim, partColour, placeMoved } from '../../src/stage/anim.js';
 import { BikeModel, bikeSpec, GAP_OK } from '../../src/stage/bike.js';
 import { CLIPS, MOTIONS, NODES, VIEWS } from '../../src/stage/registry.js';
 import { viewPose } from '../../src/stage/views.js';
@@ -101,35 +101,36 @@ describe('views and animations', () => {
       expect(Math.sign(off) * Math.sign(step), 'never out of the largest sprocket\'s line away from the spokes').toBeGreaterThanOrEqual(0);
       expect(Math.abs(off)).toBeLessThanOrEqual(Math.abs(step) + 1e-9);
       far = Math.max(far, Math.abs(off));
-      if (f.marks) expect(f.marks).toEqual(['upper_pulley']);
-      if (Math.abs(off) < 1e-9) expect(f.marks).toBeUndefined();
-      if (Math.abs(off) > Math.abs(step) * 0.5) expect(f.marks).toEqual(['upper_pulley']);
+      if (f.colour) expect(f.colour).toEqual({ upper_pulley: 'bad' });
+      if (Math.abs(off) < 1e-9) expect(f.colour).toBeUndefined();
+      if (Math.abs(off) > Math.abs(step) * 0.5) expect(f.colour).toEqual({ upper_pulley: 'bad' });
     }
     expect(far, 'it goes about one more gear in').toBeGreaterThan(Math.abs(step) * 0.8);
     expect(an.frame(0).derZ).toBeCloseTo(large);
     expect(an.frame(an.duration).derZ).toBeCloseTo(large);
   });
 
-  it('generic motions never mark parts or draw contours; only clips do', () => {
+  it('generic motions never colour parts or draw contours; only clips do (turning a screw or the barrel plays its clip)', () => {
+    const playsClip = (target: string, motion: string) => motion === 'rotate' && ['h_screw', 'l_screw', 'b_screw', 'barrel_adjuster'].includes(target);
     for (const target of Object.keys(NODES)) {
       for (const motion of MOTIONS) {
+        if (playsClip(target, motion)) continue;
         const an = makeAnim({ target, motion, caption: 'x' }, ctxFor(m))!;
         for (let t = 0; t <= an.duration; t += 0.5) {
           const f = an.frame(t);
-          expect(f.marks, `${target} ${motion}`).toBeUndefined();
+          expect(f.colour, `${target} ${motion}`).toBeUndefined();
           expect(f.contour, `${target} ${motion}`).toBeUndefined();
         }
       }
     }
   });
 
-  it('colours marked parts bad, and the parts of a coloured node in its colour', () => {
-    expect(partStatus({ marks: ['derailleur_hanger'] }, 'derailleur_hanger')).toBe('bad');
-    expect(partStatus({ marks: ['cassette'] }, 'largest_sprocket')).toBe('bad');
-    expect(partStatus({ marks: ['derailleur_hanger'], colour: { rear_derailleur: 'good' } }, 'upper_pulley')).toBe('good');
-    expect(partStatus({ marks: ['upper_pulley'], colour: { rear_derailleur: 'good' } }, 'upper_pulley')).toBe('bad');
-    expect(partStatus({ colour: { rear_derailleur: 'good' } }, 'derailleur_hanger')).toBeUndefined();
-    expect(partStatus({}, 'rear_derailleur')).toBeUndefined();
+  it('colours the parts of a coloured node in its colour', () => {
+    expect(partColour({ colour: { derailleur_hanger: 'bad' } }, 'derailleur_hanger')).toBe('bad');
+    expect(partColour({ colour: { cassette: 'focus' } }, 'largest_sprocket')).toBe('focus');
+    expect(partColour({ colour: { derailleur_hanger: 'bad', rear_derailleur: 'good' } }, 'upper_pulley')).toBe('good');
+    expect(partColour({ colour: { rear_derailleur: 'good' } }, 'derailleur_hanger')).toBeUndefined();
+    expect(partColour({}, 'rear_derailleur')).toBeUndefined();
   });
 
   it('hanger-bend: on every kind of bike the hanger and derailleur tilt in, out and back to rest as one, hanger red while bent', () => {
@@ -172,9 +173,9 @@ describe('views and animations', () => {
             expect(root.clone().applyMatrix4(hanger!.group.matrix).distanceTo(root), label).toBeLessThan(1e-9);
           }
           const tilt = Math.abs(f.moves![0].rot[0]);
-          if (tilt > 0.02) expect(partStatus(f, 'derailleur_hanger'), `${label} t=${t}`).toBe('bad');
-          if (tilt < 0.005) expect(partStatus(f, 'derailleur_hanger'), `${label} t=${t}`).toBeUndefined();
-          expect(partStatus(f, 'rear_derailleur')).toBeUndefined();
+          if (tilt > 0.02) expect(partColour(f, 'derailleur_hanger'), `${label} t=${t}`).toBe('bad');
+          if (tilt < 0.005) expect(partColour(f, 'derailleur_hanger'), `${label} t=${t}`).toBeUndefined();
+          expect(partColour(f, 'rear_derailleur')).toBeUndefined();
         }
         if (rest) {
           // z grows away from the spokes: first in by a few millimetres or more, then out as far

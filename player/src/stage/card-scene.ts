@@ -103,21 +103,19 @@ export function cardScene(v: StageView, m: BikeModel, pick: BarrelPick): CardSce
 }
 
 /**
- * A clip's Frame.scene added to the card's: its focus nodes are marked and its show nodes drawn as well as the
- * card's own. Without one, the card's own scene.
+ * What a playing clip adds to the card's scene: the parts it colours (Frame.colour, any colour) and the parts of its
+ * Frame.scene.show are drawn as well as the card's own, with what holds them. `coloured`: the parts it colours, which
+ * are drawn on a card without `show` too. Without either, the card's own scene.
  */
-export function withClipScene(hot: Set<string>, shown: Set<string> | null, sc: Frame['scene'], m: BikeModel, pick: BarrelPick): { hot: Set<string>; shown: Set<string> | null } {
+export function withClipScene(shown: Set<string> | null, fr: Pick<Frame, 'scene' | 'colour'>, m: BikeModel, pick: BarrelPick): { shown: Set<string> | null; coloured: Set<string> } {
   const has = (p: string) => m.has(p);
   const parts = (n: string) => pickedParts(n, pick, partsOf).filter(has);
-  const h = new Set(hot);
+  const coloured = new Set(Object.keys(fr.colour ?? {}).flatMap(parts));
   let s = shown && new Set(shown);
-  if (sc) {
-    for (const n of sc.focus ?? []) for (const p of parts(n)) h.add(p);
-    if (s) {
-      for (const p of h) s.add(p);
-      for (const n of sc.show ?? []) for (const p of parts(n)) s.add(p);
-      s = addHeld(addHeld(s, BARREL_HOLDERS, has), HELD_PARTS, has);
-    }
+  if (s && (coloured.size || fr.scene?.show?.length)) {
+    for (const p of coloured) s.add(p);
+    for (const n of fr.scene?.show ?? []) for (const p of parts(n)) s.add(p);
+    s = addHeld(addHeld(s, BARREL_HOLDERS, has), HELD_PARTS, has);
   }
-  return { hot: h, shown: s };
+  return { shown: s, coloured };
 }
