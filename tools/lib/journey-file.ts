@@ -25,6 +25,8 @@ export interface JourneyResult {
   ending: string;
   minutes: number;
   questions: number;
+  /** the cards its walk shows, as `<flow>/<card>`, each once */
+  cards: string[];
   /** this journey on its own, for its review hash */
   markdown: string;
 }
@@ -43,7 +45,8 @@ export function runProfile(c: Content, core: CoreContent, p: Entry, issues: Issu
     const r = new Render(c, prof, j, w);
     const md = r.journey(ji);
     L.push(...md);
-    results.push({ profile: prof.id, journey: j.id, title: j.title, ending: w.ending, minutes: w.journey.minutes, questions: r.asked.length, markdown: md.join('\n') });
+    const cards = [...new Set(w.steps.flatMap((s) => (s.screen.kind === 'card' ? [`${s.screen.card.flow}/${s.screen.card.id}`] : [])))];
+    results.push({ profile: prof.id, journey: j.id, title: j.title, ending: w.ending, minutes: w.journey.minutes, questions: r.asked.length, cards, markdown: md.join('\n') });
   });
   return { markdown: L.join('\n'), results };
 }

@@ -10,11 +10,14 @@ import { Content as CoreContent } from '../../core/content.js';
 import { runProfile, type JourneyResult } from './journey-file.js';
 import { bundleObject, bundleText, journeyFiles, pathCount, renderReport, writeOutputs, type Outputs } from './output.js';
 import { checkStatic } from './refs.js';
-import { cardUnits, checkLedger, isApproved, journeyUnits, reviewFiles, statusOf, treeUnits, type UnitStatus } from './review.js';
+import { checkLedger, flowUnits, isApproved, journeyUnits, reviewFiles, sheetUnits, statusOf, type UnitStatus } from './review.js';
+import { buildVariants, variantsField } from './variants.js';
 
 export interface RunOptions {
   /** write the review files (reviews/) and build/ (the bundle only when there are no errors) */
   write: boolean;
+  /** the dev server's bundle: with the review grid's `variants` (never in `vite build` or npm run check; not in content_hash) */
+  dev?: boolean;
 }
 
 export interface RunResult {
@@ -51,11 +54,13 @@ export function runCheck(root: string, opts: RunOptions): RunResult {
   const core = new CoreContent(bundle);
   for (const p of content.profiles.values()) result.profiles.set(p.def.id, runProfile(content, core, p, issues));
 
-  const units = [...treeUnits(content, flows), ...cardUnits(content, flows), ...journeyUnits(result.profiles)];
+  // Each flow's test bikes, walked with default taps: the card links of the flow files and the dev bundle's variants.
+  const variants = buildVariants(content, core);
+  const units = [...flowUnits(content, flows, result.profiles, variants), ...sheetUnits(content), ...journeyUnits(result.profiles)];
   result.review = statusOf(units, checkLedger(content, units, issues));
   result.outputs = { files: reviewFiles(result.review, journeyFiles(result.profiles)) };
   result.report = renderReport(content, flows, result.profiles, issues, result.review);
-  result.bundle = issues.errors.length ? null : bundleText(bundle);
+  result.bundle = issues.errors.length ? null : bundleText(opts.dev ? { ...bundle, variants: variantsField(variants) } : bundle);
   if (opts.write) writeOutputs(root, result.outputs, result.report, result.bundle);
 
   result.summary.push(`Validated ${content.files.length} files; expanded ${pathCount(flows)} paths.`);

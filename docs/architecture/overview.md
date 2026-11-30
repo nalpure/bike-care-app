@@ -6,8 +6,8 @@ Where things are and which guide to load; how an area works is in that area's `C
 
 ```
  content/ + profiles/ + schema/ ──► the check ──────► bundle, in memory ──► player/ (the app)
- repair text (YAML), test bikes,    tools/lib/run.ts   (npm run dev and build serve it; tests use it)
- the JSON Schema of every field     = npm run check ─► reviews/  what reviewers read (committed)
+ repair text (YAML), test bikes,    tools/lib/run.ts   (npm run dev and build serve it; tests use it; only npm run dev adds `variants`)
+ the JSON Schema of every field     = npm run check ─► reviews/  what reviewers read (committed): flows/<flow>.md, journeys/, sheet.md, index.md
                                            └──────────► build/  report.md (paths, times, shop share, rules), bundle.json (git-ignored)
                                         │
  catalog/3d.ts (the 3D names content may use: plain data, no imports) ──► read directly by the check and by the 3D view
@@ -21,6 +21,7 @@ Where things are and which guide to load; how an area works is in that area's `C
 
 - All repair knowledge lives in `content/`; the player reads only the bundle. It evaluates conditions and plans flows with the code it shares with the build tool (`core/conditions.ts`, `core/resolve.ts`), so the app and the reviewed output cannot drift apart. Nothing is planned on the phone.
 - The test bikes' journeys are walked once, by core (`core/walk.ts`): the build renders `reviews/journeys/` from the walks and the player tests use the same walker. The committed journey files are the cross-check: a diff there after a change to core is a change for the user.
+- Each flow also walks every test bike in every holding option and position (its variants, `tools/lib/variants.ts`, with default taps): `reviews/flows/<flow>.md` links each card to the dev app (`#card=<flow>/<card>@<variant>`, opened by walking that variant to the card), and the dev server's bundle carries the variants for the review grid. Review units and the ledger: `tools/CLAUDE.md`.
 - A link (`core/link.ts`: page address + `#r=` the recording of a journey) reproduces any screen of any flow read-only, without touching the garage; `?dev` shows "Copy link" (`player/CLAUDE.md`, Developer tools). Every feedback note stores the link of its screen; `engine/notes.ts` turns notes into the Notes tab lines and the export text (`docs/sharing.md`).
 - The words content, build tool and app share (fact, check, card, job, flow, finding …): `docs/architecture/content-model.md`.
 

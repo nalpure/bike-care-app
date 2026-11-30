@@ -9,7 +9,7 @@
       "items": {
         "type": "object",
         "properties": {
-          "unit": { "type": "string", "pattern": "^(card|tree|journey):.+$" },
+          "unit": { "type": "string", "pattern": "^(flow|sheet|journey):.+$" },
           "hash": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
           "role": {
             "enum": ["mechanic", "agent"],

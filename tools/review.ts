@@ -4,7 +4,7 @@
 //       units not yet signed off for the role (or every unit with --all)
 //   npm run review -- sign <unit-or-pattern>... --role <role> --by "<name>" [--verdict ...] [--note "..."]
 //       appends one entry per unit to reviews/ledger.yaml, with the unit's current hash.
-//       Patterns may use *, for example card:step:* or tree:*.
+//       Patterns may use *, for example flow:* or sheet:tool:*.
 //
 // Only a mechanic (a person) approves: verdict approved | changes_requested. An agent signs only as
 // agent: verdict read | changes_requested, never counted as approved. Inside Claude Code
@@ -38,7 +38,7 @@ npm run review -- sign <unit-or-pattern>... --role mechanic|agent --by "<name>" 
 
 Verdicts: mechanic approved (default) | changes_requested; agent read (default) | changes_requested.
 Only a mechanic's approval counts. Agents sign only as agent.
-Units: card:<kind>:<id>, tree:<kind>:<id>, journey:<profile>/<journey>. See reviews/index.md.`);
+Units: flow:<kind>:<id> (reviews/flows/<id>.md), sheet:<kind>:<id> (reviews/sheet.md), journey:<profile>/<journey>. See reviews/index.md.`);
   process.exit(0);
 }
 

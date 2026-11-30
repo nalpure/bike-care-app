@@ -1,4 +1,4 @@
-// Writes the review files (reviews/: cards, flow trees, journeys, status), build/report.md and build/bundle.json.
+// Writes the review files (reviews/: one file per flow, the sheet, journeys, status), build/report.md and build/bundle.json.
 // The review files are committed, so all output is deterministic; build/ is git-ignored. Single paths are rendered on demand (npm run walk), not written here.
 
 import { createHash } from 'node:crypto';
@@ -11,7 +11,7 @@ import type { Flows } from './flows.js';
 import { formatIssue, type Issues } from './issues.js';
 import type { JourneyResult } from './journey-file.js';
 import { factsCell, NOTICE } from './render.js';
-import type { UnitStatus } from './review.js';
+import { UNIT_KINDS, type UnitStatus } from './review.js';
 import { ALL_RULES } from './rules.js';
 
 export interface Outputs {
@@ -38,18 +38,18 @@ export function renderReport(c: Content, flows: Flows, profiles: Map<string, { r
     const complete = t.paths.filter((p) => p.variant.ending === 'complete');
     const mins = complete.map((p) => p.minutes);
     const range = mins.length ? `${Math.min(...mins)} to ${Math.max(...mins)} min` : '-';
-    L.push(`| [${t.id}](../reviews/trees/${t.id}.md) | tutorial | ${t.paths.length} | ${complete.length} | ${range} | ${t.paths.length - complete.length} | ${t.exits.length} |`);
+    L.push(`| [${t.id}](../reviews/flows/${t.id}.md) | tutorial | ${t.paths.length} | ${complete.length} | ${range} | ${t.paths.length - complete.length} | ${t.exits.length} |`);
   }
   for (const d of flows.diagnoses) {
     const mins = d.paths.map((p) => p.minutes);
     const range = mins.length ? `${Math.min(...mins)} to ${Math.max(...mins)} min` : '-';
-    L.push(`| [${d.id}](../reviews/trees/${d.id}.md) | diagnosis | ${d.paths.length} | ${d.paths.length} | ${range} | - | ${d.exits.length} |`);
+    L.push(`| [${d.id}](../reviews/flows/${d.id}.md) | diagnosis | ${d.paths.length} | ${d.paths.length} | ${range} | - | ${d.exits.length} |`);
   }
-  for (const id of c.checks.keys()) L.push(`| [${id}](../reviews/trees/${id}.md) | routine check | - | - | - | - | - |`);
+  for (const id of c.checks.keys()) L.push(`| [${id}](../reviews/flows/${id}.md) | routine check | - | - | - | - | - |`);
   L.push('', 'Read any single path with `npm run walk -- --list` and `npm run walk -- <path-id>`.', '');
 
   L.push('## Review status', '', 'Details per unit in [reviews/index.md](../reviews/index.md).', '', 'Only a mechanic approves; an agent\'s read never counts as approval.', '', '| Unit kind | Units | Approved by a mechanic | Read by an agent | Changed since sign-off |', '| --- | --- | --- | --- | --- |');
-  for (const kind of ['card', 'tree', 'journey'] as const) {
+  for (const kind of UNIT_KINDS) {
     const list = statuses.filter((s) => s.unit.kind === kind);
     const signed = (role: string, status: string) => {
       const need = list.filter((s) => s.byRole[role]);
@@ -119,7 +119,7 @@ export function bundleText(b: Bundle): string {
 }
 
 /** What the check owns in reviews/ and replaces on every write. Everything else there (ledger.yaml) is never touched. */
-export const REVIEW_OWNED = ['reviews/index.md', 'reviews/cards.md', 'reviews/trees', 'reviews/journeys', 'reviews/flows', 'reviews/sheet.md'];
+export const REVIEW_OWNED = ['reviews/index.md', 'reviews/flows', 'reviews/sheet.md', 'reviews/journeys'];
 
 export function writeOutputs(root: string, outputs: Outputs, report: string, bundle: string | null): void {
   for (const rel of REVIEW_OWNED) rmSync(join(root, rel), { recursive: true, force: true });

@@ -264,7 +264,7 @@ describe('review units and the ledger', () => {
   it('warns about a ledger entry for a unit that no longer exists', () => {
     const b = sandbox();
     mkdirSync(join(b.root, 'reviews'));
-    sign(b, 'card:step:gone', 'abcdefabcdef', 'mechanic');
+    sign(b, 'flow:tutorial:gone', 'abcdefabcdef', 'mechanic');
     const r = b.run();
     expect(r.issues.warnings.some((w) => w.rule === 'ledger-unknown-unit')).toBe(true);
   });
