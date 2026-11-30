@@ -7,7 +7,7 @@ description: See and measure what the 3D view shows after a change to player/src
 
 How the stage works is in `player/src/stage/CLAUDE.md`.
 
-1. **A refactor that must change nothing:** `npx tsx tools/stage-digest.ts scratch/digest-before.json` before the change, `... scratch/digest-after.json` after, and compare the two files: the per-bike, per-step hashes must be identical. After a split of a part compare `geo` (a hash of every triangle per part, unchanged by a split), not `steps`.
+1. **A refactor that must change nothing:** `npx tsx tools/stage-digest.ts scratch/digest-before.json` before the change, `... scratch/digest-after.json` after, and compare the two files: the per-bike, per-step hashes must be identical. After a split of a part compare `geo` (a hash of every triangle per part, unchanged by a split), not `steps`. A change to the animations (`anim.ts`, the clips, `view.ts`): the same with `--clips` added (about a minute); it plays every clip and motion and hashes the scene every 0.25 s, so it also covers what the shots hold at 0 s only.
 2. **Shots:** `npm run build`, then `npm run shots -- --only road`. It walks the rear-shifting tutorial and writes one picture per card to `scratch/shots/slow/<bike>-<w>x<h>/NN-<card>.png`.
    - `-- --card <words>` limits it to some cards and also lists the parts drawn.
    - `-- --at <s>[,<s>]` holds the card's clip at those times for extra pictures.

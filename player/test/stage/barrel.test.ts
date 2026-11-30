@@ -158,7 +158,7 @@ describe('barrel adjusters (barrel.ts)', () => {
           const end = an.frame(an.duration - 0.1);
           const turning = an.frame(2.0);
           const ccw = direction === 'counterclockwise';
-          expect(Math.sign(end.screws!.barrel_adjuster!), `${bar} ${fact} ${direction}`).toBe(ccw ? -1 : 1);
+          expect(Math.sign(end.turns!.barrel_adjuster!), `${bar} ${fact} ${direction}`).toBe(ccw ? -1 : 1);
           expect(turning.arrow).toEqual({ node: 'barrel_adjuster', dir: ccw ? -1 : 1 });
           // once a problem is tapped the pedals stop (owner, 2026-11-26), so the chain stays where it is
           for (let t = 0; t <= an.duration; t += 0.25) {

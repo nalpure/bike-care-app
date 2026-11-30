@@ -27,7 +27,7 @@ Read first: `docs/architecture/content-model.md` (the words and how they fit). E
 | `walk.ts` | render paths on demand (`npm run walk`) |
 | `review.ts` | review status and sign-off (`npm run review`) |
 | `export-3d-manifest.ts` | write `build/3d-manifest.json` from the player's registry (`npm run manifest`) |
-| `stage-digest.ts` | fingerprint of the generated 3D bike, to prove a refactor of `player/src/stage/` changes nothing |
+| `stage-digest.ts` | fingerprint of the generated 3D bike (`--clips`: of every animation played on it), to prove a refactor of `player/src/stage/` changes nothing |
 | `run-tests.mjs` | starts Vitest with the drive-letter fix (`npm test`) |
 | `clean.mjs` | deletes `scratch/` and `dist/` (`npm run clean`) |
 | `assets/` | 3D parts library and source-model tools, own guide in `assets/CLAUDE.md` |

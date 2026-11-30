@@ -1,0 +1,565 @@
+// One 3D view's scene and what moves in it: the lights, the bike (BikeModel), the stand, the wall, the ghost marker,
+// the turn arrow, the contours, the camera, and the motion state (derailleur, crank, wheels, pose). `step` applies one
+// Frame (anim.ts) to it. No WebGL and no DOM here: a renderer draws the scene (ThreeStage), and Node can build and step
+// a view to fingerprint what a clip does (tools/stage-digest.ts --clips).
+
+import * as T from 'three';
+import { ease, partStatus, placeMoved, wheelStep, type AnimCtx, type Frame } from './anim.js';
+import { Contours } from './contour.js';
+import { BikeModel, bikeSpec, GAP_OK, GROUND, HP, RP, seg, type BikeSpec } from './bike.js';
+import { barrelPick, turnKey, turnPart, type BarrelPick } from './barrel.js';
+import { partsOf, type Pose } from './registry.js';
+import { mixPose, poseVals, type PoseVals } from './pose.js';
+import { PARK_HIDES } from './park.js';
+import { buildWall, wallFor } from './wall.js';
+import { fitPose, type ViewPose } from './views.js';
+
+export const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** vertical field of view for a wide view; narrower views widen it so the bike fits */
+const BASE_TAN = Math.tan((17.5 * Math.PI) / 180);
+/** The vertical field of view (deg) for a view of this aspect (width / height). */
+export const fovFor = (aspect: number) => (2 * Math.atan(BASE_TAN * Math.max(1, 1.3 / aspect)) * 180) / Math.PI;
+
+/**
+ * Adds the stage's lights to a scene. The prototype ran on three r128 without colour management and with legacy
+ * light units; light intensities are scaled by pi to keep that look (the renderer turns colour management off).
+ * Less even light than the prototype's, so faces turned different ways differ in shade: a key light from above
+ * and the front-left, a weaker fill from behind on the right.
+ */
+export function addLights(sc: T.Scene): void {
+  sc.add(new T.AmbientLight(0xffffff, 0.24 * Math.PI));
+  sc.add(new T.HemisphereLight(0xffffff, 0x3e4a55, 0.62 * Math.PI));
+  const sun = new T.DirectionalLight(0xffffff, 1.05 * Math.PI);
+  sun.position.set(-2, 4, 5);
+  sc.add(sun);
+  const fill = new T.DirectionalLight(0xdfe8f0, 0.32 * Math.PI);
+  fill.position.set(3, 1.5, -4);
+  sc.add(fill);
+}
+
+/** The colours a view draws with, read from the page's CSS by the stage (defaults: the light theme). */
+export interface Colours {
+  part: T.Color;
+  accent: T.Color;
+  good: T.Color;
+  bad: T.Color;
+  contour: T.Color;
+}
+
+export class ViewScene {
+  readonly scene = new T.Scene();
+  readonly camera = new T.PerspectiveCamera(35, 1, 0.05, 60);
+  readonly holder = new T.Group();
+  readonly root = new T.Group();
+  readonly grid = new T.GridHelper(9, 36, 0x888888, 0x888888);
+  readonly standMat = new T.MeshStandardMaterial({ color: 0x888888, roughness: 0.6, metalness: 0.2 });
+  /** the wall a parked bike leans on (wall.ts): built for the model the first time it parks; null when none fits */
+  private wall: T.Mesh | null | undefined;
+  private wallMat = new T.MeshStandardMaterial({ color: 0x888888, roughness: 0.95, metalness: 0, transparent: true });
+  model: BikeModel | null = null;
+  specKey = '';
+
+  readonly COL: Colours = {
+    part: new T.Color('#5C6D7B'), accent: new T.Color('#F2B600'), good: new T.Color('#1E9E5A'), bad: new T.Color('#D6453D'), contour: new T.Color('#1F5FBF'),
+  };
+  private tmpCol = new T.Color();
+  private hotTmp = new T.Color();
+  private frameCol = new T.Color();
+
+  // ghost marker (where the pulley should be) and the turn arrow
+  private ghostMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthTest: false });
+  private ghost = new T.Group();
+  private ghostRing = new T.Mesh(new T.TorusGeometry(RP + 0.012, 0.005, 8, 36), this.ghostMat);
+  private plumb = new T.Mesh(new T.BoxGeometry(0.004, 1, 0.004), this.ghostMat);
+  private gapBar = new T.Mesh(new T.BoxGeometry(0.012, 1, 0.012), this.ghostMat);
+  private arrowMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthTest: false });
+  readonly arrow = new T.Group();
+  private arrowKey = '';
+
+  /**
+   * The barrel adjuster the card's facts pick (barrel.ts), set by the stage on every card. Not in BikeSpec, so an
+   * answer to drive.barrel_adjuster does not rebuild the bike.
+   */
+  barrels: BarrelPick = barrelPick('flat', undefined);
+  /** where the derailleur rests on this card (a card on the smallest or largest sprocket), else undefined */
+  restZ: number | undefined;
+  /** the frame is not drawn: stand, stand clamp and hook go with it (set by the stage's focus) */
+  frameGone = false;
+  /** opacity of the stand, its rope and the hook: eases to 0 while frameGone */
+  standVis = 1;
+  /** the bike's name, written on the down tube */
+  bikeName = '';
+
+  // motion state
+  private derTarget = 0;
+  private gapNow = GAP_OK;
+  private crankAngle = 0;
+  private wheelAngle = { rear_wheel: 0, front_wheel: 0 };
+  /** how the bike is held on the card, and before and after its step (set by the stage) */
+  poseTo: Pose = 'ground';
+  posePrev: Pose = 'ground';
+  poseBefore: Pose = 'ground';
+  poseAfter: Pose = 'ground';
+  poseFrom: PoseVals = poseVals('ground', bikeSpec({}));
+  poseNow: PoseVals = poseVals('ground', bikeSpec({}));
+  poseK = 1;
+  /** the last frame's pose came from the clip (Frame.pose): when it stops, the bike eases back */
+  private clipPosed = false;
+  private moved = new Set<string>();
+  /** rest outlines a clip asks for (Frame.contour), one per model */
+  private contours: Contours | null = null;
+
+  // camera
+  readonly look = new T.Vector3(0, 0.9, 0.1);
+  tw: { p0: T.Vector3; t0: T.Vector3; vp: ViewPose; k: number; dur: number } | null = null;
+  camVp: ViewPose | null = null;
+  /** the camera follows a clip's Frame.cam */
+  private clipCam = false;
+
+  constructor() {
+    const s = this.scene;
+    addLights(s);
+    s.add(this.holder);
+    this.holder.add(this.root);
+    const gm = this.grid.material as T.LineBasicMaterial;
+    gm.transparent = true;
+    gm.opacity = 0.22;
+    this.grid.position.y = GROUND;
+    s.add(this.grid);
+
+    this.ghostRing.renderOrder = this.plumb.renderOrder = this.gapBar.renderOrder = 9;
+    this.ghost.add(this.ghostRing, this.plumb, this.gapBar);
+    this.ghost.visible = false;
+    this.root.add(this.ghost);
+    this.arrow.visible = false;
+    this.root.add(this.arrow);
+    this.camera.position.set(-1.6, 1.3, 5.2);
+  }
+
+  /** Sets the colours (from the page's CSS); the grid, stand and wall follow. */
+  setColours(get: (name: string, fallback: string) => string): void {
+    const C = this.COL;
+    C.part.set(get('--part', '#5C6D7B'));
+    C.accent.set(get('--accent', '#F2B600'));
+    C.good.set(get('--good', '#1E9E5A'));
+    C.bad.set(get('--bad', '#D6453D'));
+    C.contour.set(get('--contour', '#1F5FBF'));
+    (this.grid.material as T.LineBasicMaterial).color.copy(C.part);
+    this.standMat.color.copy(C.part).multiplyScalar(0.7);
+    // the lights are strong (the prototype's look): a darker shade of the stage's second colour reads as a plain wall
+    this.wallMat.color.set(get('--stage2', '#C9D4DB')).multiplyScalar(0.72);
+  }
+
+  /** Builds the bike for these dimensions, in place of the one before. */
+  rebuild(spec: BikeSpec): void {
+    if (this.model) {
+      this.root.remove(this.model.bike);
+      this.scene.remove(this.model.standG, this.model.hookG);
+      this.model.dispose();
+    }
+    if (this.wall) {
+      this.scene.remove(this.wall);
+      this.wall.geometry.dispose();
+    }
+    this.wall = undefined;
+    const m = new BikeModel(spec, this.standMat);
+    this.model = m;
+    this.specKey = JSON.stringify(spec);
+    this.root.add(m.bike);
+    this.scene.add(m.standG, m.hookG);
+    this.derTarget = m.derZ;
+    this.moved.clear();
+    this.contours = new Contours(m);
+  }
+
+  /** Frees the bike and the view's own geometry and materials. */
+  dispose(): void {
+    if (this.model) {
+      this.root.remove(this.model.bike);
+      this.model.dispose();
+      this.model = null;
+    }
+    this.wall?.geometry.dispose();
+    for (const o of [this.ghostRing, this.plumb, this.gapBar]) o.geometry.dispose();
+    for (const c of this.arrow.children) (c as T.Mesh).geometry.dispose();
+    for (const mt of [this.standMat, this.wallMat, this.ghostMat, this.arrowMat, this.grid.material as T.Material]) mt.dispose();
+    this.grid.geometry.dispose();
+  }
+
+  /** What a clip needs to know about this view's bike, for a card with these focus nodes. */
+  animCtx(focus: string[]): AnimCtx {
+    const m = this.model!;
+    return {
+      spec: m.spec,
+      focus,
+      poseBefore: this.poseBefore,
+      pose: this.poseAfter,
+      zOf: (i) => m.zOf(i),
+      centerOf: (p) => {
+        const part = m.parts.get(p);
+        return part ? [part.center.x, part.center.y, part.center.z] : undefined;
+      },
+      barrel: this.barrels,
+      route: m.cableRoute,
+    };
+  }
+
+  /** The camera's shape for a view of this size. */
+  setAspect(aspect: number): void {
+    this.camera.aspect = aspect;
+    this.camera.fov = fovFor(aspect);
+    this.camera.updateProjectionMatrix();
+  }
+
+  /**
+   * Applies one frame of the playing clip (or {} without one) to everything that moves, dt seconds after the last.
+   * `held`: a clip held for pictures (holdClip): the derailleur jumps to its place and crank, wheels, sprockets and
+   * pulleys stand at their start angle. `exploring`: the user explores, so no clip marks, colours, arrows or outlines.
+   * Call `camStep` and `colourParts` after it.
+   */
+  step(fr: Frame, dt: number, o: { held: boolean; exploring: boolean }): void {
+    const m = this.model!;
+    // pose, then everything that moves on the bike
+    this.applyPose(fr, dt);
+    // A held clip (holdClip) is the same picture on every run: the derailleur sits where the frame
+    // puts it, and the crank, the wheels, the sprockets and the pulleys stand at their start angle
+    // instead of keeping what the cards before turned them to.
+    const follow = o.held ? 1 : 1 - Math.exp(-dt * 7);
+    if (fr.derZ !== undefined) this.derTarget = fr.derZ;
+    else if (this.restZ !== undefined) this.derTarget = this.restZ;
+    const derZ = m.derZ + (this.derTarget - m.derZ) * follow;
+    this.gapNow += ((fr.gap ?? GAP_OK) - this.gapNow) * follow;
+    const crank = fr.crankSpeed ?? 0;
+    if (o.held) {
+      this.crankAngle = 0;
+      this.wheelAngle.rear_wheel = this.wheelAngle.front_wheel = 0;
+      m.restSpin();
+    } else {
+      this.crankAngle += crank * dt;
+      // a freewheel: the rear wheel only turns with the pedals going forward
+      this.wheelAngle.rear_wheel += wheelStep(Math.max(0, crank) * m.spec.rc / m.rAtZ(derZ) + (fr.wheelSpeed?.rear_wheel ?? 0), dt);
+      this.wheelAngle.front_wheel += wheelStep(fr.wheelSpeed?.front_wheel ?? 0, dt);
+    }
+    m.chainShift = -this.crankAngle * m.spec.rc;
+    m.setDer(derZ, this.gapNow);
+    m.setCrank(-this.crankAngle);
+    m.rearHub.rotation.z = -this.wheelAngle.rear_wheel;
+    m.frontHub.rotation.z = -this.wheelAngle.front_wheel;
+    for (const [id, t] of m.turns) t.spin.rotation.y = fr.turns?.[turnKey(id, this.barrels)] ?? fr.turns?.[id] ?? 0;
+    const lever = m.parts.get('stand_clamp')?.group.userData.lever as T.Object3D | undefined;
+    if (lever) lever.rotation.z = fr.lever ?? 0;
+    this.applyMoves(fr);
+    this.contours?.update(o.exploring ? undefined : fr.contour, dt, this.COL.contour);
+
+    this.placeGhost(o.exploring ? undefined : fr.ghost);
+    this.placeArrow(o.exploring ? undefined : fr.arrow);
+  }
+
+  /** The turn arrow's pulse at time `now` (s). */
+  pulseArrow(now: number): void {
+    if (!this.arrow.visible) return;
+    this.arrowMat.color.copy(this.COL.accent);
+    this.arrowMat.opacity = 0.7 + 0.3 * Math.sin(now * 4);
+  }
+
+  // ------------------------------------------------------------------ camera
+
+  /** Flies the camera to a view pose (instantly with `instant` or reduced motion). */
+  goCam(vp: ViewPose | undefined, instant: boolean): void {
+    if (!vp) return;
+    this.camVp = vp;
+    if (instant || reduceMotion()) {
+      this.tw = { p0: this.camera.position.clone(), t0: this.look.clone(), vp, k: 1, dur: 1 };
+      return;
+    }
+    this.tw = { p0: this.camera.position.clone(), t0: this.look.clone(), vp, k: 0, dur: 1.5 };
+  }
+
+  /** Where a view pose puts the camera and what it looks at, in world space (a pose with `fit` frames its points). */
+  camDest(vp0: ViewPose): { p: T.Vector3; t: T.Vector3 } {
+    const vp = vp0.fit ? fitPose(vp0, vp0.fit, Math.tan((this.camera.fov * Math.PI) / 360), this.camera.aspect) : vp0;
+    const p = new T.Vector3(...vp.p);
+    const t = new T.Vector3(...vp.t);
+    if (vp.space === 'bike') {
+      this.root.localToWorld(p);
+      this.root.localToWorld(t);
+    }
+    return { p, t };
+  }
+
+  /**
+   * Moves the camera one frame: a clip's Frame.cam if it has one, else the flight to the card's view. `user`: the
+   * user turns the camera (explore, preview); the caller has updated the controls and `look` follows their target.
+   */
+  camStep(fr: Frame, dt: number, o: { held: boolean; user: T.Vector3 | null }): void {
+    const cam = this.camera;
+    if (o.user) {
+      this.look.copy(o.user);
+    } else if (fr.cam) {
+      // a clip moves the camera (bike space): followed smoothly, so its start and the jump of a replay ease in
+      const p = this.root.localToWorld(new T.Vector3(...fr.cam.p));
+      const tt = this.root.localToWorld(new T.Vector3(...fr.cam.t));
+      const k = reduceMotion() || o.held ? 1 : 1 - Math.exp(-dt * 5);
+      cam.position.lerp(p, k);
+      this.look.lerp(tt, k);
+      cam.lookAt(this.look);
+      this.clipCam = true;
+    } else if (this.tw) {
+      if (this.clipCam) {
+        // the clip that moved the camera has ended: back to the card's view from where the camera is
+        this.clipCam = false;
+        this.tw = { p0: cam.position.clone(), t0: this.look.clone(), vp: this.tw.vp, k: 0, dur: 1.2 };
+      }
+      const d = this.camDest(this.tw.vp);
+      if (this.tw.k < 1) {
+        this.tw.k = Math.min(1, this.tw.k + dt / this.tw.dur);
+        const e = ease(this.tw.k);
+        cam.position.lerpVectors(this.tw.p0, d.p, e);
+        cam.position.y += Math.sin(Math.PI * e) * 0.35;
+        this.look.lerpVectors(this.tw.t0, d.t, e);
+      } else {
+        cam.position.copy(d.p);
+        this.look.copy(d.t);
+      }
+      cam.lookAt(this.look);
+    } else cam.lookAt(this.look);
+  }
+
+  // ------------------------------------------------------------------ pose, wall, moved parts
+
+  /**
+   * How the bike is held now: a clip's Frame.pose while it plays; when it stops, the bike eases back to
+   * the card's pose from where it is. A part the pose fades out (PARK_HIDES) loses its tag too.
+   */
+  private applyPose(fr: Frame, dt: number): void {
+    const m = this.model!;
+    let vals: PoseVals;
+    let shown: Pose;
+    if (fr.pose) {
+      vals = mixPose(poseVals(fr.pose.from, m.spec), poseVals(fr.pose.to, m.spec), fr.pose.k);
+      shown = fr.pose.k < 0.5 ? fr.pose.from : fr.pose.to;
+    } else {
+      if (this.clipPosed) {
+        // the clip that held the bike has stopped: ease back to the card's pose from where the bike is
+        this.poseFrom = { ...this.poseNow };
+        this.poseK = reduceMotion() ? 1 : 0;
+      }
+      this.poseK = Math.min(1, this.poseK + dt / 1.4);
+      vals = mixPose(this.poseFrom, poseVals(this.poseTo, m.spec), ease(this.poseK));
+      shown = this.poseK < 0.5 ? this.posePrev : this.poseTo;
+    }
+    this.clipPosed = !!fr.pose;
+    this.poseNow = vals;
+    this.placeWall(vals.wall);
+    m.setSteer(vals.steer);
+    for (const id of PARK_HIDES) {
+      const p = m.parts.get(id);
+      if (p) p.fade = 1 - vals.wall;
+    }
+    this.holder.position.set(vals.hx, vals.hy, 0);
+    this.holder.rotation.set(0, 0, vals.hrz);
+    this.root.position.set(vals.rx, vals.ry, vals.rz);
+    this.root.rotation.set(vals.rrx, 0, 0);
+    this.scene.updateMatrixWorld(true);
+    this.standVis += ((this.frameGone ? 0 : 1) - this.standVis) * (1 - Math.exp(-dt * 6));
+    const standOn = this.standVis > 0.01;
+    this.standMat.opacity = this.standVis;
+    this.standMat.transparent = this.standVis < 0.999;
+    this.standMat.depthWrite = this.standVis > 0.98;
+    m.standG.visible = shown === 'stand' && standOn;
+    m.hookG.visible = shown === 'hung' && standOn;
+    if (m.hookG.visible) {
+      const at = this.root.localToWorld(m.hookPoint);
+      const hook = m.hookG.getObjectByName('hook')!;
+      hook.position.set(at.x, at.y + 0.05, at.z);
+      seg(m.rope, new T.Vector3(at.x, at.y + 0.1, at.z), new T.Vector3(at.x, at.y + 3, at.z));
+    }
+  }
+
+  /** The parked bike's wall, drawn as much as the pose says (0..1); built for this model the first time it is needed. */
+  private placeWall(k: number): void {
+    if (k > 0.001 && this.wall === undefined) {
+      const line = wallFor(this.model!);
+      this.wall = line ? buildWall(this.model!, line, this.wallMat) : null;
+      if (this.wall) this.scene.add(this.wall);
+    }
+    if (!this.wall) return;
+    this.wall.visible = k > 0.01;
+    this.wallMat.opacity = k;
+    this.wallMat.depthWrite = k > 0.98;
+  }
+
+  /** Frame.moves: the listed part groups moved, turned, scaled, faded; parts no longer listed go back where they rest. */
+  private applyMoves(fr: Frame): void {
+    const m = this.model!;
+    const now = new Set((fr.moves ?? []).flatMap((nm) => nm.parts));
+    for (const id of this.moved) {
+      if (now.has(id)) continue;
+      const p = m.parts.get(id);
+      if (p) {
+        p.group.position.copy(p.basePos);
+        p.group.rotation.set(0, 0, 0);
+        p.group.scale.set(1, 1, 1);
+        p.fade = 1;
+      }
+    }
+    this.moved = now;
+    for (const nm of fr.moves ?? []) {
+      for (const id of nm.parts) {
+        const p = m.parts.get(id);
+        if (!p) continue;
+        // rotate and scale about the centre of the part (or the motion's pivot), then move
+        placeMoved(nm, p.basePos, p.center, p.group.position, p.group.quaternion);
+        p.group.scale.setScalar(nm.scale);
+        p.fade = nm.fade;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ colours
+
+  /**
+   * Eases every part's opacity and highlight towards its targets (visT, hotT, set by the stage's focus) and colours
+   * it: the highlight colour, or a clip's good or bad colour (not while exploring).
+   */
+  colourParts(fr: Frame, dt: number, exploring: boolean): void {
+    const m = this.model!;
+    const f = 1 - Math.exp(-dt * 6);
+    const COL = this.COL;
+    const frameCol = m.spec.colour ? this.frameCol.set(m.spec.colour) : null;
+    for (const p of m.parts.values()) {
+      let hotT = p.hotT;
+      let hotCol = COL.accent;
+      const status = exploring ? undefined : partStatus(fr, p.id, this.barrels);
+      if (status) {
+        hotT = 1;
+        hotCol = status === 'good' ? COL.good : COL.bad;
+      }
+      p.vis += (p.visT - p.vis) * f;
+      p.hot += (hotT - p.hot) * f;
+      const op = p.vis * p.fade;
+      p.group.visible = op > 0.01;
+      for (const mat of p.mats) {
+        mat.opacity = op;
+        mat.depthWrite = op > 0.98;
+        if (mat.userData.dark) {
+          mat.color.copy(COL.part).multiplyScalar(0.22);
+          continue;
+        }
+        if (frameCol && mat.userData.tint === 'frame') this.tmpCol.copy(frameCol);
+        else this.tmpCol.copy(COL.part).multiplyScalar(mat.userData.k);
+        // highlighted: the highlight colour, but each piece keeps its own lighter or darker shade
+        const hk = 0.62 + 0.38 * Math.min(1, mat.userData.k / 1.2);
+        mat.color.copy(this.tmpCol).lerp(this.hotTmp.copy(hotCol).multiplyScalar(hk), p.hot);
+        mat.emissive.copy(hotCol).multiplyScalar(p.hot * 0.06);
+      }
+      for (const lm of p.lines) {
+        lm.opacity = op * 0.85;
+        lm.visible = op > 0.05;
+        lm.color.copy(COL.part).multiplyScalar(0.32).lerp(this.hotTmp.copy(hotCol).multiplyScalar(0.38), p.hot);
+      }
+    }
+    const frame = m.parts.get('frame');
+    m.drawDecal(this.bikeName, frameCol ?? COL.part, frame ? frame.vis : 1);
+  }
+
+  // ------------------------------------------------------------------ arrow and ghost
+
+  /** The part an arrow on `node` sits on: the barrel the facts pick, the node's own part, or its first part on this bike. */
+  private arrowPart(node: string): string | undefined {
+    const m = this.model!;
+    const part = turnPart(node, this.barrels);
+    if (m.has(part)) return part;
+    return node === 'barrel_adjuster' ? undefined : partsOf(node).find((p) => m.has(p));
+  }
+
+  private placeArrow(a: Frame['arrow']): void {
+    const part = a ? this.arrowPart(a.node) : undefined;
+    const key = a ? `${part}|${a.dir}|${a.axis ?? ''}` : '';
+    if (key === this.arrowKey) {
+      if (a && this.arrow.visible) this.poseArrow(a);
+      return;
+    }
+    this.arrowKey = key;
+    if (!a || !part) {
+      this.arrow.visible = false;
+      return;
+    }
+    // a screw's arrow is small; on a part without its own axis it rings the part
+    const r = !this.model!.turns.get(part) ? 0.05 : a.node === 'barrel_adjuster' ? 0.04 : 0.03;
+    this.arrow.children.slice().forEach((c) => {
+      this.arrow.remove(c);
+      (c as T.Mesh).geometry.dispose();
+    });
+    const arc = new T.Mesh(new T.TorusGeometry(r, r * 0.16, 8, 32, Math.PI * 1.5), this.arrowMat);
+    const cone = new T.Mesh(new T.ConeGeometry(r * 0.4, r * 0.8, 12), this.arrowMat);
+    cone.position.set(0, -r, 0);
+    cone.rotation.z = -HP;
+    arc.renderOrder = cone.renderOrder = 10;
+    this.arrow.add(arc, cone);
+    this.arrow.visible = true;
+    this.poseArrow(a);
+  }
+
+  /**
+   * Puts the turn arrow on its screw, which may move with the derailleur's body. The ring sits
+   * just off the head and turns counterclockwise about its normal; the normal points into the
+   * thread when screwing in, so seen from the head it turns clockwise. On a part without its own axis the ring sits
+   * at the part's centre, a little out along the arrow's axis, and turns about that axis the same way.
+   */
+  private poseArrow(a: NonNullable<Frame['arrow']>): void {
+    const id = this.arrowPart(a.node);
+    const m = this.model;
+    if (!id || !m) return;
+    const turn = m.turns.get(id);
+    const orient = turn?.spin.parent;
+    this.root.updateMatrixWorld(true);
+    if (!turn || !orient) {
+      const p = m.parts.get(id);
+      if (!p) return;
+      const at = this.root.worldToLocal(p.group.parent ? p.group.parent.localToWorld(p.center.clone()) : p.center.clone());
+      const ax = new T.Vector3(...(a.axis ?? [0, 0, 1])).normalize();
+      this.arrow.position.copy(at).addScaledVector(ax, 0.03);
+      this.arrow.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), a.dir > 0 ? ax : ax.negate());
+      return;
+    }
+    const head = orient.localToWorld(new T.Vector3(0, -(turn.len / 2 + 0.014), 0));
+    const tip = orient.localToWorld(new T.Vector3(0, 1, 0));
+    const base = orient.localToWorld(new T.Vector3(0, 0, 0));
+    this.root.worldToLocal(head);
+    this.root.worldToLocal(tip);
+    this.root.worldToLocal(base);
+    const ax = tip.sub(base).normalize();
+    this.arrow.position.copy(head);
+    this.arrow.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), a.dir > 0 ? ax : ax.negate());
+  }
+
+  private placeGhost(g: Frame['ghost']): void {
+    const m = this.model!;
+    this.ghost.visible = !!g && !!m.cage;
+    if (!this.ghost.visible || !g) return;
+    this.ghostMat.color.copy(this.COL.accent);
+    if (g.kind === 'align') {
+      const L = m.layout(g.z, GAP_OK);
+      this.ghostRing.visible = this.plumb.visible = true;
+      this.gapBar.visible = false;
+      this.ghostRing.position.set(L.gx, L.gy, g.z);
+      // a line in the sprocket's plane from the axle to where the pulley belongs
+      seg(this.plumb, new T.Vector3(m.spec.rx, m.spec.huby, g.z), new T.Vector3(L.gx, L.gy, g.z));
+    } else {
+      // the gap itself, between the largest sprocket and the upper pulley, beside them
+      const B = m.spec;
+      const n = B.n;
+      const L = m.layout(B.zs[n - 1], this.gapNow);
+      const d = Math.hypot(L.gx - B.rx, L.gy - B.huby) || 1;
+      const ux = (L.gx - B.rx) / d;
+      const uy = (L.gy - B.huby) / d;
+      const r0 = B.rs[n - 1] + 0.0025;
+      const r1 = Math.max(r0 + 0.002, d - RP - 0.003);
+      const z = B.zs[n - 1] + 0.02;
+      this.ghostRing.visible = this.plumb.visible = false;
+      this.gapBar.visible = true;
+      seg(this.gapBar, new T.Vector3(B.rx + ux * r0, B.huby + uy * r0, z), new T.Vector3(B.rx + ux * r1, B.huby + uy * r1, z));
+    }
+  }
+}
