@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Journey } from '../../core/journey.js';
 import { Content } from '../../core/content.js';
 import { bundle, check, content } from './bundle.js';
-import { DATE, drive } from './drive.js';
+import { DATE, walkProfile } from './helpers.js';
 
 const JOB = 'adjust-rear-shifting';
 
@@ -29,7 +29,7 @@ function atDone(askFixed: boolean): Journey {
   }
   const c = new Content(b);
   let rec: any;
-  drive(c, p, j, (journey) => {
+  walkProfile(c, p, j, (journey) => {
     if (!rec && journey.screen().kind === 'done') rec = JSON.parse(JSON.stringify(journey.recording()));
   });
   expect(rec, 'the journey never reached the done screen').toBeDefined();

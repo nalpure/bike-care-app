@@ -2,14 +2,15 @@
 // garage should hold after the flow so far. Reproducing a flow therefore never changes the garage.
 //
 // The table below was taken from the player before this change: what the store held at the end of
-// each profile journey (the owner skips the keep screen, as in drive.ts).
+// each profile journey (the owner skips the keep screen, as in core/walk.ts).
 
 import { describe, expect, it } from 'vitest';
 import { Journey, Session } from '../../core/journey.js';
 import type { Finding } from '../../core/garage.js';
 import { memoryKV, Store } from '../src/engine/store.js';
 import { check, content } from './bundle.js';
-import { DATE, drive, startOf, worldWith } from './drive.js';
+import { fromProfile } from '../../core/walk.js';
+import { DATE, walkProfile, worldWith } from './helpers.js';
 
 const cases = [...check.content!.profiles.values()].flatMap((p) => (p.def.journeys as any[]).map((j) => ({ id: `${p.def.id}/${j.id}`, p: p.def, j })));
 
@@ -69,8 +70,8 @@ describe('a journey on a copied world', () => {
     const world = { bike, tools: store.data.tools, session: new Session(), date: DATE };
     const worldBefore = JSON.stringify(world);
     const storeBefore = JSON.stringify(store.data);
-    const got = drive(content, p, j, () => expect(JSON.stringify(store.data)).toBe(storeBefore), world);
-    expect(got.error).toBeUndefined();
+    const got = walkProfile(content, p, j, () => expect(JSON.stringify(store.data)).toBe(storeBefore), world);
+    expect(got.missing).toBeUndefined();
     expect(JSON.stringify(world)).toBe(worldBefore);
     expect(JSON.stringify(store.data)).toBe(storeBefore);
   });
@@ -82,8 +83,8 @@ describe('a journey on a copied world', () => {
 
   it.each(cases.map((x) => [x.id, x] as const))('%s: garage() holds what the store held at the end', (name, { p, j }) => {
     needGarage();
-    const got = drive(content, p, j);
-    expect(got.error).toBeUndefined();
+    const got = walkProfile(content, p, j);
+    expect(got.missing).toBeUndefined();
     const g = got.journey.garage();
     const want = EXPECTED[name];
     // the owner skips the keep screen: the bike's facts are the ones it came with
@@ -105,7 +106,7 @@ describe('Back and the garage result', () => {
     needGarage();
     const p = check.content!.profiles.get('city-derailleur-no-stand')!.def;
     const j = p.journeys.find((x: any) => x.id === 'routine-check-slow-shifting');
-    const journey = new Journey(content, worldWith({ facts: { ...p.facts, ...p.answers } }), startOf(j));
+    const journey = new Journey(content, worldWith({ facts: { ...p.facts, ...p.answers } }), fromProfile(p, j).start);
     const s = journey.screen();
     expect(s.kind).toBe('card');
     if (s.kind !== 'card') return;

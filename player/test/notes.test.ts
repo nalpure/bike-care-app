@@ -8,7 +8,7 @@ import * as notesModule from '../src/engine/notes.js';
 import { encodeLink } from '../../core/link.js';
 import type { Note } from '../src/engine/store.js';
 import { check, content } from './bundle.js';
-import { drive, worldOf } from './drive.js';
+import { walkProfile } from './helpers.js';
 
 const HASH = content.bundle.content_hash;
 
@@ -17,7 +17,7 @@ function somewhereInAFlow() {
   const p = check.content!.profiles.get('city-derailleur-no-stand')!.def;
   const j = p.journeys.find((x: any) => x.start.tutorial) ?? p.journeys[0];
   let found: { rec: Recording; ctx: any; bike: string } | undefined;
-  drive(content, p, j, (journey) => {
+  walkProfile(content, p, j, (journey) => {
     const ctx = journey.context();
     if (!found && journey.screen().kind === 'card' && ctx.path.length >= 2) {
       found = { rec: JSON.parse(JSON.stringify(journey.recording())), ctx, bike: journey.bikeName };

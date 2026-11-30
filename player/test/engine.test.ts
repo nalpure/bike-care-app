@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { bundleText as raw } from './bundle.js';
 import { Content } from '../../core/content.js';
 import { Journey, type Screen } from '../../core/journey.js';
-import { worldWith } from './drive.js';
+import { worldWith } from './helpers.js';
 
 
 function setup(change: (b: any) => void): Journey {

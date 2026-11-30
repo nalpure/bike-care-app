@@ -8,7 +8,7 @@ import { kmSince, serviceItems } from '../src/engine/service.js';
 import { Journey } from '../../core/journey.js';
 import { memoryKV, Store } from '../src/engine/store.js';
 import { content } from './bundle.js';
-import { worldWith } from './drive.js';
+import { worldWith } from './helpers.js';
 
 const c = content;
 const demos = c.bundle.demo_bikes;

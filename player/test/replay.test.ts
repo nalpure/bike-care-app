@@ -8,23 +8,24 @@
 import { describe, expect, it } from 'vitest';
 import { Journey, type World } from '../../core/journey.js';
 import { check, content } from './bundle.js';
-import { drive, startOf, worldOf, type Driven } from './drive.js';
+import { fromProfile, type Walk } from '../../core/walk.js';
+import { walkProfile, worldOf } from './helpers.js';
 
 
 /** What a user sees and the app reads: the same on both journeys, or the replay is not exact. */
 const state = (j: Journey) => JSON.stringify([j.screen(), j.canBack, j.context(), j.minutes, j.garage()]);
 
 /** Drives a journey with a second one beside it, and compares both after every action. Returns the live drive and the number of actions. */
-function driveBeside(p: any, j: any, world: World): { driven: Driven; actions: number } {
+function driveBeside(p: any, j: any, world: World): { driven: Walk; actions: number } {
   expect(Journey.replay).toBeTypeOf('function');
-  const beside = new Journey(content, world, startOf(j));
+  const beside = new Journey(content, world, fromProfile(p, j).start);
   let actions = 0;
-  const driven = drive(content, p, j, undefined, world, (live, name, args) => {
+  const driven = walkProfile(content, p, j, undefined, world, (live, name, args) => {
     (beside as any)[name](...args);
     actions++;
     expect(`${p.id}/${j.id} after ${name}: ${state(beside)}`).toBe(`${p.id}/${j.id} after ${name}: ${state(live)}`);
   });
-  expect(driven.error).toBeUndefined();
+  expect(driven.missing).toBeUndefined();
   expect(beside.recording()).toEqual(driven.journey.recording());
   return { driven, actions };
 }
@@ -65,7 +66,7 @@ describe('replaying a recorded journey', () => {
     expect(Journey.replay).toBeTypeOf('function');
     const p = check.content!.profiles.get('road-bike-stand')!.def;
     const j = p.journeys[0];
-    const rec = linked(drive(content, p, j).journey);
+    const rec = linked(walkProfile(content, p, j).journey);
     const good = rec.log.findIndex((a: any[], i: number) => i > 0 && a[0] === 'tap');
     expect(good).toBeGreaterThan(0);
     // A link made with other content: the button is not on the card.

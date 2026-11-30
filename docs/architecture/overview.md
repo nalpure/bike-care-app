@@ -12,7 +12,7 @@ Where things are and which guide to load; how an area works is in that area's `C
                                         │
  catalog/3d.ts (the 3D names content may use: plain data, no imports) ──► read directly by the check and by the 3D view
 
-                           core/ (conditions, resolver, Content, Journey, garage, links)
+                           core/ (conditions, resolver, Content, Journey, garage, links, walker)
                            the check imports the first two, the app all of it; core imports nothing outside itself
 
  assets-src/ (source models) ──► npm run parts ──► player/public/parts/ (parts library) ──► player/src/stage/ (3D view)
@@ -30,7 +30,7 @@ Where things are and which guide to load; how an area works is in that area's `C
 | --- | --- | --- |
 | Content: tutorials, diagnoses, the routine check, facts, cards, checks, test bikes | `content/` (one file per job in `jobs/`, shared blocks beside it), `profiles/` (test bikes), `schema/` (every field) | `content/CLAUDE.md` |
 | Build tool, its rules, the review output | `tools/` (`check.ts`, `lib/`, `walk.ts`, `review.ts`, `test/`) | `tools/CLAUDE.md` |
-| Core: the flow logic the build and the app share (conditions, resolver, `Content`, `Journey`, garage, links) | `core/` (imports nothing outside itself; `tools/test/imports.test.ts` enforces who may import what) | `core/CLAUDE.md` |
+| Core: the flow logic the build and the app share (conditions, resolver, `Content`, `Journey`, garage, links, the walker) | `core/` (imports nothing outside itself; `tools/test/imports.test.ts` enforces who may import what) | `core/CLAUDE.md` |
 | App: screens, navigation, storage | `player/` (`src/engine/` storage, bikes, notes, no DOM; `src/ui/` screens; `src/dom.ts`; `test/`, `e2e/`) | `player/CLAUDE.md`, then `src/engine/` or `src/ui/` |
 | 3D view: bike drawing, camera, animations | `player/src/stage/` (also `library.md`, `gaps.md`) | `player/src/stage/CLAUDE.md` |
 | 3D catalog: every 3D name content may use (nodes, groups, views, clips, motions) | `catalog/3d.ts` (plain data, imports nothing; the check and the 3D view read it directly, nothing to export; `tools/test/imports.test.ts` enforces it) | `player/src/stage/CLAUDE.md` |

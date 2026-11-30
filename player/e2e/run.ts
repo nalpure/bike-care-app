@@ -765,7 +765,7 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
   try {
     // The recording of a profile journey: the state at its third tutorial card that Next can leave.
     const { Content } = await import('../../core/content.js');
-    const { drive, worldOf } = await import('../test/drive.js');
+    const { walkProfile, worldOf } = await import('../test/helpers.js');
     const { encodeLink } = await import('../../core/link.js');
     const bundle = JSON.parse(CHECK.bundle!);
     const c = new Content(bundle);
@@ -774,7 +774,7 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
     let last = '';
     let rec: any;
     let want = '';
-    drive(c, p, p.journeys[0], undefined, worldOf(p), (j) => {
+    walkProfile(c, p, p.journeys[0], undefined, worldOf(p), (j) => {
       const s = j.screen();
       if (s.kind !== 'card' || s.card.flowKind !== 'tutorial' || s.card.id === last || !s.card.nextEnabled) return;
       last = s.card.id;

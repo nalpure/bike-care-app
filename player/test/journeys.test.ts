@@ -7,14 +7,14 @@ import { Journey, Session, type Screen } from '../../core/journey.js';
 import { memoryKV, Store, today } from '../src/engine/store.js';
 import { Content } from '../../core/content.js';
 import { check, content } from './bundle.js';
-import { drive } from './drive.js';
+import { screensOf, walkProfile } from './helpers.js';
 
 describe('profile journeys in the player', () => {
   const cases = [...check.content!.profiles.values()].flatMap((p) => (p.def.journeys as any[]).map((j) => ({ p: p.def, j })));
   it.each(cases.map((x) => [`${x.p.id}/${x.j.id}`, x] as const))('%s', (_name, { p, j }) => {
     const expected = check.profiles.get(p.id)!.results.find((r) => r.journey === j.id)!;
-    const got = drive(content, p, j);
-    expect(got.error).toBeUndefined();
+    const got = walkProfile(content, p, j);
+    expect(got.missing).toBeUndefined();
     expect(got.ending).toBe(expected.ending);
     expect(got.minutes).toBe(expected.minutes);
   });
@@ -24,7 +24,7 @@ describe('profile journeys in the player', () => {
     let peeks = 0;
     for (const { p, j } of cases) {
       let last: { from: string; next: ReturnType<Journey['peekNext']> } | null = null;
-      const got = drive(content, p, j, (journey) => {
+      const got = walkProfile(content, p, j, (journey) => {
         const s = journey.screen();
         // What the last card's peek promised is where the owner arrived.
         if (last && id(s) !== last.from && last.next) {
@@ -44,18 +44,18 @@ describe('profile journeys in the player', () => {
         const taps = s.card.chosen === undefined && sees[s.card.id] !== undefined;
         last = { from: id(s), next: next && (!next.open || !taps) ? next : null };
       });
-      expect(got.error).toBeUndefined();
+      expect(got.missing).toBeUndefined();
     }
     expect(peeks).toBeGreaterThan(20);
   });
 
   it('covers a block, an unsafe exit, and a check not repeated after the diagnosis', () => {
-    const results = cases.map(({ p, j }) => ({ id: `${p.id}/${j.id}`, d: drive(content, p, j) }));
+    const results = cases.map(({ p, j }) => ({ id: `${p.id}/${j.id}`, d: walkProfile(content, p, j) }));
     expect(results.some((r) => r.d.blocks > 0)).toBe(true);
     const stop = results.find((r) => r.id === 'road-bike-stand/chain-falls-off-on-test-ride')!;
     expect(stop.d.ending).toBe('exit (unsafe) at test-ride-gears');
     // derailleur-alignment is answered in the diagnosis and not shown again in the tutorial
-    expect(stop.d.screens.filter((s) => s === 'card derailleur-alignment')).toHaveLength(1);
+    expect(screensOf(stop.d).filter((s) => s === 'card derailleur-alignment')).toHaveLength(1);
   });
 
   it('an unsafe exit with the bike in the stand jumps ahead to putting it back', () => {
@@ -77,8 +77,8 @@ describe('profile journeys in the player', () => {
       expect(show(r)).toBe('');
       const p = r.content!.profiles.get('road-bike-stand')!.def;
       const j = p.journeys.find((x: any) => x.id === 'caught-in-stand');
-      const d = drive(new Content(JSON.parse(r.bundle!)), p, j);
-      expect(d.error).toBeUndefined();
+      const d = walkProfile(new Content(JSON.parse(r.bundle!)), p, j);
+      expect(d.missing).toBeUndefined();
       expect(d.ending).toBe('stop, jump ahead, bike put back, shop');
     } finally {
       box.dispose();
