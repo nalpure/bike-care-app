@@ -12,7 +12,7 @@ Run them from the repo root; the general ones are in `docs/architecture/overview
 | --- | --- |
 | `npm run dev` | Dev server; reads `build/bundle.json` live (run `npm run check` after content changes) |
 | `npm test` | also runs `player/test/` (engine, all profile journeys) and `player/test/stage/` (3D, its own guide) |
-| `npm run test:e2e` | builds the player, clicks every profile journey in headless Chromium (portrait and landscape), compares endings with `build/report.md`; screenshots in `scratch/shots/e2e/`. Flags and which journeys show 3D: the `verify` skill |
+| `npm run test:e2e` | builds the player, clicks every profile journey in headless Chromium (portrait and landscape), compares endings with the check's in-memory results (no generated file needed); screenshots in `scratch/shots/e2e/`. Flags and which journeys show 3D: the `verify` skill |
 | `npm run shots` | 3D screenshots with framing numbers: the `check-3d` skill |
 
 ## How it fits together

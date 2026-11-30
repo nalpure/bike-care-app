@@ -2,18 +2,12 @@
 // the to-do and writes the date. After a guide started from a diagnosis, "Did it fix it?" is that ask
 // (owner, 2026-11-29; "How a flow runs" in docs/architecture/content-model.md).
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runCheck } from '../../tools/lib/run.js';
-import { REPO } from '../../tools/test/helpers.js';
-import { Content } from '../../core/content.js';
 import { Journey } from '../../core/journey.js';
+import { Content } from '../../core/content.js';
+import { bundle, check, content } from './bundle.js';
 import { DATE, drive } from './drive.js';
 
-const check = runCheck(REPO, { write: false });
-const bundle = JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8'));
-const content = new Content(bundle);
 const JOB = 'adjust-rear-shifting';
 
 /** First line of every test: a missing method fails here, by name, before any setup can fail instead. */

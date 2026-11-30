@@ -5,17 +5,11 @@
 // two are compared. The live journey settles after each action the way the UI does (it renders), so the
 // replay must settle the same way.
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runCheck } from '../../tools/lib/run.js';
-import { REPO } from '../../tools/test/helpers.js';
-import { Content } from '../../core/content.js';
 import { Journey, type World } from '../../core/journey.js';
+import { check, content } from './bundle.js';
 import { drive, startOf, worldOf, type Driven } from './drive.js';
 
-const check = runCheck(REPO, { write: false });
-const content = new Content(JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8')));
 
 /** What a user sees and the app reads: the same on both journeys, or the replay is not exact. */
 const state = (j: Journey) => JSON.stringify([j.screen(), j.canBack, j.context(), j.minutes, j.garage()]);

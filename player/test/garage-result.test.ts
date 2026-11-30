@@ -4,19 +4,13 @@
 // The table below was taken from the player before this change: what the store held at the end of
 // each profile journey (the owner skips the keep screen, as in drive.ts).
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runCheck } from '../../tools/lib/run.js';
-import { REPO } from '../../tools/test/helpers.js';
-import { Content } from '../../core/content.js';
 import { Journey, Session } from '../../core/journey.js';
 import type { Finding } from '../../core/garage.js';
 import { memoryKV, Store } from '../src/engine/store.js';
+import { check, content } from './bundle.js';
 import { DATE, drive, startOf, worldWith } from './drive.js';
 
-const check = runCheck(REPO, { write: false });
-const content = new Content(JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8')));
 const cases = [...check.content!.profiles.values()].flatMap((p) => (p.def.journeys as any[]).map((j) => ({ id: `${p.def.id}/${j.id}`, p: p.def, j })));
 
 /** First line of every test: a missing method fails here, by name, before any setup can fail instead. */

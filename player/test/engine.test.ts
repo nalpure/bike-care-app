@@ -1,15 +1,12 @@
 // Engine behaviour that no profile journey reaches with today's content: button skips and
 // standing warnings. Tested on a copy of the bundle with those fields added.
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { REPO } from '../../tools/test/helpers.js';
+import { bundleText as raw } from './bundle.js';
 import { Content } from '../../core/content.js';
 import { Journey, type Screen } from '../../core/journey.js';
 import { worldWith } from './drive.js';
 
-const raw = readFileSync(join(REPO, 'build/bundle.json'), 'utf8');
 
 function setup(change: (b: any) => void): Journey {
   const b = JSON.parse(raw);

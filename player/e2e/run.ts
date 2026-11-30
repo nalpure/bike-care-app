@@ -1,6 +1,6 @@
 // Browser walk: builds the player, serves dist/ and clicks through every profile journey on a
 // phone-sized screen, the way the profile's owner would. Saves a screenshot of every screen to
-// scratch/shots/e2e/ (npm run shots uses scratch/shots/slow/) and checks that each journey ends where build/report.md says it ends.
+// scratch/shots/e2e/ (npm run shots uses scratch/shots/slow/) and checks that each journey ends where the check (run in memory, nothing read from build/) says it ends.
 //
 //   npm run test:e2e                  all journeys, portrait, plus landscape screenshots
 //   npm run test:e2e -- --no-build    reuse dist/
@@ -14,10 +14,14 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { runCheck } from '../../tools/lib/run.js';
 import { chromium, type Page } from 'playwright';
 import YAML from 'yaml';
 
 const REPO = resolve(import.meta.dirname, '../..');
+/** The check, run once in memory: the expected endings and the bundle the app is compared with. */
+const CHECK = runCheck(REPO, { write: false });
+if (!CHECK.bundle) { console.error('The check found errors; run npm run check.'); process.exit(2); }
 const SHOTS = join(REPO, 'scratch/shots/e2e');
 const PORT = 4179;
 const URL = `http://localhost:${PORT}/`;
@@ -28,13 +32,8 @@ interface Result { id: string; ending: string; expected: string; error?: string 
 const WITH_3D = new Set(['road-bike-stand/chain-falls-off-on-test-ride']);
 
 function expectedEndings(): Map<string, string> {
-  const md = readFileSync(join(REPO, 'build/report.md'), 'utf8');
-  const sec = md.slice(md.indexOf('## Profiles'));
   const out = new Map<string, string>();
-  for (const line of sec.split('\n')) {
-    const m = /^\| \[([^\]]+)\]\([^)]*\) \| (.+?) \| (.+?) \| \d+ min \|/.exec(line);
-    if (m) out.set(`${m[1]}|${m[2]}`, m[3]);
-  }
+  for (const [id, p] of CHECK.profiles) for (const r of p.results) out.set(`${id}|${r.title}`, r.ending);
   return out;
 }
 
@@ -623,7 +622,7 @@ async function wrongBike(browser: import('playwright').Browser): Promise<Result>
     await click(page, 'notice-ok');
     await page.addStyleTag({ content: '.toast { display: none !important; }' });
     await page.evaluate(() => (window as any).__app.setTextOnly(true));
-    const bundle = JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8'));
+    const bundle = JSON.parse(CHECK.bundle!);
     const tutorialIds = new Set(bundle.tutorials.map((t: any) => t.id));
     const tutorials = bundle.jobs.filter((j: any) => tutorialIds.has(j.tutorial)).length;
     expect(await page.locator('details.guides [data-test^="tutorial-"]').count() === tutorials, 'the guides list does not show every tutorial');
@@ -768,7 +767,7 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
     const { Content } = await import('../../core/content.js');
     const { drive, worldOf } = await import('../test/drive.js');
     const { encodeLink } = await import('../../core/link.js');
-    const bundle = JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8'));
+    const bundle = JSON.parse(CHECK.bundle!);
     const c = new Content(bundle);
     const p = YAML.parse(readFileSync(join(REPO, 'profiles/road-bike-stand.yaml'), 'utf8')).profile;
     let seen = 0;
@@ -880,7 +879,7 @@ async function main(): Promise<void> {
       } catch { /* not up yet */ }
       await new Promise((r) => setTimeout(r, 200));
     }
-    const demoIds: string[] = JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8')).demo_bikes.map((d: any) => d.id);
+    const demoIds: string[] = JSON.parse(CHECK.bundle!).demo_bikes.map((d: any) => d.id);
     const profiles = readdirSync(join(REPO, 'profiles')).filter((f) => f.endsWith('.yaml'));
     for (const f of profiles) {
       const p = YAML.parse(readFileSync(join(REPO, 'profiles', f), 'utf8')).profile;
@@ -932,7 +931,7 @@ async function main(): Promise<void> {
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${r.id}: ${r.ending}${ok ? '' : ` (expected: ${r.expected})${r.error ? ` error: ${r.error}` : ''}`}`);
   }
-  console.log(`\n${results.length - failed} of ${results.length} journeys end as in build/report.md. Screenshots in scratch/shots/e2e/.`);
+  console.log(`\n${results.length - failed} of ${results.length} journeys end as the check says. Screenshots in scratch/shots/e2e/.`);
   if (only) console.log(`Only the journeys matching ${only.join(', ')}: run the whole set once before you commit.`);
   if (!results.length) {
     console.log('No journey matched.');

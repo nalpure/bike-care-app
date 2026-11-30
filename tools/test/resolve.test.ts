@@ -1,4 +1,4 @@
-// The player resolves flows from build/bundle.json with the shared resolver (core/resolve.ts).
+// The player resolves flows from the bundle the check builds in memory with the shared resolver (core/resolve.ts).
 // These tests make sure that gives exactly what the build tool expanded from the YAML files.
 
 import { describe, expect, it } from 'vitest';
