@@ -170,6 +170,8 @@ export function drive(
         out.minutes = journey.minutes;
         return out;
       case 'done':
+        // The owner confirms the job is done (the app asks); the garage then holds the finished job.
+        if (s.job && !s.marked) act('markDone');
         out.ending = 'tutorial complete';
         out.minutes = journey.minutes;
         return out;
