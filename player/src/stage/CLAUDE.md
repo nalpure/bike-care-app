@@ -9,7 +9,9 @@
 - Derailleur: `rd-rig.ts` (measured) -> `rd-kin.ts` (linkage) -> `rd-fit.ts` (fitted to a bike) -> `derailleur.ts` (meshes).
 - Pure, tested in `player/test/stage/`: `visibility`, `barrel`, `pose`, `park`, `pins`, `chain`, `views` (`fitPose`).
 - Tests: `player/test/stage/`, one file per topic (cards and registry, builder, chain, sprockets, geometry, barrel, anim, steer, steer-cable, parts, derailleur, library); shared helpers in `helpers.ts`. Only this folder loads the parts library. While you work: `npm test -- --project 3d`, or one file, `npm test -- stage/steer`.
-- Generated, never edit by hand: `mounts.ts`, `rd-rig.ts`. The scene, tags, explore and garage preview: `three-stage.ts`.
+- Generated, never edit by hand: `mounts.ts`, `rd-rig.ts`.
+- The view: `three-stage.ts` (`ThreeStage`: the Stage interface, DOM, tags, explore and picking, garage preview) on `view.ts` (`ViewScene`: one view's scene, camera and motion state; `step` applies a clip's frame; no WebGL, so Node can run it), `card-scene.ts` (a card to its scene, pure), `framing.ts` (the numbers `npm run shots` prints), `renderer.ts` (`StageRenderer`: WebGL and snapshots).
+- Several views on one page: `new ThreeStage(shared)` with one `new StageRenderer()`; each picture is copied into its view's canvas, and `dispose()` drops a view. `player/stage-dev.html` (`dev-views.ts`) shows two bikes this way (`?clip=<name>`); `npm run test:e2e` checks it (extras/two-views).
 
 ## Where to change what
 
