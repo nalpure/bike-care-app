@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Run this repo's checks (content check, unit tests, e2e journeys, a few screenshots) and report the results honestly. Quick level mid-task, before a commit or whenever you want to know the current state works before building on it; full level once before opening a pull request, and whenever asked to verify.
+description: Run this repo's checks (content check, unit tests, e2e journeys, a few screenshots) and report the results honestly. Quick level mid-task, before a commit or whenever you want to know the current state works before building on it; full level before a pull request with a bigger change (the pull-request skill says when), and whenever asked to verify.
 ---
 
 # Verify
@@ -8,7 +8,7 @@ description: Run this repo's checks (content check, unit tests, e2e journeys, a 
 Run from the repo root.
 
 - **Quick** (seconds; mid-task, before a commit): step 1, then `npm test -- --changed` instead of step 3 (`npm test -- --project logic` after a content change, since `--changed` misses it), and step 6.
-- **Full** (before a pull request, or when asked): all steps.
+- **Full** (before a pull request with a bigger change, or when asked): all steps.
 
 1. `npm run check`. It must print `check passed`. On errors, fix them from the message and run it again.
 2. If `player/src/stage/registry.ts` changed: `npm run manifest`, then `npm run check` again.
