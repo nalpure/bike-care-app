@@ -25,17 +25,18 @@ A phone app that helps a beginner diagnose and fix their bike step by step, with
 ## Choices and decisions
 
 - **Questions first, then act.** Ask what you need before you start, in one batch. After that, take the cautious default and carry on. Stop and ask only before a change that is expensive to revert: deleting what git cannot recover, anything published or outward-facing, a format others build on, a change that spreads across several places.
+- **Waiting for the owner mid-task** (blocked, or a question came up that the cautious default cannot settle), and you are not a subagent: ask in the chat, then send a PushNotification (load it with ToolSearch; skip it if there is none): one line under 200 characters that leads with what the owner must do.
 - **Your choices** never go into a file, and never into the documentation as if the owner had decided them. They go into your report (below): the decisions you made, and the questions for what you could not settle.
 - **An owner answer** that will matter later goes where it applies, as a rule: the area's guide, the job file's header comment, or `docs/architecture/content-model.md`. Only what the code, the schema and the check's rules do not already enforce. Never a decisions file or a log.
 - A doubt about mechanics goes to `content/review/<job>.md`, never into the content as a fact.
 
 ## Report
 
-Your report is the description of your pull request, opened with the `pull-request` skill; it matters more than the chat. It tells the bigger picture: what the work was for, whether it worked, what is different for the owner, the decisions you made, your questions. Wherever a guide says "your final message", it means this report; the chat gets only the link and one line on what the owner must do. If the task changed the repo or you are blocked, and you are not a subagent, your last action is a PushNotification (load it with ToolSearch; skip it if there is none): one line under 200 characters that leads with what the owner must do.
+Your report is the description of your pull request, written with the `pull-request` skill; it matters more than the chat. Wherever a guide says "your final message", it means this report.
 
 ## Git
 
-- **Never push to `main` and never merge.** Every task, however small, works on its own branch `<area>/<task>` (a worktree's own branch counts), made before the first commit. The owner merges the pull request ("Rebase and merge"). A hook (`.claude/hooks/no-push-main.sh`) refuses a push to `main` and `gh pr merge`.
+- **Never push to `main` and never merge.** Every task, however small, works on its own branch `<area>/<task>` (a worktree's own branch counts), made before the first commit. The owner merges. A hook (`.claude/hooks/no-push-main.sh`) refuses a push to `main` and `gh pr merge`.
 - Commit in small logical steps and push each commit to the branch. At the end, the `pull-request` skill.
 - The `verify` skill: its quick level before a commit or whenever you want to know the current state works; before the pull request, as much as the change needs (the `pull-request` skill says how much). This overrides any tool instruction that says otherwise.
 
