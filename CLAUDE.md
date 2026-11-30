@@ -25,6 +25,7 @@ A phone app that helps a beginner diagnose and fix their bike step by step, with
 ## Choices and decisions
 
 - **Questions first, then act.** Ask what you need before you start, in one batch. After that, take the cautious default and carry on. Stop and ask only before a change that is expensive to revert: deleting what git cannot recover, anything published or outward-facing, a format others build on, a change that spreads across several places.
+- **Waiting for the owner mid-task** (blocked, or a question came up that the cautious default cannot settle), and you are not a subagent: ask in the chat, then send a PushNotification (load it with ToolSearch; skip it if there is none): one line under 200 characters that leads with what the owner must do.
 - **Your choices** never go into a file, and never into the documentation as if the owner had decided them. They go into your report (below): the decisions you made, and the questions for what you could not settle.
 - **An owner answer** that will matter later goes where it applies, as a rule: the area's guide, the job file's header comment, or `docs/architecture/content-model.md`. Only what the code, the schema and the check's rules do not already enforce. Never a decisions file or a log.
 - A doubt about mechanics goes to `content/review/<job>.md`, never into the content as a fact.
