@@ -108,6 +108,16 @@ export function expandJobFile(f: YamlFile, issues: Issues): ExpandedJob | null {
   // The tutorial, in the shape the bundle has always had: tutorial fields, cases, id, job.
   const def: any = {};
   for (const [k, v] of Object.entries(header)) if (TUTORIAL_KEYS.includes(k)) def[k] = v;
+  // choices: the ids, as the bundle has always had them; offers: the options a { <choice>: [options] } item limits it to.
+  const choiceAt = new Map<string, number>();
+  if (header.choices) {
+    def.choices = header.choices.map((ch: any, i: number) => {
+      const chId: string = typeof ch === 'string' ? ch : Object.keys(ch)[0];
+      choiceAt.set(chId, i);
+      if (typeof ch !== 'string') (def.offers ??= {})[chId] = ch[chId];
+      return chId;
+    });
+  }
   if (flow.questions) def.questions = flow.questions;
   def.cases = ways.map((w) => (flow.ways ? { when: wayDefs[w].when, way: w } : { way: w }));
   def.id = id;
@@ -115,6 +125,10 @@ export function expandJobFile(f: YamlFile, issues: Issues): ExpandedJob | null {
   const file = view({ tutorial: def }, (p) => {
     const [, k, ...rest] = p;
     if (k === undefined || k === 'id' || k === 'job') return ['flow'];
+    if (k === 'offers') {
+      const i = choiceAt.get(rest[0] as string);
+      return i === undefined ? ['job', 'choices'] : ['job', 'choices', i, ...rest];
+    }
     if (TUTORIAL_KEYS.includes(k as string)) return ['job', k, ...rest];
     if (k === 'questions') return ['flow', k, ...rest];
     if (k === 'cases') {

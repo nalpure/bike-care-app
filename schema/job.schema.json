@@ -44,9 +44,20 @@
         "params": { "$ref": "common.schema.json#/$defs/params" },
         "difficulty": { "description": "Needed when the job has a flow.", "type": "integer", "minimum": 1, "maximum": 5 },
         "choices": {
-          "description": "Run choices (content/choices.yaml) the tutorial asks before the start.",
+          "description": "Run choices (content/choices.yaml) the tutorial asks before the start. A choice id offers every option; { <choice id>: [option ids] } offers only those, the options that suit this job (hold_bike: the holding options). The check enumerates only what is offered, so no way is needed for the rest.",
           "type": "array",
-          "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+          "items": {
+            "anyOf": [
+              { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+              {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 1,
+                "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+                "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" } }
+              }
+            ]
+          }
         },
         "parts": {
           "description": "Parts to have ready before the start (content/tools.yaml, parts).",

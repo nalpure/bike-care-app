@@ -32,7 +32,8 @@ job:
   id: adjust-rear-shifting
   title: "Adjust the rear gears"
   difficulty: 2
-  choices: [hold_bike]
+  # Every way of holding the bike suits this job: on its wheels, the user adjusts while it stands and tests by riding.
+  choices: [{ hold_bike: [stand, hang, upside_down, ground] }]
   # Only a mechanical derailleur is covered, so the flow has no branch by mechanism.
   # Every diagnosis with covers_like this job reads these covers too.
   covers:
@@ -92,6 +93,8 @@ cards:
     title: "Shift to the hardest gear"
     minutes: 1
     text: "Turn the pedals forward by hand and use the right shifter until the chain sits on the smallest sprocket, the hardest gear."
+    why: "A limit screw is set by testing the end of the derailleur's range, so the chain must be at that end first. The smallest sprocket is the outer end."
+    how: "The chain only moves to another sprocket while the pedals turn forward. Turn the pedals with one hand and shift with the other. When the shifter will not go further, the chain is as far as it can go."
     focus: [chain]
     show: [drivetrain]
     view: drive_side
@@ -102,6 +105,8 @@ cards:
     title: "Ride into the hardest gear"
     minutes: 2
     text: "Ride slowly on a quiet path and shift into the hardest gear, the smallest sprocket. Listen to the chain, then stop and park the bike as before."
+    why: "On its wheels the bike can only shift while you ride. The limit screw is set with the chain at the end of its range, so you need to get the chain there first."
+    how: "Pedal lightly and shift one gear at a time, and wait for the chain to settle after each shift. When the shifter will not go further, the chain is on the smallest sprocket."
     forbidden_while: [bike_in_stand, bike_hung, bike_upside_down]
     focus: [shifter_rear, smallest_sprocket]
     show: [bike]
@@ -114,6 +119,8 @@ cards:
     title: "Set the outer limit (H screw)"
     minutes: 3
     text: "The chain is on the smallest sprocket. Look from directly behind the bike: the upper of the two small toothed wheels on the derailleur should be in line with the smallest sprocket."
+    why: "The H screw stops the derailleur from moving too far to the outside. Too far out, the chain can fall off the smallest sprocket and jam. Too far in, the chain cannot sit cleanly on that sprocket."
+    how: "Look from directly behind, so you can compare the toothed wheel and the sprocket on one line. Turning the H screw clockwise moves the wheel towards the spokes, counterclockwise away from them. A quarter turn moves it only a little, so look again after each turn."
     question: "Not in line?"
     tools: { one_of: [derailleur-screw-tool] }
     focus: [upper_pulley, smallest_sprocket, h_screw]
@@ -136,6 +143,8 @@ cards:
     title: "Shift to the easiest gear"
     minutes: 1
     text: "Turn the pedals slowly by hand and shift one gear at a time until the chain sits on the largest sprocket, the easiest gear. If the derailleur moves past it towards the spokes, stop turning the pedals at once."
+    why: "The inner limit is checked with the chain on the largest sprocket, the other end of the derailleur's range. If the L screw is set too far in, the chain can go past this sprocket, which is why you shift slowly."
+    how: "The largest sprocket is the one nearest the spokes. Turn the pedals forward only, and wait until the chain has settled on each sprocket before the next shift."
     focus: [largest_sprocket, chain]
     show: [drivetrain]
     view: drive_side
@@ -146,6 +155,8 @@ cards:
     title: "Ride into the easiest gear"
     minutes: 2
     text: "Ride slowly and shift one gear at a time into the easiest gear, the largest sprocket, then stop and park the bike as before. If the chain moves past it towards the spokes, stop pedalling at once."
+    why: "The inner limit decides whether the chain can fall towards the spokes, so this end of the range needs the most care. Shifting one gear at a time gives the chain time to settle."
+    how: "The largest sprocket is the one nearest the spokes. Pedal lightly, and when the shifter will not go further, the chain is on it."
     forbidden_while: [bike_in_stand, bike_hung, bike_upside_down]
     focus: [shifter_rear, largest_sprocket]
     show: [bike]
@@ -156,6 +167,8 @@ cards:
     title: "Set the inner limit (L screw)"
     minutes: 3
     text: "The chain is on the largest sprocket. Look from directly behind the bike: the upper of the two small toothed wheels on the derailleur should be in line with the largest sprocket."
+    why: "The L screw stops the derailleur from moving too far towards the spokes. Too far in, the chain can fall off the largest sprocket into the spokes and lock the wheel. Too far out, the chain cannot climb fully onto that sprocket."
+    how: "Look from directly behind, so you can compare the toothed wheel and the sprocket on one line. Turning the L screw clockwise moves the wheel away from the spokes, counterclockwise towards them. A quarter turn moves it only a little, so look again after each turn."
     question: "Not in line?"
     tools: { one_of: [derailleur-screw-tool] }
     focus: [upper_pulley, largest_sprocket, l_screw]
@@ -178,6 +191,8 @@ cards:
     title: "Double-check the inner limit"
     minutes: 2
     text: "Push the rear derailleur by hand towards the spokes, as far as it goes. Look from behind: the upper toothed wheel should stay in line with the largest sprocket."
+    why: "This is the safety check for the inner limit. A chain that shifts well does not show where the derailleur would stop if it were pushed further in. A chain that goes past the largest sprocket can fall into the spokes and lock the rear wheel."
+    how: "Push the derailleur body with one hand, firmly but without force, and hold it there while you look from behind. The L screw should stop it before the toothed wheel passes the largest sprocket."
     question: "Does it go further in?"
     tools: { one_of: [derailleur-screw-tool] }
     focus: [upper_pulley, largest_sprocket, l_screw]
@@ -196,6 +211,8 @@ cards:
     title: "Check the gap to the sprockets"
     minutes: 3
     text: "Keep the chain on the largest sprocket. Look from the side: the gap between the upper toothed wheel of the derailleur and the sprocket should be small, and the teeth should not touch."
+    why: "The B screw sets how far the derailleur sits from the sprockets. Too small a gap and the wheel touches the teeth and makes noise, too big a gap and the chain is slow to climb to the bigger sprockets. The wheel comes closest to the teeth on the largest sprocket, so the gap is checked there."
+    how: "Look from the side, between the upper toothed wheel and the tips of the sprocket teeth. Turning the B screw clockwise moves the wheel away from the sprocket, counterclockwise towards it."
     question: "Wrong gap?"
     details:
       - needs: [drive.rear_derailleur_model]
@@ -224,6 +241,8 @@ cards:
     if_unknown: ask
     minutes: 5
     text: "Turn the pedals by hand and shift one gear at a time, through all gears and back. Watch the chain: every shift should be quick and quiet."
+    why: "The shifter pulls the derailleur with the cable, so the cable tension decides how well the chain follows each click. Cables stretch and settle with use, which is a common reason shifting gets slow over time."
+    how: "The barrel adjuster is the small ring on the gear cable that turns by hand. Seen from the side where the cable goes in, counterclockwise adds cable tension and clockwise lessens it. Change only a quarter turn at a time, then shift through all gears again."
     question: "Slow or noisy?"
     # 3D: the card is about shifting, so the pedals turn and the chain goes through every gear until a problem is
     # tapped; the solution's clip then stops the pedals and adds the barrel the bike's facts pick, with what is around it.
@@ -250,6 +269,8 @@ cards:
     if_unknown: ask
     minutes: 10
     text: "Ride slowly and shift one gear at a time, through all gears and back: every shift should be quick and quiet. Stop and park the bike before you turn anything."
+    why: "The shifter pulls the derailleur with the cable, so the cable tension decides how well the chain follows each click. Cables stretch and settle with use, which is a common reason shifting gets slow over time."
+    how: "The barrel adjuster is the small ring on the gear cable that turns by hand. Seen from the side where the cable goes in, counterclockwise adds cable tension and clockwise lessens it. Change only a quarter turn at a time, so the next ride shows the effect."
     question: "Slow or noisy?"
     forbidden_while: [bike_in_stand, bike_hung, bike_upside_down]
     # 3D: as check-cable-tension
@@ -276,6 +297,8 @@ cards:
     title: "Test ride the gears"
     minutes: 3
     text: "Ride slowly on a quiet, flat path and shift one gear at a time, from the hardest to the easiest gear and back. Every gear should change quickly and run quietly, and the chain should stay on the sprockets."
+    why: "Gears can look right while the bike stands and still misbehave under the force of pedalling. A chain that jumps can make you fall, so this ride is the last word on the adjustment."
+    how: "Ease off the pedals for a moment as you shift, so the chain moves smoothly. Listen for a rattle or clicking, and notice any gear that is slow to take hold. If you are unsure, repeat the gear that worried you."
     question: "Something wrong?"
     forbidden_while: [bike_in_stand, bike_hung, bike_upside_down]
     details:

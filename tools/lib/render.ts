@@ -3,7 +3,7 @@
 import type { Content } from './content.js';
 import { fillText, UNKNOWN, type Value } from '../../core/conditions.js';
 import { combined, type DiagnosisCheck, type PathItem } from './expand.js';
-import { mergeTools, type ToolList, type ToolSetUse } from '../../core/resolve.js';
+import { mergeTools, type Lead, type ToolList, type ToolSetUse } from '../../core/resolve.js';
 import { tutorialTimeRange, type Combo, type DiagnosisFlow, type DiagnosisFlowPath, type TutorialFlow, type TutorialPath } from './flows.js';
 import { factDef, has3dFields } from './refs.js';
 
@@ -403,6 +403,12 @@ export function renderDiagnosisPath(c: Content, flow: DiagnosisFlow, p: Diagnosi
   return L.join('\n');
 }
 
+/** Where a lead goes, for reviewers: the job's title in bold, or "diagnosis" and its symptom. */
+export function leadName(c: Content, lead: Lead): string {
+  if (lead.diagnosis) return `diagnosis **${c.diagnoses.get(lead.diagnosis)?.def.symptom ?? lead.diagnosis}**`;
+  return `**${c.jobs.get(lead.job!)?.def.title ?? lead.job}**`;
+}
+
 /** A diagnosis or routine-check inspection: each state says whether it ends the diagnosis. */
 export function renderDiagnosisCheck(
   c: Content, ch: DiagnosisCheck, n: number, chosen: string | undefined, known: Known, markOk: boolean,
@@ -413,10 +419,9 @@ export function renderDiagnosisCheck(
   if (scene) L.push(scene, '');
   for (const st of ch.def.states) {
     const hit = ch.hits[st.id];
-    const title = hit ? c.jobs.get(hit.job)?.def.title ?? hit.job : '';
     const res = mode === 'check'
-      ? (hit ? `→ to-do: **${title}** (${hit.urgency})` : '→ ok')
-      : (hit ? `→ result: **${title}** (${hit.urgency})` : '→ next check');
+      ? (hit ? `→ to-do: ${leadName(c, hit)} (${hit.urgency})` : '→ ok')
+      : (hit ? `→ result: ${leadName(c, hit)} (${hit.urgency})` : '→ next check');
     const mine = chosen !== undefined ? st.id === chosen : markOk && !hit;
     L.push(`- [ ] **${fill(st.label, known)}** — ${fill(st.meaning, known)} ${res}${mine ? ' ◀ **this path**' : ''}`);
   }
@@ -447,24 +452,3 @@ export function renderDiagnosisIndex(c: Content, flow: DiagnosisFlow): string {
   return L.join('\n');
 }
 
-// ---------------------------------------------------------------- routine check
-
-export function renderRoutineCheck(c: Content, id: string): string {
-  const ch = c.checks.get(id)!.def;
-  const L = [`# ${ch.title} (\`${id}\`)`, '', `> ${NOTICE}`, '', 'Every state that leads to a job becomes a to-do item on the bike. Inspections that do not apply to the bike are skipped.', ''];
-  let n = 1;
-  for (const it of ch.inspections) {
-    const insp = c.inspections.get(it.inspect)!.def;
-    for (const pos of it.pos ?? [null]) {
-      L.push(`### ${n++}. ${insp.title} · \`${it.inspect}\`${pos ? ` (${pos})` : ''} · ${insp.minutes} min`, '');
-      if (insp.applies_when) L.push(`<sub>Only when: ${Object.entries(insp.applies_when).map(([k, v]) => `${k} is ${(v as any[]).join(' or ')}`).join(' and ')}</sub>`, '');
-      L.push(insp.text, '');
-      for (const st of insp.states) {
-        const todo = st.leads_to ? `→ to-do: **${c.jobs.get(st.leads_to.job)?.def.title ?? st.leads_to.job}** (${st.leads_to.urgency})` : '→ ok';
-        L.push(`- [ ] **${st.label}** — ${st.meaning} ${todo}`);
-      }
-      L.push('');
-    }
-  }
-  return L.join('\n');
-}

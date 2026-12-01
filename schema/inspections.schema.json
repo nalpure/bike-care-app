@@ -18,6 +18,12 @@
           "hands_off": { "type": "boolean" },
           "minutes": { "$ref": "common.schema.json#/$defs/minutes" },
           "text": { "$ref": "common.schema.json#/$defs/text" },
+          "why": { "$ref": "common.schema.json#/$defs/helpWhy" },
+          "how": { "$ref": "common.schema.json#/$defs/helpHow" },
+          "ride": {
+            "description": "true when the check is done while riding. A routine check skips it, with a warning, after a finding that says do not ride.",
+            "const": true
+          },
           "default": {
             "description": "Tutorials only: the usual state. It gets no button; Next means it. Its outcome in every tutorial call is continue. Diagnoses and the routine check show every state.",
             "$ref": "common.schema.json#/$defs/id"
@@ -45,15 +51,17 @@
               "properties": {
                 "id": { "$ref": "common.schema.json#/$defs/id" },
                 "label": { "$ref": "common.schema.json#/$defs/text" },
-                "meaning": { "$ref": "common.schema.json#/$defs/text" },
-                "leads_to": { "$ref": "common.schema.json#/$defs/leadsTo" }
+                "meaning": {
+                  "description": "What this state means, neutral: where it leads is the flow's (leads_to on the diagnosis's or the routine check's item).",
+                  "$ref": "common.schema.json#/$defs/text"
+                }
               },
               "required": ["id", "label", "meaning"],
               "additionalProperties": false
             }
           }
         },
-        "required": ["id", "title", "hands_off", "minutes", "text", "states"],        "additionalProperties": false,
+        "required": ["id", "title", "hands_off", "minutes", "text", "why", "how", "states"],        "additionalProperties": false,
         "dependentRequired": { "default": ["question"] }
       }
     }

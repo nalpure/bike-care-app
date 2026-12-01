@@ -2,7 +2,7 @@
 
 > Test build. The repair steps are unverified drafts and were not checked by a mechanic.
 
-<sub>Unit `flow:check:routine-check` · hash `c2fa675592cd` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
+<sub>Unit `flow:check:routine-check` · hash `6613fa67ea98` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Everything read in this flow, in its order: questions, run choices, each branch, every card in full where it first appears (later by name), and the exits.
 Under each card: the profile journeys that show it, and a link that opens it in the dev app (`npm run dev`). Neither counts in the hash.
@@ -27,7 +27,7 @@ Help behind "?": Look at the rear wheel. Chain and derailleur: several sprockets
 
 ## Checks
 
-Every state that leads to a job becomes a to-do item. Inspections that do not apply to the bike are skipped.
+Every state that leads to a job or a diagnosis becomes a to-do item. Inspections that do not apply to the bike are skipped.
 
 ### 1. Look at the rear derailleur · `derailleur-alignment`
 
@@ -36,6 +36,10 @@ Every state that leads to a job becomes a to-do item. Inspections that do not ap
 Stand behind the bike and look at the rear derailleur, the part below the sprockets that guides the chain.
 
 <sub>Only when drive.gear_type is derailleur.</sub>
+
+> **Why:** A bent derailleur or hanger holds the chain out of line with the sprockets. Then the chain cannot move cleanly from one sprocket to the next, and no adjusting can fix that.
+>
+> **How:** The hanger is the small metal tab that holds the derailleur to the frame. Looking from behind, the small toothed wheels should be in line with the sprockets. A small bend is hard to see, so look for a lean or a twist.
 
 <sub>3D: focus derailleur_hanger · show rear_derailleur, cassette, rear_end · view hanger_from_behind</sub>
 
@@ -56,6 +60,10 @@ Look at the chain below the pedals. Turn the pedals backwards slowly to see all 
 
 <sub>Only when drive.gear_type is derailleur or hub_gear or gearbox or single_speed.</sub>
 
+> **Why:** A dry, rusty or dirty chain moves stiffly and wears the sprockets faster. Shifting gets slow and noisy even when the derailleur is set well.
+>
+> **How:** A clean chain is metal-coloured with a light shine of oil. A dry chain looks dull, with orange-brown spots. A dirty chain has black grit that you can see or feel on the links.
+
 <sub>3D: focus chain · view chain_close</sub>
 
 Animation: "Turn the pedals backwards" (crank rotate, backward, slowly, two full turns)
@@ -75,6 +83,12 @@ Animation: "Turn the pedals backwards" (crank rotate, backward, slowly, two full
 Ride slowly on a quiet, flat path. Use only the right shifter and change one gear at a time, all the way up and down. Every gear should change quickly and run quietly.
 
 <sub>Only when drive.gear_type is derailleur.</sub>
+
+<sub>Needs riding.</sub>
+
+> **Why:** Gears can look right while the bike stands and still misbehave under the force of pedalling. A ride shows how the chain really behaves, and in which direction it is slow.
+>
+> **How:** Pedal lightly while you shift. A hard push on the pedals makes any chain shift badly. Note whether the trouble comes going to easier gears, the bigger sprockets, or to harder gears, the smaller sprockets.
 
 <sub>3D: focus chain · show bike · view drive_side</sub>
 

@@ -310,3 +310,40 @@ describe('a tutorial started on a bike it does not fit', () => {
     expect(j.screen().kind).not.toBe('not-covered');
   });
 });
+
+describe('a check leads where the flow that runs it says (leads_to on the flow item)', () => {
+  const BIKE = { 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical' };
+  /** The bundle with the leads of chain-condition taken out of one flow. */
+  const without = (flow: 'checks' | 'diagnoses') => {
+    const b = JSON.parse(raw);
+    const items = flow === 'checks' ? b.checks[0].inspections : b.diagnoses[0].checks;
+    items.find((x: any) => x.inspect === 'chain-condition').leads_to = {};
+    return new Content(b);
+  };
+  /** Taps `state` on each card in turn, as long as the flow shows cards; returns the screen after chain-condition. */
+  const through = (j: Journey, taps: Record<string, string>) => {
+    for (let i = 0; i < 10; i++) {
+      const s = j.screen();
+      if (s.kind !== 'card') return s;
+      j.tap(taps[s.card.id]);
+      if (s.card.id === 'chain-condition') expect(j.screen().kind === 'card' && j.screen().card.chosenTone).toBe('good');
+      j.next();
+      if (s.card.id === 'chain-condition') return j.screen();
+    }
+    return j.screen();
+  };
+
+  it('the routine check: a state its item gives no lead reads good and leaves no to-do', () => {
+    const j = new Journey(without('checks'), worldWith({ facts: BIKE }), { check: 'routine-check' });
+    through(j, { 'derailleur-alignment': 'straight', 'chain-condition': 'dirty' });
+    const f = j.garage().bike!.findings.find((x) => x.inspection === 'chain-condition');
+    expect(f?.state).toBe('dirty');
+    expect(f?.job).toBeUndefined();
+  });
+
+  it('a diagnosis: a state its item gives no lead goes on to the next check', () => {
+    const j = new Journey(without('diagnoses'), worldWith({ facts: BIKE }), { diagnosis: 'gears-shift-badly' });
+    const s = through(j, { 'derailleur-alignment': 'straight', 'chain-condition': 'dirty' });
+    expect(s.kind === 'card' && s.card.id).toBe('shift-test-ride');
+  });
+});

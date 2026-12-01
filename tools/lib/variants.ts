@@ -42,7 +42,8 @@ export function buildVariants(c: Content, core: CoreContent): Map<string, FlowVa
   const out = new Map<string, FlowVariants>();
   const profiles = [...c.profiles.values()].map((p) => p.def).sort((a, b) => a.id.localeCompare(b.id));
   for (const flow of flowsOf(c)) {
-    const choices = (flow.def.choices ?? []).map((id: string) => ({ key: id, values: (c.choices.get(id)?.def.options ?? []).map((o: any) => String(o.id)) }));
+    // Only the options the job offers (flow.def.offers, a tutorial's).
+    const choices = (flow.def.choices ?? []).map((id: string) => ({ key: id, values: flow.def.offers?.[id] ?? (c.choices.get(id)?.def.options ?? []).map((o: any) => String(o.id)) }));
     const params = Object.entries<any>(flow.def.params ?? {}).map(([key, p]) => ({ key, values: (p.values ?? []).map(String) }));
     const fv: FlowVariants = { set: { start: flow.start, variants: [] }, walks: new Map(), dropped: [], links: new Map() };
     for (const p of profiles) {

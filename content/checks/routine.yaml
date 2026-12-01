@@ -1,6 +1,6 @@
 # The routine check: a fixed list of hands-off inspections.
-# Every state with leads_to becomes a to-do item on the bike.
-# Inspections whose applies_when does not fit the bike are skipped.
+# Every state with a lead (leads_to, per state) becomes a to-do item on the bike: a job,
+# or a diagnosis that finds the cause. Inspections whose applies_when does not fit the bike are skipped.
 
 check:
   id: routine-check
@@ -8,5 +8,13 @@ check:
   questions: [drive.gear_type]   # the facts phase
   inspections:
     - inspect: derailleur-alignment
+      leads_to:
+        crooked: { job: derailleur-check-at-shop, urgency: do_not_ride }
     - inspect: chain-condition
+      leads_to:
+        dry-or-rusty: { job: chain-care, urgency: soon }
+        dirty: { job: chain-care, urgency: soon }
     - inspect: shift-test-ride
+      leads_to:
+        slow-to-bigger: { job: adjust-rear-shifting, urgency: soon }
+        slow-to-smaller: { job: adjust-rear-shifting, urgency: soon }

@@ -561,11 +561,25 @@ export function skippedBy<S>(all: PathItem<S>[], index: number, button: any): Se
 
 // ---------------------------------------------------------------- diagnoses
 
+/** Where a finding leads: a job, or (routine check only) a diagnosis, with its urgency. */
+export interface Lead {
+  job?: string;
+  diagnosis?: string;
+  urgency: string;
+}
+
+/** A flow item's leads (leads_to on the diagnosis's or routine check's item) per state of the check; null = no lead. */
+export function leadsOf(item: any, insp: any): Record<string, Lead | null> {
+  const out: Record<string, Lead | null> = {};
+  for (const st of insp?.states ?? []) out[st.id] = item?.leads_to?.[st.id] ?? null;
+  return out;
+}
+
 export interface DiagnosisCheck<S = unknown> {
   id: string;
   def: any;
-  /** leads_to per state (null = not a hit) */
-  hits: Record<string, { job: string; urgency: string } | null>;
+  /** the diagnosis item's lead per state (null = not a hit); a diagnosis leads only to jobs */
+  hits: Record<string, Lead | null>;
   skipped: boolean;
   src: S;
 }
@@ -582,11 +596,7 @@ export function resolveDiagnosis<S = unknown>(ix: Index, d: any, r: Reader, para
     const id = substParams(ch.inspect, params);
     const insp = inspectionDef(ix, id);
     const skipped = !!insp?.applies_when && !evaluate(substCondition(insp.applies_when, params), r.ask);
-    const hits: DiagnosisCheck['hits'] = {};
-    for (const st of insp?.states ?? []) {
-      hits[st.id] = st.leads_to ?? null;
-    }
-    return { id, def: insp, hits, skipped, src: loc(d, 'checks', i) };
+    return { id, def: insp, hits: leadsOf(ch, insp), skipped, src: loc(d, 'checks', i) };
   });
   return { checks };
 }
