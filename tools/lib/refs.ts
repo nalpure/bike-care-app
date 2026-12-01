@@ -342,15 +342,40 @@ function checkInspection(x: Ctx, e: Entry): void {
   const ids = d.states.map((s: any) => s.id);
   if (new Set(ids).size !== ids.length) err(x, sub(loc, 'states'), 'duplicate-id', 'Two states have the same id.');
   if (d.default !== undefined && !ids.includes(d.default)) err(x, sub(loc, 'default'), 'unknown-state', `default "${d.default}" is not a state of ${d.id}. States: ${ids.join(', ')}.`);
-  if (d.default !== undefined && d.states.find((s: any) => s.id === d.default)?.leads_to) err(x, sub(loc, 'default'), 'default-continues', `default "${d.default}" leads to a job. The default is the usual, good state.`);
   checkText(x, d.question, sub(loc, 'question'));
   d.states.forEach((s: any, i: number) => {
     const sl = sub(loc, 'states', i);
-    if (s.leads_to && !x.c.jobs.has(s.leads_to.job)) err(x, sl, 'unknown-job', `leads_to names job "${s.leads_to.job}", which has no file in content/jobs/.`);
     checkText(x, s.label, sl);
     checkText(x, s.meaning, sl);
   });
-  if (d.states.every((s: any) => s.leads_to)) warn(x, sub(loc, 'states'), 'no-ok-state', 'Every state leads to a job. Usually one state is the good state, without leads_to.');
+}
+
+/**
+ * One lead (a diagnosis's all_fine, or a state's entry in a flow item's leads_to): one job, or in the
+ * routine check one diagnosis. A diagnosis leads only to jobs, so no flow can lead back into itself.
+ */
+function checkLead(x: Ctx, lead: any, loc: Loc, inDiagnosis: boolean): void {
+  if (!!lead.job === !!lead.diagnosis) {
+    err(x, loc, 'lead-not-allowed', 'A lead names one job or one diagnosis, with its urgency.');
+    return;
+  }
+  if (lead.diagnosis && inDiagnosis) err(x, sub(loc, 'diagnosis'), 'lead-not-allowed', `A diagnosis leads only to jobs, not to diagnosis "${lead.diagnosis}". Only the routine check may lead to a diagnosis.`);
+  else if (lead.diagnosis && !x.c.diagnoses.has(lead.diagnosis)) err(x, sub(loc, 'diagnosis'), 'unknown-diagnosis', `leads_to names diagnosis "${lead.diagnosis}", which has no file in content/diagnoses/.`);
+  if (lead.job && !x.c.jobs.has(lead.job)) err(x, sub(loc, 'job'), 'unknown-job', `leads_to names job "${lead.job}", which has no file in content/jobs/.`);
+}
+
+/** A diagnosis's or the routine check's item: its leads name states of the check, never the usual one. */
+function checkLeads(x: Ctx, item: any, loc: Loc, inDiagnosis: boolean): void {
+  const insp = x.c.inspections.get(item.inspect)?.def;
+  if (!insp || !item.leads_to) return;
+  const ids = insp.states.map((s: any) => s.id);
+  for (const [state, lead] of Object.entries<any>(item.leads_to)) {
+    const sl = sub(loc, 'leads_to', state);
+    if (!ids.includes(state)) err(x, sl, 'unknown-state', `leads_to names state "${state}", which ${insp.id} does not have. States: ${ids.join(', ')}.`);
+    else if (state === insp.default) err(x, sl, 'default-continues', `"${state}" is the default of ${insp.id}, the usual, good state: it leads nowhere.`);
+    checkLead(x, lead, sl, inDiagnosis);
+  }
+  if (ids.every((s: string) => item.leads_to[s])) warn(x, sub(loc, 'leads_to'), 'no-ok-state', `Every state of ${insp.id} leads somewhere. Usually one state is the good state, without a lead.`);
 }
 
 function checkProcedure(x: Ctx, e: Entry): void {
@@ -503,8 +528,10 @@ function checkDiagnosis(x: Ctx, e: Entry): void {
       return;
     }
     if (!insp.def.hands_off) err(x, l, 'hands-off-only', `Inspection ${ch.inspect} is not hands_off. Diagnoses use only hands-off inspections.`);
+    checkLeads(x, ch, l, true);
   });
-  if (!x.c.jobs.has(d.no_hit.job)) err(x, sub(loc, 'no_hit'), 'unknown-job', `no_hit names job "${d.no_hit.job}", which does not exist.`);
+  checkText(x, d.all_fine.text, sub(loc, 'all_fine', 'text'));
+  checkLead(x, d.all_fine.leads_to, sub(loc, 'all_fine', 'leads_to'), true);
 }
 
 function checkRoutine(x: Ctx, e: Entry): void {
@@ -514,6 +541,7 @@ function checkRoutine(x: Ctx, e: Entry): void {
     const insp = x.c.inspections.get(it.inspect);
     if (!insp) err(x, sub(loc, 'inspections', i), 'unknown-inspection', `Inspection "${it.inspect}" is not in content/inspections.yaml.`);
     else if (!insp.def.hands_off) err(x, sub(loc, 'inspections', i), 'hands-off-only', `Inspection ${it.inspect} is not hands_off. The routine check uses only hands-off inspections.`);
+    checkLeads(x, it, sub(loc, 'inspections', i), false);
   });
 }
 

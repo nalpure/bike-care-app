@@ -10,7 +10,8 @@ import { UNKNOWN, type Value } from '../../core/conditions.js';
 import type { Screen } from '../../core/journey.js';
 import { fromProfile, walk, type Walk, type WalkStep } from '../../core/walk.js';
 import type { Content, Entry } from './content.js';
-import { combined, resolveDiagnosis, resolveTutorial, type DiagnosisCheck, type PathItem, type Reader } from './expand.js';
+import { leadsOf, type Lead } from '../../core/resolve.js';
+import { combined, resolveDiagnosis, resolveTutorial, type PathItem, type Reader } from './expand.js';
 import { tutorialTimeRange } from './flows.js';
 import type { Issues } from './issues.js';
 import {
@@ -239,7 +240,7 @@ class Render {
     const run = resolveDiagnosis(this.c, d, this.reader(), params);
     L.push('#### Checks', '');
     let n = 1;
-    let hit: { job: string; urgency: string } | null = null;
+    let hit: Lead | null = null;
     let at = -1;
     for (let s = this.now(); s?.kind === 'card' && s.card.flowKind === 'diagnosis'; s = this.now()) {
       at = run.checks.findIndex((x) => x.id === s.card.id);
@@ -438,9 +439,7 @@ class Render {
         const state = tapsOf(this.step!)[0];
         this.i++;
         if (state === undefined) return;
-        const hits: DiagnosisCheck['hits'] = {};
-        for (const st of insp.def.states) hits[st.id] = st.leads_to ?? null;
-        L.push(...renderDiagnosisCheck(this.c, { id: key, def: insp.def, hits, skipped: false, src: { file: insp.file, path: insp.path } }, n++, state, this.knownFn, false, 'check', 5));
+        L.push(...renderDiagnosisCheck(this.c, { id: key, def: insp.def, hits: leadsOf(item, insp.def), skipped: false, src: { file: insp.file, path: insp.path } }, n++, state, this.knownFn, false, 'check', 5));
       }
     }
     while (this.now()?.kind === 'keep') this.i++;

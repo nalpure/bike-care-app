@@ -372,7 +372,7 @@ function buildDiagnosisFlow(c: Content, d: Entry, agg: Aggregator): DiagnosisFlo
         }
         continue;
       }
-      for (const dp of diagnosisPaths(run, baseId, d.def.no_hit.job)) {
+      for (const dp of diagnosisPaths(run, baseId, d.def.all_fine.leads_to)) {
         const upto = dp.hitIndex < 0 ? run.checks : run.checks.slice(0, dp.hitIndex + 1);
         const minutes = upto.filter((ch) => !ch.skipped).reduce((s, ch) => s + (ch.def?.minutes ?? 0), 0);
         flow.paths.push({ id: dp.id, combo, run, path: dp, minutes });

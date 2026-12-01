@@ -11,7 +11,7 @@ import type { Condition } from '../../core/conditions.js';
 import type { Content } from './content.js';
 import { combined } from './expand.js';
 import type { TutorialFlow } from './flows.js';
-import { exitTag, toolName } from './render.js';
+import { exitTag, leadName, toolName } from './render.js';
 import { DEV_URL, type FlowVariants } from './variants.js';
 
 /** What a flow file shows beside the content: who reaches each card, the card links, the test bikes. */
@@ -168,10 +168,14 @@ function shown(c: Content, def: any, steps: Iterable<string>, inspections: Itera
   for (const d of cards) {
     for (const t of [...(d?.tools?.required ?? []), ...(d?.tools?.helpful ?? [])]) tools.add(typeof t === 'string' ? t : t.id);
     for (const s of d?.tools?.one_of ?? []) sets.add(s);
-    for (const st of d?.states ?? []) if (st.leads_to) jobs.add(st.leads_to.job);
+  }
+  const diagnoses = new Set<string>();
+  const leads = [...[...(def.checks ?? []), ...(def.inspections ?? [])].flatMap((it: any) => Object.values<any>(it.leads_to ?? {})), ...(def.all_fine ? [def.all_fine.leads_to] : [])];
+  for (const l of leads) {
+    if (l.job) jobs.add(l.job);
+    if (l.diagnosis) diagnoses.add(l.diagnosis);
   }
   for (const id of def.choices ?? []) for (const o of c.choices.get(id)?.def.options ?? []) for (const t of o.requires_tools ?? []) tools.add(t);
-  if (def.no_hit) jobs.add(def.no_hit.job);
   return {
     cards,
     questions: (def.questions ?? []).map((k: string) => c.facts.get(k)?.def),
@@ -179,6 +183,7 @@ function shown(c: Content, def: any, steps: Iterable<string>, inspections: Itera
     tools: [...tools].sort().map((id) => [id, toolName(c, id)]),
     toolSets: [...sets].sort().map((id) => [id, c.toolSets.get(id)?.def.name]),
     jobs: [...jobs].sort().map((id) => [id, c.jobs.get(id)?.def.title]),
+    ...(diagnoses.size ? { diagnoses: [...diagnoses].sort().map((id) => [id, c.diagnoses.get(id)?.def.symptom]) } : {}),
   };
 }
 
@@ -407,20 +412,26 @@ export function diagnosisFile(c: Content, d: any, x: FlowExtras): FlowRender {
   d.checks.forEach((ch: any, i: number) => {
     const insp = c.inspections.get(ch.inspect)?.def ?? { states: [] };
     L.push(`### ${i + 1}. ${itemTitle(c, 'inspect', ch.inspect)}`, '');
-    const res = (st: any) => (st.leads_to ? `→ job **${c.jobs.get(st.leads_to.job)?.def.title ?? st.leads_to.job}** (${st.leads_to.urgency})` : '→ next check');
+    const res = (st: any) => {
+      const lead = ch.leads_to?.[st.id];
+      return lead ? `→ job ${leadName(c, lead)} (${lead.urgency})` : '→ next check';
+    };
     L.push(...inspectionCard(c, insp, res), ...footer(d.id, cardIds(d.id, ch.inspect, x), x));
   });
-  L.push(`No hit → job **${c.jobs.get(d.no_hit.job)?.def.title ?? d.no_hit.job}**.`, '', ...testBikes(x));
+  L.push('## All fine', '', d.all_fine.text, '', `→ to-do ${leadName(c, d.all_fine.leads_to)} (${d.all_fine.leads_to.urgency})`, '', ...testBikes(x));
   const structure = { diagnosis: d, covers: d.covers_like ? c.jobs.get(d.covers_like)?.def.covers : undefined, shown: shown(c, d, [], d.checks.map((ch: any) => ch.inspect)) };
   return { lines: L, structure };
 }
 
 export function checkFile(c: Content, ch: any, x: FlowExtras): FlowRender {
-  const L = [questionsLine(ch.questions), '', ...askedLines(c, ch), '## Checks', '', 'Every state that leads to a job becomes a to-do item. Inspections that do not apply to the bike are skipped.', ''];
+  const L = [questionsLine(ch.questions), '', ...askedLines(c, ch), '## Checks', '', 'Every state that leads to a job or a diagnosis becomes a to-do item. Inspections that do not apply to the bike are skipped.', ''];
   ch.inspections.forEach((it: any, i: number) => {
     const insp = c.inspections.get(it.inspect)?.def ?? { states: [] };
     L.push(`### ${i + 1}. ${itemTitle(c, 'inspect', it.inspect)}${it.pos ? ` (${it.pos.join(', ')})` : ''}`, '');
-    const res = (st: any) => (st.leads_to ? `→ to-do **${c.jobs.get(st.leads_to.job)?.def.title ?? st.leads_to.job}** (${st.leads_to.urgency})` : '→ ok');
+    const res = (st: any) => {
+      const lead = it.leads_to?.[st.id];
+      return lead ? `→ to-do ${leadName(c, lead)} (${lead.urgency})` : '→ ok';
+    };
     const ids = it.pos ? it.pos.map((p: string) => `${it.inspect}.${p}`) : [it.inspect];
     L.push(...inspectionCard(c, insp, res), ...footer(ch.id, ids, x));
   });

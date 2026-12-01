@@ -3,7 +3,9 @@
 #
 # hands_off: true means the inspection takes nothing apart and changes nothing on the bike.
 # Only those may be used by a diagnosis or the routine check.
-# leads_to on a state is routing data (job and urgency). Labels and meanings stay neutral.
+# Where a state leads (a job, a diagnosis) is not here: the flow that runs the check says it
+# (leads_to on the diagnosis's or the routine check's item). Labels and meanings stay neutral.
+# why and how are the help icon's texts; ride: true marks a check done while riding.
 #
 # All mechanics here are unverified drafts. Doubts: content/review/adjust-rear-shifting.md
 
@@ -27,7 +29,6 @@ inspections:
       - id: crooked
         label: "It leans towards the spokes, or looks twisted"
         meaning: "The derailleur or the part that holds it may be bent."
-        leads_to: { job: derailleur-check-at-shop, urgency: do_not_ride }
 
   - id: chain-condition
     title: "Look at the chain"
@@ -47,11 +48,9 @@ inspections:
       - id: dry-or-rusty
         label: "Dry, rusty, or it squeaks"
         meaning: "The chain needs cleaning and oil. If the gears still shift badly afterwards, check again."
-        leads_to: { job: chain-care, urgency: soon }
       - id: dirty
         label: "Black and gritty"
         meaning: "The chain needs cleaning and oil. If the gears still shift badly afterwards, check again."
-        leads_to: { job: chain-care, urgency: soon }
 
   - id: shift-test-ride
     title: "Test ride the gears"
@@ -72,11 +71,9 @@ inspections:
       - id: slow-to-bigger
         label: "Slow or rattling when shifting to easier gears"
         meaning: "The chain is slow to climb to the bigger sprockets, the easier gears."
-        leads_to: { job: adjust-rear-shifting, urgency: soon }
       - id: slow-to-smaller
         label: "Slow or rattling when shifting to harder gears"
         meaning: "The chain is slow to drop to the smaller sprockets, the harder gears."
-        leads_to: { job: adjust-rear-shifting, urgency: soon }
       - id: fine
         label: "Every gear changes quickly and runs quietly"
         meaning: "The rear gears shift well."

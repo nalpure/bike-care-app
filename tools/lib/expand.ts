@@ -119,22 +119,23 @@ export function variantsOf(run: TutorialRun, baseId: string, stateAt: (v: Varian
 
 export interface DiagnosisPath {
   id: string;
-  /** index of the hit check, or -1 for no hit */
+  /** index of the hit check, or -1 for all fine */
   hitIndex: number;
   hitState?: string;
   job: string;
   urgency?: string;
 }
 
-export function diagnosisPaths(run: DiagnosisRun, baseId: string, noHitJob: string): DiagnosisPath[] {
+/** One path per lead of a check shown, and the all-fine path. A diagnosis leads only to jobs (refs.ts). */
+export function diagnosisPaths(run: DiagnosisRun, baseId: string, allFine: { job: string; urgency: string }): DiagnosisPath[] {
   const out: DiagnosisPath[] = [];
   run.checks.forEach((ch, i) => {
     if (ch.skipped) return;
     for (const [state, hit] of Object.entries(ch.hits)) {
-      if (hit) out.push({ id: `${baseId}--${ch.id}-${state}`, hitIndex: i, hitState: state, job: hit.job, urgency: hit.urgency });
+      if (hit?.job) out.push({ id: `${baseId}--${ch.id}-${state}`, hitIndex: i, hitState: state, job: hit.job, urgency: hit.urgency });
     }
   });
-  out.push({ id: `${baseId}--no-hit`, hitIndex: -1, job: noHitJob });
+  out.push({ id: `${baseId}--no-hit`, hitIndex: -1, job: allFine.job, urgency: allFine.urgency });
   return out;
 }
 

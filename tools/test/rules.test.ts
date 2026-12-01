@@ -205,9 +205,10 @@ describe('rules broken on purpose', () => {
       })
       .run();
     const at = (rule: string) => errorsOf(r, rule).map((x) => `${x.file}:${x.line}`);
-    expect(at('lead-not-allowed'), show(r)).toEqual([`${DIAG}:${lineIn(DIAG, 'crooked:')}`]);
-    expect(at('unknown-state'), show(r)).toEqual([`${DIAG}:${lineIn(DIAG, 'oily:')}`]);
-    expect(at('default-continues'), show(r)).toEqual([`${DIAG}:${lineIn(DIAG, 'fine:')}`]);
+    expect(at('lead-not-allowed'), show(r)).toEqual([`${DIAG}:${lineIn(DIAG, 'diagnosis: gears-shift-badly')}`]);
+    // A lead's issues point at its first line (in the sandbox, the YAML writer puts it below the state).
+    expect(at('unknown-state'), show(r)).toEqual([`${DIAG}:${lineIn(DIAG, 'oily:') + 1}`]);
+    expect(at('default-continues'), show(r)).toEqual([`${DIAG}:${lineIn(DIAG, 'fine:') + 1}`]);
     expect(at('unknown-job'), show(r)).toEqual([`${DIAG}:${lineIn(DIAG, 'job: no-such-job')}`]);
     expect(errorsOf(r, 'lead-not-allowed')[0].message).toContain('only to jobs');
   });
@@ -218,7 +219,7 @@ describe('rules broken on purpose', () => {
       ((d.check.inspections.find((x: any) => x.inspect === 'shift-test-ride').leads_to ??= {})['slow-to-smaller'] = { diagnosis, urgency: 'soon' });
     const ok = sandbox().edit(ROUTINE, lead('gears-shift-badly')).run();
     expect(show(ok)).toBe('');
-    expect(ok.outputs!.files.get('reviews/flows/routine-check.md')).toContain("→ to-do: diagnosis **My gears don't shift cleanly** (soon)");
+    expect(ok.outputs!.files.get('reviews/flows/routine-check.md')).toContain("→ to-do diagnosis **My gears don't shift cleanly** (soon)");
     box!.dispose();
     const bad = sandbox().edit(ROUTINE, lead('no-such-diagnosis')).run();
     expect(errorsOf(bad, 'unknown-diagnosis').map((x) => x.line), show(bad)).toEqual([lineIn(ROUTINE, 'diagnosis: no-such-diagnosis')]);

@@ -2,7 +2,7 @@
 
 > Test build. The repair steps are unverified drafts and were not checked by a mechanic.
 
-<sub>Unit `flow:diagnosis:gears-shift-badly` · hash `9ebecdb18e29` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
+<sub>Unit `flow:diagnosis:gears-shift-badly` · hash `8d79c94112c1` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Everything read in this flow, in its order: questions, run choices, each branch, every card in full where it first appears (later by name), and the exits.
 Under each card: the profile journeys that show it, and a link that opens it in the dev app (`npm run dev`). Neither counts in the hash.
@@ -131,7 +131,11 @@ Animation: "Shift one gear at a time while you ride" (clip shift-test-ride)
 
 <sub>[Open in the app](http://localhost:5173/?dev#card=gears-shift-badly/shift-test-ride@city-derailleur-no-stand) · test bike `city-derailleur-no-stand`</sub>
 
-No hit → job **Have the rear gears checked**.
+## All fine
+
+None of these checks found a problem. Gears that shift badly only now and then often have a gear cable that sticks, a hanger bent too little to see, or a worn chain or worn sprockets. A shop can find the cause.
+
+→ to-do **Have the rear gears checked** (soon)
 
 ## Test bikes
 

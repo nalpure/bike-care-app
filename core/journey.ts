@@ -9,8 +9,8 @@
 
 import { evaluate, substCondition, substParams, UNKNOWN, type Value } from './conditions.js';
 import {
-  combined, enumerate, factsAhead, findJumpTarget, knownCoverageExit, minutesOf, NeedKey, neverAsked, nextQuestion, readRoutine, resolveDiagnosis, resolveTutorial, skippedBy,
-  type DiagnosisRun, type PathItem, type Reader, type ToolList, type ToolSetUse, type TutorialRun, mergeTools,
+  combined, enumerate, factsAhead, findJumpTarget, knownCoverageExit, leadsOf, minutesOf, NeedKey, neverAsked, nextQuestion, readRoutine, resolveDiagnosis, resolveTutorial, skippedBy,
+  type DiagnosisRun, type Lead, type PathItem, type Reader, type ToolList, type ToolSetUse, type TutorialRun, mergeTools,
 } from './resolve.js';
 import type { Content } from './content.js';
 import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult } from './garage.js';
@@ -683,7 +683,8 @@ export class Journey {
     return null;
   }
 
-  private inspectionCard(flowKind: Card['flowKind'], flow: string, insp: any, id: string, params: Record<string, string>, tap: string | undefined, extra: Partial<Card>): Card {
+  /** A check's card; `leads` (the flow item's, per state) makes a tapped state read bad or good. */
+  private inspectionCard(flowKind: Card['flowKind'], flow: string, insp: any, id: string, params: Record<string, string>, tap: string | undefined, leads: Record<string, Lead | null>, extra: Partial<Card>): Card {
     const st = insp.states.find((x: any) => x.id === tap);
     return {
       flow, flowKind, itemKind: 'inspect', id, unit: `card:inspection:${insp.id}`,
@@ -696,7 +697,7 @@ export class Journey {
       buttons: insp.states.map((x: any) => ({ id: x.id, label: x.label })),
       chosen: tap,
       chosenText: st?.meaning,
-      chosenTone: st ? (st.leads_to ? 'bad' : 'good') : undefined,
+      chosenTone: st ? (leads[st.id] ? 'bad' : 'good') : undefined,
       nextEnabled: !!tap,
       nextLabel: 'Next',
       canBack: this.canBack,
@@ -740,7 +741,7 @@ export class Journey {
     }
   }
 
-  private recordFinding(inspection: string, state: string, pos: string | undefined, hit: { job: string; urgency: string } | null, source: string): void {
+  private recordFinding(inspection: string, state: string, pos: string | undefined, hit: Lead | null, source: string): void {
     const insp = this.c.inspection(inspection);
     const st = insp?.states.find((x: any) => x.id === state);
     addFinding(this.bike, { inspection, pos, state, job: hit?.job, urgency: hit?.urgency, source, date: this.date });
@@ -771,8 +772,7 @@ export class Journey {
     const n = visible.indexOf(ch) + 1;
     return {
       kind: 'card',
-      card: this.inspectionCard('diagnosis', s.id, ch.def, ch.id, s.params, s.tap, {
-        chosenTone: s.tap ? (ch.hits[s.tap] ? 'bad' : 'good') : undefined,
+      card: this.inspectionCard('diagnosis', s.id, ch.def, ch.id, s.params, s.tap, ch.hits, {
         progress: Math.max(this.progressMax, (n - 1) / visible.length),
         position: { n, of: visible.length },
       }),
@@ -795,7 +795,8 @@ export class Journey {
     if (s.i >= run.checks.length) {
       const d = this.c.ix.diagnoses.get(s.id);
       this.st.diag = undefined;
-      this.st.stage = { k: 'job', job: d.no_hit.job, params: s.params };
+      // All fine: its job, as before; its text and urgency are for the screens to show (part D2b).
+      this.st.stage = { k: 'job', job: d.all_fine.leads_to.job, params: s.params };
     }
   }
 
@@ -809,7 +810,7 @@ export class Journey {
     s.tap = undefined;
     if (hit) {
       this.st.diag = { id: s.id, params: s.params, next: s.i };
-      this.st.stage = { k: 'job', job: hit.job, urgency: hit.urgency, params: s.params };
+      this.st.stage = { k: 'job', job: hit.job!, urgency: hit.urgency, params: s.params };
       return true;
     }
     return false;
@@ -843,13 +844,14 @@ export class Journey {
 
   // ------------------------------------------------------------ routine check
 
-  private routineItems(id: string): Array<{ inspect: string; key: string; pos?: string; def: any }> {
+  private routineItems(id: string): Array<{ inspect: string; key: string; pos?: string; def: any; leads: Record<string, Lead | null> }> {
     const ch = this.c.ix.checks.get(id);
-    const out: Array<{ inspect: string; key: string; pos?: string; def: any }> = [];
+    const out: Array<{ inspect: string; key: string; pos?: string; def: any; leads: Record<string, Lead | null> }> = [];
     for (const item of ch?.inspections ?? []) {
       const def = this.c.inspection(item.inspect);
       if (!def) continue;
-      for (const pos of item.pos ?? [undefined]) out.push({ inspect: item.inspect, key: pos ? `${item.inspect}.${pos}` : item.inspect, pos, def });
+      const leads = leadsOf(item, def);
+      for (const pos of item.pos ?? [undefined]) out.push({ inspect: item.inspect, key: pos ? `${item.inspect}.${pos}` : item.inspect, pos, def, leads });
     }
     return out;
   }
@@ -876,7 +878,7 @@ export class Journey {
     const shown = items.length;
     return {
       kind: 'card',
-      card: this.inspectionCard('routine', s.id, it.def, it.key, (it.pos ? { pos: it.pos } : {}) as Record<string, string>, s.tap, {
+      card: this.inspectionCard('routine', s.id, it.def, it.key, (it.pos ? { pos: it.pos } : {}) as Record<string, string>, s.tap, it.leads, {
         progress: Math.max(this.progressMax, s.i / shown),
         position: { n: s.i + 1, of: shown },
       }),
@@ -887,12 +889,13 @@ export class Journey {
     const items = this.routineItems(s.id);
     const it = items[s.i];
     if (!it || s.tap === undefined) return;
-    const st = it.def.states.find((x: any) => x.id === s.tap);
+    // A lead to a diagnosis is content only so far: its to-do (opening the diagnosis) comes with part D2b.
+    const lead = it.leads[s.tap]?.job ? it.leads[s.tap] : null;
     this.shownPath.push(it.key);
     this.st.minutes += it.def.minutes ?? 0;
-    this.recordFinding(it.inspect, s.tap, it.pos, st?.leads_to ?? null, s.id);
+    this.recordFinding(it.inspect, s.tap, it.pos, lead, s.id);
     if (!it.pos) this.session.answers[it.key] = s.tap;
-    if (st?.leads_to) s.made++;
+    if (lead) s.made++;
     s.i++;
     s.tap = undefined;
   }

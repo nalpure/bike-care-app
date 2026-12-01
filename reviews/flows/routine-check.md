@@ -2,7 +2,7 @@
 
 > Test build. The repair steps are unverified drafts and were not checked by a mechanic.
 
-<sub>Unit `flow:check:routine-check` · hash `7f058c93cb20` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
+<sub>Unit `flow:check:routine-check` · hash `6613fa67ea98` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Everything read in this flow, in its order: questions, run choices, each branch, every card in full where it first appears (later by name), and the exits.
 Under each card: the profile journeys that show it, and a link that opens it in the dev app (`npm run dev`). Neither counts in the hash.
@@ -27,7 +27,7 @@ Help behind "?": Look at the rear wheel. Chain and derailleur: several sprockets
 
 ## Checks
 
-Every state that leads to a job becomes a to-do item. Inspections that do not apply to the bike are skipped.
+Every state that leads to a job or a diagnosis becomes a to-do item. Inspections that do not apply to the bike are skipped.
 
 ### 1. Look at the rear derailleur · `derailleur-alignment`
 

@@ -17,7 +17,8 @@ The words content, the build tool and the app share, and how a flow runs. Every 
 | finding | the dated state a check reported on a bike | the garage |
 | the garage | the user's saved bikes (facts, findings, finished jobs) and owned tools | `player/src/engine/store.ts` |
 
-- A check carries the knowledge: what to look at, its states, and what each state calls for (`leads_to` a job with an urgency). A diagnosis or the routine check only lists which checks to run; no decision trees are written. A finding with a job becomes a to-do on the bike.
+- A check carries the knowledge: what to look at, its states with neutral meanings, its help texts (`why`, `how`) and whether it needs riding (`ride`). The flow that runs it says where each finding leads (`leads_to` per state on its item, with an urgency; unrideable is `do_not_ride`): a diagnosis only to jobs, the routine check to a job or a diagnosis; a tutorial maps states to outcomes. So no flow can lead back into itself. No decision trees are written. A finding with a lead becomes a to-do on the bike; one that leads to a diagnosis is a to-do that opens that diagnosis (owner, 2026-11-30).
+- A diagnosis ends with `all_fine` when no check found anything: a text on what it could still be and a lead (a job, with its urgency), so there is always a to-do.
 - A tap inside a card is not stored. Only facts, findings and finished jobs reach the garage.
 - Branches exist only in the file: the app picks the way from facts and run choices, so the user sees one straight list. An exit reached with something apart names what to put back and jumps ahead to the cards that show how (`show_how_from`).
 - Every card has `minutes`; the app and the report sum them along a path.
