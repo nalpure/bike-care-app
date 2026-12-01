@@ -138,6 +138,14 @@
       "required": ["id", "label"],
       "additionalProperties": false
     },
+    "helpWhy": {
+      "description": "Help icon, first part: why this is done, what goes wrong without it. Informative, a few short sentences. The card's text stays as plain as possible; this is where the reason goes.",
+      "$ref": "#/$defs/text"
+    },
+    "helpHow": {
+      "description": "Help icon, second part: more detail on how to do it or tell the answers apart, beyond the card's text, never a repeat of it. The app adds the last line (ask the assistant); do not write it.",
+      "$ref": "#/$defs/text"
+    },
     "details": {
       "description": "Extra lines shown only when every fact in needs is known. Facts used only here are never asked.",
       "type": "array",
@@ -202,6 +210,8 @@
         },
         "minutes": { "$ref": "#/$defs/minutes" },
         "text": { "$ref": "#/$defs/text" },
+        "why": { "$ref": "#/$defs/helpWhy" },
+        "how": { "$ref": "#/$defs/helpHow" },
         "question": {
           "description": "Answers are the exception: the text states the goal, Next means it is met. This short question ('Not in line?') stands above the buttons, which are only the problems. Next is never locked.",
           "$ref": "#/$defs/text"
@@ -233,7 +243,7 @@
           "items": { "$ref": "#/$defs/button" }
         }
       },
-      "required": ["id", "kind", "title", "minutes", "text"],
+      "required": ["id", "kind", "title", "minutes", "text", "why", "how"],
       "additionalProperties": false,
       "dependentRequired": { "when": ["if_unknown"], "if_unknown": ["when"], "question": ["buttons"] }
     },

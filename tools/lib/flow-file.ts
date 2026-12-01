@@ -59,6 +59,9 @@ export function sceneLine(def: any): string | null {
 
 const tr = (t: any) => `${t?.en ?? ''}${t?.de ? ` / ${t.de}` : ''}`;
 
+/** The help icon's texts of a card or check (the app adds "ask the assistant" itself). */
+const helpLines = (d: any): string[] => ['', `> **Why:** ${d.why}`, '>', `> **How:** ${d.how}`];
+
 /** A step's full text: kind and time, text, conditions, details, tools, 3D, animation, state labels, question and buttons. */
 function stepCard(c: Content, s: any): string[] {
   const kind = s.kind === 'safety_check' ? 'safety check' : s.kind;
@@ -66,6 +69,7 @@ function stepCard(c: Content, s: any): string[] {
   if (s.when) L.push('', `<sub>Only when ${cond(s.when)}; if unknown: ${s.if_unknown}.</sub>`);
   if (s.generic_text) L.push('', `Generic text (fact unknown): ${s.generic_text}`);
   for (const d of s.details ?? []) L.push('', `> _When ${d.needs.join(', ')} is known:_ ${d.text}`);
+  L.push(...helpLines(s));
   const tl = toolsLine(c, s.tools);
   if (tl) L.push('', tl);
   const scene = sceneLine(s);
@@ -99,7 +103,9 @@ function stepCard(c: Content, s: any): string[] {
 function inspectionCard(c: Content, d: any, result: (st: any) => string): string[] {
   const L = [`<sub>inspection · ${d.minutes} min</sub>`, '', d.text];
   if (d.applies_when) L.push('', `<sub>Only when ${cond(d.applies_when)}.</sub>`);
+  if (d.ride) L.push('', '<sub>Needs riding.</sub>');
   for (const x of d.details ?? []) L.push('', `> _When ${x.needs.join(', ')} is known:_ ${x.text}`);
+  L.push(...helpLines(d));
   const tl = toolsLine(c, d.tools);
   if (tl) L.push('', tl);
   const scene = sceneLine(d);

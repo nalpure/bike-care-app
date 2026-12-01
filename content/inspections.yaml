@@ -14,6 +14,8 @@ inspections:
     hands_off: true
     minutes: 1
     text: "Stand behind the bike and look at the rear derailleur, the part below the sprockets that guides the chain."
+    why: "A bent derailleur or hanger holds the chain out of line with the sprockets. Then the chain cannot move cleanly from one sprocket to the next, and no adjusting can fix that."
+    how: "The hanger is the small metal tab that holds the derailleur to the frame. Looking from behind, the small toothed wheels should be in line with the sprockets. A small bend is hard to see, so look for a lean or a twist."
     focus: [derailleur_hanger]
     show: [rear_derailleur, cassette, rear_end]
     view: hanger_from_behind
@@ -33,6 +35,8 @@ inspections:
     hands_off: true
     minutes: 1
     text: "Look at the chain below the pedals. Turn the pedals backwards slowly to see all of it."
+    why: "A dry, rusty or dirty chain moves stiffly and wears the sprockets faster. Shifting gets slow and noisy even when the derailleur is set well."
+    how: "A clean chain is metal-coloured with a light shine of oil. A dry chain looks dull, with orange-brown spots. A dirty chain has black grit that you can see or feel on the links."
     focus: [chain]
     view: chain_close
     animation: { target: crank, motion: rotate, direction: backward, amount: "slowly, two full turns", caption: "Turn the pedals backwards" }
@@ -53,8 +57,11 @@ inspections:
     title: "Test ride the gears"
     applies_when: { drive.gear_type: [derailleur] }
     hands_off: true
+    ride: true
     minutes: 3
     text: "Ride slowly on a quiet, flat path. Use only the right shifter and change one gear at a time, all the way up and down. Every gear should change quickly and run quietly."
+    why: "Gears can look right while the bike stands and still misbehave under the force of pedalling. A ride shows how the chain really behaves, and in which direction it is slow."
+    how: "Pedal lightly while you shift. A hard push on the pedals makes any chain shift badly. Note whether the trouble comes going to easier gears, the bigger sprockets, or to harder gears, the smaller sprockets."
     default: fine
     question: "Slow or rattling?"
     focus: [chain]
