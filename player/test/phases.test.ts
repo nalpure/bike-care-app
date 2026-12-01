@@ -1,6 +1,6 @@
 // The phases of every flow (docs/architecture/content-model.md, "How a flow runs"): position, facts, the save
-// offer, tools and parts, holding, then the main phase; intros before a phase of several screens; the holding
-// question only where the flow branches on it, with only the job's options, skipped with a work stand.
+// offer, tools and parts, holding, then the main phase; no intro screens (owner, 2026-11-30); the holding
+// question only where the flow branches on it and more than one option is left, skipped with a work stand.
 
 import { describe, expect, it } from 'vitest';
 import { Sandbox, show } from '../../tools/test/helpers.js';
@@ -14,11 +14,9 @@ import { walkProfile, worldOf } from './helpers.js';
 const profile = (id: string) => check.content!.profiles.get(id)!.def;
 const journeyOf = (p: any, id: string) => p.journeys.find((x: any) => x.id === id);
 
-/** A screen as these tests name it: `card <id>`, `intro <phase>`, else its kind. */
+/** A screen as these tests name it: `card <id>`, else its kind. */
 function nameOf(s: Screen): string {
-  if (s.kind === 'card') return `card ${s.card.id}`;
-  if ((s.kind as string) === 'intro') return `intro ${(s as any).phase}`;
-  return s.kind;
+  return s.kind === 'card' ? `card ${s.card.id}` : s.kind;
 }
 
 const names = (w: Walk) => w.steps.map((s) => nameOf(s.screen));
@@ -27,7 +25,6 @@ const names = (w: Walk) => w.steps.map((s) => nameOf(s.screen));
 function rank(s: Screen): number {
   switch (s.kind as string) {
     case 'position': return 0;
-    case 'intro': return (s as any).phase === 'facts' ? 1 : 6;
     case 'question': return 2;
     case 'keep': return 3;
     case 'tools': return 4;
@@ -49,6 +46,22 @@ function allWalks(): Array<{ id: string; w: Walk }> {
   return out;
 }
 
+/** The city bike's journey on a copy of the content whose shifting job offers only `offers` for holding the bike. */
+function cityWithOffers(offers: string): Walk {
+  const box = new Sandbox();
+  try {
+    const r = box
+      .replace('content/jobs/adjust-rear-shifting.yaml', 'choices: [{ hold_bike: [stand, hang, upside_down, ground] }]', `choices: [{ hold_bike: [${offers}] }]`)
+      .edit('profiles/unknown-bike.yaml', (d) => (d.profile.journeys[0].choices = { hold_bike: 'upside_down' }))
+      .run();
+    expect(show(r)).toBe('');
+    const p = r.content!.profiles.get('city-derailleur-no-stand')!.def;
+    return walkProfile(new Content(JSON.parse(r.bundle!)), p, journeyOf(p, 'slow-shifting-upside-down'));
+  } finally {
+    box.dispose();
+  }
+}
+
 describe('the phases of every flow', () => {
   const walks = allWalks();
 
@@ -65,29 +78,27 @@ describe('the phases of every flow', () => {
     }
   });
 
-  it('a diagnosis: one question has no intro, the checks start with one; the tutorial from it asks its own facts and shows its tools', () => {
+  it('no flow shows an intro screen: it costs a tap (owner, 2026-11-30)', () => {
+    for (const { id, w } of walks) expect(`${id}: ${names(w).filter((n) => n === 'intro').length} intros`).toBe(`${id}: 0 intros`);
+  });
+
+  it('a diagnosis goes from its questions to its checks; the tutorial from it asks its own facts and shows its tools', () => {
     const p = profile('city-derailleur-no-stand');
     const w = walkProfile(content, p, journeyOf(p, 'slow-shifting-upside-down'));
-    expect(names(w).slice(0, 12)).toEqual([
-      'question', 'keep', 'intro main', 'card derailleur-alignment', 'card chain-condition', 'card shift-test-ride',
-      'job', 'question', 'tools', 'choice', 'intro main', 'card turn-upside-down',
+    expect(names(w).slice(0, 10)).toEqual([
+      'question', 'keep', 'card derailleur-alignment', 'card chain-condition', 'card shift-test-ride',
+      'job', 'question', 'tools', 'choice', 'card turn-upside-down',
     ]);
     const asked = w.steps.filter((s) => s.screen.kind === 'question').map((s) => (s.screen as any).key);
     expect(asked).toEqual(['drive.shifting', 'drive.barrel_adjuster']);
   });
 
-  it('two questions or more start with the facts intro', () => {
-    const p = profile('unknown-bike');
-    const w = walkProfile(content, p, journeyOf(p, 'test-rides'));
-    expect(names(w).slice(0, 4)).toEqual(['intro facts', 'question', 'question', 'keep']);
-  });
-
   it('with a work stand ticked the holding question is skipped; the stand shows under Helpful with its warning, never the hook', () => {
     const p = profile('road-bike-stand');
     const w = walkProfile(content, p, journeyOf(p, 'chain-falls-off-on-test-ride'));
-    expect(names(w).slice(0, 10)).toEqual([
-      'intro main', 'card derailleur-alignment', 'card chain-condition', 'card shift-test-ride',
-      'job', 'question', 'keep', 'tools', 'intro main', 'card clamp-in-stand',
+    expect(names(w).slice(0, 8)).toEqual([
+      'card derailleur-alignment', 'card chain-condition', 'card shift-test-ride',
+      'job', 'question', 'keep', 'tools', 'card clamp-in-stand',
     ]);
     const tools = w.steps.find((s) => s.screen.kind === 'tools')!.screen as any;
     const stand = content.ix.choices.get('hold_bike').options.find((o: any) => o.id === 'stand');
@@ -108,59 +119,35 @@ describe('the phases of every flow', () => {
   });
 
   it('the holding question offers only the options the job allows', () => {
-    const box = new Sandbox();
-    try {
-      const r = box
-        .replace('content/jobs/adjust-rear-shifting.yaml', 'choices: [{ hold_bike: [stand, hang, upside_down, ground] }]', 'choices: [{ hold_bike: [stand, upside_down] }]')
-        .edit('profiles/unknown-bike.yaml', (d) => (d.profile.journeys[0].choices = { hold_bike: 'upside_down' }))
-        .run();
-      expect(show(r)).toBe('');
-      const p = r.content!.profiles.get('city-derailleur-no-stand')!.def;
-      const w = walkProfile(new Content(JSON.parse(r.bundle!)), p, journeyOf(p, 'slow-shifting-upside-down'));
-      const choice = w.steps.find((s) => s.screen.kind === 'choice')!.screen as any;
-      expect(choice.choice.options.map((o: any) => o.id)).toEqual(['upside_down']);
-    } finally {
-      box.dispose();
-    }
+    const w = cityWithOffers('stand, hang, upside_down');
+    const choice = w.steps.find((s) => s.screen.kind === 'choice')!.screen as any;
+    expect(choice.choice.options.map((o: any) => o.id)).toEqual(['hang', 'upside_down']);
   });
 
-  it('Back goes from the first card to the main intro, from there to the holding question, and from the first question to the facts intro', () => {
+  it('with one option left the holding question is not asked: that option is taken (owner, 2026-11-30)', () => {
+    const w = cityWithOffers('stand, upside_down');
+    expect(names(w)).not.toContain('choice');
+    expect(names(w).slice(names(w).indexOf('tools'), names(w).indexOf('tools') + 2)).toEqual(['tools', 'card turn-upside-down']);
+  });
+
+  it('Back goes from the first card to the holding question, and from there to the tools', () => {
     const p = profile('city-derailleur-no-stand');
     const j = new Journey(content, worldOf(p), { tutorial: 'adjust-rear-shifting' });
     const at = () => nameOf(j.screen());
-    expect(at()).toBe('intro facts');
-    (j as any).startPhase();
-    expect(at()).toBe('question');
-    j.back();
-    expect(at()).toBe('intro facts');
-    (j as any).startPhase();
     j.answerFact('drive.shifting', 'mechanical');
     j.answerFact('drive.barrel_adjuster', 'shifter');
     j.keepSkip();
     expect(at()).toBe('tools');
     j.startTutorial();
     expect(at()).toBe('choice');
-    j.choose('hold_bike', 'upside_down');
-    expect(at()).toBe('intro main');
     const before = JSON.stringify([j.screen(), j.garage()]);
-    (j as any).startPhase();
+    j.choose('hold_bike', 'upside_down');
     expect(at()).toBe('card turn-upside-down');
-    expect(j.peekBack()?.screen.kind).toBe('intro');
+    expect(j.peekBack()?.screen.kind).toBe('choice');
     j.backCard();
     expect(JSON.stringify([j.screen(), j.garage()])).toBe(before);
     j.back();
-    expect(at()).toBe('choice');
-  });
-
-  it('an old link without the intros still replays: the replay passes an intro by itself', () => {
-    const p = profile('city-derailleur-no-stand');
-    const w = walkProfile(content, p, journeyOf(p, 'bent-derailleur'));
-    expect(names(w)).toContain('intro main');
-    const rec = w.journey.recording();
-    const old = { ...rec, log: rec.log.filter(([name]) => name !== 'startPhase') };
-    const { journey, error } = Journey.replay(content, old);
-    expect(error).toBeUndefined();
-    expect(nameOf(journey.screen())).toBe(nameOf(w.journey.screen()));
+    expect(at()).toBe('tools');
   });
 
   it('the routine check asks its facts before its first check', () => {
