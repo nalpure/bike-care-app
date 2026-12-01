@@ -499,6 +499,12 @@ function checkTutorial(x: Ctx, t: any, e: Entry & { cases?: Map<string, YamlFile
   (t.choices ?? []).forEach((ch: string, i: number) => {
     if (!x.c.choices.has(ch)) err(x, sub(loc, 'choices', i), 'unknown-choice', `Choice "${ch}" is not in content/choices.yaml.`);
   });
+  for (const [ch, opts] of Object.entries<string[]>(t.offers ?? {})) {
+    const known = (x.c.choices.get(ch)?.def.options ?? []).map((o: any) => o.id);
+    opts.forEach((o, j) => {
+      if (known.length && !known.includes(o)) err(x, sub(loc, 'offers', ch, j), 'unknown-option', `Choice ${ch} has no option "${o}". Options: ${known.join(', ')}.`);
+    });
+  }
   (t.parts ?? []).forEach((p: string, i: number) => {
     if (!x.c.parts.has(p)) err(x, sub(loc, 'parts', i), 'unknown-part', `Part "${p}" does not exist.`);
   });

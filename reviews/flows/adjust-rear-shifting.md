@@ -2,7 +2,7 @@
 
 > Test build. The repair steps are unverified drafts and were not checked by a mechanic.
 
-<sub>Unit `flow:tutorial:adjust-rear-shifting` · hash `9855348c7a21` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
+<sub>Unit `flow:tutorial:adjust-rear-shifting` · hash `ecc31584d8c8` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 Everything read in this flow, in its order: questions, run choices, each branch, every card in full where it first appears (later by name), and the exits.
 Under each card: the profile journeys that show it, and a link that opens it in the dev app (`npm run dev`). Neither counts in the hash.
@@ -65,6 +65,8 @@ Animation: "A small ribbed knob you can turn by hand, where the gear cable goes 
 ### Run choice `hold_bike`
 
 "How will you hold the bike while you work?"
+
+<sub>Options this job offers: `stand`, `hang`, `upside_down`, `ground`.</sub>
 
 - **In a work stand** <sub>`stand`, recommended, needs Bike work stand</sub>
   - The easiest way. The rear wheel turns freely and the bike cannot fall.

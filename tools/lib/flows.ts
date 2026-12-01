@@ -218,7 +218,7 @@ function buildTutorialFlow(c: Content, t: TutorialEntry, agg: Aggregator): Tutor
   const ids = new ComboIds();
   const list = new QuestionList(t.def.questions, { file: t.file, path: ['tutorial', 'questions'] }, `tutorial ${t.def.id}`);
   for (const params of paramCombos(t.def.params)) {
-    const results = enumerate(c, (r) => resolveTutorial(c, t, r, params)).map((x) => ({ ...x, ...inOrder(x, t.def.questions, params) }));
+    const results = enumerate(c, (r) => resolveTutorial(c, t, r, params), {}, t.def.offers).map((x) => ({ ...x, ...inOrder(x, t.def.questions, params) }));
     for (const res of results) {
       const run = res.result;
       const sig = run.exit ? `exit|${run.exit.kind}|${run.exit.message}` : combined(run).map((i) => `${i.id}${i.generic ? '*' : ''}:${i.buttons.length}`).join(',');
@@ -382,7 +382,7 @@ function buildDiagnosisFlow(c: Content, d: Entry, agg: Aggregator): DiagnosisFlo
         if (t) {
           const fixed: Record<string, Value> = {};
           for (const [k, v] of Object.entries(res.assign)) if (!k.startsWith('choice.') && !k.startsWith('tool.')) fixed[k] = v;
-          const tres = enumerate(c, (r) => resolveTutorial(c, t, r, params), fixed);
+          const tres = enumerate(c, (r) => resolveTutorial(c, t, r, params), fixed, t.def.offers);
           if (tres.some((x) => x.result.exit && x.result.exit.kind === 'not_covered')) {
             agg.add('diagnosis-tutorial-coverage', run.checks[Math.max(dp.hitIndex, 0)].src, `diagnosis ${d.def.id}`,
               `This hit leads to job ${dp.job}, but tutorial ${t.def.id} says not covered for the same bike. Use covers_like for that job, or cover the bike in the tutorial.`, dp.id);
@@ -406,7 +406,7 @@ function checkRoutineQuestions(c: Content, ch: Entry, agg: Aggregator): void {
 export function tutorialTimeRange(c: Content, t: TutorialEntry, facts: Record<string, Value>, params: Record<string, string> = {}): string | null {
   const fixed: Record<string, Value> = {};
   for (const [k, v] of Object.entries(facts)) if (!k.startsWith('choice.') && !k.startsWith('tool.')) fixed[k] = v;
-  const mins = enumerate(c, (r) => resolveTutorial(c, t, r, params), fixed)
+  const mins = enumerate(c, (r) => resolveTutorial(c, t, r, params), fixed, t.def.offers)
     .filter((x) => !x.result.exit)
     .map((x) => minutesOf(combined(x.result)));
   if (!mins.length) return null;

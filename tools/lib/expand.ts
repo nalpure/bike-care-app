@@ -43,8 +43,14 @@ export function resolveDiagnosis(c: Content, d: Entry, r: R.Reader, params: Reco
 
 export { NeedKey, type Enumerated } from '../../core/resolve.js';
 
-export function enumerate<T>(c: Content, resolve: (r: R.Reader) => T, fixed: Record<string, Value> = {}): R.Enumerated<T>[] {
-  return R.enumerate(bundleOf(c).index, resolve, fixed);
+/**
+ * Every combination of the keys `resolve` reads. `offers` (a tutorial's: run choice -> the options its job
+ * offers) drops the combinations with an option the job does not offer, so no way is needed for them.
+ */
+export function enumerate<T>(c: Content, resolve: (r: R.Reader) => T, fixed: Record<string, Value> = {}, offers: Record<string, string[]> = {}): R.Enumerated<T>[] {
+  const all = R.enumerate(bundleOf(c).index, resolve, fixed);
+  const offered = (x: R.Enumerated<T>) => Object.entries(offers).every(([ch, opts]) => !(`choice.${ch}` in x.assign) || opts.includes(String(x.assign[`choice.${ch}`])));
+  return all.filter(offered);
 }
 
 export function factsAhead(c: Content, resolve: (r: R.Reader) => unknown, reader: (assumed: Record<string, Value>) => R.Reader): string[] {

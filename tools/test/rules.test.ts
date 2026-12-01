@@ -235,7 +235,7 @@ describe('rules broken on purpose', () => {
     const md = r.outputs!.files.get('reviews/flows/adjust-rear-shifting.md')!;
     expect(md).toContain('Upside down, on saddle and handlebar');
     expect(md).not.toContain('Hanging from a hook or a rope');
-    const ids = JSON.parse(r.bundle!).variants['adjust-rear-shifting'].set.variants.map((v: any) => v.id);
+    const ids = JSON.parse(r.bundle!).variants['adjust-rear-shifting'].variants.map((v: any) => v.id);
     expect(ids.length).toBeGreaterThan(0);
     expect(ids.filter((id: string) => id.includes('/hang'))).toEqual([]);
   });
@@ -243,7 +243,10 @@ describe('rules broken on purpose', () => {
   it('an offered holding option that does not exist, and a profile that picks one the job does not offer', () => {
     const r = sandbox().edit(JOB, (d) => (d.job.choices = [{ hold_bike: ['stand', 'hang', 'upside_down', 'floating'] }])).run();
     expect(errorsOf(r, 'unknown-option').map((x) => `${x.file}:${x.line}`), show(r)).toEqual([`${JOB}:${lineIn(JOB, '- floating')}`]);
-    expect(errorsOf(r, 'choice-not-offered').map((x) => `${x.file}:${x.line}`), show(r)).toEqual([`profiles/unknown-bike.yaml:${lineIn('profiles/unknown-bike.yaml', 'hold_bike: ground')}`]);
+    box!.dispose();
+    // The profile rules come from the walks, which run only when the references are sound.
+    const p = sandbox().edit(JOB, (d) => (d.job.choices = [{ hold_bike: ['stand', 'hang', 'upside_down'] }])).run();
+    expect(errorsOf(p, 'choice-not-offered').map((x) => `${x.file}:${x.line}`), show(p)).toEqual([`profiles/unknown-bike.yaml:${lineIn('profiles/unknown-bike.yaml', 'hold_bike: ground')}`]);
   });
 
   it('a condition on a fact without a question', () => {

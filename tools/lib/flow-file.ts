@@ -134,9 +134,11 @@ function questionCard(f: any): string[] {
   return L;
 }
 
-function choiceCard(c: Content, ch: any): string[] {
+/** A run choice with the options the job offers (`offered`; every option when undefined). */
+function choiceCard(c: Content, ch: any, offered?: string[]): string[] {
   const L = [`"${ch.question}"`, ''];
-  for (const o of ch.options) {
+  if (offered) L.push(`<sub>Options this job offers: ${offered.map((o) => `\`${o}\``).join(', ')}.</sub>`, '');
+  for (const o of ch.options.filter((x: any) => !offered || offered.includes(x.id))) {
     L.push(`- **${o.label}** <sub>\`${o.id}\`${o.recommended ? ', recommended' : ''}${o.requires_tools?.length ? `, needs ${o.requires_tools.map((t: string) => toolName(c, t)).join(', ')}` : ''}</sub>`);
     if (o.note) L.push(`  - ${o.note}`);
     if (o.warning) L.push(`  - ⚠ ${o.warning}`);
@@ -154,7 +156,7 @@ function askedLines(c: Content, def: any): string[] {
   }
   for (const id of def.choices ?? []) {
     const ch = c.choices.get(id)?.def;
-    if (ch) L.push(`### Run choice \`${id}\``, '', ...choiceCard(c, ch));
+    if (ch) L.push(`### Run choice \`${id}\``, '', ...choiceCard(c, ch, def.offers?.[id]));
   }
   return L;
 }

@@ -98,9 +98,16 @@ function profileRules(c: Content, p: Entry, j: any, ji: number, w: Walk, issues:
         throw new Error(`${id}: the app cannot finish this journey (${m.message}); a bug in core/journey.ts or core/walk.ts`);
     }
   }
+  // The tutorial whose run choices come next: the start's, or the one behind the last job screen.
+  let tut: string | undefined = j.start.tutorial;
   for (const s of w.steps) {
     if (s.screen.kind === 'job' && !s.screen.diy && j.job_choice === 'diy') {
       error('profile-job-choice', `Job ${s.screen.job.id} has no tutorial, so the owner can only choose the shop.`, 'job_choice');
+    }
+    if (s.screen.kind === 'job') tut = s.screen.job.tutorial;
+    for (const [name, ch, opt] of s.actions as Array<[string, string, string]>) {
+      const offers = name === 'choose' && tut ? c.tutorials.get(tut)?.def.offers?.[ch] : undefined;
+      if (offers && !offers.includes(opt)) error('choice-not-offered', `Job ${tut} offers ${ch}: ${offers.join(', ')}, not "${opt}".`, 'choices', ch);
     }
   }
   if (m) return;

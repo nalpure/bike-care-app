@@ -32,7 +32,8 @@ job:
   id: adjust-rear-shifting
   title: "Adjust the rear gears"
   difficulty: 2
-  choices: [hold_bike]
+  # Every way of holding the bike suits this job: on its wheels, the user adjusts while it stands and tests by riding.
+  choices: [{ hold_bike: [stand, hang, upside_down, ground] }]
   # Only a mechanical derailleur is covered, so the flow has no branch by mechanism.
   # Every diagnosis with covers_like this job reads these covers too.
   covers:

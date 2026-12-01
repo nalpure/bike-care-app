@@ -48,14 +48,6 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Meanwhile: a run choice asked at the start ("Do you have new pads to fit?") as a way, so the user decides before seeing the pads.
 - Proposal: a branch keyed by the answer of the card just before it: `- branch: { by: compare-pads, next: [...], worn: [...] }`, where `next` is the Next path and every other key a button id; the resolver (shared with the player) and the simulation enumerate each. Optional `parts` per branch.
 
-## R-08 A job offers only the ways of holding that suit it
-- 2026-11-27, requested by the agent that moved the content to one file per job (sketch of the disc-pad job). Schema change: yes
-- Needed for: a disc-pad tutorial's wheel-out way (pads that come out only with the wheel out), and any job that needs the wheel off the ground.
-- Problem: `choices: [hold_bike]` always offers every option, including "On its wheels". A combination that no way matches is a build error, and covers' `not_covered` would end the run with a message instead of not offering the option.
-- Meanwhile: none needed yet; the sketch would give the wheel-out way only stand, hang and upside down and add a `not_covered` entry for the rest.
-- Owner: accepted 2026-11-27.
-- Proposal: `choices: [{ hold_bike: [stand, hang, upside_down] }]` in the job header, or a `when` per way that the choice screen reads to grey out options with a short reason.
-
 ## R-09 A digest of every journey screen
 - 2026-11-29, moved from the old wishlist. Schema change: no. Importance: 2
 - Needed for: proving that an engine or content refactor changes nothing the user sees
