@@ -133,7 +133,7 @@ describe('keeping what a flow learned', () => {
     j.keepSave();
     write(store, j, b);
     expect(b.facts).toEqual(LEARNED);
-    expect(j.screen().kind).toBe('choice');
+    expect(j.screen().kind).toBe('tools');
   });
 
   it('skipping keeps the garage bike as it was, and the offer comes once', () => {
@@ -142,8 +142,8 @@ describe('keeping what a flow learned', () => {
     const j = new Journey(c, worldWith(b), shifting);
     answerShifting(j);
     j.keepSkip();
-    expect(j.screen().kind).toBe('choice');
-    j.choose('hold_bike', 'stand');
+    expect(j.screen().kind).toBe('tools');
+    j.startTutorial();
     expect(j.screen().kind).not.toBe('keep');
     write(store, j, b);
     expect(b.facts).toEqual({});

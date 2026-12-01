@@ -301,6 +301,10 @@ function checkButtons(x: Ctx, step: any, loc: Loc): void {
       err(x, sub(loc, 'buttons', i), 'same-outcome', `Buttons "${first}" and "${b.label}" lead to the same result. Merge them into one button, or make what follows differ.`);
     } else seen.set(key, b.label);
   });
+  // A tutorial can be swiped from start to end (owner, 2026-11-30): only a question leaves Next open on a card that can stop.
+  if (!step.question && buttons.some((b) => b.block || b.exit)) {
+    err(x, sub(loc, 'buttons'), 'tutorial-swipe', 'A tutorial card can be passed with Next: a step with a block or exit button needs a question, so its buttons are only the problems and Next means the goal is met.');
+  }
   if (!step.question && buttons.some((b) => b.block) && !buttons.some((b) => !b.block && !b.exit)) {
     err(x, sub(loc, 'buttons'), 'block-needs-fix', 'A step with a block button needs a good state the user can tap once it is fixed.');
   }
@@ -456,6 +460,9 @@ function checkInspectCall(x: Ctx, loc: Loc, id: string, outcomes: any, list: 'se
     } else ends.set(key, s);
   }
   const dflt = insp.def.default;
+  if (dflt === undefined) {
+    err(x, loc, 'tutorial-swipe', `A tutorial card can be passed with Next: inspection ${id} needs a default (the good state Next takes) and a question to be called in a tutorial.`);
+  }
   if (dflt !== undefined && dflt in outcomes && outcomes[dflt] !== 'continue') {
     err(x, sub(loc, 'outcomes', dflt), 'default-continues', `State "${dflt}" is the default of ${id} (Next means it), so its outcome must be continue.`);
   }

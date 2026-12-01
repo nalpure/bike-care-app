@@ -178,8 +178,10 @@ try {
             }
             break;
           }
-          // pre-steps: the chosen way of holding the bike, the answer to a bike question, else the first
-          // answer or the main button
+          // pre-steps: the work stand ticked only to hold the bike in it (then holding is not asked), the chosen
+          // way of holding the bike, the answer to a bike question, else the first answer or the main button
+          const stand = page.locator('[data-test="tool-bike-stand"]');
+          if (kind === 'tools' && (await stand.count()) && ((await stand.getAttribute('aria-checked')) === 'true') !== (bike.hold === 'stand')) await stand.click();
           const hold = page.locator(`[data-test="choice-${bike.hold}"]`);
           const ans = kind === 'question' && bike.answers?.[id] ? page.locator(`[data-test="answer-${bike.answers[id]}"]`)
             : kind === 'keep' ? page.locator('[data-test="keep-skip"]') : null;

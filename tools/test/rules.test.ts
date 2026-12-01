@@ -440,26 +440,35 @@ describe('rules broken on purpose', () => {
     expect(e[0].message).toContain('drive.gear_type');
   });
 
-  it('a profile journey that reaches a safety check without saying what the owner taps', () => {
+  it('a profile journey that reaches a check without saying what the owner taps', () => {
+    // A tutorial card never needs a tap (rule tutorial-swipe), so the check of a diagnosis shows it.
     const r = sandbox()
-      // an old-style step (no question): the buttons decide the path, so a journey must say which one
-      .edit(JOB, (d) => {
-        const s = step(d, 'check-low-limit-by-hand');
-        delete s.question;
-        s.buttons.unshift({ id: 'in-line', label: 'In line with the largest sprocket', text: 'The inner limit is safe.' });
-      })
-      .edit('profiles/road-bike-stand.yaml', (d) => (d.profile.journeys[0].tutorial_sees['check-low-limit-by-hand'] = 'in-line'))
-      .edit('profiles/unknown-bike.yaml', (d) => (d.profile.journeys[0].tutorial_sees['check-low-limit-by-hand'] = 'in-line'))
-      .edit('profiles/city-derailleur-no-stand.yaml', (d) => delete d.profile.journeys[0].tutorial_sees['check-low-limit-by-hand'])
+      .edit('profiles/city-derailleur-no-stand.yaml', (d) => delete d.profile.journeys[0].sees['chain-condition'])
       .run();
-    expect(errorsOf(r, 'profile-missing-sees'), show(r)).toHaveLength(1);
+    const e = errorsOf(r, 'profile-missing-sees');
+    expect(e, show(r)).toHaveLength(1);
+    expect(e[0].message).toContain('chain-condition');
+  });
+
+  it('a tutorial that cannot be swiped: a step that can block or exit without a question, an inspection call without a default', () => {
+    const r = sandbox()
+      .edit(JOB, (d) => {
+        delete step(d, 'test-ride-gears').question;
+        d.flow.work.unshift({ inspect: 'derailleur-alignment', outcomes: { straight: 'continue', crooked: { exit: { kind: 'unsafe', text: 'Do not ride. Take the bike to a shop.' } } } });
+      })
+      .run();
+    const e = errorsOf(r, 'tutorial-swipe');
+    expect(e, show(r)).toHaveLength(2);
+    expect(e.some((x) => x.file === JOB && x.message.includes('question'))).toBe(true);
+    expect(e.some((x) => x.message.includes('derailleur-alignment') && x.message.includes('default'))).toBe(true);
   });
 
   it('a profile journey that reaches a run choice it does not choose', () => {
-    const r = sandbox().replace(ROAD, '      choices: { hold_bike: stand }\n', '      choices: {}\n').run();
+    // The city bike: without a work stand the holding question is asked (with one it is skipped).
+    const r = sandbox().replace(CITY, '      choices: { hold_bike: upside_down }\n', '      choices: {}\n').run();
     const e = errorsOf(r, 'profile-missing-choice');
     expect(e, show(r)).toHaveLength(1);
-    expect([e[0].file, e[0].line]).toEqual([ROAD, lineIn(ROAD, '      choices: {}')]);
+    expect([e[0].file, e[0].line]).toEqual([CITY, lineIn(CITY, '      choices: {}')]);
     expect(e[0].message).toContain('hold_bike');
   });
 

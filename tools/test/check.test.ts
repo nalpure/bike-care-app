@@ -19,6 +19,20 @@ afterEach(() => {
 });
 
 describe('the real content', () => {
+  it('the report lists, per flow, how many questions the worst test bike gets', () => {
+    const r = runCheck(REPO, { write: false });
+    const rows = r.report!.split('\n').filter((l) => l.startsWith('| ['));
+    const cell = (flow: string) => {
+      const header = r.report!.split('\n').find((l) => l.startsWith('| Flow |'))!.split('|').map((x) => x.trim());
+      const row = rows.find((l) => l.startsWith(`| [${flow}]`))!.split('|').map((x) => x.trim());
+      return row[header.indexOf('Questions (worst test bike)')];
+    };
+    // The unknown bike knows nothing: the guide asks the gears, the shifting and the barrel adjuster.
+    expect(cell('adjust-rear-shifting')).toBe('3 (unknown-bike)');
+    expect(cell('gears-shift-badly')).toBe('2 (unknown-bike)');
+    expect(cell('routine-check')).toBe('1 (unknown-bike)');
+  });
+
   it('passes, with the expected paths and journeys', () => {
     const r = runCheck(REPO, { write: false });
     expect(show(r)).toBe('');
@@ -106,6 +120,8 @@ describe('the real content', () => {
   it('does not repeat an inspection answered earlier in the session, but re-checks after the work', () => {
     // No tutorial calls an inspection any more (2026-11-27), so the test puts one first in the work and one in the finish.
     const r = sandbox()
+      // A tutorial calls only an inspection with a default (rule tutorial-swipe).
+      .edit('content/inspections.yaml', (d) => Object.assign(d.inspections.find((x: any) => x.id === 'derailleur-alignment'), { default: 'straight', question: 'Looks bent?' }))
       .edit(JOB, (d) => {
         d.flow.work.unshift({ inspect: 'derailleur-alignment', outcomes: { straight: 'continue', crooked: { exit: { kind: 'unsafe', text: 'Do not ride. Take the bike to a shop.' } } } });
         const inspect = { inspect: 'shift-test-ride', outcomes: { fine: 'continue', 'slow-to-bigger': 'continue', 'slow-to-smaller': 'continue' } };

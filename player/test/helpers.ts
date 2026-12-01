@@ -33,6 +33,17 @@ export function walkProfile(
   return walk(c, variant, start, taps, { onScreen, onAction }, world);
 }
 
+/**
+ * From a tutorial's tools screen to its first card, in the order of the phases: the work stand ticked for
+ * `hold` stand (the holding question is then skipped), otherwise the holding question answered.
+ */
+export function startWork(j: Journey, hold = 'stand'): void {
+  const s = j.screen();
+  if (s.kind === 'tools' && hold === 'stand' && !s.ticked.includes('bike-stand')) j.toggleTool('bike-stand');
+  j.startTutorial();
+  if (j.screen().kind === 'choice') j.choose('hold_bike', hold);
+}
+
 /** The screens a walk showed: `card <id>` for a card, else the screen's kind. */
 export function screensOf(w: Walk): string[] {
   return w.steps.map((s) => (s.screen.kind === 'card' ? `card ${s.screen.card.id}` : s.screen.kind));

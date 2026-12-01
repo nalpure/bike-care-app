@@ -118,7 +118,7 @@ async function walk(page: Page, p: any, j: any, shotDir: string): Promise<{ endi
         if (on !== (p.tools ?? []).includes(tool)) await el.click();
       }
       await shot('tools-ticked');
-      await click(page, 'start');
+      await click(page, 'tools-ok');
     } else if (kind === 'card') {
       lastCard = id;
       const flow = await page.locator('article.step').getAttribute('data-flow');

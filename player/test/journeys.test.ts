@@ -106,6 +106,6 @@ describe('profile journeys in the player', () => {
     expect(todo.screen().kind).toBe('job');
     todo.jobDiy();
     const first = todo.screen();
-    expect(first.kind).toBe('choice');
+    expect(first.kind).toBe('tools');
   });
 });

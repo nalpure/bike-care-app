@@ -50,11 +50,6 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
       ]);
     case 'choice':
       return renderChoice(app, s);
-    case 'parts':
-      return screenWith(app, top(app, app.bikeName, 'Before you start'), [
-        h('h1.h2q', 'Parts you need'),
-        h('ul.list', s.parts.map((p) => h('li', h('div.li', h('span.tx', h('b', p.name ?? p.id), p.note ? h('span', p.note) : null))))),
-      ], [h('button.btn.primary.wide', { onclick: () => app.act((x) => x.partsOk(), 'next') }, 'I have them')]);
     case 'tools':
       return renderTools(app, j, s);
     case 'card':
@@ -214,7 +209,7 @@ function renderQuestion(app: App, j: Journey, s: Extract<Screen, { kind: 'questi
   }
   // allow_unknown: false (the barrel adjuster, owner 2026-11-27): only the answers; the help and the assistant are the way on.
   if (f?.allow_unknown !== false) body.push(h('button.link', { 'data-test': 'answer-unknown', onclick: () => answer(UNKNOWN) }, 'I\'ll check later'));
-  const head = top(app, app.bikeName, 'Before you start · one question');
+  const head = top(app, app.bikeName, 'About your bike');
   // A fact with 3D fields (owner, 2026-11-27): the question hosts the 3D view, like a card. The view is one
   // element that moves from screen to screen.
   if (!s.stage || app.store.data.textOnly) return screenWith(app, head, body);
@@ -266,13 +261,20 @@ function renderTools(app: App, j: Journey, s: Extract<Screen, { kind: 'tools' }>
     h('div.group', ids.map(tick)),
   );
   const missing = needed.filter((x) => !s.ticked.includes(x));
-  return screenWith(app, top(app, 'Your tools', 'Before you start'), [
+  // A ticked tool that answers a run choice (the work stand): the option is taken, its warning still applies.
+  const by = s.holdBy.filter((x) => s.ticked.includes(x.tool));
+  return screenWith(app, top(app, 'Tools and parts', 'Before you start'), [
     h('p.lead', 'Tick what you have. The guide uses this to pick its steps.'),
     needed.length ? tier('needed', 'Needed', 'The guide cannot be done properly without these.', needed) : null,
     ...open.map((u) => tier('oneof', 'One of these, depending on your bike', c.ix.tool_sets.get(u.set)?.tell_apart ?? 'Use the one that fits your bike.', u.options)),
     s.helpful.length ? tier('helpful', 'Helpful', 'Not needed, but they make it easier.', s.helpful) : null,
+    ...by.map((x) => h('div.note', { 'data-test': `hold-by-${x.tool}` }, h('span', 'How the bike is held: '), h('strong', x.label), h('span', '.'), x.warning ? h('span.warn', ` ${x.warning}`) : null)),
+    s.parts.length ? h('section.tier', { 'data-test': 'parts' },
+      h('div.tierhead', h('b', 'Parts you need')),
+      h('ul.list', s.parts.map((p) => h('li', h('div.li', h('span.tx', h('b', p.name ?? p.id), p.note ? h('span', p.note) : null))))),
+    ) : null,
     missing.length ? h('div.note', h('span', 'Not ticked yet: '), h('strong', missing.map((x) => c.toolName(x)).join('; ')), h('span', '. Some steps need it. You can still start and read along, or take the bike to a shop.')) : null,
-  ], [h('button.btn.primary.wide', { 'data-test': 'start', onclick: () => app.act((x) => x.startTutorial(), 'next') }, 'Start the guide')]);
+  ], [h('button.btn.primary.wide', { 'data-test': 'tools-ok', onclick: () => app.act((x) => x.startTutorial(), 'next') }, 'Next')]);
 }
 
 // ---------------------------------------------------------------- card column

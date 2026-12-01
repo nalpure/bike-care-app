@@ -308,18 +308,37 @@ class Render {
       if (first.exitKind === 'shop_only') L.push(...this.shopSummary(def.job));
       return 'other';
     }
-    // parts, run choices, then the tools list
+    // tools and parts, then the run choices (holding)
+    const tools = this.now();
+    if (tools?.kind !== 'tools') return 'other';
+    const ticked = new Set(tools.ticked);
+    for (const [name, tool] of this.step!.actions as Array<[string, string]>) if (name === 'toggleTool') ticked.has(tool) ? ticked.delete(tool) : ticked.add(tool);
+    this.i++;
+    const mark = (x: string) => (ticked.has(x) ? ' ✓' : '');
+    L.push(`Tools and parts. ${toolTiers(this.c, { required: tools.required, one_of: tools.oneOf, helpful: tools.helpful }, mark)}. (✓ = ticked)`, '');
+    if (tools.parts.length) L.push(`Parts: ${tools.parts.map((p: any) => p.name ?? p.id).join('; ')}.`, '');
     const choices: Record<string, string> = {};
-    for (let s = this.step; s && ['parts', 'choice', 'tool-question', 'keep'].includes(s.screen.kind); s = this.step) {
+    const shown = new Map<string, string[]>();
+    for (let s = this.step; s && ['choice', 'tool-question', 'keep'].includes(s.screen.kind); s = this.step) {
+      if (s.screen.kind === 'choice') shown.set(s.screen.choice.id, s.screen.choice.options.map((o: any) => o.id));
       for (const [name, ch, opt] of s.actions as Array<[string, string, string]>) if (name === 'choose') choices[ch] = opt;
       this.i++;
     }
-    const tools = this.now();
-    if (tools?.kind !== 'tools') return 'other';
-    this.i++;
-    for (const ch of def.choices ?? []) L.push(...choiceBlock(this.c, ch, choices[ch]));
-    const has = (x: string) => (this.prof.tools ?? []).includes(x);
-    L.push(`Tools picker. ${toolTiers(this.c, { required: tools.required, one_of: tools.oneOf, helpful: tools.helpful }, (x) => (has(x) ? ' ✓' : ''))}. (✓ = the owner has it)`, '');
+    for (const ch of def.choices ?? []) {
+      const question = `**${this.c.choices.get(ch)?.def.question}**`;
+      const by = tools.holdBy.find((h) => h.choice === ch && ticked.has(h.tool));
+      // The options the app could offer: the job's, without one a tool on the list answers (left unticked).
+      const left = (def.offers?.[ch] ?? this.c.choices.get(ch)?.def.options.map((o: any) => o.id) ?? []).filter((o: string) => !tools.holdBy.some((h) => h.choice === ch && h.option === o));
+      if (by) {
+        choices[ch] = by.option;
+        L.push(`${question} Not asked: ${toolName(this.c, by.tool)} is ticked, so "${by.label}".${by.warning ? ` ⚠ ${by.warning}` : ''}`, '');
+      } else if (shown.has(ch)) L.push(...choiceBlock(this.c, ch, choices[ch], shown.get(ch)));
+      else if (left.length === 1 && this.w.steps.some((s) => s.screen.kind === 'card' && s.screen.card.flowKind === 'tutorial')) {
+        choices[ch] = left[0];
+        const label = this.c.choices.get(ch)?.def.options.find((o: any) => o.id === left[0])?.label ?? left[0];
+        L.push(`${question} Not asked: only one way is left, so "${label}".`, '');
+      } else L.push(`${question} Not asked: the steps for this bike do not depend on it.`, '');
+    }
     const time = tutorialTimeRange(this.c, t, Object.fromEntries(this.known), params);
     L.push(`Time shown for this bike: ${time ?? '?'} (depends on how the bike is held).`, '');
 

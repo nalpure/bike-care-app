@@ -59,7 +59,7 @@ export function runCheck(root: string, opts: RunOptions): RunResult {
   const units = [...flowUnits(content, flows, result.profiles, variants), ...sheetUnits(content), ...journeyUnits(result.profiles)];
   result.review = statusOf(units, checkLedger(content, units, issues));
   result.outputs = { files: reviewFiles(result.review, journeyFiles(result.profiles)) };
-  result.report = renderReport(content, flows, result.profiles, issues, result.review);
+  result.report = renderReport(content, flows, result.profiles, issues, result.review, variants);
   result.bundle = issues.errors.length ? null : bundleText(opts.dev ? { ...bundle, variants: variantsField(variants) } : bundle);
   if (opts.write) writeOutputs(root, result.outputs, result.report, result.bundle);
 

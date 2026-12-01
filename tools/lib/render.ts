@@ -190,11 +190,12 @@ export function toolTiers(c: Content, t: ToolList, mark: (id: string) => string 
   return parts.join(sep);
 }
 
-export function choiceBlock(c: Content, choiceId: string, chosen: Value | undefined): string[] {
+/** A run choice and its options (`only`: the options the screen showed, in their order; all when undefined). */
+export function choiceBlock(c: Content, choiceId: string, chosen: Value | undefined, only?: string[]): string[] {
   const ch = c.choices.get(choiceId);
   if (!ch) return [];
   const L = [`**${ch.def.question}**`, ''];
-  for (const o of ch.def.options) {
+  for (const o of ch.def.options.filter((x: any) => !only || only.includes(x.id))) {
     const flags = [o.recommended ? 'recommended' : '', o.requires_tools?.length ? `needs: ${o.requires_tools.map((t: string) => toolName(c, t)).join(', ')}` : '']
       .filter(Boolean)
       .join('; ');

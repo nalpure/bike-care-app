@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { bundleText as raw } from './bundle.js';
 import { Content } from '../../core/content.js';
 import { Journey, type Screen } from '../../core/journey.js';
-import { worldWith } from './helpers.js';
+import { startWork, worldWith } from './helpers.js';
 
 
 function setup(change: (b: any) => void): Journey {
@@ -13,8 +13,7 @@ function setup(change: (b: any) => void): Journey {
   change(b);
   const c = new Content(b);
   const j = new Journey(c, worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
-  j.choose('hold_bike', 'stand');
-  j.startTutorial();
+  startWork(j);
   return j;
 }
 
@@ -137,8 +136,7 @@ describe('engine', () => {
       cs.case.sequence.unshift({ inspect: 'derailleur-alignment', outcomes: { straight: 'continue', crooked: { exit: { kind: 'unsafe', text: 'Do not ride.' } } } });
     }
     const j = new Journey(new Content(b), worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
-    j.choose('hold_bike', 'stand');
-    j.startTutorial();
+    startWork(j);
     const card = j.screen();
     expect(card.kind === 'card' && card.card.id).toBe('derailleur-alignment');
     expect(card.kind === 'card' && card.card.buttons.map((x) => x.id)).toEqual(['crooked']);
@@ -234,17 +232,15 @@ describe('the barrel adjuster: a fact with 3D, asked last in the facts phase (ow
   it('is not asked when the bike knows it, and the cards get it for the 3D view', () => {
     for (const v of ['derailleur', 'shifter', 'inline']) {
       const { j } = start({ ...PLAIN, [BARREL]: v });
-      expect(j.screen().kind).toBe('choice');
-      j.choose('hold_bike', 'stand');
-      j.startTutorial();
+      expect(j.screen().kind).toBe('tools');
+      startWork(j);
       expect(j.bikeFacts[BARREL]).toBe(v);
     }
   });
 
   it('a tutorial runs no checks: the work starts at once', () => {
     const { j } = start(KNOWN);
-    j.choose('hold_bike', 'stand');
-    j.startTutorial();
+    startWork(j);
     const s = j.screen();
     expect(s.kind === 'card' && s.card.itemKind).toBe('step');
   });
