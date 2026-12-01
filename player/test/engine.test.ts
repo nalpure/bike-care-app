@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { bundleText as raw } from './bundle.js';
 import { Content } from '../../core/content.js';
 import { Journey, type Screen } from '../../core/journey.js';
-import { worldWith } from './helpers.js';
+import { startWork, worldWith } from './helpers.js';
 
 
 function setup(change: (b: any) => void): Journey {
@@ -13,8 +13,7 @@ function setup(change: (b: any) => void): Journey {
   change(b);
   const c = new Content(b);
   const j = new Journey(c, worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
-  j.choose('hold_bike', 'stand');
-  j.startTutorial();
+  startWork(j);
   return j;
 }
 
@@ -137,8 +136,7 @@ describe('engine', () => {
       cs.case.sequence.unshift({ inspect: 'derailleur-alignment', outcomes: { straight: 'continue', crooked: { exit: { kind: 'unsafe', text: 'Do not ride.' } } } });
     }
     const j = new Journey(new Content(b), worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
-    j.choose('hold_bike', 'stand');
-    j.startTutorial();
+    startWork(j);
     const card = j.screen();
     expect(card.kind === 'card' && card.card.id).toBe('derailleur-alignment');
     expect(card.kind === 'card' && card.card.buttons.map((x) => x.id)).toEqual(['crooked']);
@@ -176,6 +174,10 @@ describe('the barrel adjuster: a fact with 3D, asked last in the facts phase (ow
         j.keepSkip();
         continue;
       }
+      if (s.kind === 'intro' && s.phase === 'facts') {
+        j.startPhase();
+        continue;
+      }
       if (s.kind !== 'question') break;
       asked.push(s.key);
       j.answerFact(s.key, answers[s.key]);
@@ -186,6 +188,8 @@ describe('the barrel adjuster: a fact with 3D, asked last in the facts phase (ow
 
   it('asks the plain questions first, then the barrel with its 3D', () => {
     const { j } = start(null);
+    expect(j.screen().kind).toBe('intro');
+    j.startPhase();
     const seen: any[] = [];
     for (let i = 0; i < 4; i++) {
       const s = j.screen();
@@ -228,29 +232,28 @@ describe('the barrel adjuster: a fact with 3D, asked last in the facts phase (ow
     expect(s.kind === 'question' && s.fact.answers.unknown).toBeUndefined();
     const { j: d } = start(null, () => {}, { diagnosis: 'gears-shift-badly' });
     expect(answer(d, PLAIN)).toEqual(['drive.gear_type', 'drive.shifting']);
-    expect(d.screen().kind).toBe('card');
+    expect(d.screen().kind === 'intro' && d.screen()).toMatchObject({ phase: 'main' });
   });
 
   it('is not asked when the bike knows it, and the cards get it for the 3D view', () => {
     for (const v of ['derailleur', 'shifter', 'inline']) {
       const { j } = start({ ...PLAIN, [BARREL]: v });
-      expect(j.screen().kind).toBe('choice');
-      j.choose('hold_bike', 'stand');
-      j.startTutorial();
+      expect(j.screen().kind).toBe('tools');
+      startWork(j);
       expect(j.bikeFacts[BARREL]).toBe(v);
     }
   });
 
   it('a tutorial runs no checks: the work starts at once', () => {
     const { j } = start(KNOWN);
-    j.choose('hold_bike', 'stand');
-    j.startTutorial();
+    startWork(j);
     const s = j.screen();
     expect(s.kind === 'card' && s.card.itemKind).toBe('step');
   });
 
   it('the diagnosis does not ask it', () => {
     const { j } = start(PLAIN, () => {}, { diagnosis: 'gears-shift-badly' });
+    j.startPhase();
     const s = j.screen();
     expect(s.kind === 'card' && s.card.id).toBe('derailleur-alignment');
   });
@@ -286,6 +289,8 @@ describe('a tutorial started on a bike it does not fit', () => {
 
   it('asks a needed fact first, then says why once the answer rules it out', () => {
     const { j, c } = start(null);
+    expect(j.screen().kind).toBe('intro');
+    j.startPhase();
     const q = j.screen();
     expect(q.kind === 'question' && q.key).toBe('drive.gear_type');
     j.answerFact('drive.gear_type', 'hub_gear');
@@ -322,6 +327,8 @@ describe('a check leads where the flow that runs it says (leads_to on the flow i
   };
   /** Taps `state` on each card in turn, as long as the flow shows cards; returns the screen after chain-condition. */
   const through = (j: Journey, taps: Record<string, string>) => {
+    expect(j.screen().kind).toBe('intro');
+    j.startPhase();
     for (let i = 0; i < 10; i++) {
       const s = j.screen();
       if (s.kind !== 'card') return s;

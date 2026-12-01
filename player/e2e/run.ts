@@ -118,6 +118,8 @@ async function walk(page: Page, p: any, j: any, shotDir: string): Promise<{ endi
         if (on !== (p.tools ?? []).includes(tool)) await el.click();
       }
       await shot('tools-ticked');
+      await click(page, 'tools-ok');
+    } else if (kind === 'intro') {
       await click(page, 'start');
     } else if (kind === 'card') {
       lastCard = id;
@@ -219,12 +221,17 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     await page.locator('.tabbar button', { hasText: 'Repair' }).click();
     await click(page, 'diagnosis-gears-shift-badly');
     await click(page, 'pick-road-bike-stand');
-    expect((await view(page)).startsWith('journey:card'), `no card after choosing the bike (${await view(page)})`);
+    // The checks start with their intro (owner, 2026-11-30).
+    expect((await view(page)) === 'journey:intro:main', `no intro before the checks (${await view(page)})`);
+    await click(page, 'start');
+    expect((await view(page)).startsWith('journey:card'), `no card after the intro (${await view(page)})`);
     const first = await view(page);
     const slots = () => page.evaluate(() => [...document.querySelectorAll('.guide > .slot')].map((s) => s.className.replace('slot ', '').replace(' lit', '')).join(','));
-    expect(!(await slots()).includes('prev'), `the first card has a card above it (${await slots()})`);
+    // Above the first card is the intro (Back leads there), not a card.
+    const above = () => page.evaluate(() => document.querySelector<HTMLElement>('.guide > .slot.prev')?.dataset.key ?? '');
+    expect((await above()).startsWith('screen:intro'), `the first card has something else than the intro above it (${await above()})`);
     await page.locator('[data-test^="btn-"]').first().click();
-    expect((await slots()) === 'cur,next', `after the answer the next card is not drawn below (${await slots()})`);
+    expect((await slots()) === 'prev,cur,next', `after the answer the next card is not drawn below (${await slots()})`);
     expect(await page.locator('.guide > .slot.next [data-test]').count() === 0, 'the next card carries test ids (taps would reach it)');
     const guide = (await page.locator('.guide').boundingBox())!;
     const mid = guide.x + guide.width / 2;

@@ -88,6 +88,7 @@ describe('profile journeys in the player', () => {
     // As the app does: the world comes from the store, and each journey's garage result is written back.
     const world = () => ({ bike: store.bike(bike.id)!, tools: store.data.tools, session, date: today() });
     const routine = new Journey(content, world(), { check: j.start.check });
+    routine.startPhase();
     for (let i = 0; i < 20 && routine.screen().kind === 'card'; i++) {
       const s = routine.screen();
       if (s.kind !== 'card') break;
@@ -106,6 +107,6 @@ describe('profile journeys in the player', () => {
     expect(todo.screen().kind).toBe('job');
     todo.jobDiy();
     const first = todo.screen();
-    expect(first.kind).toBe('choice');
+    expect(first.kind).toBe('tools');
   });
 });

@@ -192,10 +192,15 @@ export function walk(
         // The owner goes on without saving; the answers still count for this flow.
         act('keepSkip');
         break;
-      case 'parts':
-        act('partsOk');
+      case 'intro':
+        act('startPhase');
         break;
       case 'tools':
+        // A tool that answers a run choice (the work stand) is ticked exactly when the variant chose its option.
+        for (const h of s.holdBy) {
+          const want = v.choices?.[h.choice];
+          if (want !== undefined && (want === h.option) !== s.ticked.includes(h.tool)) act('toggleTool', h.tool);
+        }
         act('startTutorial');
         break;
       case 'card': {

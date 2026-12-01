@@ -48,6 +48,13 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Meanwhile: a run choice asked at the start ("Do you have new pads to fit?") as a way, so the user decides before seeing the pads.
 - Proposal: a branch keyed by the answer of the card just before it: `- branch: { by: compare-pads, next: [...], worn: [...] }`, where `next` is the Next path and every other key a button id; the resolver (shared with the player) and the simulation enumerate each. Optional `parts` per branch.
 
+## R-11 A tools phase for diagnoses and the routine check
+- 2026-11-30, the owner, during part D2a. Schema change: no. Importance: 1
+- Needed for: "Every flow runs … tools and parts" (`docs/architecture/content-model.md`, Phases) once a check of a diagnosis or the routine check lists a tool
+- Problem: only tutorials have the tools and parts screen (`Journey.toolsScreen`). Their checks are hands-off and list no tools today, so the screen would always be empty; the owner chose to build it later.
+- Meanwhile: a check's tools show only on its card (`needs`).
+- Proposal: the diagnosis and the routine check merge their planned checks' tools into the same screen, shown only when the list is not empty; the tick state goes on their stage like the tutorial's `TutState.ticked`.
+
 ## R-10 Shorter screen links
 - 2026-11-30, the owner, during part 2. Schema change: no. Importance: 1
 - Needed for: "Copy link" and the link stored with every tester's note (`core/link.ts`)

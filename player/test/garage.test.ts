@@ -17,6 +17,9 @@ const shifting = { tutorial: 'adjust-rear-shifting' };
 /** Answers the three questions the shifting guide asks a bike nothing is known about (the barrel's last, with 3D). */
 function answerShifting(j: Journey, gear: string = 'derailleur'): void {
   let s = j.screen();
+  expect(s.kind === 'intro' && s.phase).toBe('facts');
+  j.startPhase();
+  s = j.screen();
   expect(s.kind === 'question' && s.key).toBe('drive.gear_type');
   j.answerFact('drive.gear_type', gear);
   s = j.screen();
@@ -133,7 +136,7 @@ describe('keeping what a flow learned', () => {
     j.keepSave();
     write(store, j, b);
     expect(b.facts).toEqual(LEARNED);
-    expect(j.screen().kind).toBe('choice');
+    expect(j.screen().kind).toBe('tools');
   });
 
   it('skipping keeps the garage bike as it was, and the offer comes once', () => {
@@ -142,8 +145,8 @@ describe('keeping what a flow learned', () => {
     const j = new Journey(c, worldWith(b), shifting);
     answerShifting(j);
     j.keepSkip();
-    expect(j.screen().kind).toBe('choice');
-    j.choose('hold_bike', 'stand');
+    expect(j.screen().kind).toBe('tools');
+    j.startTutorial();
     expect(j.screen().kind).not.toBe('keep');
     write(store, j, b);
     expect(b.facts).toEqual({});
@@ -198,6 +201,7 @@ describe('keeping what a flow learned', () => {
     const store = new Store(memoryKV());
     const b = store.addBike('Blue', p.facts);
     const j = new Journey(c, worldWith(b), { check: c.routineCheck().id });
+    j.startPhase();
     for (let i = 0; i < 30; i++) {
       const s = j.screen();
       if (s.kind !== 'card') break;

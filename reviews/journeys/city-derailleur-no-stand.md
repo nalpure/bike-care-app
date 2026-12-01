@@ -22,6 +22,8 @@ Questions the app asks first:
 
 #### Checks
 
+An intro screen comes first: the checks.
+
 ##### 1. Look at the rear derailleur · `derailleur-alignment` · inspection · 1 min
 
 Stand behind the bike and look at the rear derailleur, the part below the sprockets that guides the chain.
@@ -68,11 +70,10 @@ Questions:
 
 1. "Where is the barrel adjuster?" → At the shifter <sub>(with the 3D view)</sub>
 
+Tools and parts. Needed: none. One of these, depending on your part: Small cross-head screwdriver or Small hex keys (Look at the small screws on the back of the rear derailleur. A cross in the screw head needs the screwdriver. A six-sided hole needs a hex key.). Helpful: Bike work stand. (✓ = ticked)
+
 **How will you hold the bike while you work?**
 
-- In a work stand (recommended; needs: Bike work stand)
-  - The easiest way. The rear wheel turns freely and the bike cannot fall.
-  - ⚠ Heavy bikes, such as e-bikes, can be too heavy for a small stand. Check the stand's maximum load.
 - Hanging from a hook or a rope (needs: Strong hook or rope that can carry the bike)
   - The rear wheel hangs free, so you can turn the pedals by hand.
   - ⚠ The hook or rope must carry the whole bike. A heavy bike can fall and hurt you.
@@ -82,7 +83,7 @@ Questions:
 - On its wheels, and test with short rides
   - Needs no tools, but takes longer. You adjust while the bike stands and test by riding.
 
-Tools picker. Needed: none. One of these, depending on your part: Small cross-head screwdriver or Small hex keys (Look at the small screws on the back of the rear derailleur. A cross in the screw head needs the screwdriver. A six-sided hole needs a hex key.). Helpful: Soft mat or old blanket. (✓ = the owner has it)
+An intro screen comes first: the steps.
 
 Time shown for this bike: 24 to 29 min (depends on how the bike is held).
 
@@ -244,6 +245,8 @@ Questions the app asks first:
 
 #### Checks
 
+An intro screen comes first: the checks.
+
 ##### 1. Look at the rear derailleur · `derailleur-alignment` · inspection · 1 min
 
 Stand behind the bike and look at the rear derailleur, the part below the sprockets that guides the chain.
@@ -279,6 +282,8 @@ The owner chooses: **Take it to a shop**.
 <sub>journey id `routine-check-slow-shifting`</sub>
 
 ### Routine check
+
+An intro screen comes first: the checks.
 
 ##### 1. Look at the rear derailleur · `derailleur-alignment` · inspection · 1 min
 

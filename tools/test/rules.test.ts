@@ -456,10 +456,11 @@ describe('rules broken on purpose', () => {
   });
 
   it('a profile journey that reaches a run choice it does not choose', () => {
-    const r = sandbox().replace(ROAD, '      choices: { hold_bike: stand }\n', '      choices: {}\n').run();
+    // The city bike: without a work stand the holding question is asked (with one it is skipped).
+    const r = sandbox().replace(CITY, '      choices: { hold_bike: upside_down }\n', '      choices: {}\n').run();
     const e = errorsOf(r, 'profile-missing-choice');
     expect(e, show(r)).toHaveLength(1);
-    expect([e[0].file, e[0].line]).toEqual([ROAD, lineIn(ROAD, '      choices: {}')]);
+    expect([e[0].file, e[0].line]).toEqual([CITY, lineIn(CITY, '      choices: {}')]);
     expect(e[0].message).toContain('hold_bike');
   });
 

@@ -107,6 +107,7 @@ describe('Back and the garage result', () => {
     const p = check.content!.profiles.get('city-derailleur-no-stand')!.def;
     const j = p.journeys.find((x: any) => x.id === 'routine-check-slow-shifting');
     const journey = new Journey(content, worldWith({ facts: { ...p.facts, ...p.answers } }), fromProfile(p, j).start);
+    journey.startPhase();
     const s = journey.screen();
     expect(s.kind).toBe('card');
     if (s.kind !== 'card') return;
@@ -133,11 +134,10 @@ describe('Back and the garage result', () => {
     expect(journey.garage().bike!.facts).toEqual(LEARNED);
   });
 
-  it('tools ticked for a guide are part of the journey: Back past "Start the guide" takes them out again', () => {
+  it('tools ticked for a guide are part of the journey: Back past the tools screen takes them out again', () => {
     needGarage();
     const KNOWN = { 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.barrel_adjuster': 'derailleur' };
     const journey = new Journey(content, worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
-    journey.choose('hold_bike', 'stand');
     const s = journey.screen();
     expect(s.kind).toBe('tools');
     if (s.kind !== 'tools') return;

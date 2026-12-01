@@ -9,7 +9,7 @@
 
 import { evaluate, substCondition, substParams, UNKNOWN, type Value } from './conditions.js';
 import {
-  combined, enumerate, factsAhead, findJumpTarget, knownCoverageExit, leadsOf, minutesOf, NeedKey, neverAsked, nextQuestion, readRoutine, resolveDiagnosis, resolveTutorial, skippedBy,
+  combined, enumerate, factsPhase, findJumpTarget, knownCoverageExit, leadsOf, minutesOf, NeedKey, neverAsked, nextQuestion, readRoutine, resolveDiagnosis, resolveTutorial, skippedBy,
   type DiagnosisRun, type Lead, type PathItem, type Reader, type ToolList, type ToolSetUse, type TutorialRun, mergeTools,
 } from './resolve.js';
 import type { Content } from './content.js';
@@ -46,7 +46,7 @@ export interface World {
  * once: it is logged, then the screen is read to settle. A new action goes into this list.
  */
 export const ACTIONS = [
-  'answerPosition', 'answerFact', 'answerTool', 'choose', 'partsOk', 'toggleTool', 'startTutorial', 'tap', 'untap', 'next', 'back',
+  'answerPosition', 'answerFact', 'answerTool', 'choose', 'startPhase', 'toggleTool', 'startTutorial', 'tap', 'untap', 'next', 'back',
   'backCard', 'exitShowHow', 'exitFindShop', 'jobDiy', 'jobShop', 'notFixed', 'markDone', 'openTodo', 'keepSave', 'keepSkip', 'close',
 ] as const;
 
@@ -113,14 +113,34 @@ export interface ShopSummary {
   price?: string;
 }
 
+/**
+ * A tool on the tools list that answers a run choice: ticked, the option is taken and its question is skipped
+ * (the work stand and hold_bike: stand). The UI shows the option's warning, which still applies.
+ */
+export interface HoldBy {
+  tool: string;
+  choice: string;
+  option: string;
+  label: string;
+  warning?: string;
+}
+
+/** The phases that can start with an intro screen (owner, 2026-11-30): facts and the main phase, when each can take several screens. */
+export type IntroPhase = 'facts' | 'main';
+
 export type Screen =
   | { kind: 'position'; param: string; values: string[]; canBack: boolean }
+  /** Before a phase of several screens: which phase comes. The UI words it; no numbers (owner, 2026-11-30). */
+  | { kind: 'intro'; phase: IntroPhase; flowKind: Card['flowKind']; canBack: boolean }
   /** stage: the fact's optional 3D (owner, 2026-11-27); such a question comes after every plain one */
   | { kind: 'question'; key: string; fact: any; n: number; canBack: boolean; stage?: { focus: string[]; show?: string[]; view?: string; animation?: any } }
   | { kind: 'tool-question'; tool: string; canBack: boolean }
   | { kind: 'choice'; choice: any; chosen?: string; canBack: boolean }
-  | { kind: 'parts'; parts: any[]; canBack: boolean }
-  | { kind: 'tools'; required: string[]; oneOf: ToolSetUse[]; helpful: string[]; ticked: string[]; canBack: boolean }
+  /**
+   * Tools and parts, one screen before the holding question: the tools every offered way of holding the bike
+   * uses (never the tools a holding option needs), plus `holdBy` (the work stand) under helpful.
+   */
+  | { kind: 'tools'; required: string[]; oneOf: ToolSetUse[]; helpful: string[]; ticked: string[]; parts: any[]; holdBy: HoldBy[]; canBack: boolean }
   | { kind: 'card'; card: Card }
   | { kind: 'exit'; exitKind: ExitKind; message: string; canJump: boolean; putBack: string[]; /** state labels still set; the stage shows the bike as it is held */ labels: string[]; canBack: boolean }
   /**
@@ -153,8 +173,10 @@ interface TutState {
   tools: string[] | null;
   ticked: string[];
   toolAnswers: Record<string, boolean>;
-  partsDone: boolean;
   started: boolean;
+  /** the intro of the facts phase or of the main phase was passed (`startPhase`) */
+  factsIntro?: boolean;
+  mainIntro?: boolean;
   /** visited item indexes into the combined list, in order */
   path: number[];
   /** tapped button or state id per item index */
@@ -166,8 +188,8 @@ interface TutState {
 }
 
 type Stage =
-  | { k: 'diag'; id: string; params: Record<string, string>; i: number; tap?: string; started: boolean }
-  | { k: 'routine'; id: string; i: number; tap?: string; made: number }
+  | { k: 'diag'; id: string; params: Record<string, string>; i: number; tap?: string; started: boolean; factsIntro?: boolean; mainIntro?: boolean }
+  | { k: 'routine'; id: string; i: number; tap?: string; made: number; factsIntro?: boolean; mainIntro?: boolean }
   | { k: 'job'; job: string; urgency?: string; params: Record<string, string> }
   | { k: 'tut'; t: TutState }
   | { k: 'shop'; summary: ShopSummary }
@@ -197,7 +219,7 @@ interface Snapshot {
 
 /** How a screen without a card is named in notes. */
 const SCREEN_TITLE: Record<string, string> = {
-  tools: 'Tools list', parts: 'Parts you need', exit: 'End of the guide', 'not-covered': 'Not covered yet', job: 'What now?',
+  tools: 'Tools and parts', intro: 'What comes next', exit: 'End of the guide', 'not-covered': 'Not covered yet', job: 'What now?',
   shop: 'For the shop', done: 'Done', todo: 'To-do result', keep: 'Keep what was learned', position: 'Which one?', 'tool-question': 'Do you have this tool?',
 };
 
@@ -219,7 +241,7 @@ export class Journey {
   private bike: Bike;
   /** the garage bike of the world, as it was at the start (never changed); null for an unknown bike */
   private readonly base: Bike | null;
-  /** the user's tools: part of the journey, so Back takes back what "Start the guide" ticked */
+  /** the user's tools: part of the journey, so Back takes back what the tools screen ticked */
   private tools: string[];
   private session: Session;
   private readonly date: string;
@@ -299,15 +321,24 @@ export class Journey {
    */
   static replay(c: Content, rec: Recording): { journey: Journey; error?: string } {
     const journey = new Journey(c, rec.world, rec.start);
+    // A link made before the phase intros (2026-11-30) has no startPhase: an intro it meets is passed by itself.
+    const passIntros = (j: Journey, name: string) => {
+      if (name === 'startPhase' || name === 'back' || name === 'backCard') return;
+      for (let n = 0; n < 3 && j.screen().kind === 'intro'; n++) j.startPhase();
+    };
     for (const [i, [name, ...args]] of rec.log.entries()) {
       try {
         if (!(ACTIONS as readonly string[]).includes(name)) throw new Error('no such action');
+        passIntros(journey, name);
         const wrong = misfit(journey.screen(), name, args);
         if (wrong) throw new Error(wrong);
         (journey as any)[name](...args);
       } catch (e) {
         const good = new Journey(c, rec.world, rec.start);
-        for (const [n, ...a] of rec.log.slice(0, i)) (good as any)[n](...a);
+        for (const [n, ...a] of rec.log.slice(0, i)) {
+          passIntros(good, n);
+          (good as any)[n](...a);
+        }
         return { journey: good, error: `action ${i + 1} (${name}) failed: ${e instanceof Error ? e.message : String(e)}` };
       }
     }
@@ -514,7 +545,7 @@ export class Journey {
     return undefined;
   };
 
-  /** assumed: keys taken as answered, to look at the paths ahead (`nextFact`) */
+  /** assumed: keys taken as answered, to look at the paths ahead (`factsScreen`, `toolsScreen`) */
   private reader(t?: TutState, assumed: Record<string, Value> = {}): Reader {
     const ask = (key: string): Value => {
       if (key in assumed) return assumed[key];
@@ -582,10 +613,32 @@ export class Journey {
 
   /**
    * The facts phase: the fact to ask next, in the order the flow's author wrote (`questions`, owner 2026-11-27).
-   * A fact is asked only while a path still ahead reads it (`factsAhead` tries every open choice and answer).
+   * A fact is asked only while a path still ahead reads it (`factsPhase` tries every open choice and answer).
+   * A phase that can still take two questions or more starts with its intro (`flags.factsIntro` once passed).
+   * Undefined when the phase is over.
    */
-  private nextFact(order: string[] | undefined, run: (r: Reader) => unknown, t: TutState | undefined, params: Record<string, string>): string | undefined {
-    return nextQuestion(order, factsAhead(this.c.ix, run, (assumed) => this.reader(t, assumed)), params);
+  private factsScreen(
+    flags: { factsIntro?: boolean }, flowKind: Card['flowKind'], order: string[] | undefined,
+    run: (r: Reader) => unknown, t: TutState | undefined, params: Record<string, string>,
+  ): Screen | undefined {
+    const fp = factsPhase(this.c.ix, run, (assumed) => this.reader(t, assumed));
+    const q = nextQuestion(order, fp.ahead, params);
+    if (!q) return undefined;
+    if (!flags.factsIntro && fp.longest >= 2) return { kind: 'intro', phase: 'facts', flowKind, canBack: this.canBack };
+    return this.questionScreen(q);
+  }
+
+  /** The intro's Start: the phase begins (a diagnosis starts on its next screen read, a tutorial on its first card). */
+  startPhase(): void {
+    const scr = this.screen();
+    if (scr.kind !== 'intro') return;
+    this.snapshot();
+    const s = this.st.stage;
+    const flags = s.k === 'tut' ? s.t : s.k === 'diag' || s.k === 'routine' ? s : null;
+    if (!flags) return;
+    if (scr.phase === 'facts') flags.factsIntro = true;
+    else flags.mainIntro = true;
+    if (s.k === 'tut' && scr.phase === 'main') this.begin(s.t);
   }
 
   /** Answer to a fact question; "unknown" is "I'll check later" and is kept for this sitting only. */
@@ -604,6 +657,7 @@ export class Journey {
     if (s.k !== 'tut') return;
     this.snapshot();
     s.t.toolAnswers[tool] = has;
+    this.beginIfReady(s.t);
   }
 
   answerPosition(param: string, value: string): void {
@@ -617,7 +671,7 @@ export class Journey {
 
   screen(): Screen {
     const s = this.flowScreen();
-    if (this.offer !== 'ask' || s.kind === 'closed' || s.kind === 'question' || s.kind === 'tool-question' || s.kind === 'position') return s;
+    if (this.offer !== 'ask' || s.kind === 'closed' || s.kind === 'question' || s.kind === 'tool-question' || s.kind === 'position' || (s.kind === 'intro' && s.phase === 'facts')) return s;
     // Once per flow, on the screen after the questions; for an unknown bike also at the end when
     // the flow made findings (to-do items need a garage bike).
     const learned = this.learned();
@@ -760,12 +814,14 @@ export class Journey {
     if (!d) return { kind: 'not-covered', message: 'This symptom is not covered yet.', canBack: this.canBack };
     const pos = this.positionOf(d.params, s.params);
     if (pos) return pos;
-    const q = this.nextFact(d.questions, (r) => resolveDiagnosis(this.c.ix, d, r, s.params), undefined, s.params);
-    if (q) return this.questionScreen(q);
+    const facts = this.factsScreen(s, 'diagnosis', d.questions, (r) => resolveDiagnosis(this.c.ix, d, r, s.params), undefined, s.params);
+    if (facts) return facts;
     const res = this.diagRun(s);
     if ('need' in res) return this.questionScreen(res.need);
     const run = res.ok;
     if (run.exit) return { kind: 'not-covered', message: run.exit.message, canBack: this.canBack };
+    // Not started after the facts: its checks wait for the intro's Start (`ensureDiagStarted`).
+    if (!s.started) return { kind: 'intro', phase: 'main', flowKind: 'diagnosis', canBack: this.canBack };
     const ch = run.checks[s.i];
     if (!ch) return { kind: 'closed' };
     const visible = run.checks.filter((x) => !x.skipped);
@@ -832,12 +888,16 @@ export class Journey {
     this.diagAdvance(s, res.ok);
   }
 
-  /** The diagnosis starts on its first check once its questions are answered. */
+  /**
+   * The diagnosis starts on its first check once its questions are answered, and, when it has two checks
+   * or more for this bike, once its intro was passed.
+   */
   private ensureDiagStarted(): void {
     const s = this.st.stage;
     if (s.k !== 'diag' || s.started) return;
     const res = this.diagRun(s);
     if (!('ok' in res) || res.ok.exit) return;
+    if (!s.mainIntro && res.ok.checks.filter((x) => !x.skipped).length >= 2) return;
     s.started = true;
     this.diagAdvance(s, res.ok);
   }
@@ -860,12 +920,18 @@ export class Journey {
     const items = this.routineItems(s.id);
     // The facts phase first, in the author's order; then skip what does not apply to this bike.
     const check = this.c.ix.checks.get(s.id);
-    const q = this.nextFact(check?.questions, (r) => readRoutine(this.c.ix, check, r), undefined, {});
-    if (q) return this.questionScreen(q);
+    const facts = this.factsScreen(s, 'routine', check?.questions, (r) => readRoutine(this.c.ix, check, r), undefined, {});
+    if (facts) return facts;
+    const applies = (it: (typeof items)[number]) =>
+      this.tryResolve(() => !it.def.applies_when || evaluate(substCondition(it.def.applies_when, it.pos ? { pos: it.pos } : {}), this.reader().ask));
+    if (!s.mainIntro && s.i === 0) {
+      const all = items.map(applies);
+      const need = all.find((x) => 'need' in x);
+      if (need && 'need' in need) return this.questionScreen(need.need);
+      if (all.filter((x) => 'ok' in x && x.ok).length >= 2) return { kind: 'intro', phase: 'main', flowKind: 'routine', canBack: this.canBack };
+    }
     while (s.i < items.length) {
-      const it = items[s.i];
-      const params: Record<string, string> = it.pos ? { pos: it.pos } : {};
-      const res = this.tryResolve(() => !it.def.applies_when || evaluate(substCondition(it.def.applies_when, params), this.reader().ask));
+      const res = applies(items[s.i]);
       if ('need' in res) return this.questionScreen(res.need);
       if (res.ok) break;
       s.i++;
@@ -981,7 +1047,7 @@ export class Journey {
   private newTut(id: string, params: Record<string, string>): TutState {
     return {
       id, params, choices: {}, tools: null, ticked: [...this.tools], toolAnswers: {},
-      partsDone: false, started: false, path: [], taps: {}, jumped: false,
+      started: false, path: [], taps: {}, jumped: false,
     };
   }
 
@@ -1176,36 +1242,84 @@ export class Journey {
     if (early) return early;
     const pos = this.positionOf(def.params, t.params);
     if (pos) return pos;
-    // The facts phase comes first: every fact a path ahead reads, in the author's order, before parts and choices.
-    const q = this.nextFact(def.questions, (r) => resolveTutorial(this.c.ix, def, r, t.params), t, t.params);
-    if (q) return this.questionScreen(q);
+    // The phases in order (content-model.md): facts (the save offer follows from `screen()`), tools and parts,
+    // holding, then the main phase's intro.
+    const facts = this.factsScreen(t, 'tutorial', def.questions, (r) => resolveTutorial(this.c.ix, def, r, t.params), t, t.params);
+    if (facts) return facts;
     const res = this.tutRun(t);
-    if ('need' in res) {
-      // A tool question waits until the run choices are made (a choice may bring the tool).
-      if (res.need.startsWith('tool.') && !(def.choices ?? []).some((c: string) => !(c in t.choices))) return this.questionScreen(res.need);
-    } else if (res.ok.exit) {
+    if ('ok' in res && res.ok.exit) {
       const ex = res.ok.exit;
       if (ex.kind === 'not_covered' || ex.kind === 'uncovered') return { kind: 'not-covered', message: ex.message, canBack: this.canBack };
       return { kind: 'exit', exitKind: ex.kind, message: ex.message, canJump: false, putBack: [], labels: [], canBack: this.canBack };
     }
-    if (!t.partsDone && def.parts?.length) return { kind: 'parts', parts: def.parts.map((id: string) => this.c.part(id) ?? { id, name: id }), canBack: this.canBack };
-    for (const ch of def.choices ?? []) {
-      if (!(ch in t.choices)) return { kind: 'choice', choice: this.c.ix.choices.get(ch), canBack: this.canBack };
-    }
+    if (!t.tools) return this.toolsScreen(t, def);
     if ('need' in res) {
-      return res.need.startsWith('choice.') ? { kind: 'not-covered', message: 'This guide is not available for this choice.', canBack: this.canBack } : this.questionScreen(res.need);
+      // A run choice is asked only when the flow reads it for this bike, with only the options the job offers.
+      if (!res.need.startsWith('choice.')) return this.questionScreen(res.need);
+      const id = res.need.slice(7);
+      const ch = this.c.ix.choices.get(id);
+      if (!ch || !(def.choices ?? []).includes(id)) return { kind: 'not-covered', message: 'This guide is not available for this choice.', canBack: this.canBack };
+      // An option a tool on the list answers (the work stand) was left unticked, so it is not offered here.
+      const byTool = this.holdBy(def, [id]).map((x) => x.option);
+      const options = ch.options.filter((o: any) => this.offered(def, id).includes(o.id) && !byTool.includes(o.id));
+      return { kind: 'choice', choice: { ...ch, options }, canBack: this.canBack };
     }
-    if (!t.tools) {
-      const tools = this.toolSummary(combined(res.ok));
-      const listed = [...tools.required, ...tools.one_of.flatMap((u) => u.options), ...tools.helpful];
-      const ticked = [...new Set([...t.ticked, ...this.impliedTools(t)])].filter((x) => listed.includes(x));
-      return { kind: 'tools', required: tools.required, oneOf: tools.one_of, helpful: tools.helpful, ticked, canBack: this.canBack };
-    }
+    if (!t.mainIntro && this.countRemaining(t, combined(res.ok), res.ok, -1) >= 2) return { kind: 'intro', phase: 'main', flowKind: 'tutorial', canBack: this.canBack };
     return { kind: 'closed' };
   }
 
-  private toolSummary(items: PathItem[]): ToolList {
-    return mergeTools(items.map((it) => it.tools));
+  /** The options of a run choice this tutorial's job offers (all of them when it names none). */
+  private offered(def: any, choice: string): string[] {
+    return def.offers?.[choice] ?? (this.c.ix.choices.get(choice)?.options ?? []).map((o: any) => o.id);
+  }
+
+  /**
+   * The tools that answer a run choice: the recommended offered option's required tools (the work stand for
+   * hold_bike). Only for the choices the flow reads; the other options' tools (the hook) are never listed.
+   */
+  private holdBy(def: any, choices: string[]): HoldBy[] {
+    const out: HoldBy[] = [];
+    for (const id of choices) {
+      const o = this.c.ix.choices.get(id)?.options.find((x: any) => x.recommended && this.offered(def, id).includes(x.id));
+      for (const tool of o?.requires_tools ?? []) out.push({ tool, choice: id, option: o.id, label: o.label, ...(o.warning ? { warning: o.warning } : {}) });
+    }
+    return out;
+  }
+
+  /**
+   * Tools and parts, before the holding question (owner, 2026-11-30). Lists the tools every way the run choices
+   * still allow uses (a way's own aid, the mat for upside down, shows only on its card), never a tool a
+   * choice's option needs, and the work stand (`holdBy`) as helpful.
+   */
+  private toolsScreen(t: TutState, def: any): Screen {
+    const lists: ToolList[] = [];
+    const read = new Set<string>();
+    let runs = 0;
+    const tryAll = (assumed: Record<string, Value>): void => {
+      if (++runs > 2000) throw new Error('The tools list exceeded 2000 combinations. Split the flow.');
+      const res = this.tryResolve(() => resolveTutorial(this.c.ix, def, this.reader(t, assumed), t.params));
+      if ('ok' in res) {
+        if (!res.ok.exit) lists.push(mergeTools(combined(res.ok).map((it) => it.tools)));
+      } else if (res.need.startsWith('choice.')) {
+        read.add(res.need.slice(7));
+        for (const o of this.offered(def, res.need.slice(7))) tryAll({ ...assumed, [res.need]: o });
+      } else if (res.need.startsWith('tool.')) {
+        for (const v of [true, false]) tryAll({ ...assumed, [res.need]: v });
+      }
+    };
+    tryAll({});
+    const holdBy = this.holdBy(def, [...read]);
+    const optionTools = new Set([...read].flatMap((id) => (this.c.ix.choices.get(id)?.options ?? []).flatMap((o: any) => o.requires_tools ?? [])));
+    const names = (l: ToolList) => [...l.required, ...l.helpful, ...l.one_of.flatMap((u) => u.options)];
+    const everyWay = (x: string) => lists.every((l) => names(l).includes(x)) && !optionTools.has(x);
+    const all = mergeTools(lists);
+    const required = all.required.filter(everyWay);
+    const oneOf = all.one_of.filter((u) => lists.every((l) => l.one_of.some((v) => v.set === u.set)));
+    const helpful = [...new Set([...all.helpful.filter(everyWay), ...holdBy.map((h) => h.tool).filter((x) => !required.includes(x))])];
+    const listed = [...required, ...oneOf.flatMap((u) => u.options), ...helpful];
+    const ticked = [...new Set([...t.ticked, ...this.impliedTools(t)])].filter((x) => listed.includes(x));
+    const parts = (def.parts ?? []).map((id: string) => this.c.part(id) ?? { id, name: id });
+    return { kind: 'tools', required, oneOf, helpful, ticked, parts, holdBy, canBack: this.canBack };
   }
 
   choose(choiceId: string, option: string): void {
@@ -1213,13 +1327,7 @@ export class Journey {
     if (s.k !== 'tut') return;
     this.snapshot();
     s.t.choices[choiceId] = option;
-  }
-
-  partsOk(): void {
-    const s = this.st.stage;
-    if (s.k !== 'tut') return;
-    this.snapshot();
-    s.t.partsDone = true;
+    this.beginIfReady(s.t);
   }
 
   toggleTool(id: string): void {
@@ -1229,7 +1337,10 @@ export class Journey {
     t.ticked = t.ticked.includes(id) ? t.ticked.filter((x) => x !== id) : [...t.ticked, id];
   }
 
-  /** Confirms the tool picker and opens the first card. */
+  /**
+   * Confirms the tools and parts screen (the name is older than the phases; links keep it). A ticked tool that
+   * answers a run choice takes its option (the work stand: the holding question is skipped).
+   */
   startTutorial(): void {
     const s = this.st.stage;
     if (s.k !== 'tut') return;
@@ -1241,6 +1352,17 @@ export class Journey {
     // Remember the user's tools for the next run.
     const listed = [...scr.required, ...scr.oneOf.flatMap((u) => u.options), ...scr.helpful];
     this.tools = [...new Set([...this.tools.filter((x) => !listed.includes(x)), ...t.ticked])];
+    for (const h of scr.holdBy) if (t.tools.includes(h.tool) && !(h.choice in t.choices)) t.choices[h.choice] = h.option;
+    this.beginIfReady(t);
+  }
+
+  /** Opens the first card when nothing is left before the work and the main phase needs no intro. */
+  private beginIfReady(t: TutState): void {
+    if (!t.started && this.preScreen(t, this.c.ix.tutorials.get(t.id)).kind === 'closed') this.begin(t);
+  }
+
+  /** The main phase begins: the first card. */
+  private begin(t: TutState): void {
     const res = this.tutRun(t);
     if (!('ok' in res)) return;
     t.started = true;
@@ -1428,6 +1550,7 @@ function misfit(s: Screen, name: string, args: any[]): string | null {
   if (name === 'answerTool' && !(s.kind === 'tool-question' && s.tool === id)) return `tool ${id} is not asked here`;
   if (name === 'choose' && !(s.kind === 'choice' && s.choice.id === id)) return `choice ${id} is not asked here`;
   if (name === 'markDone' && !(s.kind === 'done' && s.job)) return 'there is no job to mark done here';
+  if (name === 'startPhase' && s.kind !== 'intro') return 'there is no intro here';
   return null;
 }
 
