@@ -19,6 +19,20 @@ afterEach(() => {
 });
 
 describe('the real content', () => {
+  it('the report lists, per flow, how many questions the worst test bike gets', () => {
+    const r = runCheck(REPO, { write: false });
+    const rows = r.report!.split('\n').filter((l) => l.startsWith('| ['));
+    const cell = (flow: string) => {
+      const header = r.report!.split('\n').find((l) => l.startsWith('| Flow |'))!.split('|').map((x) => x.trim());
+      const row = rows.find((l) => l.startsWith(`| [${flow}]`))!.split('|').map((x) => x.trim());
+      return row[header.indexOf('Questions (worst test bike)')];
+    };
+    // The unknown bike knows nothing: the guide asks the gears, the shifting and the barrel adjuster.
+    expect(cell('adjust-rear-shifting')).toBe('3 (unknown-bike)');
+    expect(cell('gears-shift-badly')).toBe('2 (unknown-bike)');
+    expect(cell('routine-check')).toBe('1 (unknown-bike)');
+  });
+
   it('passes, with the expected paths and journeys', () => {
     const r = runCheck(REPO, { write: false });
     expect(show(r)).toBe('');
