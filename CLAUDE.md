@@ -26,7 +26,15 @@ A phone app that helps a beginner diagnose and fix their bike step by step, with
 
 - **Questions first, then act.** Ask what you need before you start, in one batch. After that, take the cautious default and carry on. Stop and ask only before a change that is expensive to revert: deleting what git cannot recover, anything published or outward-facing, a format others build on, a change that spreads across several places.
 - **Waiting for the owner mid-task** (blocked, or a question came up that the cautious default cannot settle), and you are not a subagent: ask in the chat, then send a PushNotification (load it with ToolSearch; skip it if there is none): one line under 200 characters that leads with what the owner must do.
-- **Your choices** never go into a file, and never into the documentation as if the owner had decided them. They go into your report (below): the decisions you made, and the questions for what you could not settle.
+- **Your choices** never go into a file, and never into the documentation as if the owner had decided them. They go into the body of the commit that makes them, so they survive an interrupted session, and from there into your report (below). Write `Decision: X over Y, because Z; undo by …` only for a choice that
+  1. changes what the user sees or does in a way the owner did not spell out (screens, wording, order of steps, what a tap does);
+  2. goes against or beyond the plan (a part dropped, postponed, done differently or added);
+  3. changes or removes an existing test, or makes one less strict;
+  4. sets something later work builds on (a data format, a file layout others read, a boundary between areas, a new dependency);
+  5. takes a shortcut that leaves work for later;
+  6. or has another real impact the owner should know about.
+
+  Not naming, where code sits within an area, how a refactor was done, or what a guide or the schema already decides. When unsure: had the owner been watching, would they have wanted a say? Write `Question: …` for each point you settled with the cautious default because you could not settle it yourself.
 - **An owner answer** that will matter later goes where it applies, as a rule: the area's guide, the job file's header comment, or `docs/architecture/content-model.md`. Only what the code, the schema and the check's rules do not already enforce. Never a decisions file or a log.
 - A doubt about mechanics goes to `content/review/<job>.md`, never into the content as a fact.
 

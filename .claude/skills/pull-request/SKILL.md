@@ -36,10 +36,13 @@ command (`npm run dev`, `npm run walk ...`), which test bike, which screens or
 a link that opens them, and what the owner should see there.
 
 ## Decisions I made
-One line each: what you chose over what, why, how to undo it.
+One line each: what you chose over what, why, how to undo it. Start from the
+`Decision:` lines in `git log origin/main..HEAD`, so a report written by a new
+session still has them.
 
 ## Questions for you
-Numbered, one per point you could not settle or want the owner to confirm.
+Numbered, one per point you could not settle or want the owner to confirm,
+including the `Question:` lines in the log.
 Each answerable without opening the code: what it affects, the options,
 your recommendation.
 
