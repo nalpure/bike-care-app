@@ -106,6 +106,8 @@ describe('the real content', () => {
   it('does not repeat an inspection answered earlier in the session, but re-checks after the work', () => {
     // No tutorial calls an inspection any more (2026-11-27), so the test puts one first in the work and one in the finish.
     const r = sandbox()
+      // A tutorial calls only an inspection with a default (rule tutorial-swipe).
+      .edit('content/inspections.yaml', (d) => Object.assign(d.inspections.find((x: any) => x.id === 'derailleur-alignment'), { default: 'straight', question: 'Looks bent?' }))
       .edit(JOB, (d) => {
         d.flow.work.unshift({ inspect: 'derailleur-alignment', outcomes: { straight: 'continue', crooked: { exit: { kind: 'unsafe', text: 'Do not ride. Take the bike to a shop.' } } } });
         const inspect = { inspect: 'shift-test-ride', outcomes: { fine: 'continue', 'slow-to-bigger': 'continue', 'slow-to-smaller': 'continue' } };
