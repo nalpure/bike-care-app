@@ -9,7 +9,7 @@
 
 import { evaluate, substCondition, substParams, UNKNOWN, type Value } from './conditions.js';
 import {
-  combined, enumerate, factsPhase, findJumpTarget, knownCoverageExit, leadsOf, minutesOf, NeedKey, neverAsked, nextQuestion, readRoutine, resolveDiagnosis, resolveTutorial, skippedBy,
+  combined, enumerate, factsAhead, findJumpTarget, knownCoverageExit, leadsOf, minutesOf, NeedKey, neverAsked, nextQuestion, readRoutine, resolveDiagnosis, resolveTutorial, skippedBy,
   type DiagnosisRun, type Lead, type PathItem, type Reader, type ToolList, type ToolSetUse, type TutorialRun, mergeTools,
 } from './resolve.js';
 import type { Content } from './content.js';
@@ -46,7 +46,7 @@ export interface World {
  * once: it is logged, then the screen is read to settle. A new action goes into this list.
  */
 export const ACTIONS = [
-  'answerPosition', 'answerFact', 'answerTool', 'choose', 'startPhase', 'toggleTool', 'startTutorial', 'tap', 'untap', 'next', 'back',
+  'answerPosition', 'answerFact', 'answerTool', 'choose', 'toggleTool', 'startTutorial', 'tap', 'untap', 'next', 'back',
   'backCard', 'exitShowHow', 'exitFindShop', 'jobDiy', 'jobShop', 'notFixed', 'markDone', 'openTodo', 'keepSave', 'keepSkip', 'close',
 ] as const;
 
@@ -125,13 +125,8 @@ export interface HoldBy {
   warning?: string;
 }
 
-/** The phases that can start with an intro screen (owner, 2026-11-30): facts and the main phase, when each can take several screens. */
-export type IntroPhase = 'facts' | 'main';
-
 export type Screen =
   | { kind: 'position'; param: string; values: string[]; canBack: boolean }
-  /** Before a phase of several screens: which phase comes. The UI words it; no numbers (owner, 2026-11-30). */
-  | { kind: 'intro'; phase: IntroPhase; flowKind: Card['flowKind']; canBack: boolean }
   /** stage: the fact's optional 3D (owner, 2026-11-27); such a question comes after every plain one */
   | { kind: 'question'; key: string; fact: any; n: number; canBack: boolean; stage?: { focus: string[]; show?: string[]; view?: string; animation?: any } }
   | { kind: 'tool-question'; tool: string; canBack: boolean }
@@ -174,9 +169,6 @@ interface TutState {
   ticked: string[];
   toolAnswers: Record<string, boolean>;
   started: boolean;
-  /** the intro of the facts phase or of the main phase was passed (`startPhase`) */
-  factsIntro?: boolean;
-  mainIntro?: boolean;
   /** visited item indexes into the combined list, in order */
   path: number[];
   /** tapped button or state id per item index */
@@ -188,8 +180,8 @@ interface TutState {
 }
 
 type Stage =
-  | { k: 'diag'; id: string; params: Record<string, string>; i: number; tap?: string; started: boolean; factsIntro?: boolean; mainIntro?: boolean }
-  | { k: 'routine'; id: string; i: number; tap?: string; made: number; factsIntro?: boolean; mainIntro?: boolean }
+  | { k: 'diag'; id: string; params: Record<string, string>; i: number; tap?: string; started: boolean }
+  | { k: 'routine'; id: string; i: number; tap?: string; made: number }
   | { k: 'job'; job: string; urgency?: string; params: Record<string, string> }
   | { k: 'tut'; t: TutState }
   | { k: 'shop'; summary: ShopSummary }
@@ -219,7 +211,7 @@ interface Snapshot {
 
 /** How a screen without a card is named in notes. */
 const SCREEN_TITLE: Record<string, string> = {
-  tools: 'Tools and parts', intro: 'What comes next', exit: 'End of the guide', 'not-covered': 'Not covered yet', job: 'What now?',
+  tools: 'Tools and parts', exit: 'End of the guide', 'not-covered': 'Not covered yet', job: 'What now?',
   shop: 'For the shop', done: 'Done', todo: 'To-do result', keep: 'Keep what was learned', position: 'Which one?', 'tool-question': 'Do you have this tool?',
 };
 
@@ -321,24 +313,15 @@ export class Journey {
    */
   static replay(c: Content, rec: Recording): { journey: Journey; error?: string } {
     const journey = new Journey(c, rec.world, rec.start);
-    // A link made before the phase intros (2026-11-30) has no startPhase: an intro it meets is passed by itself.
-    const passIntros = (j: Journey, name: string) => {
-      if (name === 'startPhase' || name === 'back' || name === 'backCard') return;
-      for (let n = 0; n < 3 && j.screen().kind === 'intro'; n++) j.startPhase();
-    };
     for (const [i, [name, ...args]] of rec.log.entries()) {
       try {
         if (!(ACTIONS as readonly string[]).includes(name)) throw new Error('no such action');
-        passIntros(journey, name);
         const wrong = misfit(journey.screen(), name, args);
         if (wrong) throw new Error(wrong);
         (journey as any)[name](...args);
       } catch (e) {
         const good = new Journey(c, rec.world, rec.start);
-        for (const [n, ...a] of rec.log.slice(0, i)) {
-          passIntros(good, n);
-          (good as any)[n](...a);
-        }
+        for (const [n, ...a] of rec.log.slice(0, i)) (good as any)[n](...a);
         return { journey: good, error: `action ${i + 1} (${name}) failed: ${e instanceof Error ? e.message : String(e)}` };
       }
     }
@@ -613,32 +596,10 @@ export class Journey {
 
   /**
    * The facts phase: the fact to ask next, in the order the flow's author wrote (`questions`, owner 2026-11-27).
-   * A fact is asked only while a path still ahead reads it (`factsPhase` tries every open choice and answer).
-   * A phase that can still take two questions or more starts with its intro (`flags.factsIntro` once passed).
-   * Undefined when the phase is over.
+   * A fact is asked only while a path still ahead reads it (`factsAhead` tries every open choice and answer).
    */
-  private factsScreen(
-    flags: { factsIntro?: boolean }, flowKind: Card['flowKind'], order: string[] | undefined,
-    run: (r: Reader) => unknown, t: TutState | undefined, params: Record<string, string>,
-  ): Screen | undefined {
-    const fp = factsPhase(this.c.ix, run, (assumed) => this.reader(t, assumed));
-    const q = nextQuestion(order, fp.ahead, params);
-    if (!q) return undefined;
-    if (!flags.factsIntro && fp.longest >= 2) return { kind: 'intro', phase: 'facts', flowKind, canBack: this.canBack };
-    return this.questionScreen(q);
-  }
-
-  /** The intro's Start: the phase begins (a diagnosis starts on its next screen read, a tutorial on its first card). */
-  startPhase(): void {
-    const scr = this.screen();
-    if (scr.kind !== 'intro') return;
-    this.snapshot();
-    const s = this.st.stage;
-    const flags = s.k === 'tut' ? s.t : s.k === 'diag' || s.k === 'routine' ? s : null;
-    if (!flags) return;
-    if (scr.phase === 'facts') flags.factsIntro = true;
-    else flags.mainIntro = true;
-    if (s.k === 'tut' && scr.phase === 'main') this.begin(s.t);
+  private nextFact(order: string[] | undefined, run: (r: Reader) => unknown, t: TutState | undefined, params: Record<string, string>): string | undefined {
+    return nextQuestion(order, factsAhead(this.c.ix, run, (assumed) => this.reader(t, assumed)), params);
   }
 
   /** Answer to a fact question; "unknown" is "I'll check later" and is kept for this sitting only. */
@@ -671,7 +632,7 @@ export class Journey {
 
   screen(): Screen {
     const s = this.flowScreen();
-    if (this.offer !== 'ask' || s.kind === 'closed' || s.kind === 'question' || s.kind === 'tool-question' || s.kind === 'position' || (s.kind === 'intro' && s.phase === 'facts')) return s;
+    if (this.offer !== 'ask' || s.kind === 'closed' || s.kind === 'question' || s.kind === 'tool-question' || s.kind === 'position') return s;
     // Once per flow, on the screen after the questions; for an unknown bike also at the end when
     // the flow made findings (to-do items need a garage bike).
     const learned = this.learned();
@@ -814,14 +775,12 @@ export class Journey {
     if (!d) return { kind: 'not-covered', message: 'This symptom is not covered yet.', canBack: this.canBack };
     const pos = this.positionOf(d.params, s.params);
     if (pos) return pos;
-    const facts = this.factsScreen(s, 'diagnosis', d.questions, (r) => resolveDiagnosis(this.c.ix, d, r, s.params), undefined, s.params);
-    if (facts) return facts;
+    const q = this.nextFact(d.questions, (r) => resolveDiagnosis(this.c.ix, d, r, s.params), undefined, s.params);
+    if (q) return this.questionScreen(q);
     const res = this.diagRun(s);
     if ('need' in res) return this.questionScreen(res.need);
     const run = res.ok;
     if (run.exit) return { kind: 'not-covered', message: run.exit.message, canBack: this.canBack };
-    // Not started after the facts: its checks wait for the intro's Start (`ensureDiagStarted`).
-    if (!s.started) return { kind: 'intro', phase: 'main', flowKind: 'diagnosis', canBack: this.canBack };
     const ch = run.checks[s.i];
     if (!ch) return { kind: 'closed' };
     const visible = run.checks.filter((x) => !x.skipped);
@@ -888,16 +847,12 @@ export class Journey {
     this.diagAdvance(s, res.ok);
   }
 
-  /**
-   * The diagnosis starts on its first check once its questions are answered, and, when it has two checks
-   * or more for this bike, once its intro was passed.
-   */
+  /** The diagnosis starts on its first check once its questions are answered. */
   private ensureDiagStarted(): void {
     const s = this.st.stage;
     if (s.k !== 'diag' || s.started) return;
     const res = this.diagRun(s);
     if (!('ok' in res) || res.ok.exit) return;
-    if (!s.mainIntro && res.ok.checks.filter((x) => !x.skipped).length >= 2) return;
     s.started = true;
     this.diagAdvance(s, res.ok);
   }
@@ -920,18 +875,12 @@ export class Journey {
     const items = this.routineItems(s.id);
     // The facts phase first, in the author's order; then skip what does not apply to this bike.
     const check = this.c.ix.checks.get(s.id);
-    const facts = this.factsScreen(s, 'routine', check?.questions, (r) => readRoutine(this.c.ix, check, r), undefined, {});
-    if (facts) return facts;
-    const applies = (it: (typeof items)[number]) =>
-      this.tryResolve(() => !it.def.applies_when || evaluate(substCondition(it.def.applies_when, it.pos ? { pos: it.pos } : {}), this.reader().ask));
-    if (!s.mainIntro && s.i === 0) {
-      const all = items.map(applies);
-      const need = all.find((x) => 'need' in x);
-      if (need && 'need' in need) return this.questionScreen(need.need);
-      if (all.filter((x) => 'ok' in x && x.ok).length >= 2) return { kind: 'intro', phase: 'main', flowKind: 'routine', canBack: this.canBack };
-    }
+    const q = this.nextFact(check?.questions, (r) => readRoutine(this.c.ix, check, r), undefined, {});
+    if (q) return this.questionScreen(q);
     while (s.i < items.length) {
-      const res = applies(items[s.i]);
+      const it = items[s.i];
+      const params: Record<string, string> = it.pos ? { pos: it.pos } : {};
+      const res = this.tryResolve(() => !it.def.applies_when || evaluate(substCondition(it.def.applies_when, params), this.reader().ask));
       if ('need' in res) return this.questionScreen(res.need);
       if (res.ok) break;
       s.i++;
@@ -1243,9 +1192,9 @@ export class Journey {
     const pos = this.positionOf(def.params, t.params);
     if (pos) return pos;
     // The phases in order (content-model.md): facts (the save offer follows from `screen()`), tools and parts,
-    // holding, then the main phase's intro.
-    const facts = this.factsScreen(t, 'tutorial', def.questions, (r) => resolveTutorial(this.c.ix, def, r, t.params), t, t.params);
-    if (facts) return facts;
+    // holding, then the first card.
+    const q = this.nextFact(def.questions, (r) => resolveTutorial(this.c.ix, def, r, t.params), t, t.params);
+    if (q) return this.questionScreen(q);
     const res = this.tutRun(t);
     if ('ok' in res && res.ok.exit) {
       const ex = res.ok.exit;
@@ -1254,18 +1203,38 @@ export class Journey {
     }
     if (!t.tools) return this.toolsScreen(t, def);
     if ('need' in res) {
-      // A run choice is asked only when the flow reads it for this bike, with only the options the job offers.
+      // A run choice is asked only when the flow reads it for this bike and more than one option is left
+      // (`autoChoose` takes a single one).
       if (!res.need.startsWith('choice.')) return this.questionScreen(res.need);
       const id = res.need.slice(7);
       const ch = this.c.ix.choices.get(id);
-      if (!ch || !(def.choices ?? []).includes(id)) return { kind: 'not-covered', message: 'This guide is not available for this choice.', canBack: this.canBack };
-      // An option a tool on the list answers (the work stand) was left unticked, so it is not offered here.
-      const byTool = this.holdBy(def, [id]).map((x) => x.option);
-      const options = ch.options.filter((o: any) => this.offered(def, id).includes(o.id) && !byTool.includes(o.id));
+      const options = this.choiceOptions(def, id);
+      if (!ch || !(def.choices ?? []).includes(id) || !options.length) return { kind: 'not-covered', message: 'This guide is not available for this choice.', canBack: this.canBack };
       return { kind: 'choice', choice: { ...ch, options }, canBack: this.canBack };
     }
-    if (!t.mainIntro && this.countRemaining(t, combined(res.ok), res.ok, -1) >= 2) return { kind: 'intro', phase: 'main', flowKind: 'tutorial', canBack: this.canBack };
     return { kind: 'closed' };
+  }
+
+  /**
+   * The options of a run choice the screen offers: the ones the job offers, without an option a tool on the
+   * list answers (the work stand), since that tool was left unticked.
+   */
+  private choiceOptions(def: any, id: string): any[] {
+    const byTool = this.holdBy(def, [id]).map((x) => x.option);
+    return (this.c.ix.choices.get(id)?.options ?? []).filter((o: any) => this.offered(def, id).includes(o.id) && !byTool.includes(o.id));
+  }
+
+  /** A run choice the flow reads with one option left is not asked (owner, 2026-11-30): that option is taken. */
+  private autoChoose(t: TutState): void {
+    const def = this.c.ix.tutorials.get(t.id);
+    for (let n = 0; n < 10; n++) {
+      const res = this.tutRun(t);
+      if (!('need' in res) || !res.need.startsWith('choice.')) return;
+      const id = res.need.slice(7);
+      const options = this.choiceOptions(def, id);
+      if (!(def.choices ?? []).includes(id) || options.length !== 1) return;
+      t.choices[id] = options[0].id;
+    }
   }
 
   /** The options of a run choice this tutorial's job offers (all of them when it names none). */
@@ -1356,9 +1325,11 @@ export class Journey {
     this.beginIfReady(t);
   }
 
-  /** Opens the first card when nothing is left before the work and the main phase needs no intro. */
+  /** Takes a run choice with one option left, then opens the first card when nothing is left before the work. */
   private beginIfReady(t: TutState): void {
-    if (!t.started && this.preScreen(t, this.c.ix.tutorials.get(t.id)).kind === 'closed') this.begin(t);
+    if (t.started) return;
+    this.autoChoose(t);
+    if (this.preScreen(t, this.c.ix.tutorials.get(t.id)).kind === 'closed') this.begin(t);
   }
 
   /** The main phase begins: the first card. */
@@ -1549,9 +1520,7 @@ function misfit(s: Screen, name: string, args: any[]): string | null {
   if (name === 'answerPosition' && !(s.kind === 'position' && s.param === id)) return `position ${id} is not asked here`;
   if (name === 'answerTool' && !(s.kind === 'tool-question' && s.tool === id)) return `tool ${id} is not asked here`;
   if (name === 'choose' && !(s.kind === 'choice' && s.choice.id === id)) return `choice ${id} is not asked here`;
-  if (name === 'markDone' && !(s.kind === 'done' && s.job)) return 'there is no job to mark done here';
-  if (name === 'startPhase' && s.kind !== 'intro') return 'there is no intro here';
-  return null;
+  if (name === 'markDone' && !(s.kind === 'done' && s.job)) return 'there is no job to mark done here';  return null;
 }
 
 function clone<T>(x: T): T {

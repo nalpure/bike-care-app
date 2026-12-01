@@ -192,9 +192,6 @@ export function walk(
         // The owner goes on without saving; the answers still count for this flow.
         act('keepSkip');
         break;
-      case 'intro':
-        act('startPhase');
-        break;
       case 'tools':
         // A tool that answers a run choice (the work stand) is ticked exactly when the variant chose its option.
         for (const h of s.holdBy) {

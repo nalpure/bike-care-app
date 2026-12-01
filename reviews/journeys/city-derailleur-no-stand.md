@@ -22,8 +22,6 @@ Questions the app asks first:
 
 #### Checks
 
-An intro screen comes first: the checks.
-
 ##### 1. Look at the rear derailleur · `derailleur-alignment` · inspection · 1 min
 
 Stand behind the bike and look at the rear derailleur, the part below the sprockets that guides the chain.
@@ -82,8 +80,6 @@ Tools and parts. Needed: none. One of these, depending on your part: Small cross
   - ⚠ Turning a heavy bike over can hurt you. Ask someone to help.
 - On its wheels, and test with short rides
   - Needs no tools, but takes longer. You adjust while the bike stands and test by riding.
-
-An intro screen comes first: the steps.
 
 Time shown for this bike: 24 to 29 min (depends on how the bike is held).
 
@@ -245,8 +241,6 @@ Questions the app asks first:
 
 #### Checks
 
-An intro screen comes first: the checks.
-
 ##### 1. Look at the rear derailleur · `derailleur-alignment` · inspection · 1 min
 
 Stand behind the bike and look at the rear derailleur, the part below the sprockets that guides the chain.
@@ -282,8 +276,6 @@ The owner chooses: **Take it to a shop**.
 <sub>journey id `routine-check-slow-shifting`</sub>
 
 ### Routine check
-
-An intro screen comes first: the checks.
 
 ##### 1. Look at the rear derailleur · `derailleur-alignment` · inspection · 1 min
 

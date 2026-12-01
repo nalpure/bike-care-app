@@ -107,7 +107,6 @@ describe('Back and the garage result', () => {
     const p = check.content!.profiles.get('city-derailleur-no-stand')!.def;
     const j = p.journeys.find((x: any) => x.id === 'routine-check-slow-shifting');
     const journey = new Journey(content, worldWith({ facts: { ...p.facts, ...p.answers } }), fromProfile(p, j).start);
-    journey.startPhase();
     const s = journey.screen();
     expect(s.kind).toBe('card');
     if (s.kind !== 'card') return;

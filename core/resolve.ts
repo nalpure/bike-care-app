@@ -203,32 +203,21 @@ export function enumerate<T>(ix: Index, resolve: (r: Reader) => T, fixed: Record
  * fact counts only when some remaining path reads it. Choices and tools are tried, never listed.
  */
 export function factsAhead(ix: Index, resolve: (r: Reader) => unknown, reader: (assumed: Record<string, Value>) => Reader): string[] {
-  return factsPhase(ix, resolve, reader).ahead;
-}
-
-/**
- * `factsAhead`, and `longest`: the most facts one remaining path still asks. A facts phase that can take
- * two questions or more starts with an intro screen (owner, 2026-11-30).
- */
-export function factsPhase(ix: Index, resolve: (r: Reader) => unknown, reader: (assumed: Record<string, Value>) => Reader): { ahead: string[]; longest: number } {
-  const ahead: string[] = [];
-  let longest = 0;
+  const out: string[] = [];
   let runs = 0;
-  const walk = (assumed: Record<string, Value>, depth: number): void => {
+  const walk = (assumed: Record<string, Value>): void => {
     if (++runs > 20000) throw new Error('The facts phase exceeded 20000 combinations. Split the flow.');
     try {
       resolve(reader(assumed));
-      longest = Math.max(longest, depth);
     } catch (e) {
       if (!(e instanceof NeedKey)) throw e;
       const k = e.key;
-      const fact = !k.startsWith('choice.') && !k.startsWith('tool.');
-      if (fact && !ahead.includes(k)) ahead.push(k);
-      for (const v of domainOf(ix, k)) walk({ ...assumed, [k]: v }, depth + (fact ? 1 : 0));
+      if (!k.startsWith('choice.') && !k.startsWith('tool.') && !out.includes(k)) out.push(k);
+      for (const v of domainOf(ix, k)) walk({ ...assumed, [k]: v });
     }
   };
-  walk({}, 0);
-  return { ahead, longest };
+  walk({});
+  return out;
 }
 
 /** The question to ask next: the first fact of the author's list (`questions` of the flow) still ahead; the first one ahead if the list misses it (a build error). */

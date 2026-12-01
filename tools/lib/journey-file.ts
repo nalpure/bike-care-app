@@ -170,17 +170,9 @@ class Render {
     return this.step?.screen;
   }
 
-  /** The phase intros the last `questions` call passed (`facts`, `main`). */
-  intros: string[] = [];
-
-  /**
-   * Reads the questions of a flow's facts phase (and screens the review does not show, the phase intros among them)
-   * up to the next screen it does show.
-   */
+  /** Reads the questions of a flow's facts phase (and screens the review does not show) up to the next screen it does show. */
   questions(stage: string): string[] {
-    this.intros = [];
-    for (let s = this.step; s && ['question', 'tool-question', 'position', 'keep', 'intro'].includes(s.screen.kind); s = this.step) {
-      if (s.screen.kind === 'intro') this.intros.push(s.screen.phase);
+    for (let s = this.step; s && ['question', 'tool-question', 'position', 'keep'].includes(s.screen.kind); s = this.step) {
       for (const [name, key, value] of s.actions as Array<[string, string, Value]>) {
         if (name !== 'answerFact') continue;
         this.known.set(key, value);
@@ -190,13 +182,7 @@ class Render {
     }
     const qs = this.asked.filter((a) => a.stage === stage);
     if (!qs.length) return [];
-    const intro = this.intros.includes('facts') ? ['An intro screen comes first: questions about the bike.', ''] : [];
-    return [...intro, ...qs.map((a, n) => `${n + 1}. ${questionLine(this.c, a.key, a.value)}`), ''];
-  }
-
-  /** The line for the main phase's intro screen, when the last `questions` call (or the tutorial's holding) passed one. */
-  mainIntro(what: string): string[] {
-    return this.intros.includes('main') ? [`An intro screen comes first: ${what}.`, ''] : [];
+    return [...qs.map((a, n) => `${n + 1}. ${questionLine(this.c, a.key, a.value)}`), ''];
   }
 
   /** A reader of what is known, for the definitions on the cards (the walk already decided the path). */
@@ -259,7 +245,7 @@ class Render {
     }
     if (first?.kind !== 'card') return;
     const run = resolveDiagnosis(this.c, d, this.reader(), params);
-    L.push('#### Checks', '', ...this.mainIntro('the checks'));
+    L.push('#### Checks', '');
     let n = 1;
     let hit: Lead | null = null;
     let at = -1;
@@ -322,7 +308,7 @@ class Render {
       if (first.exitKind === 'shop_only') L.push(...this.shopSummary(def.job));
       return 'other';
     }
-    // tools and parts, then the run choices (holding), then the main phase's intro
+    // tools and parts, then the run choices (holding)
     const tools = this.now();
     if (tools?.kind !== 'tools') return 'other';
     const ticked = new Set(tools.ticked);
@@ -333,22 +319,26 @@ class Render {
     if (tools.parts.length) L.push(`Parts: ${tools.parts.map((p: any) => p.name ?? p.id).join('; ')}.`, '');
     const choices: Record<string, string> = {};
     const shown = new Map<string, string[]>();
-    this.intros = [];
-    for (let s = this.step; s && ['choice', 'tool-question', 'keep', 'intro'].includes(s.screen.kind); s = this.step) {
+    for (let s = this.step; s && ['choice', 'tool-question', 'keep'].includes(s.screen.kind); s = this.step) {
       if (s.screen.kind === 'choice') shown.set(s.screen.choice.id, s.screen.choice.options.map((o: any) => o.id));
-      if (s.screen.kind === 'intro') this.intros.push(s.screen.phase);
       for (const [name, ch, opt] of s.actions as Array<[string, string, string]>) if (name === 'choose') choices[ch] = opt;
       this.i++;
     }
     for (const ch of def.choices ?? []) {
+      const question = `**${this.c.choices.get(ch)?.def.question}**`;
       const by = tools.holdBy.find((h) => h.choice === ch && ticked.has(h.tool));
+      // The options the app could offer: the job's, without one a tool on the list answers (left unticked).
+      const left = (def.offers?.[ch] ?? this.c.choices.get(ch)?.def.options.map((o: any) => o.id) ?? []).filter((o: string) => !tools.holdBy.some((h) => h.choice === ch && h.option === o));
       if (by) {
         choices[ch] = by.option;
-        L.push(`**${this.c.choices.get(ch)?.def.question}** Not asked: ${toolName(this.c, by.tool)} is ticked, so "${by.label}".${by.warning ? ` ⚠ ${by.warning}` : ''}`, '');
+        L.push(`${question} Not asked: ${toolName(this.c, by.tool)} is ticked, so "${by.label}".${by.warning ? ` ⚠ ${by.warning}` : ''}`, '');
       } else if (shown.has(ch)) L.push(...choiceBlock(this.c, ch, choices[ch], shown.get(ch)));
-      else L.push(`**${this.c.choices.get(ch)?.def.question}** Not asked: the steps for this bike do not depend on it.`, '');
+      else if (left.length === 1 && this.w.steps.some((s) => s.screen.kind === 'card' && s.screen.card.flowKind === 'tutorial')) {
+        choices[ch] = left[0];
+        const label = this.c.choices.get(ch)?.def.options.find((o: any) => o.id === left[0])?.label ?? left[0];
+        L.push(`${question} Not asked: only one way is left, so "${label}".`, '');
+      } else L.push(`${question} Not asked: the steps for this bike do not depend on it.`, '');
     }
-    L.push(...this.mainIntro('the steps'));
     const time = tutorialTimeRange(this.c, t, Object.fromEntries(this.known), params);
     L.push(`Time shown for this bike: ${time ?? '?'} (depends on how the bike is held).`, '');
 
@@ -461,7 +451,6 @@ class Render {
     const qs = this.questions('check');
     L.push(`### ${ch.title}`, '');
     if (qs.length) L.push('Questions the app asks first:', '', ...qs);
-    L.push(...this.mainIntro('the checks'));
     let n = 1;
     for (const item of ch.inspections) {
       const insp = this.c.inspections.get(item.inspect)!;

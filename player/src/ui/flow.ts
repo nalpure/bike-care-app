@@ -50,8 +50,6 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
       ]);
     case 'choice':
       return renderChoice(app, s);
-    case 'intro':
-      return renderIntro(app, s);
     case 'tools':
       return renderTools(app, j, s);
     case 'card':
@@ -177,25 +175,6 @@ function renderKeep(app: App, j: Journey, s: Extract<Screen, { kind: 'keep' }>):
 }
 
 // ---------------------------------------------------------------- questions and pre-steps
-
-/**
- * The intro before a phase of several screens (owner, 2026-11-30): which phase comes, what happens in it and
- * why, and Start. No numbers. Neutral wording per phase and kind of flow; no repair text.
- */
-const INTRO: Record<string, { title: string; text: string }> = {
-  facts: { title: 'About your bike', text: 'A few questions about your bike come first. Your answers decide what fits your bike, so you only see what you need.' },
-  'main:tutorial': { title: 'The steps', text: 'Now the work starts. Go through the steps one by one: swipe up or tap Next. Tap an answer only when something does not look right.' },
-  'main:diagnosis': { title: 'The checks', text: 'A few checks look for the cause, the most likely first. The first problem found ends the checks and says what you can do.' },
-  'main:routine': { title: 'The checks', text: 'A short look over your bike. Each problem found goes on its to-do list, and the check goes on.' },
-};
-
-function renderIntro(app: App, s: Extract<Screen, { kind: 'intro' }>): HTMLElement {
-  const t = INTRO[s.phase === 'facts' ? 'facts' : `main:${s.flowKind}`];
-  return screenWith(app, top(app, app.bikeName, 'What comes next'), [
-    h('h1.h1', t.title),
-    h('p.lead', t.text),
-  ], [h('button.btn.primary.wide', { 'data-test': 'start', onclick: () => app.act((x) => x.startPhase(), 'next') }, 'Start')]);
-}
 
 function renderQuestion(app: App, j: Journey, s: Extract<Screen, { kind: 'question' }>): HTMLElement {
   const c = app.c;

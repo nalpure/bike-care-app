@@ -398,7 +398,7 @@ export class App {
   private viewKey(): string {
     if (this.view.k === 'journey' && this.journey) {
       const s = this.journey.screen();
-      return `journey:${s.kind}:${s.kind === 'card' ? s.card.id : s.kind === 'question' ? s.key : s.kind === 'intro' ? s.phase : ''}`;
+      return `journey:${s.kind}:${s.kind === 'card' ? s.card.id : s.kind === 'question' ? s.key : ''}`;
     }
     if (this.view.k === 'pick') return `pick:${this.view.step.k}`;
     return this.view.k === 'bike' ? `bike:${this.view.id}` : this.view.k;

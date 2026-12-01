@@ -18,14 +18,10 @@ Nothing is stored about this bike. The owner can answer the picture questions. N
 
 Questions the app asks first:
 
-An intro screen comes first: questions about the bike.
-
 1. "Which gears does your bike have?" → Chain and derailleur
 2. "How is your rear derailleur shifted?" → With a cable
 
 #### Checks
-
-An intro screen comes first: the checks.
 
 ##### 1. Look at the rear derailleur · `derailleur-alignment` · inspection · 1 min
 
@@ -85,8 +81,6 @@ Tools and parts. Needed: none. One of these, depending on your part: Small cross
   - ⚠ Turning a heavy bike over can hurt you. Ask someone to help.
 - On its wheels, and test with short rides ◀ **chosen**
   - Needs no tools, but takes longer. You adjust while the bike stands and test by riding.
-
-An intro screen comes first: the steps.
 
 Time shown for this bike: 24 to 29 min (depends on how the bike is held).
 

@@ -20,8 +20,6 @@ No questions: the app already knows what it needs.
 
 #### Checks
 
-An intro screen comes first: the checks.
-
 ##### 1. Look at the rear derailleur · `derailleur-alignment` · inspection · 1 min
 
 Stand behind the bike and look at the rear derailleur, the part below the sprockets that guides the chain.
@@ -71,8 +69,6 @@ Questions:
 Tools and parts. Needed: none. One of these, depending on your part: Small cross-head screwdriver or Small hex keys (Look at the small screws on the back of the rear derailleur. A cross in the screw head needs the screwdriver. A six-sided hole needs a hex key.). Helpful: Bike work stand ✓. (✓ = ticked)
 
 **How will you hold the bike while you work?** Not asked: Bike work stand is ticked, so "In a work stand". ⚠ Heavy bikes, such as e-bikes, can be too heavy for a small stand. Check the stand's maximum load.
-
-An intro screen comes first: the steps.
 
 Time shown for this bike: 24 to 29 min (depends on how the bike is held).
 
@@ -240,8 +236,6 @@ Buttons: [Find a shop]
 <sub>journey id `routine-check-dirty-chain`</sub>
 
 ### Routine check
-
-An intro screen comes first: the checks.
 
 ##### 1. Look at the rear derailleur · `derailleur-alignment` · inspection · 1 min
 
