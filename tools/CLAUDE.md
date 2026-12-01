@@ -32,6 +32,7 @@ Read first: `docs/architecture/content-model.md` (the words and how they fit). E
 | `walk.ts` | render paths on demand (`npm run walk`) |
 | `review.ts` | review status and sign-off (`npm run review`) |
 | `stage-digest.ts` | fingerprint of the generated 3D bike (`--clips`: of every animation played on it), to prove a refactor of `player/src/stage/` changes nothing |
+| `journey-digest.ts` | every screen of every profile journey and flow variant (whole `Screen`, actions, ending), and `--diff` of two digests, to prove a refactor of `core/` or content changes nothing the user sees |
 | `run-tests.mjs` | starts Vitest with the drive-letter fix (`npm test`) |
 | `clean.mjs` | deletes `scratch/` and `dist/` (`npm run clean`) |
 | `assets/` | 3D parts library and source-model tools, own guide in `assets/CLAUDE.md` |

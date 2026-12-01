@@ -48,13 +48,6 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Meanwhile: a run choice asked at the start ("Do you have new pads to fit?") as a way, so the user decides before seeing the pads.
 - Proposal: a branch keyed by the answer of the card just before it: `- branch: { by: compare-pads, next: [...], worn: [...] }`, where `next` is the Next path and every other key a button id; the resolver (shared with the player) and the simulation enumerate each. Optional `parts` per branch.
 
-## R-09 A digest of every journey screen
-- 2026-11-29, moved from the old wishlist. Schema change: no. Importance: 2
-- Needed for: proving that an engine or content refactor changes nothing the user sees
-- Problem: it needed a throw-away script that drives every profile journey and diffs every `Journey.screen()`.
-- Meanwhile: a script in `scratch/`.
-- Proposal: `tools/journey-digest.ts` like `tools/stage-digest.ts`, reusing `core/walk.ts` (each walk step holds the whole `Screen`). The committed `reviews/journeys/` files already show a change to what reviewers read; the digest would add what they do not (progress, peeks, labels).
-
 ## R-10 Shorter screen links
 - 2026-11-30, the owner, during part 2. Schema change: no. Importance: 1
 - Needed for: "Copy link" and the link stored with every tester's note (`core/link.ts`)
