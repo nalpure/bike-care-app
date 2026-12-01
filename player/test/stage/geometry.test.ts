@@ -52,7 +52,7 @@ describe('bike builder: geometry and clearance', () => {
       }
       m.dispose();
     }
-  }, 20000);
+  });
 });
 
 /** Tyres clear of the frame, fork and battery, with the tubes' radii and a visible gap. */

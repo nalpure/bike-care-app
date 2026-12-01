@@ -42,7 +42,7 @@ describe('bike builder: derailleur and chain against the sprockets', () => {
       expect(frame.find(({ p }) => hitsSprocket(B, p, 0, 0) !== undefined), `${label}: frame`).toBeUndefined();
       m.dispose();
     }
-  }, 30000);
+  });
 
   it('lines the upper pulley up with every sprocket, sets the gap and keeps the chain length, for every cassette', () => {
     const mm = (v: number) => v * 500;
@@ -90,5 +90,5 @@ describe('bike builder: derailleur and chain against the sprockets', () => {
       }
       m.dispose();
     }
-  }, 30000);
+  });
 });
