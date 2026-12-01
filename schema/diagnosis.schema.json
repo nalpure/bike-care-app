@@ -16,26 +16,31 @@
         },
         "questions": { "$ref": "common.schema.json#/$defs/questions" },
         "checks": {
-          "description": "Cheapest and most likely first. The first state that leads to a job ends the diagnosis.",
+          "description": "Cheapest and most likely first. The first state with a lead ends the diagnosis; a diagnosis leads only to jobs.",
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
             "properties": {
-              "inspect": { "$ref": "common.schema.json#/$defs/id" }
+              "inspect": { "$ref": "common.schema.json#/$defs/id" },
+              "leads_to": { "$ref": "common.schema.json#/$defs/leads" }
             },
             "required": ["inspect"],
             "additionalProperties": false
           }
         },
-        "no_hit": {
+        "all_fine": {
+          "description": "The ending when no check found anything: what it could still be, and always a to-do (a job, with its urgency).",
           "type": "object",
-          "properties": { "job": { "$ref": "common.schema.json#/$defs/id" } },
-          "required": ["job"],
+          "properties": {
+            "text": { "$ref": "common.schema.json#/$defs/text" },
+            "leads_to": { "$ref": "common.schema.json#/$defs/lead" }
+          },
+          "required": ["text", "leads_to"],
           "additionalProperties": false
         }
       },
-      "required": ["id", "symptom", "checks", "no_hit"],
+      "required": ["id", "symptom", "checks", "all_fine"],
       "additionalProperties": false
     }
   },

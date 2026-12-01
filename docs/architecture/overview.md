@@ -55,6 +55,7 @@ Look first, then write. These needs came up again and again:
 | --- | --- |
 | anything about a source model: node names, sizes, pictures, measured axes and mounts, parts out of the hardtail STEP | `tools/assets/explore/`, `tools/assets/measure/` (listed in `tools/assets/CLAUDE.md`) |
 | to prove a 3D refactor changed nothing | `tools/stage-digest.ts` (`--clips` for the animations) |
+| to prove a refactor of core or content changed no screen, or see which | `tools/journey-digest.ts` (every screen of every profile journey and flow variant; `--diff`) |
 | several 3D views on one page | one shared `StageRenderer` (`player/src/stage/renderer.ts`); example: `player/stage-dev.html` |
 | pictures of the running app | `npm run shots` (3D views), `npm run test:e2e` (a few screens, 3D) |
 | a content path as the user sees it | `npm run walk` |

@@ -1,5 +1,6 @@
 # Symptom: "My gears don't shift cleanly" (rear gears).
-# Checks run in order; the first state that leads to a job ends the diagnosis.
+# Checks run in order; the first state with a lead (leads_to, per state) ends the diagnosis.
+# A diagnosis leads only to jobs. When no check finds anything, all_fine ends it, always with a to-do.
 # Order: the bent-derailleur look comes first because the shift test is a ride,
 # and a bent derailleur must not be ridden. Then the chain, then the ride.
 
@@ -10,6 +11,17 @@ diagnosis:
   questions: [drive.gear_type, drive.shifting]   # the facts phase, in this order
   checks:
     - inspect: derailleur-alignment
+      leads_to:
+        crooked: { job: derailleur-check-at-shop, urgency: do_not_ride }
     - inspect: chain-condition
+      leads_to:
+        dry-or-rusty: { job: chain-care, urgency: soon }
+        dirty: { job: chain-care, urgency: soon }
     - inspect: shift-test-ride
-  no_hit: { job: derailleur-check-at-shop }
+      leads_to:
+        slow-to-bigger: { job: adjust-rear-shifting, urgency: soon }
+        slow-to-smaller: { job: adjust-rear-shifting, urgency: soon }
+  # Doubt for a mechanic: R-25 in content/review/adjust-rear-shifting.md.
+  all_fine:
+    text: "None of these checks found a problem. Gears that shift badly only now and then often have a gear cable that sticks, a hanger bent too little to see, or a worn chain or worn sprockets. A shop can find the cause."
+    leads_to: { job: derailleur-check-at-shop, urgency: soon }

@@ -17,7 +17,11 @@
             "type": "object",
             "properties": {
               "inspect": { "$ref": "common.schema.json#/$defs/id" },
-              "pos": { "type": "array", "minItems": 1, "items": { "enum": ["front", "rear"] } }
+              "pos": { "type": "array", "minItems": 1, "items": { "enum": ["front", "rear"] } },
+              "leads_to": {
+                "description": "Every finding with a lead becomes a to-do on the bike: a job, or a diagnosis that finds the cause.",
+                "$ref": "common.schema.json#/$defs/leads"
+              }
             },
             "required": ["inspect"],
             "additionalProperties": false

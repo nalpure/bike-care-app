@@ -181,6 +181,74 @@ describe('rules broken on purpose', () => {
     expect(e.length, show(r)).toBe(2); // the diagnosis and the routine check
   });
 
+  it('a check or a card without its help texts (why, how)', () => {
+    const r = sandbox()
+      .edit('content/inspections.yaml', (d) => delete d.inspections.find((x: any) => x.id === 'chain-condition').why)
+      .edit(JOB, (d) => delete step(d, 'check-b-gap').how)
+      .run();
+    const e = errorsOf(r, 'missing-key').map((x) => `${x.file}: ${x.message}`);
+    expect(e.sort(), show(r)).toEqual([
+      expect.stringMatching(/^content\/inspections\.yaml: .*missing required key "why"/),
+      expect.stringMatching(/^content\/jobs\/adjust-rear-shifting\.yaml: .*missing required key "how"/),
+    ]);
+  });
+
+  it("a diagnosis's leads: only to jobs, only from its states, never from the usual state; all fine names a job", () => {
+    const DIAG = 'content/diagnoses/gears-shift-badly.yaml';
+    const r = sandbox()
+      .edit(DIAG, (d) => {
+        const [look, chain, ride] = d.diagnosis.checks;
+        (look.leads_to ??= {}).crooked = { diagnosis: 'gears-shift-badly', urgency: 'do_not_ride' };
+        (chain.leads_to ??= {}).oily = { job: 'chain-care', urgency: 'soon' };
+        (ride.leads_to ??= {}).fine = { job: 'adjust-rear-shifting', urgency: 'soon' };
+        (d.diagnosis.all_fine ??= { text: 'All fine.' }).leads_to = { job: 'no-such-job', urgency: 'soon' };
+      })
+      .run();
+    const at = (rule: string) => errorsOf(r, rule).map((x) => `${x.file}:${x.line}`);
+    expect(at('lead-not-allowed'), show(r)).toEqual([`${DIAG}:${lineIn(DIAG, 'diagnosis: gears-shift-badly')}`]);
+    // A lead's issues point at its first line (in the sandbox, the YAML writer puts it below the state).
+    expect(at('unknown-state'), show(r)).toEqual([`${DIAG}:${lineIn(DIAG, 'oily:') + 1}`]);
+    expect(at('default-continues'), show(r)).toEqual([`${DIAG}:${lineIn(DIAG, 'fine:') + 1}`]);
+    expect(at('unknown-job'), show(r)).toEqual([`${DIAG}:${lineIn(DIAG, 'job: no-such-job')}`]);
+    expect(errorsOf(r, 'lead-not-allowed')[0].message).toContain('only to jobs');
+  });
+
+  it('a routine lead to a diagnosis: allowed, and shown with its symptom; to an unknown diagnosis, an error', () => {
+    const ROUTINE = 'content/checks/routine.yaml';
+    const lead = (diagnosis: string) => (d: any) =>
+      ((d.check.inspections.find((x: any) => x.inspect === 'shift-test-ride').leads_to ??= {})['slow-to-smaller'] = { diagnosis, urgency: 'soon' });
+    const ok = sandbox().edit(ROUTINE, lead('gears-shift-badly')).run();
+    expect(show(ok)).toBe('');
+    expect(ok.outputs!.files.get('reviews/flows/routine-check.md')).toContain("→ to-do diagnosis **My gears don't shift cleanly** (soon)");
+    box!.dispose();
+    const bad = sandbox().edit(ROUTINE, lead('no-such-diagnosis')).run();
+    expect(errorsOf(bad, 'unknown-diagnosis').map((x) => x.line), show(bad)).toEqual([lineIn(ROUTINE, 'diagnosis: no-such-diagnosis')]);
+  });
+
+  it('a job offers only the holding options that suit it: no way is needed for the others (R-08)', () => {
+    const b = sandbox().edit(JOB, (d) => {
+      d.job.choices = [{ hold_bike: ['stand', 'upside_down', 'ground'] }];
+      d.flow.ways['wheel-free'].when = { 'choice.hold_bike': ['stand', 'upside_down'] };
+    });
+    const r = runCheck(b.root, { write: false, dev: true });
+    expect(show(r)).toBe('');
+    const md = r.outputs!.files.get('reviews/flows/adjust-rear-shifting.md')!;
+    expect(md).toContain('Upside down, on saddle and handlebar');
+    expect(md).not.toContain('Hanging from a hook or a rope');
+    const ids = JSON.parse(r.bundle!).variants['adjust-rear-shifting'].variants.map((v: any) => v.id);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.filter((id: string) => id.includes('/hang'))).toEqual([]);
+  });
+
+  it('an offered holding option that does not exist, and a profile that picks one the job does not offer', () => {
+    const r = sandbox().edit(JOB, (d) => (d.job.choices = [{ hold_bike: ['stand', 'hang', 'upside_down', 'floating'] }])).run();
+    expect(errorsOf(r, 'unknown-option').map((x) => `${x.file}:${x.line}`), show(r)).toEqual([`${JOB}:${lineIn(JOB, '- floating')}`]);
+    box!.dispose();
+    // The profile rules come from the walks, which run only when the references are sound.
+    const p = sandbox().edit(JOB, (d) => (d.job.choices = [{ hold_bike: ['stand', 'hang', 'upside_down'] }])).run();
+    expect(errorsOf(p, 'choice-not-offered').map((x) => `${x.file}:${x.line}`), show(p)).toEqual([`profiles/unknown-bike.yaml:${lineIn('profiles/unknown-bike.yaml', 'hold_bike: ground')}`]);
+  });
+
   it('a condition on a fact without a question', () => {
     const r = sandbox()
       .edit('content/facts.yaml', (d) => delete d.facts.find((x: any) => x.key === 'drive.shifting').question)

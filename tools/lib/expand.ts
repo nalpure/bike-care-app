@@ -43,8 +43,14 @@ export function resolveDiagnosis(c: Content, d: Entry, r: R.Reader, params: Reco
 
 export { NeedKey, type Enumerated } from '../../core/resolve.js';
 
-export function enumerate<T>(c: Content, resolve: (r: R.Reader) => T, fixed: Record<string, Value> = {}): R.Enumerated<T>[] {
-  return R.enumerate(bundleOf(c).index, resolve, fixed);
+/**
+ * Every combination of the keys `resolve` reads. `offers` (a tutorial's: run choice -> the options its job
+ * offers) drops the combinations with an option the job does not offer, so no way is needed for them.
+ */
+export function enumerate<T>(c: Content, resolve: (r: R.Reader) => T, fixed: Record<string, Value> = {}, offers: Record<string, string[]> = {}): R.Enumerated<T>[] {
+  const all = R.enumerate(bundleOf(c).index, resolve, fixed);
+  const offered = (x: R.Enumerated<T>) => Object.entries(offers).every(([ch, opts]) => !(`choice.${ch}` in x.assign) || opts.includes(String(x.assign[`choice.${ch}`])));
+  return all.filter(offered);
 }
 
 export function factsAhead(c: Content, resolve: (r: R.Reader) => unknown, reader: (assumed: Record<string, Value>) => R.Reader): string[] {
@@ -119,22 +125,23 @@ export function variantsOf(run: TutorialRun, baseId: string, stateAt: (v: Varian
 
 export interface DiagnosisPath {
   id: string;
-  /** index of the hit check, or -1 for no hit */
+  /** index of the hit check, or -1 for all fine */
   hitIndex: number;
   hitState?: string;
   job: string;
   urgency?: string;
 }
 
-export function diagnosisPaths(run: DiagnosisRun, baseId: string, noHitJob: string): DiagnosisPath[] {
+/** One path per lead of a check shown, and the all-fine path. A diagnosis leads only to jobs (refs.ts). */
+export function diagnosisPaths(run: DiagnosisRun, baseId: string, allFine: { job: string; urgency: string }): DiagnosisPath[] {
   const out: DiagnosisPath[] = [];
   run.checks.forEach((ch, i) => {
     if (ch.skipped) return;
     for (const [state, hit] of Object.entries(ch.hits)) {
-      if (hit) out.push({ id: `${baseId}--${ch.id}-${state}`, hitIndex: i, hitState: state, job: hit.job, urgency: hit.urgency });
+      if (hit?.job) out.push({ id: `${baseId}--${ch.id}-${state}`, hitIndex: i, hitState: state, job: hit.job, urgency: hit.urgency });
     }
   });
-  out.push({ id: `${baseId}--no-hit`, hitIndex: -1, job: noHitJob });
+  out.push({ id: `${baseId}--no-hit`, hitIndex: -1, job: allFine.job, urgency: allFine.urgency });
   return out;
 }
 

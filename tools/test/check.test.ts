@@ -307,7 +307,7 @@ describe('job files', () => {
 
   it('a job with a flow of one way, and a job with only a header', () => {
     const b = sandbox();
-    second(b, 'one-way', 'flow:\n  work: [only-card]\ncards:\n  - { id: only-card, kind: action, title: "Do it", minutes: 1, text: "Do it." }\n');
+    second(b, 'one-way', 'flow:\n  work: [only-card]\ncards:\n  - { id: only-card, kind: action, title: "Do it", minutes: 1, text: "Do it.", why: "It needs doing.", how: "Carefully." }\n');
     writeFileSync(join(b.root, 'content/jobs/header-only.yaml'), 'job:\n  id: header-only\n  title: "Shop only"\n  shop: { tell: "Test.", price_eur: "<range>", price_source: "<source, date>" }\n');
     const r = b.run();
     expect(show(r)).toBe('');
