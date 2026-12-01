@@ -64,6 +64,13 @@ describe('flow files and the sheet', () => {
     expect(look.slice(0, look.indexOf('\n### '))).not.toContain('Needs riding');
   });
 
+  it("a diagnosis's all-fine ending shows its text, its to-do and its urgency", () => {
+    const md = plain.outputs!.files.get('reviews/flows/gears-shift-badly.md')!;
+    const end = md.slice(md.indexOf('## All fine'));
+    expect(end.length).toBeLessThan(md.length);
+    expect(end).toMatch(/^## All fine\n\n\S.+\n\n→ to-do \*\*Have the rear gears checked\*\* \((soon|do_not_ride)\)/);
+  });
+
   it('the flow file lists the questions it asks with their answers, and its run choice', () => {
     const md = plain.outputs!.files.get('reviews/flows/adjust-rear-shifting.md')!;
     expect(md).toContain('`drive.barrel_adjuster`');
