@@ -71,3 +71,4 @@ A probe you need only once goes in `scratch/`. One you needed twice gets a heade
 | `docs/sharing.md` | publishing the test build, how testers send feedback |
 | `docs/architecture/content-model.md` | the shared words, and how a flow runs (the owner's rules) |
 | `content/review/<job>.md` | doubts about mechanics, for a mechanic |
+| `docs/ideas/review-grid.md` | the review grid (part 1b): ideas worked out but not built, their pros and cons, the owner's answers so far |
