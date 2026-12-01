@@ -4,7 +4,8 @@
 // positions (params), with the profile's facts, answers and tools. Each is walked through core with default
 // taps (`core/walk.ts`); one that shows no card (not covered, or the profile has no answer before the
 // first card) is dropped. The dev bundle carries the kept ones (`Bundle.variants`, part 1b's review grid);
-// the flow files link every card to the first variant and walk that reach it.
+// the flow files link every card to the first variant and walk that reach it. Every walk, a dropped one too, counts
+// for `worst`: the most questions one test bike gets in the flow (build/report.md, Flows).
 
 import type { Content as CoreContent } from '../../core/content.js';
 import type { Start } from '../../core/journey.js';
@@ -22,6 +23,8 @@ export interface FlowVariants {
   dropped: Array<{ id: string; ending: string }>;
   /** card id -> the first variant (and the taps off the default walk) that reaches it */
   links: Map<string, { variant: string; via: Record<string, string> }>;
+  /** the most questions one test bike gets, over every variant walked (dropped ones too), and that bike (the first on a tie) */
+  worst: { questions: number; profile: string };
 }
 
 /** Every flow (tutorials, diagnoses, routine checks) with its start and the definition its choices and params come from. */
@@ -45,7 +48,7 @@ export function buildVariants(c: Content, core: CoreContent): Map<string, FlowVa
     // Only the options the job offers (flow.def.offers, a tutorial's).
     const choices = (flow.def.choices ?? []).map((id: string) => ({ key: id, values: flow.def.offers?.[id] ?? (c.choices.get(id)?.def.options ?? []).map((o: any) => String(o.id)) }));
     const params = Object.entries<any>(flow.def.params ?? {}).map(([key, p]) => ({ key, values: (p.values ?? []).map(String) }));
-    const fv: FlowVariants = { set: { start: flow.start, variants: [] }, walks: new Map(), dropped: [], links: new Map() };
+    const fv: FlowVariants = { set: { start: flow.start, variants: [] }, walks: new Map(), dropped: [], links: new Map(), worst: { questions: 0, profile: '' } };
     for (const p of profiles) {
       const base = fromProfile(p, { start: {} }).variant;
       for (const ch of product<string>(choices)) {
@@ -57,6 +60,8 @@ export function buildVariants(c: Content, core: CoreContent): Map<string, FlowVa
             ...(pos.length ? { params: Object.fromEntries(pos) } : {}),
           };
           const w = walk(core, v, flow.start, { defaults: true });
+          const questions = w.steps.filter((s) => s.screen.kind === 'question').length;
+          if (questions > fv.worst.questions || !fv.worst.profile) fv.worst = { questions, profile: p.id };
           if (w.steps.some((s) => s.screen.kind === 'card')) {
             fv.set.variants.push(v);
             fv.walks.set(v.id, w);
