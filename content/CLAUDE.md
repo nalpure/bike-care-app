@@ -4,7 +4,7 @@ Read first: `docs/architecture/content-model.md` (the words: fact, check, card, 
 
 Everything the user reads about repairs lives here. The schema in `schema/` defines every field; the golden example (`diagnoses/gears-shift-badly.yaml`, `jobs/adjust-rear-shifting.yaml`) shows how they are used. Copy its patterns, not its mechanics: they are unverified.
 
-How to make a change, check it and read it as the user sees it (`walk`, `build/review/`, review units and sign-off): the `change-content` skill. This guide holds the rules.
+How to make a change, check it and read it as the user sees it (`walk`, `reviews/`, review units and sign-off): the `change-content` skill. This guide holds the rules.
 
 ## Texts
 

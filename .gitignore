@@ -1,7 +1,7 @@
 node_modules/
 *.log
 .DS_Store
-build/paths/
+build/
 dist/
 # source models not used yet (large); only the touring bike's source is committed
 assets-src/roadbike-bicycle-canyon-endurace-cf/

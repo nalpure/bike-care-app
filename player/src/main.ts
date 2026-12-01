@@ -1,19 +1,25 @@
 // Starts the player: loads the content bundle, the stored bikes and the stage, then renders.
 
-import { loadBundle } from './engine/content.js';
+import { loadBundle } from '../../core/content.js';
 import { browserKV, readOnlyKV, Store } from './engine/store.js';
 import { App } from './ui/app.js';
-import { h } from './ui/dom.js';
+import { h } from './dom.js';
 import { loadLibrary } from './stage/library.js';
 import { ThreeStage } from './stage/three-stage.js';
-import { PlaceholderStage, type Stage } from './ui/stage.js';
+import type { Stage } from './stage/types.js';
+import { PlaceholderStage } from './ui/stage.js';
+
+/** A screen link (`#r=`, core/link.ts) or a card link from the review files (`#card=`). */
+function isLink(hash: string): boolean {
+  return hash.startsWith('#r=') || hash.startsWith('#card=');
+}
 
 async function boot(): Promise<void> {
   const root = document.getElementById('root')!;
   try {
     const content = await loadBundle();
-    // A page opened from a link (#r=...) reads the garage but never writes to it.
-    const link = location.hash.startsWith('#r=');
+    // A page opened from a link (#r=..., or a dev card link #card=...) reads the garage but never writes to it.
+    const link = isLink(location.hash);
     const store = new Store(link ? readOnlyKV() : browserKV(), content.bundle.demo_bikes ?? []);
     let stage: Stage;
     try {
@@ -37,6 +43,6 @@ async function boot(): Promise<void> {
 }
 
 // A link pasted into a tab that is already open only changes the hash: load the page again, so it starts read-only.
-window.addEventListener('hashchange', () => location.hash.startsWith('#r=') && location.reload());
+window.addEventListener('hashchange', () => isLink(location.hash) && location.reload());
 
 boot();

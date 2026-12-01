@@ -3,9 +3,9 @@
 // the flow's questions as they come.
 
 import { bikeTitle, formFacts, lookupBike, numberProblem, type BikeForm } from '../engine/bikes.js';
-import type { Start } from '../engine/journey.js';
+import type { Start } from '../../../core/journey.js';
 import type { App, View } from './app.js';
-import { h, icon, ICON } from './dom.js';
+import { h, icon, ICON } from '../dom.js';
 import { bikeSummary } from './home.js';
 
 export type PickStep =

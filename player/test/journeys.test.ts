@@ -1,39 +1,24 @@
-// Walks every profile journey through the player's engine and checks that it ends where
-// npm run check says it ends (build/report.md, Profiles), with the same time.
+// The profile journeys walked through core (core/walk.ts) on the app's bundle: peeking, blocks and stops,
+// the stand's jump ahead, a routine to-do. That every journey ends as its committed review file says is
+// the check's test (tools/test/check.test.ts: the committed review files equal a fresh render).
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runCheck } from '../../tools/lib/run.js';
-import { REPO, Sandbox, show, step } from '../../tools/test/helpers.js';
-import { Content } from '../src/engine/content.js';
-import { Journey, Session, type Screen } from '../src/engine/journey.js';
+import { Sandbox, show, step } from '../../tools/test/helpers.js';
+import { Journey, Session, type Screen } from '../../core/journey.js';
 import { memoryKV, Store, today } from '../src/engine/store.js';
-import { drive } from './drive.js';
-
-const check = runCheck(REPO, { write: false });
-const content = new Content(JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8')));
+import { Content } from '../../core/content.js';
+import { check, content } from './bundle.js';
+import { screensOf, walkProfile } from './helpers.js';
 
 describe('profile journeys in the player', () => {
-  it('the written bundle is the one the check builds', () => {
-    expect(readFileSync(join(REPO, 'build/bundle.json'), 'utf8')).toBe(check.bundle);
-  });
-
   const cases = [...check.content!.profiles.values()].flatMap((p) => (p.def.journeys as any[]).map((j) => ({ p: p.def, j })));
-  it.each(cases.map((x) => [`${x.p.id}/${x.j.id}`, x] as const))('%s', (_name, { p, j }) => {
-    const expected = check.profiles.get(p.id)!.results.find((r) => r.journey === j.id)!;
-    const got = drive(content, p, j);
-    expect(got.error).toBeUndefined();
-    expect(got.ending).toBe(expected.ending);
-    expect(got.minutes).toBe(expected.minutes);
-  });
 
   it('peeking at the previous and next card changes nothing, and Next leads to the peeked card', () => {
     const id = (s: Screen) => (s.kind === 'card' ? `card ${s.card.id}` : s.kind);
     let peeks = 0;
     for (const { p, j } of cases) {
       let last: { from: string; next: ReturnType<Journey['peekNext']> } | null = null;
-      const got = drive(content, p, j, (journey) => {
+      const got = walkProfile(content, p, j, (journey) => {
         const s = journey.screen();
         // What the last card's peek promised is where the owner arrived.
         if (last && id(s) !== last.from && last.next) {
@@ -53,18 +38,18 @@ describe('profile journeys in the player', () => {
         const taps = s.card.chosen === undefined && sees[s.card.id] !== undefined;
         last = { from: id(s), next: next && (!next.open || !taps) ? next : null };
       });
-      expect(got.error).toBeUndefined();
+      expect(got.missing).toBeUndefined();
     }
     expect(peeks).toBeGreaterThan(20);
   });
 
   it('covers a block, an unsafe exit, and a check not repeated after the diagnosis', () => {
-    const results = cases.map(({ p, j }) => ({ id: `${p.id}/${j.id}`, d: drive(content, p, j) }));
+    const results = cases.map(({ p, j }) => ({ id: `${p.id}/${j.id}`, d: walkProfile(content, p, j) }));
     expect(results.some((r) => r.d.blocks > 0)).toBe(true);
     const stop = results.find((r) => r.id === 'road-bike-stand/chain-falls-off-on-test-ride')!;
     expect(stop.d.ending).toBe('exit (unsafe) at test-ride-gears');
     // derailleur-alignment is answered in the diagnosis and not shown again in the tutorial
-    expect(stop.d.screens.filter((s) => s === 'card derailleur-alignment')).toHaveLength(1);
+    expect(screensOf(stop.d).filter((s) => s === 'card derailleur-alignment')).toHaveLength(1);
   });
 
   it('an unsafe exit with the bike in the stand jumps ahead to putting it back', () => {
@@ -86,8 +71,8 @@ describe('profile journeys in the player', () => {
       expect(show(r)).toBe('');
       const p = r.content!.profiles.get('road-bike-stand')!.def;
       const j = p.journeys.find((x: any) => x.id === 'caught-in-stand');
-      const d = drive(new Content(JSON.parse(r.bundle!)), p, j);
-      expect(d.error).toBeUndefined();
+      const d = walkProfile(new Content(JSON.parse(r.bundle!)), p, j);
+      expect(d.missing).toBeUndefined();
       expect(d.ending).toBe('stop, jump ahead, bike put back, shop');
     } finally {
       box.dispose();

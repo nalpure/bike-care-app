@@ -1,8 +1,8 @@
-// The link of a journey state: the page's address plus #r=<the recording>. See src/engine/link.ts.
+// The link of a journey state: the page's address plus #r=<the recording>. See core/link.ts.
 
 import { describe, expect, it } from 'vitest';
-import type { Recording } from '../src/engine/journey.js';
-import { decodeLink, encodeLink } from '../src/engine/link.js';
+import type { Recording } from '../../core/journey.js';
+import { decodeLink, encodeLink } from '../../core/link.js';
 
 const rec: Recording = {
   world: {

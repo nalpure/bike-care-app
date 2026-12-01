@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { BARREL_HOLDERS, frontPlace } from '../../src/stage/barrel.js';
 import { BikeModel, bikeSpec, GAP_OK } from '../../src/stage/bike.js';
-import { GROUP_NODES, HELD_PARTS, modelOf, NODE_PARTS, NODES, partsOf, previewNode, showPartsOf, SPLIT_PARTS, STAND_PARTS } from '../../src/stage/registry.js';
+import { GROUP_NODES, NODES } from '../../../catalog/3d.js';
+import { HELD_PARTS, modelOf, NODE_PARTS, partsOf, previewNode, showPartsOf, SPLIT_PARTS, STAND_PARTS } from '../../src/stage/registry.js';
 import { addHeld, shownParts, visTargets } from '../../src/stage/visibility.js';
 import { card, mat, meshPoints } from './helpers.js';
 

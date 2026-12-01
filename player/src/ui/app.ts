@@ -2,12 +2,14 @@
 // and the active journey. Views render from the store and the journey; nothing here knows any
 // repair content.
 
-import type { Content } from '../engine/content.js';
-import { Journey, Session, type Start } from '../engine/journey.js';
-import { decodeLink } from '../engine/link.js';
-import type { Value } from '../../../tools/lib/conditions.js';
-import { today, type Bike, type Finding, type Store } from '../engine/store.js';
-import { h, icon, ICON } from './dom.js';
+import type { Content } from '../../../core/content.js';
+import { Journey, Session, type Start } from '../../../core/journey.js';
+import { decodeCardLink, decodeLink } from '../../../core/link.js';
+import { walkToCard } from '../../../core/walk.js';
+import type { Value } from '../../../core/conditions.js';
+import type { Bike, Finding } from '../../../core/garage.js';
+import { today, type Store } from '../engine/store.js';
+import { h, icon, ICON } from '../dom.js';
 import { currentLink } from './dev.js';
 import { patchCard, renderJourney } from './flow.js';
 import { endPreview, renderBike } from './bike.js';
@@ -15,7 +17,7 @@ import { renderGarage, renderHome, renderNotes, renderShopTab } from './home.js'
 import { placeSoon, assistantButton } from './assistant.js';
 import { attachEdgeBack } from './edge.js';
 import { pickBack, renderPick, type PickStep } from './pick.js';
-import type { Stage } from './stage.js';
+import type { Stage } from '../stage/types.js';
 
 export type View =
   | { k: 'home' }
@@ -219,9 +221,11 @@ export class App {
   }
 
   /**
-   * Opens the flow a link holds (`location.hash`, see `engine/link.ts`), read-only: `replay` stays true and
+   * Opens the flow a link holds (`location.hash`, see `core/link.ts`), read-only: `replay` stays true and
    * the store was made over `readOnlyKV`, so nothing reaches localStorage. A link that cannot be read, or
    * was made with other content, says so in a toast; the flow then shows as far as it could be reproduced.
+   * A card link (`#card=...`, the review files' dev links) is first walked to its card through core, with
+   * the dev bundle's variants; a card that cannot be reached says so plainly and nothing is guessed.
    */
   openLink(hash: string): void {
     this.replay = true;
@@ -229,7 +233,18 @@ export class App {
     this.flowBike = null;
     this.origin = { k: 'home' };
     this.view = { k: 'home' };
-    const link = decodeLink(hash);
+    let link = decodeLink(hash);
+    if (hash.startsWith('#card=')) {
+      const card = decodeCardLink(hash);
+      const variants = this.c.bundle.variants;
+      const recording = card && walkToCard(this.c, variants?.[card.flow], card.variant, card.card, card.via);
+      if (!recording) {
+        this.toast(variants ? 'This card cannot be reached with this content. The app is open on the home screen.' : 'Card links open only on the dev server (npm run dev). The app is open on the home screen.', 6000);
+        this.render();
+        return;
+      }
+      link = { hash: this.c.bundle.content_hash, recording };
+    }
     if (!link) {
       this.toast('This link cannot be read. The app is open on the home screen.', 6000);
       this.render();

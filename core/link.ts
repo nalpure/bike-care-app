@@ -75,3 +75,52 @@ export function describeLink(content: Content, link: string): string[] {
   }
   return lines;
 }
+
+// ---------------------------------------------------------------- card links
+
+/**
+ * A card link, the short dev link of the review files: `<base>#card=<flow>/<card>@<variant>` plus
+ * `&via=<card>:<button>,...` when the card sits on a branch the default walk does not take. It holds no
+ * recording: the dev app walks the variant (from the dev bundle's `variants`) to the card with
+ * `walkToCard` (`walk.ts`), so the link changes only when a flow, card or test bike is renamed.
+ */
+export interface CardLink {
+  flow: string;
+  card: string;
+  variant: string;
+  /** card id -> button id, tapped where the walk reaches that card */
+  via: Record<string, string>;
+}
+
+const CARD_PREFIX = '#card=';
+
+/** `base` is used as given (the review files use `http://localhost:5173/?dev`). */
+export function encodeCardLink(base: string, l: CardLink): string {
+  const via = Object.entries(l.via).map(([card, button]) => `${card}:${button}`).join(',');
+  return `${base}${CARD_PREFIX}${l.flow}/${l.card}@${l.variant}${via ? `&via=${via}` : ''}`;
+}
+
+/** Reads `location.hash` (or the part of a link from `#`). Null when it is not a well-formed card link. */
+export function decodeCardLink(hash: string): CardLink | null {
+  if (!hash.startsWith(CARD_PREFIX)) return null;
+  let text: string;
+  try {
+    text = decodeURIComponent(hash.slice(CARD_PREFIX.length));
+  } catch {
+    return null;
+  }
+  const [main, ...rest] = text.split('&');
+  const slash = main.indexOf('/');
+  const at = main.indexOf('@', slash + 1);
+  if (slash <= 0 || at <= slash + 1 || at === main.length - 1) return null;
+  const via: Record<string, string> = {};
+  for (const part of rest) {
+    if (!part.startsWith('via=')) return null;
+    for (const pair of part.slice(4).split(',')) {
+      const [card, button] = pair.split(':');
+      if (!card || !button) return null;
+      via[card] = button;
+    }
+  }
+  return { flow: main.slice(0, slash), card: main.slice(slash + 1, at), variant: main.slice(at + 1), via };
+}

@@ -3,12 +3,13 @@
 // light per job). Everything about the bike comes from the bundle: fact labels, groups, ranges,
 // jobs and their service intervals.
 
-import type { Value } from '../../../tools/lib/conditions.js';
+import type { Value } from '../../../core/conditions.js';
 import { fitProblem, numberProblem } from '../engine/bikes.js';
 import { redItems, serviceItems, type Light, type ServiceItem } from '../engine/service.js';
-import { today, type Bike } from '../engine/store.js';
+import type { Bike } from '../../../core/garage.js';
+import { today } from '../engine/store.js';
 import type { App } from './app.js';
-import { GROUP_ICON, h, icon, ICON } from './dom.js';
+import { GROUP_ICON, h, icon, ICON } from '../dom.js';
 import { renderSchematic } from './schematic.js';
 
 export type BikeTab = 'characteristics' | 'components' | 'geometry' | 'service';

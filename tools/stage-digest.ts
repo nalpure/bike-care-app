@@ -29,7 +29,7 @@ import { BikeModel, bikeSpec, GAP_BIG, GAP_OK, GAP_SMALL, GEOMETRY_RANGES } from
 import { loadLibrary } from '../player/src/stage/library.js';
 import { makeAnim } from '../player/src/stage/anim.js';
 import { barrelPick } from '../player/src/stage/barrel.js';
-import { CLIPS, MOTIONS, NODES } from '../player/src/stage/registry.js';
+import { CLIPS, MOTIONS, NODES } from '../catalog/3d.js';
 import { ViewScene } from '../player/src/stage/view.js';
 
 const root = resolve(import.meta.dirname, '..');

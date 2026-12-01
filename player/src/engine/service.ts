@@ -2,7 +2,7 @@
 // plus open to-do items from findings. Pure functions; no DOM, no repair content (the intervals
 // and the jobs come from the bundle).
 
-import type { Bike, Finding } from './store.js';
+import type { Bike, Finding } from '../../../core/garage.js';
 
 export type Light = 'green' | 'yellow' | 'red' | 'unknown';
 

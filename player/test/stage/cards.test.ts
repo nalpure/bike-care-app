@@ -1,5 +1,5 @@
 // What a card draws and how it is framed (visibility.ts, fitPose in views.ts), and the 3D registry
-// with its manifest.
+// (the catalog names in catalog/3d.ts and the drawing tables in registry.ts).
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,7 +7,8 @@ import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import YAML from 'yaml';
 import { BikeModel, bikeSpec } from '../../src/stage/bike.js';
-import { LABEL_SCENES, manifest, NODES, partsOf } from '../../src/stage/registry.js';
+import { NODES } from '../../../catalog/3d.js';
+import { LABEL_SCENES, partsOf } from '../../src/stage/registry.js';
 import { FADED, visTargets } from '../../src/stage/visibility.js';
 import { fitPose, FIT_VIEWS, viewPose } from '../../src/stage/views.js';
 import { card, mat, REPO } from './helpers.js';
@@ -123,12 +124,7 @@ describe('which parts a card draws (visibility.ts)', () => {
   });
 });
 
-describe('3D registry and manifest', () => {
-  it('build/3d-manifest.json is the registry export (run npm run manifest after changing the registry)', () => {
-    const file = JSON.parse(readFileSync(join(REPO, 'build/3d-manifest.json'), 'utf8'));
-    expect(file).toEqual(manifest());
-  });
-
+describe('3D registry', () => {
   it('maps only state labels that exist in content/states.yaml', () => {
     const ids = YAML.parse(readFileSync(join(REPO, 'content/states.yaml'), 'utf8')).states.map((s: any) => s.id);
     expect(Object.keys(LABEL_SCENES).filter((l) => !ids.includes(l))).toEqual([]);

@@ -4,7 +4,7 @@
 
 import type { Content, Entry } from './content.js';
 import type { Src } from './expand.js';
-import { indexBundle, type BundleData, type Index, type Locate } from './resolve.js';
+import { indexBundle, type BundleData, type Index, type Locate } from '../../core/resolve.js';
 
 export interface BundleView {
   data: BundleData;

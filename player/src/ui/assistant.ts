@@ -4,7 +4,7 @@
 // One element serves every screen (`assistantButton`), so it moves only when its place changes.
 
 import type { App } from './app.js';
-import { h, icon, ICON } from './dom.js';
+import { h, icon, ICON } from '../dom.js';
 
 const SIZE = 52;
 const EDGE = 10;

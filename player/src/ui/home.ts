@@ -1,10 +1,11 @@
 // Home, garage, bike sheet, shop placeholder and feedback notes.
 
-import { UNKNOWN, type Value } from '../../../tools/lib/conditions.js';
+import { UNKNOWN, type Value } from '../../../core/conditions.js';
 import { noteLines, noteMeta, notesText } from '../engine/notes.js';
-import type { Bike, Note } from '../engine/store.js';
+import type { Bike } from '../../../core/garage.js';
+import type { Note } from '../engine/store.js';
 import type { App } from './app.js';
-import { h, icon, ICON } from './dom.js';
+import { h, icon, ICON } from '../dom.js';
 import { redBanner } from './bike.js';
 import { swipeRow } from './swipe.js';
 

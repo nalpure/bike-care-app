@@ -1,7 +1,7 @@
 // Static rules: every reference exists, and the per-file rules that need no path expansion.
 
 import type { Content, Entry } from './content.js';
-import { conditionPairs, PLACEHOLDER, type Condition } from './conditions.js';
+import { conditionPairs, PLACEHOLDER, type Condition } from '../../core/conditions.js';
 import type { Issues } from './issues.js';
 import { lineAt, type YamlFile, type YPath } from './yamlfile.js';
 

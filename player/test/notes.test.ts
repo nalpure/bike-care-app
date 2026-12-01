@@ -1,21 +1,15 @@
 // A note carries the link of its screen; describeLink reads the link as a few lines, and the exported
 // notes text shows them (see "Notes" in src/engine/CLAUDE.md). Old notes (flow, last, path, facts) still show.
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runCheck } from '../../tools/lib/run.js';
-import { REPO } from '../../tools/test/helpers.js';
-import { Content } from '../src/engine/content.js';
-import type { Recording } from '../src/engine/journey.js';
-import * as linkModule from '../src/engine/link.js';
+import type { Recording } from '../../core/journey.js';
+import * as linkModule from '../../core/link.js';
 import * as notesModule from '../src/engine/notes.js';
-import { encodeLink } from '../src/engine/link.js';
+import { encodeLink } from '../../core/link.js';
 import type { Note } from '../src/engine/store.js';
-import { drive, worldOf } from './drive.js';
+import { check, content } from './bundle.js';
+import { walkProfile } from './helpers.js';
 
-const check = runCheck(REPO, { write: false });
-const content = new Content(JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8')));
 const HASH = content.bundle.content_hash;
 
 /** The recording of the first card screen with at least two cards behind it, and what the journey said there. */
@@ -23,7 +17,7 @@ function somewhereInAFlow() {
   const p = check.content!.profiles.get('city-derailleur-no-stand')!.def;
   const j = p.journeys.find((x: any) => x.start.tutorial) ?? p.journeys[0];
   let found: { rec: Recording; ctx: any; bike: string } | undefined;
-  drive(content, p, j, (journey) => {
+  walkProfile(content, p, j, (journey) => {
     const ctx = journey.context();
     if (!found && journey.screen().kind === 'card' && ctx.path.length >= 2) {
       found = { rec: JSON.parse(JSON.stringify(journey.recording())), ctx, bike: journey.bikeName };

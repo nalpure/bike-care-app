@@ -10,7 +10,8 @@ import { CLIP_DATA } from './clip-data.js';
 import { derLayout } from './derailleur.js';
 import { playData } from './keyframes.js';
 import { parkCam } from './park.js';
-import { CLIPS, MOTIONS, NODES, partsOf, type Pose } from './registry.js';
+import { CLIPS, MOTIONS, NODES } from '../../../catalog/3d.js';
+import { partsOf, type Pose } from './registry.js';
 import { barrelClose, type ViewPose } from './views.js';
 
 type V3 = [number, number, number];

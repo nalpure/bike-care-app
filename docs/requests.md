@@ -61,4 +61,11 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Needed for: proving that an engine or content refactor changes nothing the user sees
 - Problem: it needed a throw-away script that drives every profile journey and diffs every `Journey.screen()`.
 - Meanwhile: a script in `scratch/`.
-- Proposal: `tools/journey-digest.ts` like `tools/stage-digest.ts`, reusing `player/test/drive.ts`.
+- Proposal: `tools/journey-digest.ts` like `tools/stage-digest.ts`, reusing `core/walk.ts` (each walk step holds the whole `Screen`). The committed `reviews/journeys/` files already show a change to what reviewers read; the digest would add what they do not (progress, peeks, labels).
+
+## R-10 Shorter screen links
+- 2026-11-30, the owner, during part 2. Schema change: no. Importance: 1
+- Needed for: "Copy link" and the link stored with every tester's note (`core/link.ts`)
+- Problem: a link carries the whole recording (bike, facts, tools, every tap) as base64 JSON: 1,200 to 1,700 characters on the road-bike journey, long to paste into chats and bug reports.
+- Meanwhile: long links; they work.
+- Proposal: compress the JSON before base64 (e.g. deflate with `CompressionStream`), roughly 3 to 4 times shorter; a new link version, old links still decode.

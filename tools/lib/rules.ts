@@ -68,6 +68,7 @@ export const STATIC_RULES: Record<string, string> = {
   'profile-missing-job-choice': 'Every job screen a profile journey reaches has a choice.',
   'profile-missing-after-stop': 'Every exit with a jump button a profile reaches says what the owner taps.',
   'profile-missing-tool': 'A profile has the tools its chosen options need.',
+  'profile-job-choice': 'A profile journey chooses to do a job itself only when the job has a tutorial.',
 };
 
 export const ALL_RULES: Record<string, string> = { ...STATIC_RULES, ...SIM_RULES };

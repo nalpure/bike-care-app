@@ -6,7 +6,7 @@ import { clip, makeAnim } from '../../src/stage/anim.js';
 import { BikeModel, bikeSpec } from '../../src/stage/bike.js';
 import { CLIP_DATA } from '../../src/stage/clip-data.js';
 import { keyAt, playData, type DataClip } from '../../src/stage/keyframes.js';
-import { CLIPS, NODES } from '../../src/stage/registry.js';
+import { CLIPS, NODES } from '../../../catalog/3d.js';
 import { ctxFor, mat } from './helpers.js';
 
 describe('keyframe clips', () => {

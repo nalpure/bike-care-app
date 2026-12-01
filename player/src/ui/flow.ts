@@ -1,13 +1,13 @@
 // Every screen of a journey: questions, run choices, tools, cards, exits, job, shop summary, done.
 // One card component serves inspections, steps and checks.
 
-import { UNKNOWN } from '../../../tools/lib/conditions.js';
-import type { Card, Journey, Peek, Screen, ShopSummary } from '../engine/journey.js';
-import type { StageView } from './stage.js';
+import { UNKNOWN } from '../../../core/conditions.js';
+import type { Card, Journey, Peek, Screen, ShopSummary } from '../../../core/journey.js';
+import type { StageView } from '../stage/types.js';
 import type { App } from './app.js';
 import { bikeTitle } from '../engine/bikes.js';
 import { copyLinkButton } from './dev.js';
-import { h, icon, ICON } from './dom.js';
+import { h, icon, ICON } from '../dom.js';
 
 const EXIT_TITLE: Record<string, string> = {
   unsafe: 'Do not ride',

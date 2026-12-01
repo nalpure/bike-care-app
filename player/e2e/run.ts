@@ -1,40 +1,51 @@
-// Browser walk: builds the player, serves dist/ and clicks through every profile journey on a
-// phone-sized screen, the way the profile's owner would. Saves a screenshot of every screen to
-// scratch/shots/e2e/ (npm run shots uses scratch/shots/slow/) and checks that each journey ends where build/report.md says it ends.
+// Browser tests: builds the player, serves dist/ and drives it in headless Chromium on a phone-sized
+// screen. Five small tests, each there because only a real browser can show what it checks (the
+// walker tests in `npm test` cover the content and the flow logic):
 //
-//   npm run test:e2e                  all journeys, portrait, plus landscape screenshots
+//   start-up                  the built app opens, bundle.json loads, the home screen shows, and the
+//                             page logs no console error and no page error
+//   extras/navigation         menu, swipe up/down between cards, back by edge swipe and browser back,
+//                             the assistant button (touch, scrolling and layout: no other test sees them)
+//   road-bike-stand/chain-falls-off-on-test-ride
+//                             one profile journey with the 3D view, portrait and landscape; it must end
+//                             where the check (run in memory, nothing read from build/) says it ends
+//   extras/two-views          two 3D views sharing one renderer (stage-dev.html)
+//   extras/link               a link to a card opens it read-only; a link made with other content warns
+//
+// Screenshots of every screen go to scratch/shots/e2e/ (npm run shots uses scratch/shots/slow/).
+//
+//   npm run test:e2e                  all of the above
 //   npm run test:e2e -- --no-build    reuse dist/
-//   npm run test:e2e -- --only nav    only the journeys whose id contains one of the comma-separated
-//                                     words (e.g. `navigation`, `road-bike-stand/`), for re-runs while fixing
+//   npm run test:e2e -- --only nav    only the tests whose id contains one of the comma-separated
+//                                     words (`start-up`, `navigation`, `road-bike-stand/`), for re-runs while fixing
 //
 // The 3D view is drawn in software here (no graphics card), which is what makes this slow and
-// keeps the machine busy. So the profile journeys run in text-only mode, except the ones in
-// WITH_3D; the extras test the 3D view and keep it.
+// keeps the machine busy. So the profile journey is the only walk that keeps the 3D view.
+// When to run it: the `verify` skill.
 
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { runCheck } from '../../tools/lib/run.js';
 import { chromium, type Page } from 'playwright';
 import YAML from 'yaml';
 
 const REPO = resolve(import.meta.dirname, '../..');
+/** The check, run once in memory: the expected endings and the bundle the app is compared with. */
+const CHECK = runCheck(REPO, { write: false });
+if (!CHECK.bundle) { console.error('The check found errors; run npm run check.'); process.exit(2); }
 const SHOTS = join(REPO, 'scratch/shots/e2e');
 const PORT = 4179;
 const URL = `http://localhost:${PORT}/`;
 
 interface Result { id: string; ending: string; expected: string; error?: string }
 
-/** Profile journeys that keep the 3D view (both orientations): a bike held in a stand, putting it back, and the test ride. */
-const WITH_3D = new Set(['road-bike-stand/chain-falls-off-on-test-ride']);
+/** The profile journey of the browser run: a diagnosis with a stand, ending on the unsafe stop of the test ride. */
+const JOURNEY = { profile: 'road-bike-stand', id: 'chain-falls-off-on-test-ride' };
 
 function expectedEndings(): Map<string, string> {
-  const md = readFileSync(join(REPO, 'build/report.md'), 'utf8');
-  const sec = md.slice(md.indexOf('## Profiles'));
   const out = new Map<string, string>();
-  for (const line of sec.split('\n')) {
-    const m = /^\| \[([^\]]+)\]\([^)]*\) \| (.+?) \| (.+?) \| \d+ min \|/.exec(line);
-    if (m) out.set(`${m[1]}|${m[2]}`, m[3]);
-  }
+  for (const [id, p] of CHECK.profiles) for (const r of p.results) out.set(`${id}|${r.title}`, r.ending);
   return out;
 }
 
@@ -78,27 +89,14 @@ async function swipe(page: Page, from: [number, number], to: [number, number]): 
   await page.waitForTimeout(150);
 }
 
-/** The first screen of a flow: the profile's test bike from the garage, or an unknown bike. */
-async function pickBike(page: Page, p: any, demoIds: string[]): Promise<void> {
-  if (demoIds.includes(p.id)) await click(page, `pick-${p.id}`);
-  else {
-    await click(page, 'pick-unknown');
-    await click(page, 'unknown-questions');
-  }
-}
-
-async function walk(page: Page, p: any, j: any, shotDir: string, demoIds: string[]): Promise<{ ending: string; error?: string }> {
+/** Plays the profile journey (a diagnosis on the profile's test bike) to its end and says where it ended. */
+async function walk(page: Page, p: any, j: any, shotDir: string): Promise<{ ending: string; error?: string }> {
   let n = 0;
   const shot = async (name: string) => page.screenshot({ path: join(shotDir, `${String(++n).padStart(2, '0')}-${name.replace(/[^a-z0-9-]+/gi, '_')}.png`) });
-  if (j.start.diagnosis) await click(page, `diagnosis-${j.start.diagnosis}`);
-  else if (j.start.tutorial) await click(page, `tutorial-${j.start.tutorial}`);
-  else await click(page, 'routine');
+  await click(page, `diagnosis-${j.start.diagnosis}`);
   await shot('pick');
-  await pickBike(page, p, demoIds);
+  await click(page, `pick-${p.id}`);
   let lastCard = '';
-  let jumped = false;
-  let fromJob = '';
-  let inTutorial = !!j.start.tutorial;
   for (let guard = 0; guard < 200; guard++) {
     const v = await view(page);
     const [, kind, id] = v.split(':');
@@ -112,9 +110,7 @@ async function walk(page: Page, p: any, j: any, shotDir: string, demoIds: string
     } else if (kind === 'position') {
       await click(page, `pos-${j.params?.pos}`);
     } else if (kind === 'choice') {
-      inTutorial = true;
-      const opt = Object.values<any>(j.choices ?? {})[0];
-      await click(page, `choice-${opt}`);
+      await click(page, `choice-${Object.values<any>(j.choices ?? {})[0]}`);
     } else if (kind === 'tools') {
       for (const el of await page.locator('[data-test^="tool-"]').all()) {
         const tool = (await el.getAttribute('data-test'))!.slice(5);
@@ -136,67 +132,14 @@ async function walk(page: Page, p: any, j: any, shotDir: string, demoIds: string
         if ((await view(page)) !== v) continue;
       }
       const next = page.locator('[data-test="next"]');
-      if (await next.isDisabled()) {
-        // A block: after the fix the owner taps a good state.
-        const ids = await page.locator('article.step').evaluate(() => (window as any).__app.journey.screen().card.buttons.map((b: any) => b.id));
-        let ok = false;
-        for (const b of ids) {
-          if (await page.locator('[data-test="again"]').count()) await click(page, 'again');
-          await click(page, `btn-${b}`);
-          if (await next.isEnabled() && (await view(page)).startsWith('journey:card')) {
-            ok = true;
-            break;
-          }
-        }
-        if (!ok) return { ending: 'incomplete profile', error: `blocked at ${id}` };
-        await shot(`card-${id}-fixed`);
-      }
+      if (await next.isDisabled()) return { ending: 'incomplete profile', error: `blocked at ${id}` };
       if ((await view(page)).startsWith('journey:card')) await next.click();
     } else if (kind === 'exit') {
-      const canJump = (await page.locator('[data-test="show-how"]').count()) > 0;
-      if (canJump && j.after_stop === 'show_how') {
-        jumped = true;
-        await click(page, 'show-how');
-        continue;
-      }
       const exitKind = await page.locator('h1.h2q').textContent();
       const kindId = ({ 'Do not ride': 'unsafe', 'Not supported yet': 'not_covered', 'Not needed': 'not_needed', 'A shop has to do this': 'shop_only' } as any)[exitKind ?? ''];
-      if (canJump) return { ending: `stop at ${lastCard}` };
       return { ending: kindId === 'not_needed' ? `not needed at ${lastCard}` : lastCard ? `exit (${kindId}) at ${lastCard}` : `${kindId} before the first step` };
-    } else if (kind === 'not-covered') {
-      return { ending: inTutorial ? 'not covered' : `not covered (${j.start.diagnosis})` };
     } else if (kind === 'job') {
-      fromJob = (await page.locator('h1.h2q').textContent()) ?? '';
-      const diy = (await page.locator('[data-test="diy"]').count()) > 0;
-      if (diy && j.job_choice === 'diy') await click(page, 'diy');
-      else await click(page, 'shop');
-    } else if (kind === 'shop') {
-      return { ending: jumped ? 'stop, jump ahead, bike put back, shop' : `shop: ${fromJob}` };
-    } else if (kind === 'done') {
-      // The app asks before the job is marked done (owner, 2026-11-29): nothing is marked until "Yes".
-      const count = (t: string) => page.locator(`[data-test="${t}"]`).count();
-      const asks = (await count('mark-done')) + (await count('fixed-yes'));
-      if (asks !== 1) return { ending: 'tutorial complete', error: 'the done screen does not ask whether the job is done' };
-      const doneOf = () => page.evaluate((id) => (window as any).__app.store.bike(id)?.done ?? null, p.id);
-      if (demoIds.includes(p.id)) {
-        if (Object.keys((await doneOf()) ?? {}).length) return { ending: 'tutorial complete', error: 'the job was marked done before the user said so' };
-        await click(page, (await count('mark-done')) ? 'mark-done' : 'fixed-yes');
-        if (!Object.keys((await doneOf()) ?? {}).length) return { ending: 'tutorial complete', error: 'the job was not marked done after "Yes"' };
-      }
-      return { ending: 'tutorial complete' };
-    } else if (kind === 'todo') {
-      const items = await page.locator('[data-test^="todo-"]').count();
-      const ending = items ? `${items} to-do item(s)` : 'no to-do items';
-      // The to-do item opens its job, and a guide where there is one.
-      const guide = page.locator('[data-test="todo-adjust-rear-shifting"]');
-      if (await guide.count()) {
-        await guide.click();
-        await shot('todo-job');
-        await click(page, 'diy');
-        await shot('todo-tutorial');
-        if (!/^journey:(choice|question)/.test(await view(page))) return { ending, error: 'the to-do item did not open its tutorial' };
-      }
-      return { ending };
+      await click(page, j.job_choice === 'diy' ? 'diy' : 'shop');
     } else {
       return { ending: `unexpected screen ${v}` };
     }
@@ -204,254 +147,30 @@ async function walk(page: Page, p: any, j: any, shotDir: string, demoIds: string
   return { ending: 'too many screens' };
 }
 
-/** Feedback note, assistant panel, bike sheet and notes export, on a phone in portrait. */
-async function extras(browser: import('playwright').Browser): Promise<Result> {
-  const id = 'extras/feedback-assistant-garage';
+/** The built app opens on a phone, loads bundle.json, shows the home screen, and logs no error. */
+async function startUp(browser: import('playwright').Browser): Promise<Result> {
+  const id = 'start-up';
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
-  const dir = join(SHOTS, 'portrait', 'extras');
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const dir = join(SHOTS, 'portrait', 'start-up');
   mkdirSync(dir, { recursive: true });
   try {
+    const bundleResponse = page.waitForResponse((r) => r.url().split('?')[0].endsWith('/bundle.json'), { timeout: 15000 });
     await page.goto(URL);
-    const errors: string[] = [];
-    const expect = (ok: boolean, what: string) => ok || errors.push(what);
-    // the 3D parts' licence (CC BY 4.0) needs this credit in the test build notice, with both links
-    const credits = (await page.textContent('[data-test="credits"]')) ?? '';
-    expect(credits.includes('3D parts based on "Rigid Bike [Touring Bike]"') && credits.includes('by Mohamed Farhan') && credits.includes('CC BY 4.0') && credits.includes('Changed: split into parts, simplified, re-oriented.'), `credits line is wrong: ${credits}`);
-    const hrefs = await page.$$eval('[data-test="credits"] a', (as) => as.map((a) => a.getAttribute('href')));
-    expect(hrefs.join(' ') === 'https://skfb.ly/pAzTT http://creativecommons.org/licenses/by/4.0/', `credits links are wrong: ${hrefs.join(' ')}`);
+    const res = await bundleResponse;
+    if (!res.ok()) errors.push(`bundle.json answered ${res.status()}`);
+    await page.waitForFunction(() => !!(window as any).__app, null, { timeout: 15000 });
+    await page.screenshot({ path: join(dir, '00-notice.png') });
     await click(page, 'notice-ok');
-    await page.addStyleTag({ content: '.toast { display: none !important; }' });
-    const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
-    const repair = () => page.locator('.tabbar button', { hasText: 'Repair' }).click();
-
-    // An unknown bike, answering the questions, saved under a name the user enters.
-    await click(page, 'tutorial-adjust-rear-shifting');
-    await shot('01-pick');
-    await click(page, 'pick-unknown');
-    await shot('02-unknown');
-    await click(page, 'unknown-questions');
-    // Help behind the question mark, ending with the line about the assistant.
-    expect(await page.locator('[data-test="help-text"]').isHidden(), 'the help is open before it is asked for');
-    await click(page, 'help');
-    expect(/assistant can help/.test((await page.locator('[data-test="help-text"]').textContent()) ?? ''), 'the help does not mention the assistant');
-    await shot('02b-help');
-    await click(page, 'answer-derailleur');
-    await click(page, 'answer-mechanical');
-    // The barrel adjuster comes last, with the 3D view, and offers only the places: no unknown answer (owner, 2026-11-27).
-    expect(await view(page) === 'journey:question:drive.barrel_adjuster', `the barrel question is not the last one (${await view(page)})`);
-    expect(await page.locator('[data-test="question-3d"] .stage').count() === 1, 'the barrel question has no 3D view');
-    expect(await page.locator('[data-test="answer-unknown"]').count() === 0, 'the barrel question offers an unknown answer');
-    expect(await page.locator('[data-test^="answer-"]').count() === 3, 'the barrel question does not offer the three places');
-    await page.waitForTimeout(1500);
-    await shot('02c-barrel-3d');
-    await click(page, 'answer-shifter');
-    expect(await view(page) === 'journey:keep:', 'no keep screen after the questions');
-    expect(await page.locator('[data-test="keep-save"]').isDisabled(), 'a new bike could be saved without a name');
-    await page.fill('[data-test="keep-name"]', 'Blue city bike');
-    await shot('03-keep-new');
-    await click(page, 'keep-save');
-    await click(page, 'choice-stand');
-    expect(await page.locator('[data-test="tier-needed"]').count() === 1, 'the tools screen has no "Needed" tier');
-    await shot('03b-tools');
-    await click(page, 'start');
-    await click(page, 'note');
-    await page.fill('[data-test="note-text"]', 'Which side is behind?');
-    await shot('04-note');
-    await click(page, 'note-save');
-    await click(page, 'assistant');
-    await shot('05-assistant');
-    await page.keyboard.press('Escape');
-    await click(page, 'text-only');
-    await shot('06-text-only');
-    await click(page, 'close');
-    await page.locator('.tabbar button', { hasText: 'Notes' }).click();
-    expect(await page.locator('[data-test="note-group"]').count() === 1, 'the notes are not grouped by screen');
-    await shot('07-notes');
-    const exported = await page.locator('[data-test="notes-export"]').inputValue();
-    // a note written in a flow carries the link of its screen (no ?dev needed) and what the link says
-    const want = ['card:step:clamp-in-stand', 'Flow: adjust-rear-shifting', 'Cards on the way:', '#r=', 'drive.gear_type=derailleur', 'Which side is behind?', 'Bike: Blue city bike'];
-    const missing = want.filter((w) => !exported.includes(w));
-    expect(!missing.length, `notes export lacks: ${missing.join('; ')}`);
-    expect((exported.match(/Screen:/g) ?? []).length === 1, 'the notes export says the screen more than once for one note');
-    const line = (await page.locator('[data-test="note-item"] > span.s').first().textContent()) ?? '';
-    expect(/^\d{4}-\d\d-\d\d$/.test(line), `the note line is not just the date: ${line}`);
-
-    // The saved bike is in the garage with what was learned; the next flow offers it.
-    await page.locator('.tabbar button', { hasText: 'Garage' }).click();
-    const saved = page.locator('.card', { hasText: 'Blue city bike' });
-    expect(await saved.count() === 1, 'the new bike is not in the garage');
-    await shot('08-garage');
-    await repair();
-    await click(page, 'tutorial-adjust-rear-shifting');
-    await page.locator('.list button', { hasText: 'Blue city bike' }).click();
-    expect(await view(page) === 'journey:choice:', `the saved bike was asked again (${await view(page)})`);
-    await click(page, 'back');
-    expect((await view(page)) === 'pick:list', 'back from the first screen does not return to the bike choice');
-    await click(page, 'back');
-
-    // The complete bike: found among the test bikes.
-    await click(page, 'diagnosis-gears-shift-badly');
-    await click(page, 'pick-unknown');
-    await click(page, 'unknown-complete');
-    await page.fill('[data-test="form-brand"]', 'Corvana');
-    await page.fill('[data-test="form-model"]', 'SL 3');
-    await page.fill('[data-test="form-year"]', '1900');
-    await click(page, 'lookup');
-    expect(await page.locator('[data-test="form-error"]').count() === 1, 'a model year of 1900 was accepted');
-    await page.fill('[data-test="form-year"]', '2020');
-    await shot('09-complete-form');
-    await click(page, 'lookup');
-    expect(await page.locator('[data-test="lookup-found"]').count() === 1, 'the lookup did not find the Corvana');
-    await shot('10-lookup-found');
-    await click(page, 'lookup-use');
-    expect(await view(page) === 'journey:keep:', 'no offer to keep the looked-up bike');
-    expect((await page.locator('[data-test="keep-name"]').inputValue()) === 'Corvana Strada SL 3', 'the looked-up name is not suggested');
-    await click(page, 'keep-skip');
-    await click(page, 'back');
-    await click(page, 'back');
-    await click(page, 'back');
-
-    // The complete bike: not found, so the questions follow.
-    await click(page, 'unknown-complete');
-    await page.fill('[data-test="form-brand"]', 'Acme');
-    await page.fill('[data-test="form-model"]', 'Roadster');
-    await click(page, 'lookup');
-    expect(await page.locator('[data-test="lookup-none"]').count() === 1, 'an unknown bike was found');
-    await shot('11-lookup-none');
-    await click(page, 'lookup-questions');
-    expect((await view(page)).startsWith('journey:question:'), `no questions after a failed lookup (${await view(page)})`);
-    // Back leads out the way the user came: question, result, form, unknown bike, bike choice, home.
-    for (let i = 0; i < 5; i++) await click(page, 'back');
-    expect(await view(page) === 'home', `back did not lead home (${await view(page)})`);
-
-    // Delete a bike by swiping it to the left; a warning comes first.
-    await page.locator('.tabbar button', { hasText: 'Garage' }).click();
-    const row = page.locator('.swipe', { hasText: 'Blue city bike' }).locator('.front');
-    const box = (await row.boundingBox())!;
-    await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width - 140, box.y + box.height / 2, { steps: 8 });
-    await page.mouse.up();
-    await page.waitForTimeout(250);
-    await shot('12-swiped');
-    await page.locator('.swipe.open .del').click();
-    await shot('13-delete-warning');
-    await click(page, 'confirm-ok');
-    expect(await page.locator('.card', { hasText: 'Blue city bike' }).count() === 0, 'the swiped bike was not deleted');
-    return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
-  } catch (e: any) {
-    return { id, ending: 'crashed', expected: 'ok', error: String(e?.message ?? e).split('\n')[0] };
-  } finally {
-    await ctx.close();
-  }
-}
-
-/** The bike page: preview, the four tabs, editing a fact, the geometry check, colour, a red service item, delete. */
-async function bikePage(browser: import('playwright').Browser): Promise<Result> {
-  const id = 'extras/bike-page';
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  const page = await ctx.newPage();
-  const dir = join(SHOTS, 'portrait', 'bike-page');
-  mkdirSync(dir, { recursive: true });
-  try {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(URL);
-    await click(page, 'notice-ok');
-    await page.addStyleTag({ content: '.toast { display: none !important; }' });
-    const expect = (ok: boolean, what: string) => ok || errors.push(what);
-    const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
-    const fact = (key: string) => page.evaluate((k) => (window as any).__app.store.bike('road-bike-stand').facts[k], key);
-    await page.locator('.tabbar button', { hasText: 'Garage' }).click();
-    expect(await page.locator('.bikecard img.thumb').count() > 0, 'the garage list has no pictures of the bikes');
-    await shot('01-garage');
-    await click(page, 'bike-road-bike-stand');
-    await page.waitForTimeout(600);
-    expect(await page.locator('[data-test="preview"] canvas').count() === 1, 'no 3D preview on the bike page');
-    await shot('02-characteristics');
-
-    // The preview opens to full screen and closes again (button and Escape); the assistant hides meanwhile.
-    const vp = page.viewportSize()!;
-    const fills = async () => {
-      const r = await page.locator('[data-test="stage"]').boundingBox();
-      return !!r && Math.abs(r.width - vp.width) < 2 && Math.abs(r.height - vp.height) < 2;
-    };
-    await click(page, 'preview-full');
-    await page.waitForTimeout(300);
-    expect(await fills(), 'the 3D preview did not open to full screen');
-    expect(!(await page.locator('[data-test="assistant"]').isVisible()), 'the assistant button shows over the full-screen 3D view');
-    await shot('02b-preview-full');
-    await click(page, 'preview-full');
-    expect(!(await fills()), 'the close button did not end the full screen');
-    await click(page, 'preview-full');
-    await page.keyboard.press('Escape');
-    expect(!(await fills()), 'Escape did not end the full screen');
-    expect(await view(page) === 'bike:road-bike-stand', `Escape in full screen left the bike page (${await view(page)})`);
-
-    // Characteristics: tap a line, change the answer.
-    await page.locator('[data-test="row-bike.ebike"] button.fline').click();
-    await click(page, 'fact-bike.ebike-true');
-    expect(await fact('bike.ebike') === true, 'the e-bike answer was not changed');
-
-    // Components: groups with their model facts; a group opens to its facts.
-    await click(page, 'tab-components');
-    await shot('03-components');
-    await click(page, 'group-drive');
-    expect(await page.locator('[data-test="row-drive.cassette_model"]').count() === 1, 'the drivetrain group does not list its facts');
-    await page.locator('[data-test="row-drive.cassette_model"] button.fline').click();
-    await page.fill('[data-test="fact-drive.cassette_model"]', 'Test 11-32');
-    await click(page, 'fact-save');
-    expect(await fact('drive.cassette_model') === 'Test 11-32', 'a component model was not saved');
-    await click(page, 'group-back');
-
-    // Geometry: a value outside the range, and one that does not fit the others, are refused.
-    await click(page, 'tab-geometry');
-    await page.locator('[data-test="row-geometry.stack_mm"] button.fline').click();
-    await page.fill('[data-test="fact-geometry.stack_mm"]', '400');
-    await click(page, 'fact-save');
-    expect(/between 450 and 720/.test((await page.locator('[data-test="fact-error"]').textContent()) ?? ''), 'a stack of 400 mm was not refused with the range');
-    expect(await fact('geometry.stack_mm') === 560, 'the refused stack was stored');
-    await page.fill('[data-test="fact-geometry.stack_mm"]', '580');
-    await click(page, 'fact-save');
-    expect(await fact('geometry.stack_mm') === 580, 'a stack of 580 mm was not saved');
-    await page.locator('[data-test="row-geometry.reach_mm"] button.fline').click();
-    await page.fill('[data-test="fact-geometry.reach_mm"]', '520');
-    await click(page, 'fact-save');
-    expect(/clearly longer/.test((await page.locator('[data-test="fact-error"]').textContent()) ?? ''), 'a reach almost as long as the top tube was accepted');
-    await shot('04-geometry-refused');
-
-    // Colour.
-    await click(page, 'colour-c0392b');
-    expect(await fact('bike.colour') === '#c0392b', 'the frame colour was not saved');
-
-    // Service: nothing is known without the weekly distance; a long time on the bike turns it red.
-    await click(page, 'tab-service');
-    expect(await page.locator('[data-test="red-banner"]').count() === 0, 'a red banner on a new bike');
-    await shot('05-service-unknown');
-    await page.evaluate(() => {
-      const a = (window as any).__app;
-      a.store.bike('road-bike-stand').added = '2025-01-01';
-      a.store.save();
-    });
-    await page.fill('[data-test="km-week"]', '100');
-    await click(page, 'km-save');
-    expect(await page.locator('[data-test="red-banner"]').count() === 1, 'no red banner for an overdue job');
-    expect(await page.locator('[data-test="service-chain-care"] [data-light="red"]').count() === 1, 'the overdue job is not red');
-    await shot('06-service-red');
-    await page.locator('.wh .ib').click();
-    expect(await page.locator('.bikecard [data-test="red-banner"]').count() === 1, 'no red banner in the garage list');
-    await shot('07-garage-red');
-
-    // Delete from the bike page, with the warning.
-    await click(page, 'bike-road-bike-stand');
-    await click(page, 'remove-bike');
-    await click(page, 'confirm-ok');
-    expect(await page.locator('[data-test="bike-road-bike-stand"]').count() === 0, 'the bike was not deleted');
+    if ((await view(page)) !== 'home') errors.push(`the first screen is not home (${await view(page)})`);
+    await page.screenshot({ path: join(dir, '01-home.png') });
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);
-    return { id, ending: 'crashed', expected: 'ok', error: String(e?.message ?? e).split('\n')[0] };
+    return { id, ending: 'crashed', expected: 'ok', error: [String(e?.message ?? e).split('\n')[0], ...errors].join('; ') };
   } finally {
     await ctx.close();
   }
@@ -604,106 +323,6 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     await ctx.close();
   }
 }
-
-/**
- * Every tutorial is in the list; one started on a bike it does not fit says why at once and
- * offers another bike, which leads back into the same tutorial.
- */
-async function wrongBike(browser: import('playwright').Browser): Promise<Result> {
-  const id = 'extras/wrong-bike';
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  const page = await ctx.newPage();
-  const dir = join(SHOTS, 'portrait', 'wrong-bike');
-  mkdirSync(dir, { recursive: true });
-  try {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    const expect = (ok: boolean, what: string) => ok || errors.push(what);
-    await page.goto(URL);
-    await click(page, 'notice-ok');
-    await page.addStyleTag({ content: '.toast { display: none !important; }' });
-    await page.evaluate(() => (window as any).__app.setTextOnly(true));
-    const bundle = JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8'));
-    const tutorialIds = new Set(bundle.tutorials.map((t: any) => t.id));
-    const tutorials = bundle.jobs.filter((j: any) => tutorialIds.has(j.tutorial)).length;
-    expect(await page.locator('details.guides [data-test^="tutorial-"]').count() === tutorials, 'the guides list does not show every tutorial');
-    await click(page, 'tutorial-adjust-rear-shifting');
-    await click(page, 'pick-e-trekking-hub-gear');
-    expect(await view(page) === 'journey:not-covered:', `the hub-gear bike did not end on the wrong-bike screen first (${await view(page)})`);
-    expect(((await page.locator('[data-test="why"]').textContent()) ?? '').length > 0, 'the wrong-bike screen gives no reason');
-    for (const b of ['change-bike', 'find-shop', 'ask']) expect(await page.locator(`[data-test="${b}"]`).count() === 1, `the wrong-bike screen has no ${b} button`);
-    await page.screenshot({ path: join(dir, '01-wrong-bike.png') });
-    await click(page, 'change-bike');
-    expect(await view(page) === 'pick:list', `"Choose another bike" did not open the bike choice (${await view(page)})`);
-    await click(page, 'pick-road-bike-stand');
-    const v = await view(page);
-    expect(v.startsWith('journey:') && v !== 'journey:not-covered:', `the other bike did not start the tutorial (${v})`);
-    expect(((await page.locator('.wh small').first().textContent()) ?? '').length > 0, 'no header on the tutorial');
-    return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
-  } catch (e: any) {
-    await shot_fail(page, dir);
-    return { id, ending: 'crashed', expected: 'ok', error: String(e?.message ?? e).split('\n')[0] };
-  } finally {
-    await ctx.close();
-  }
-}
-
-/**
- * A laptop (no touch, the 3D view on): the touchpad or mouse wheel scrolls the card column, the
- * next card waiting below, one card per turn. Over and over without moving the pointer, which
- * used to stall when every card replaced the text box under it.
- */
-async function laptop(browser: import('playwright').Browser): Promise<Result> {
-  const id = 'extras/laptop-wheel';
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
-  const page = await ctx.newPage();
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  const dir = join(SHOTS, 'laptop', 'extras');
-  mkdirSync(dir, { recursive: true });
-  const expect = (ok: boolean, what: string) => ok || errors.push(what);
-  try {
-    await page.goto(URL);
-    await click(page, 'notice-ok');
-    await click(page, 'diagnosis-gears-shift-badly');
-    await click(page, 'pick-road-bike-stand');
-    const first = await view(page);
-    await page.locator('[data-test^="btn-"]').first().click();
-    const g = (await page.locator('.guide').boundingBox())!;
-    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
-    // A long card may take more than one turn of the wheel.
-    const wheelTo = async (dy: number, want: string) => {
-      for (let i = 0; i < 6 && (await view(page)) !== want; i++) {
-        await page.mouse.wheel(0, dy);
-        await viewAfter(page, await view(page), 1500);
-      }
-      return view(page);
-    };
-    await page.mouse.wheel(0, 400);
-    const second = await viewAfter(page, first);
-    expect(second !== first && second.startsWith('journey:card'), `the wheel did not go to the next step (${first} -> ${second})`);
-    await page.screenshot({ path: join(dir, '01-after-wheel.png') });
-    let wv = await wheelTo(-400, first);
-    expect(wv === first, `the wheel did not go back to the previous step (${second} -> ${wv})`);
-    wv = await wheelTo(400, second);
-    expect(wv === second, `the wheel did not go to the next step again (${first} -> ${wv})`);
-    // With motion: Next scrolls the column to the next card, and it stays there. A stray scrollend from the
-    // jump that starts that scroll once read as scrolling back. (An answer that moves on at once, on a tutorial
-    // inspection without a default, was tested here too; no tutorial calls an inspection since 2026-11-27.)
-    await click(page, 'back');
-    await viewAfter(page, second);
-    await click(page, 'next');
-    await page.waitForTimeout(1500);
-    expect(await view(page) === second, `Next did not stay on the next step (${await view(page)})`);
-    return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
-  } catch (e: any) {
-    await shot_fail(page, dir);
-    return { id, ending: 'crashed', expected: 'ok', error: String(e?.message ?? e).split('\n')[0] };
-  } finally {
-    await ctx.close();
-  }
-}
-
 /**
  * Two 3D views on one page share one renderer (stage-dev.html, player/src/stage/dev-views.ts): each view's
  * canvas gets its own picture of its own bike, and each view's framing numbers work.
@@ -765,17 +384,17 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
   const expect = (ok: boolean, what: string) => ok || errors.push(what);
   try {
     // The recording of a profile journey: the state at its third tutorial card that Next can leave.
-    const { Content } = await import('../src/engine/content.js');
-    const { drive, worldOf } = await import('../test/drive.js');
-    const { encodeLink } = await import('../src/engine/link.js');
-    const bundle = JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8'));
+    const { Content } = await import('../../core/content.js');
+    const { walkProfile, worldOf } = await import('../test/helpers.js');
+    const { encodeLink } = await import('../../core/link.js');
+    const bundle = JSON.parse(CHECK.bundle!);
     const c = new Content(bundle);
     const p = YAML.parse(readFileSync(join(REPO, 'profiles/road-bike-stand.yaml'), 'utf8')).profile;
     let seen = 0;
     let last = '';
     let rec: any;
     let want = '';
-    drive(c, p, p.journeys[0], undefined, worldOf(p), (j) => {
+    walkProfile(c, p, p.journeys[0], undefined, worldOf(p), (j) => {
       const s = j.screen();
       if (s.kind !== 'card' || s.card.flowKind !== 'tutorial' || s.card.id === last || !s.card.nextEnabled) return;
       last = s.card.id;
@@ -849,9 +468,41 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
     await ctx.close();
   }
 }
-
 async function shot_fail(page: Page, dir: string): Promise<void> {
   await page.screenshot({ path: join(dir, 'failed.png') }).catch(() => undefined);
+}
+
+/** The profile journey with the 3D view, in both orientations. */
+async function journey(browser: import('playwright').Browser, expected: Map<string, string>): Promise<Result[]> {
+  const jid = `${JOURNEY.profile}/${JOURNEY.id}`;
+  const p = YAML.parse(readFileSync(join(REPO, 'profiles', `${JOURNEY.profile}.yaml`), 'utf8')).profile;
+  const j = p.journeys.find((x: any) => x.id === JOURNEY.id);
+  const results: Result[] = [];
+  for (const orient of ['portrait', 'landscape'] as const) {
+    const size = orient === 'portrait' ? { width: 390, height: 844 } : { width: 844, height: 390 };
+    const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await page.goto(URL);
+    const dir = join(SHOTS, orient, `${p.id}__${j.id}`);
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    await click(page, 'notice-ok');
+    // Toasts would cover the next screens in these fast clicks.
+    await page.addStyleTag({ content: '.toast { display: none !important; }' });
+    await page.screenshot({ path: join(dir, '00-home.png') });
+    const r = await walk(page, p, j, dir).catch((e) => ({ ending: 'crashed', error: String(e?.message ?? e).split('\n')[0] }));
+    if (orient === 'portrait') {
+      const exp = expected.get(`${p.id}|${j.title}`) ?? '(not in report)';
+      results.push({ id: jid, ending: r.ending, expected: exp, error: r.error ?? (errors.length ? errors.join('; ') : undefined) });
+    } else if (r.error || errors.length) {
+      results.push({ id: `${jid} (landscape)`, ending: r.ending, expected: r.ending, error: r.error ?? errors.join('; ') });
+    }
+    await ctx.close();
+  }
+  return results;
 }
 
 async function main(): Promise<void> {
@@ -870,7 +521,6 @@ async function main(): Promise<void> {
   const server = spawn(process.execPath, [join(REPO, 'node_modules/vite/bin/vite.js'), 'preview', '--config', 'player/vite.config.ts', '--port', String(PORT), '--strictPort'], { cwd: REPO, stdio: 'ignore' });
   // Software WebGL, so the 3D stage renders in headless Chromium on any machine.
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
-  const expected = expectedEndings();
   const results: Result[] = [];
   if (!only) rmSync(SHOTS, { recursive: true, force: true });
   try {
@@ -880,48 +530,11 @@ async function main(): Promise<void> {
       } catch { /* not up yet */ }
       await new Promise((r) => setTimeout(r, 200));
     }
-    const demoIds: string[] = JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8')).demo_bikes.map((d: any) => d.id);
-    const profiles = readdirSync(join(REPO, 'profiles')).filter((f) => f.endsWith('.yaml'));
-    for (const f of profiles) {
-      const p = YAML.parse(readFileSync(join(REPO, 'profiles', f), 'utf8')).profile;
-      for (const j of p.journeys) {
-        const jid = `${p.id}/${j.id}`;
-        if (!wanted(jid)) continue;
-        for (const orient of ['portrait', 'landscape'] as const) {
-          const size = orient === 'portrait' ? { width: 390, height: 844 } : { width: 844, height: 390 };
-          const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-          const page = await ctx.newPage();
-          const errors: string[] = [];
-          page.on('pageerror', (e) => errors.push(e.message));
-          page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-          await page.goto(URL);
-          const dir = join(SHOTS, orient, `${p.id}__${j.id}`);
-          rmSync(dir, { recursive: true, force: true });
-          mkdirSync(dir, { recursive: true });
-          await page.screenshot({ path: join(dir, '00-notice.png') });
-          await click(page, 'notice-ok');
-          // Toasts would cover the next screens in these fast clicks.
-          await page.addStyleTag({ content: '.toast { display: none !important; }' });
-          if (!WITH_3D.has(jid)) await page.evaluate(() => (window as any).__app.setTextOnly(true));
-          await page.screenshot({ path: join(dir, '00-home.png') });
-          const r = await walk(page, p, j, dir, demoIds).catch((e) => ({ ending: 'crashed', error: String(e?.message ?? e).split('\n')[0] }));
-          if (orient === 'portrait') {
-            const exp = expected.get(`${p.id}|${j.title}`) ?? '(not in report)';
-            results.push({ id: `${p.id}/${j.id}`, ending: r.ending, expected: exp, error: r.error ?? (errors.length ? errors.join('; ') : undefined) });
-          } else if (r.error || errors.length) {
-            results.push({ id: `${p.id}/${j.id} (landscape)`, ending: r.ending, expected: r.ending, error: r.error ?? errors.join('; ') });
-          }
-          await ctx.close();
-        }
-      }
-    }
-    if (wanted('extras/feedback-assistant-garage')) results.push(await extras(browser));
-    if (wanted('extras/bike-page')) results.push(await bikePage(browser));
+    if (wanted('start-up')) results.push(await startUp(browser));
     if (wanted('extras/navigation')) results.push(await navigation(browser));
-    if (wanted('extras/wrong-bike')) results.push(await wrongBike(browser));
-    if (wanted('extras/laptop-wheel')) results.push(await laptop(browser));
-    if (wanted('extras/link')) results.push(await link(browser));
+    if (wanted(`${JOURNEY.profile}/${JOURNEY.id}`)) results.push(...(await journey(browser, expectedEndings())));
     if (wanted('extras/two-views')) results.push(await twoViews(browser));
+    if (wanted('extras/link')) results.push(await link(browser));
   } finally {
     await browser.close();
     server.kill();
@@ -932,10 +545,10 @@ async function main(): Promise<void> {
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${r.id}: ${r.ending}${ok ? '' : ` (expected: ${r.expected})${r.error ? ` error: ${r.error}` : ''}`}`);
   }
-  console.log(`\n${results.length - failed} of ${results.length} journeys end as in build/report.md. Screenshots in scratch/shots/e2e/.`);
-  if (only) console.log(`Only the journeys matching ${only.join(', ')}: run the whole set once before you commit.`);
+  console.log(`\n${results.length - failed} of ${results.length} browser tests pass. Screenshots in scratch/shots/e2e/.`);
+  if (only) console.log(`Only the tests matching ${only.join(', ')}: run the whole set once before you commit.`);
   if (!results.length) {
-    console.log('No journey matched.');
+    console.log('No test matched.');
     process.exit(1);
   }
   process.exit(failed ? 1 : 0);

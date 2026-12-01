@@ -2,18 +2,12 @@
 // the to-do and writes the date. After a guide started from a diagnosis, "Did it fix it?" is that ask
 // (owner, 2026-11-29; "How a flow runs" in docs/architecture/content-model.md).
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runCheck } from '../../tools/lib/run.js';
-import { REPO } from '../../tools/test/helpers.js';
-import { Content } from '../src/engine/content.js';
-import { Journey } from '../src/engine/journey.js';
-import { DATE, drive } from './drive.js';
+import { Journey } from '../../core/journey.js';
+import { Content } from '../../core/content.js';
+import { bundle, check, content } from './bundle.js';
+import { DATE, walkProfile } from './helpers.js';
 
-const check = runCheck(REPO, { write: false });
-const bundle = JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8'));
-const content = new Content(bundle);
 const JOB = 'adjust-rear-shifting';
 
 /** First line of every test: a missing method fails here, by name, before any setup can fail instead. */
@@ -35,7 +29,7 @@ function atDone(askFixed: boolean): Journey {
   }
   const c = new Content(b);
   let rec: any;
-  drive(c, p, j, (journey) => {
+  walkProfile(c, p, j, (journey) => {
     if (!rec && journey.screen().kind === 'done') rec = JSON.parse(JSON.stringify(journey.recording()));
   });
   expect(rec, 'the journey never reached the done screen').toBeDefined();

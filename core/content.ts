@@ -1,14 +1,17 @@
 // The content bundle as the player sees it: the shared index plus small lookups for display.
 // Every text shown to the user comes from here. The player holds no repair text of its own.
 
-import { fillText, UNKNOWN, type Value } from '../../../tools/lib/conditions.js';
-import { factOf, indexBundle, posify, type BundleData, type Index } from '../../../tools/lib/resolve.js';
+import { fillText, UNKNOWN, type Value } from './conditions.js';
+import { factOf, indexBundle, posify, type BundleData, type Index } from './resolve.js';
+import type { VariantSet } from './walk.js';
 
 export interface Bundle extends BundleData {
   format: number;
   content_hash: string;
   notice: string;
   unverified: boolean;
+  /** Dev server only (`npm run dev`), not in `content_hash`: per flow id, the test bikes of the review grid and of card links. */
+  variants?: Record<string, VariantSet>;
 }
 
 export class Content {

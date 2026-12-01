@@ -1,19 +1,16 @@
 // The garage: test bikes from the bundle, the complete-bike lookup stub, number ranges, and the
 // offer to keep what a flow learned (on a garage bike or as a new one).
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { UNKNOWN } from '../../tools/lib/conditions.js';
-import { REPO } from '../../tools/test/helpers.js';
+import { UNKNOWN } from '../../core/conditions.js';
 import { fitProblem, lookupBike, numberProblem } from '../src/engine/bikes.js';
 import { kmSince, serviceItems } from '../src/engine/service.js';
-import { Content } from '../src/engine/content.js';
-import { Journey } from '../src/engine/journey.js';
+import { Journey } from '../../core/journey.js';
 import { memoryKV, Store } from '../src/engine/store.js';
-import { worldWith } from './drive.js';
+import { content } from './bundle.js';
+import { worldWith } from './helpers.js';
 
-const c = new Content(JSON.parse(readFileSync(join(REPO, 'build/bundle.json'), 'utf8')));
+const c = content;
 const demos = c.bundle.demo_bikes;
 const shifting = { tutorial: 'adjust-rear-shifting' };
 

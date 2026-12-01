@@ -10,6 +10,6 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["tools/**/*.ts"],
+  "include": ["catalog/**/*.ts", "core/**/*.ts", "tools/**/*.ts"],
   "exclude": ["scratch"]
 }

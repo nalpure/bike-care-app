@@ -1,13 +1,13 @@
 // Developer tools. Every one hides behind `DEV` (see "Developer tools" in player/CLAUDE.md).
 
-import { encodeLink } from '../engine/link.js';
+import { encodeLink } from '../../../core/link.js';
 import type { App } from './app.js';
-import { h } from './dom.js';
+import { h } from '../dom.js';
 
 /** True while the page address has `?dev`. Not remembered: the next visit without it is a normal one. */
 export const DEV = typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev');
 
-/** The link of the screen the journey is on (see `engine/link.ts`). */
+/** The link of the screen the journey is on (see `core/link.ts`). */
 export function currentLink(app: App): string | null {
   return app.journey ? encodeLink(location.href, app.journey.recording(), app.c.bundle.content_hash) : null;
 }

@@ -1,19 +1,19 @@
 // One journey through the app: a diagnosis, the routine check, a to-do item or a tutorial,
 // from the first question to the shop summary or the finished repair.
 //
-// The journey never plans or reorders steps. The shared resolver (tools/lib/resolve.ts) turns the
+// The journey never plans or reorders steps. The shared resolver (core/resolve.ts) turns the
 // bundle into the list of steps for this bike; the journey only walks that list, evaluates the
 // outcomes the content names, and remembers what the user tapped.
 //
 // It is plain TypeScript without DOM access, so the journey test can drive it like a user.
 
-import { evaluate, substCondition, substParams, UNKNOWN, type Value } from '../../../tools/lib/conditions.js';
+import { evaluate, substCondition, substParams, UNKNOWN, type Value } from './conditions.js';
 import {
   combined, enumerate, factsAhead, findJumpTarget, knownCoverageExit, minutesOf, NeedKey, neverAsked, nextQuestion, readRoutine, resolveDiagnosis, resolveTutorial, skippedBy,
   type DiagnosisRun, type PathItem, type Reader, type ToolList, type ToolSetUse, type TutorialRun, mergeTools,
-} from '../../../tools/lib/resolve.js';
+} from './resolve.js';
 import type { Content } from './content.js';
-import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult } from './store.js';
+import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult } from './garage.js';
 
 // ---------------------------------------------------------------- session
 
@@ -71,7 +71,7 @@ export interface Card {
   flowKind: 'diagnosis' | 'routine' | 'tutorial';
   itemKind: 'step' | 'inspect';
   id: string;
-  /** review unit id, e.g. card:step:check-high-limit */
+  /** the card's id as notes store it, e.g. card:step:check-high-limit (review units are per flow now: docs/sharing.md) */
   unit: string;
   kindLabel: string;
   /** a kind: safety_check card: the UI shows a red tag next to the title */

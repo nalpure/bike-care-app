@@ -2,7 +2,7 @@
 // and expects a one-line error that names the file, the id and the rule. (Split from check.test.ts so
 // that the two files run in parallel.)
 
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatIssue } from '../lib/issues.js';
@@ -11,6 +11,15 @@ import { ERROR_LINE, errorsOf, JOB, REPO, Sandbox, show, step } from './helpers.
 
 let box: Sandbox | undefined;
 const sandbox = () => (box = new Sandbox());
+const ROAD = 'profiles/road-bike-stand.yaml';
+const CITY = 'profiles/city-derailleur-no-stand.yaml';
+/** The 1-based line of the sandbox's file that contains `text`, at or after line `from`. */
+const lineIn = (rel: string, text: string, from = 1): number => {
+  const lines = readFileSync(join(box!.root, rel), 'utf8').split('\n');
+  const i = lines.findIndex((l, n) => n + 1 >= from && l.includes(text));
+  if (i < 0) throw new Error(`"${text}" not in ${rel}`);
+  return i + 1;
+};
 /** An unsafe exit on a safety check done while the bike is held (no content has one since 2026-11-26). */
 const heldStop = (showHowFrom?: string) => (d: any) =>
   step(d, 'check-low-limit-by-hand').buttons.push({
@@ -376,6 +385,55 @@ describe('rules broken on purpose', () => {
       .edit('profiles/city-derailleur-no-stand.yaml', (d) => delete d.profile.journeys[0].tutorial_sees['check-low-limit-by-hand'])
       .run();
     expect(errorsOf(r, 'profile-missing-sees'), show(r)).toHaveLength(1);
+  });
+
+  it('a profile journey that reaches a run choice it does not choose', () => {
+    const r = sandbox().replace(ROAD, '      choices: { hold_bike: stand }\n', '      choices: {}\n').run();
+    const e = errorsOf(r, 'profile-missing-choice');
+    expect(e, show(r)).toHaveLength(1);
+    expect([e[0].file, e[0].line]).toEqual([ROAD, lineIn(ROAD, '      choices: {}')]);
+    expect(e[0].message).toContain('hold_bike');
+  });
+
+  it('a profile journey that reaches a job screen without a job choice', () => {
+    const r = sandbox().replace(ROAD, '      job_choice: diy\n', '').run();
+    const e = errorsOf(r, 'profile-missing-job-choice');
+    expect(e, show(r)).toHaveLength(1);
+    // no job_choice line: the message points at the journey
+    expect([e[0].file, e[0].line]).toEqual([ROAD, lineIn(ROAD, '- id: chain-falls-off-on-test-ride')]);
+  });
+
+  it('a profile journey that chooses to do a job itself that has no tutorial', () => {
+    const r = sandbox().replace(CITY, '        derailleur-alignment: crooked\n', '        derailleur-alignment: crooked\n      job_choice: diy\n').run();
+    const e = errorsOf(r, 'profile-job-choice');
+    expect(e, show(r)).toHaveLength(1);
+    expect([e[0].file, e[0].line]).toEqual([CITY, lineIn(CITY, '      job_choice: diy', lineIn(CITY, 'id: bent-derailleur'))]);
+  });
+
+  it('a profile journey that reaches a stop with a jump button without saying what the owner taps', () => {
+    const r = sandbox()
+      .edit(JOB, heldStop('release-bike'))
+      .replace(ROAD, '        check-high-limit: too-far-out\n', '        check-high-limit: too-far-out\n        check-low-limit-by-hand: caught\n')
+      .run();
+    const e = errorsOf(r, 'profile-missing-after-stop');
+    expect(e, show(r)).toHaveLength(1);
+    expect([e[0].file, e[0].line]).toEqual([ROAD, lineIn(ROAD, '- id: chain-falls-off-on-test-ride')]);
+  });
+
+  it('a profile that lacks the tool its chosen option needs', () => {
+    const r = sandbox().replace(ROAD, '  tools: [bike-stand]\n', '  tools: []\n').run();
+    const e = errorsOf(r, 'profile-missing-tool');
+    expect(e, show(r)).toHaveLength(1);
+    expect([e[0].file, e[0].line]).toEqual([ROAD, lineIn(ROAD, '      choices: { hold_bike: stand }')]);
+  });
+
+  it('warns about a profile entry the journey never reaches', () => {
+    const r = sandbox().replace(CITY, '        derailleur-alignment: crooked\n', '        derailleur-alignment: crooked\n        chain-condition: clean\n').run();
+    expect(show(r)).toBe('');
+    const w = r.issues.warnings.filter((i) => i.rule === 'profile-unused-entry');
+    expect(w).toHaveLength(1);
+    expect([w[0].file, w[0].line]).toEqual([CITY, lineIn(CITY, '        chain-condition: clean', lineIn(CITY, 'id: bent-derailleur'))]);
+    expect(w[0].message).toContain('sees.chain-condition');
   });
 
   it('a step with a question needs no answer in a journey: Next means the goal is met', () => {
