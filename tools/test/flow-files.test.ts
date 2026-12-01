@@ -47,6 +47,23 @@ describe('flow files and the sheet', () => {
     expect(md.split('Keep the chain on the largest sprocket.')).toHaveLength(2);
   });
 
+  it('every card and check shows its help texts (why, how), and a check that needs riding says so', () => {
+    for (const id of FLOWS) {
+      const md = plain.outputs!.files.get(`reviews/flows/${id}.md`)!;
+      const cards = md.split('\n### ').slice(1).filter((b) => /<sub>(action|check|safety check|inspection) · /.test(b));
+      expect(cards.length, id).toBeGreaterThan(0);
+      for (const b of cards) {
+        expect(b, `${id}: ${b.split('\n')[0]}`).toMatch(/^> \*\*Why:\*\* \S/m);
+        expect(b, `${id}: ${b.split('\n')[0]}`).toMatch(/^> \*\*How:\*\* \S/m);
+      }
+    }
+    const diag = plain.outputs!.files.get('reviews/flows/gears-shift-badly.md')!;
+    const ride = diag.slice(diag.indexOf('`shift-test-ride`'));
+    expect(ride.slice(0, ride.indexOf('\n### '))).toContain('<sub>Needs riding.</sub>');
+    const look = diag.slice(diag.indexOf('`derailleur-alignment`'));
+    expect(look.slice(0, look.indexOf('\n### '))).not.toContain('Needs riding');
+  });
+
   it('the flow file lists the questions it asks with their answers, and its run choice', () => {
     const md = plain.outputs!.files.get('reviews/flows/adjust-rear-shifting.md')!;
     expect(md).toContain('`drive.barrel_adjuster`');

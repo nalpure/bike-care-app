@@ -181,6 +181,18 @@ describe('rules broken on purpose', () => {
     expect(e.length, show(r)).toBe(2); // the diagnosis and the routine check
   });
 
+  it('a check or a card without its help texts (why, how)', () => {
+    const r = sandbox()
+      .edit('content/inspections.yaml', (d) => delete d.inspections.find((x: any) => x.id === 'chain-condition').why)
+      .edit(JOB, (d) => delete step(d, 'check-b-gap').how)
+      .run();
+    const e = errorsOf(r, 'missing-key').map((x) => `${x.file}: ${x.message}`);
+    expect(e.sort(), show(r)).toEqual([
+      expect.stringMatching(/^content\/inspections\.yaml: .*missing required key "why"/),
+      expect.stringMatching(/^content\/jobs\/adjust-rear-shifting\.yaml: .*missing required key "how"/),
+    ]);
+  });
+
   it('a condition on a fact without a question', () => {
     const r = sandbox()
       .edit('content/facts.yaml', (d) => delete d.facts.find((x: any) => x.key === 'drive.shifting').question)
