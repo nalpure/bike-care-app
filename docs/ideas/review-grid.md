@@ -1,3 +1,5 @@
+> **Removed on 2026-12-01** by the commit "Review system removed: no review units, ledger, flow files, card links; ...". Restore from tag `archive/review-system` (it holds `reviews/`, the review tools and their tests).
+
 # The review grid: ideas, not built yet
 
 Written 2026-11-30, at the end of a planning session for part 1b of the restructure. **Nothing here is built.** The owner stopped the work before any code was written, so that the open questions can be settled once more tutorials exist. This file collects what was worked out, so that the next person (the owner or an agent) can start from it.

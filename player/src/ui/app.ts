@@ -455,7 +455,7 @@ export class App {
         `Bike: ${this.journey?.bikeName ?? '(none chosen)'}`,
         `Flow: ${ctx.flow ?? '(none)'}`,
         `Step: ${ctx.item ?? '(none)'}`,
-        `Review unit: ${ctx.unit ?? '(none)'}`,
+        `Unit: ${ctx.unit ?? '(none)'}`,
         `Facts: ${Object.entries(ctx.facts).map(([k, v]) => `${k}=${v}`).join(', ') || '(none)'}`,
         `Taken apart / not ready to ride: ${ctx.state.join(', ') || '(nothing)'}`,
         `Path so far: ${ctx.path.join(' > ') || '(nothing yet)'}`,

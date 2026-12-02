@@ -6,10 +6,8 @@ Where things are and which guide to load; how an area works is in that area's `C
 
 ```
  content/ + profiles/ + schema/ ──► the check ──────► bundle, in memory ──► player/ (the app)
- repair text (YAML), test bikes,    tools/lib/run.ts   (npm run dev and build serve it; tests use it; only npm run dev adds `variants`)
- the JSON Schema of every field     = npm run check ─► reviews/  what reviewers read (committed): flows/<flow>.md, journeys/, sheet.md, index.md
-                                           └──────────► build/  report.md (paths, times, shop share, rules), bundle.json (git-ignored)
-                                        │
+ repair text (YAML), test bikes,    tools/lib/run.ts   (npm run dev and build serve it; tests use it)
+ the JSON Schema of every field     = npm run check ─► build/  report.md (paths, times, shop share, rules), bundle.json (git-ignored)
  catalog/3d.ts (the 3D names content may use: plain data, no imports) ──► read directly by the check and by the 3D view
  content/nodes.yaml (the texts of those nodes) ──► the check (rule node-text) ──► the bundle's `nodes` ──► the 3D view (`stageContent`)
  content/states.yaml `scene` (pose, hidden nodes of a state label; rules unknown-pose, unknown-node) ──► the bundle's `states` ──► the 3D view (`stageContent`)
@@ -21,9 +19,8 @@ Where things are and which guide to load; how an area works is in that area's `C
                                  npm run parts:mounts, parts:rig ──► player/src/stage/mounts.ts, rd-rig.ts
 ```
 
-- All repair knowledge lives in `content/`; the player reads only the bundle. It evaluates conditions and plans flows with the code it shares with the build tool (`core/conditions.ts`, `core/resolve.ts`), so the app and the reviewed output cannot drift apart. Nothing is planned on the phone.
-- The test bikes' journeys are walked once, by core (`core/walk.ts`): the build renders `reviews/journeys/` from the walks and the player tests use the same walker. The committed journey files are the cross-check: a diff there after a change to core is a change for the user.
-- Each flow also walks every test bike in every holding option and position (its variants, `tools/lib/variants.ts`, with default taps): `reviews/flows/<flow>.md` links each card to the dev app (`#card=<flow>/<card>@<variant>`, opened by walking that variant to the card), and the dev server's bundle carries the variants for the review grid. Review units and the ledger: `tools/CLAUDE.md`.
+- All repair knowledge lives in `content/`; the player reads only the bundle. It evaluates conditions and plans flows with the code it shares with the build tool (`core/conditions.ts`, `core/resolve.ts`), so the app and what the check proves cannot drift apart. Nothing is planned on the phone.
+- The test bikes' journeys are walked once, by core (`core/walk.ts`): the check raises the profile rules from the walks, `npm run walk` and `tools/journey-digest.ts` and the player tests use the same walker. The check writes no journey files: a change to core shows in a `journey-digest` diff (before and after), not in a committed file.
 - A link (`core/link.ts`: page address + `#r=` the recording of a journey) reproduces any screen of any flow read-only, without touching the garage; `?dev` shows "Copy link" (`player/CLAUDE.md`, Developer tools). Every feedback note stores the link of its screen; `engine/notes.ts` turns notes into the Notes tab lines and the export text (`docs/sharing.md`).
 - The words content, build tool and app share (fact, check, card, job, flow, finding …): `docs/architecture/content-model.md`.
 
@@ -32,7 +29,7 @@ Where things are and which guide to load; how an area works is in that area's `C
 | Area | Folders | Guide |
 | --- | --- | --- |
 | Content: tutorials, diagnoses, the routine check, facts, cards, checks, test bikes | `content/` (one file per job in `jobs/`, shared blocks beside it), `profiles/` (test bikes), `schema/` (every field) | `content/CLAUDE.md` |
-| Build tool, its rules, the review output | `tools/` (`check.ts`, `lib/`, `walk.ts`, `review.ts`, `test/`) | `tools/CLAUDE.md` |
+| Build tool and its rules | `tools/` (`check.ts`, `lib/`, `walk.ts`, `test/`) | `tools/CLAUDE.md` |
 | Core: the flow logic the build and the app share (conditions, resolver, `Content`, `Journey`, garage, links, the walker) | `core/` (imports nothing outside itself; `tools/test/imports.test.ts` enforces who may import what) | `core/CLAUDE.md` |
 | App: screens, navigation, storage | `player/` (`src/engine/` storage, bikes, notes, no DOM; `src/ui/` screens; `src/dom.ts`; `test/`, `e2e/`) | `player/CLAUDE.md`, then `src/engine/` or `src/ui/` |
 | 3D view: bike drawing, camera, animations | `player/src/stage/` (also `library.md`, `gaps.md`) | `player/src/stage/CLAUDE.md` |
@@ -40,12 +37,12 @@ Where things are and which guide to load; how an area works is in that area's `C
 | Parts library, source models | `tools/assets/`, `assets-src/` (CC BY; `overview.md` has the owner's notes on each) | `tools/assets/CLAUDE.md` |
 | Publishing the test build | `dist/` | `docs/sharing.md` |
 
-- **Generated, never edited by hand:** `build/` (git-ignored), `reviews/` (committed; everything but `ledger.yaml`), `player/public/parts/`, `player/src/stage/mounts.ts`, `player/src/stage/rd-rig.ts`.
-- `reviews/ledger.yaml`: review sign-offs (created by the first sign); only a mechanic approves, agents sign as `agent`, which never counts. `scratch/`: git-ignored, yours (`npm run clean` empties it). `legacy/`: the old prototype, reference only, never imported.
+- **Generated, never edited by hand:** `build/` (git-ignored), `player/public/parts/`, `player/src/stage/mounts.ts`, `player/src/stage/rd-rig.ts`.
+- `scratch/`: git-ignored, yours (`npm run clean` empties it). `legacy/`: the old prototype, reference only, never imported.
 
 ## Commands
 
-`npm run check` (validate, expand, simulate, write `reviews/` and `build/`; must pass before a task is done; errors print `ERROR <file>:<line> | <id> | <rule> | <message>`, fix them from the message), `npm test` (build tool and player tests, about 13 s; all of it, in the `verify` skill, before a pull request), `npm run typecheck`, `npm run dev` / `npm run build` (run the app / static build in `dist/`; both run the check themselves, no `npm run check` first), `npm run clean`. By area: `walk`, `review` in the `change-content` skill; `test:e2e`, `shots` in `player/CLAUDE.md`; `parts*` in `tools/assets/CLAUDE.md`.
+`npm run check` (validate, expand, simulate, write `build/`; must pass before a task is done; errors print `ERROR <file>:<line> | <id> | <rule> | <message>`, fix them from the message), `npm test` (build tool and player tests, about 13 s; all of it, in the `verify` skill, before a pull request), `npm run typecheck`, `npm run dev` / `npm run build` (run the app / static build in `dist/`; both run the check themselves, no `npm run check` first), `npm run clean`. By area: `walk` in the `change-content` skill; `test:e2e`, `shots` in `player/CLAUDE.md`; `parts*` in `tools/assets/CLAUDE.md`.
 
 While you work, run only the tests a change touches: `npm test -- --changed` runs the test files that import a file changed since the last commit; `npm test -- <part of a path>` runs matching files (`npm test -- stage/steer`); `npm test -- --project 3d` runs `player/test/stage/`, `--project logic` everything else. Tests run the check in memory on `content/` and `profiles/`, so `--changed` misses a content change: after one, run `--project logic`.
 
@@ -74,4 +71,4 @@ A probe you need only once goes in `scratch/`. One you needed twice gets a heade
 | `docs/sharing.md` | publishing the test build, how testers send feedback |
 | `docs/architecture/content-model.md` | the shared words, and how a flow runs (the owner's rules) |
 | `content/review/<job>.md` | doubts about mechanics, for a mechanic |
-| `docs/ideas/review-grid.md` | the review grid (part 1b): ideas worked out but not built, their pros and cons, the owner's answers so far |
+| `docs/ideas/review-grid.md` | the review system and grid, removed 2026-12-01: ideas, pros and cons, the owner's answers; restore from tag `archive/review-system` |

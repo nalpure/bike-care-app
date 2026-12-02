@@ -8,7 +8,7 @@
 
 import type { Value } from './conditions.js';
 import type { Content } from './content.js';
-import { Journey, Session, type Card, type Recording, type Screen, type Start, type World } from './journey.js';
+import { Journey, Session, type Card, type Screen, type Start, type World } from './journey.js';
 
 /** A test bike as the app would hold it. Plain JSON. */
 export interface Variant {
