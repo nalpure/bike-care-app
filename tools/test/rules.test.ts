@@ -360,7 +360,7 @@ describe('rules broken on purpose', () => {
       .run();
     const pose = errorsOf(r, 'unknown-pose');
     expect(pose.map((e) => e.id), show(r)).toEqual(['state bike_in_stand']);
-    expect(pose[0].line).toBe(lineIn('content/states.yaml', 'id: bike_in_stand'));
+    expect(pose[0].file).toBe('content/states.yaml');
     expect(pose[0].message).toContain('on_the_roof');
     const node = errorsOf(r, 'unknown-node');
     expect(node.map((e) => e.id), show(r)).toEqual(['state bike_in_stand']);

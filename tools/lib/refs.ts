@@ -674,6 +674,12 @@ export function checkStatic(c: Content, issues: Issues): void {
     (e.def.safety_checks ?? []).forEach((s: string, i: number) => {
       if (!c.steps.has(s)) err(x, sub(locOf(e, 'state'), 'safety_checks', i), 'unknown-step', `Safety check "${s}" is not a step.`);
     });
+    const scene = e.def.scene;
+    const sl = sub(locOf(e, 'state'), 'scene');
+    if (scene?.pose && !c.catalog.poses.has(scene.pose)) err(x, sub(sl, 'pose'), 'unknown-pose', `Pose "${scene.pose}" is not in ${c.catalog.source} (${[...c.catalog.poses].join(', ')}).`);
+    (scene?.hides ?? []).forEach((n: string, i: number) => {
+      if (!c.catalog.nodes.has(n)) err(x, sub(sl, 'hides', i), 'unknown-node', `Hidden node "${n}" is not a 3D node in ${c.catalog.source}.`);
+    });
   }
   for (const e of c.choices.values()) {
     e.def.options.forEach((o: any, i: number) => {

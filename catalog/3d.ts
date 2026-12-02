@@ -1,4 +1,4 @@
-// The 3D catalog: every 3D name content may use (nodes, groups, views, clips, motions), as plain data.
+// The 3D catalog: every 3D name content may use (nodes, groups, views, clips, motions, poses), as plain data.
 //
 // Read directly by `npm run check` (tools/lib/content.ts, so content is checked against the names the 3D
 // view really has) and by the 3D view (player/src/stage/). Nothing to export or regenerate.
@@ -84,3 +84,9 @@ export const CLIPS = [
 
 /** Generic motions on any node. */
 export const MOTIONS = ['rotate', 'push', 'pull', 'slide', 'squeeze', 'remove', 'insert'] as const;
+
+/**
+ * The ways of holding the bike that a state label may set (`scene.pose` in content/states.yaml). `ground` (on its
+ * wheels) is the default and `parked` (leaning on a wall) only the clip park-at-wall sets; neither is listed here.
+ */
+export const POSES = ['stand', 'hung', 'upside_down'] as const;
