@@ -5,14 +5,14 @@ description: Add a real part (or a second variant of a slot) to the 3D parts lib
 
 # Add a part to the 3D library
 
-Read `player/src/stage/library.md` first (library space, API, which parts are library and which generated) and `tools/assets/CLAUDE.md` (commands, rules). Find nodes with `tools/assets/explore/` (`tree.mjs`, `islands.mjs`); do not read glTF files.
+Read `player/src/stage/library.md` (library space, API, library vs generated) and `tools/assets/CLAUDE.md` (commands, rules) first. Find nodes with `tools/assets/explore/`; do not read glTF files.
 
-1. **Find the source nodes** in the model by their original glTF names. For a model other than the touring bike, `library.yaml` has a single `source`: a second source is not wired up (a format others build on), so stop and ask the owner.
-2. **`tools/assets/library/library.yaml`:** add the part (`nodes`, `drop` materials, `front` if it is steered in the source, triangle share). Add the name to `LIB_NAMES` in `player/src/stage/library.ts`.
+1. **Find the source nodes** by their original glTF names. For a model other than the touring bike, stop and ask the owner: `library.yaml` has a single `source`, a second one is not wired up (a format others build on).
+2. **`tools/assets/library/library.yaml`:** add the part (`nodes`, `drop` materials, `front` if it is steered in the source, triangle share) and its name to `LIB_NAMES` in `player/src/stage/library.ts`.
 3. **`npm run parts`**, then **`npm run parts:check`**: overlap at least 0.97 and a box within 0.5 mm of the source from 6 directions, library within budget. Fix the yaml until it passes; do not loosen the check.
-4. **Mounting point:** if the part attaches to something, add the point to `tools/assets/measure/mounts.ts`, run `npm run parts:mounts`.
-5. **Build it in the player** under its registry node, in the builder of its area (`bike.ts`, `drivetrain.ts`, `derailleur.ts`, `cockpit.ts`). Keep every node, view and clip name in `catalog/3d.ts` (the drawing tables are in `registry.ts`).
-6. **A second variant** of a slot (for example clipless pedals next to the flat ones): new pieces under new names in the yaml and `LIB_NAMES`, measure its mount the same way, choose between variants in `bikeSpec` (`spec.ts`) from a fact. Delete the old or generated shape the new one replaces; never keep two drawings for one case.
+4. **Mounting point**, if the part attaches to something: add it to `tools/assets/measure/mounts.ts`, run `npm run parts:mounts`.
+5. **Build it in the player** under its registry node, in the builder of its area (`bike.ts`, `drivetrain.ts`, `derailleur.ts`, `cockpit.ts`); names: stage guide.
+6. **A second variant** of a slot (clipless pedals next to flat ones): new pieces under new names in the yaml and `LIB_NAMES`, measure its mount the same way, choose between variants in `bikeSpec` (`spec.ts`) from a fact. Delete the old or generated shape the new one replaces; never keep two drawings for one case.
 7. **Test:** add a placement check to `player/test/stage/parts.test.ts`.
-8. **Credit:** a model without a `credit.txt` or with open usage rights ships nothing; ask the owner about it at the end of the session.
-9. Look at the new part with the `check-3d` skill; it ends with `verify`.
+8. **Credit:** a model without a `credit.txt` or with open usage rights ships nothing; ask the owner at the end of the session.
+9. The `check-3d` skill, which ends with `verify`.

@@ -1,5 +1,5 @@
 // A journey records its actions, and replaying the recording on a fresh journey leads to the very same
-// state: the link of any state of any flow (see "Bikes and flows" in src/engine/CLAUDE.md).
+// state: the link of any state of any flow (see "Links" in core/CLAUDE.md).
 //
 // A second journey is kept beside the live one and gets every action the owner takes; after each one the
 // two are compared. The live journey settles after each action the way the UI does (it renders), so the

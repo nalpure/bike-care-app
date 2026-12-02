@@ -1,40 +1,24 @@
 # Map of the repo
 
-Where things are and which guide to load; how an area works is in that area's `CLAUDE.md`, next to its code.
-
-## How data flows
+Where things are and which guide to load. How an area works is in that area's `CLAUDE.md`; the shared words and how a flow runs are in `content-model.md`.
 
 ```
- content/ + profiles/ + schema/ ──► the check ──────► bundle, in memory ──► player/ (the app)
- repair text (YAML), test bikes,    tools/lib/run.ts   (npm run dev and build serve it; tests use it)
- the JSON Schema of every field     = npm run check ─► build/  report.md (paths, times, shop share, rules), bundle.json (git-ignored)
- catalog/3d.ts (the 3D names content may use: plain data, no imports) ──► read directly by the check and by the 3D view
- content/nodes.yaml (the texts of those nodes) ──► the check (rule node-text) ──► the bundle's `nodes` ──► the 3D view (`stageContent`)
- content/states.yaml `scene` (pose, hidden nodes of a state label; rules unknown-pose, unknown-node) ──► the bundle's `states` ──► the 3D view (`stageContent`)
-
-                           core/ (conditions, resolver, Content, Journey, garage, links, walker)
-                           the check walks the test bikes with it, the app runs all of it; core imports nothing outside itself
-
- assets-src/ (source models) ──► npm run parts ──► player/public/parts/ (parts library) ──► player/src/stage/ (3D view)
-                                 npm run parts:mounts, parts:rig ──► player/src/stage/mounts.ts, rd-rig.ts
+content/ profiles/ schema/ ─► the check (tools/lib/run.ts) ─► bundle (in memory) ─► player/
+catalog/3d.ts (3D names) ──► read directly by the check and the 3D view
+core/ (flow logic) ─────────► run by the check's walks and by the app
+assets-src/ ─► npm run parts ─► player/public/parts/ ─► player/src/stage/
 ```
-
-- All repair knowledge lives in `content/`; the player reads only the bundle. It evaluates conditions and plans flows with the code it shares with the build tool (`core/conditions.ts`, `core/resolve.ts`), so the app and what the check proves cannot drift apart. Nothing is planned on the phone.
-- The test bikes' journeys are walked once, by core (`core/walk.ts`): the check raises the profile rules from the walks, `npm run walk` and `tools/journey-digest.ts` and the player tests use the same walker. The check writes no journey files: a change to core shows in a `journey-digest` diff (before and after), not in a committed file.
-- A link (`core/link.ts`: page address + `#r=` the recording of a journey) reproduces any screen of any flow read-only, without touching the garage; `?dev` shows "Copy link" (`player/CLAUDE.md`, Developer tools). Every feedback note stores the link of its screen; `engine/notes.ts` turns notes into the Notes tab lines and the export text (`docs/sharing.md`).
-- The words content, build tool and app share (fact, check, card, job, flow, finding …): `docs/architecture/content-model.md`.
 
 ## Areas
 
 | Area | Folders | Guide |
 | --- | --- | --- |
-| Content: tutorials, diagnoses, the routine check, facts, cards, checks, test bikes | `content/` (one file per job in `jobs/`, shared blocks beside it), `profiles/` (test bikes), `schema/` (every field) | `content/CLAUDE.md` |
-| Build tool and its rules | `tools/` (`check.ts`, `lib/`, `walk.ts`, `test/`) | `tools/CLAUDE.md` |
-| Core: the flow logic the build and the app share (conditions, resolver, `Content`, `Journey`, garage, links, the walker) | `core/` (imports nothing outside itself; `tools/test/imports.test.ts` enforces who may import what) | `core/CLAUDE.md` |
-| App: screens, navigation, storage | `player/` (`src/engine/` storage, bikes, notes, no DOM; `src/ui/` screens; `src/dom.ts`; `test/`, `e2e/`) | `player/CLAUDE.md`, then `src/engine/` or `src/ui/` |
-| 3D view: bike drawing, camera, animations | `player/src/stage/` (also `library.md`, `gaps.md`) | `player/src/stage/CLAUDE.md` |
-| 3D catalog: every 3D name content may use (nodes, groups, views, clips, motions, poses; no texts, those are `content/nodes.yaml`) | `catalog/3d.ts` (plain data, imports nothing; `PLANNED` holds names content may use before the 3D view builds them; the check and the 3D view read it directly, nothing to export; `tools/test/imports.test.ts` enforces it) | `player/src/stage/CLAUDE.md` |
-| Parts library, source models | `tools/assets/`, `assets-src/` (CC BY; `overview.md` has the owner's notes on each) | `tools/assets/CLAUDE.md` |
+| Content: tutorials, diagnoses, the routine check, facts, cards, checks | `content/`, `profiles/` (test bikes), `schema/` | `content/CLAUDE.md` |
+| Build tool and its rules | `tools/` | `tools/CLAUDE.md` |
+| Core: flow logic shared by build and app | `core/` | `core/CLAUDE.md` |
+| App: screens, navigation, storage | `player/` (`src/engine/`, `src/ui/`, `test/`, `e2e/`) | `player/CLAUDE.md`, then `src/engine/` or `src/ui/` |
+| 3D view and the 3D names content may use | `player/src/stage/`, `catalog/3d.ts` | `player/src/stage/CLAUDE.md` |
+| Parts library, source models | `tools/assets/`, `assets-src/` | `tools/assets/CLAUDE.md` |
 | Publishing the test build | `dist/` | `docs/sharing.md` |
 
 - **Generated, never edited by hand:** `build/` (git-ignored), `player/public/parts/`, `player/src/stage/mounts.ts`, `player/src/stage/rd-rig.ts`.
@@ -42,25 +26,23 @@ Where things are and which guide to load; how an area works is in that area's `C
 
 ## Commands
 
-`npm run check` (validate, expand, simulate, write `build/`; must pass before a task is done; errors print `ERROR <file>:<line> | <id> | <rule> | <message>`, fix them from the message), `npm test` (build tool and player tests, about 13 s; all of it, in the `verify` skill, before a pull request), `npm run typecheck`, `npm run dev` / `npm run build` (run the app / static build in `dist/`; both run the check themselves, no `npm run check` first), `npm run clean`. By area: `walk`, `read` in the `change-content` skill; `test:e2e`, `shots` in `player/CLAUDE.md`; `parts*` in `tools/assets/CLAUDE.md`.
-
-While you work, run only the tests a change touches: `npm test -- --changed` runs the test files that import a file changed since the last commit; `npm test -- <part of a path>` runs matching files (`npm test -- stage/steer`); `npm test -- --project 3d` runs `player/test/stage/`, `--project logic` everything else. Tests run the check in memory on `content/` and `profiles/`, so `--changed` misses a content change: after one, run `--project logic`.
+`npm run check` (must pass before a task is done), `npm test` (all tests; the `verify` skill says how to run fewer), `npm run typecheck`, `npm run dev` / `npm run build` (run the app / static build in `dist/`; both run the check themselves), `npm run clean`. By area: `walk`, `read` in the `change-content` skill; `test:e2e`, `shots` in the `verify` and `check-3d` skills; `parts*` in `tools/assets/CLAUDE.md`.
 
 ## Tools that already exist
 
-Look first, then write. These needs came up again and again:
+Look first, then write.
 
 | You need | Use |
 | --- | --- |
-| anything about a source model: node names, sizes, pictures, measured axes and mounts, parts out of the hardtail STEP | `tools/assets/explore/`, `tools/assets/measure/` (listed in `tools/assets/CLAUDE.md`) |
+| anything about a source model: node names, sizes, pictures, measured axes and mounts | `tools/assets/explore/`, `tools/assets/measure/` |
 | to prove a 3D refactor changed nothing | `tools/stage-digest.ts` (`--clips` for the animations) |
-| to prove a refactor of core or content changed no screen, or see which | `tools/journey-digest.ts` (every screen of every profile journey and flow variant; `--diff`) |
-| several 3D views on one page | one shared `StageRenderer` (`player/src/stage/renderer.ts`); example: `player/stage-dev.html` |
-| pictures of the running app | `npm run shots` (3D views), `npm run test:e2e` (a few screens, 3D) |
+| to prove a refactor of core or content changed no screen, or see which | `tools/journey-digest.ts` (`--diff`) |
+| several 3D views on one page | one shared `StageRenderer`; example `player/stage-dev.html` |
+| pictures of the running app | `npm run shots` (3D views), `npm run test:e2e` |
 | a content path as the user sees it | `npm run walk` |
-| a whole flow read once, every card in full with its branches | `npm run read` (writes `build/read/<flow>.md`) |
-| to hand in a task: rebase, verify, push, the pull request and its report | `pull-request` skill |
-| to have a plan challenged before a bigger task, then shown to the owner | `challenge-plan` skill (spawns the `plan-challenger` agent in `.claude/agents/`) |
+| a whole flow read once, every card in full | `npm run read` (`build/read/<flow>.md`) |
+| to hand in a task | `pull-request` skill |
+| to have a plan challenged before a bigger task | `challenge-plan` skill (spawns the `plan-challenger` agent) |
 
 A probe you need only once goes in `scratch/`. One you needed twice gets a header comment (what it does, how to call it) and moves into the tool folder above, or is deleted.
 
@@ -72,4 +54,4 @@ A probe you need only once goes in `scratch/`. One you needed twice gets a heade
 | `docs/sharing.md` | publishing the test build, how testers send feedback |
 | `docs/architecture/content-model.md` | the shared words, and how a flow runs (the owner's rules) |
 | `content/review/<job>.md` | doubts about mechanics, for a mechanic |
-| `docs/ideas/review-grid.md` | the review system and grid, removed 2026-12-01: ideas, pros and cons, the owner's answers; restore from tag `archive/review-system` |
+| `docs/ideas/review-grid.md` | the review system, removed 2026-12-01; restore from tag `archive/review-system` |
