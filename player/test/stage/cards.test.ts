@@ -7,7 +7,7 @@ import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import YAML from 'yaml';
 import { BikeModel, bikeSpec } from '../../src/stage/bike.js';
-import { LABEL_SCENES, partsOf } from '../../src/stage/registry.js';
+import { LABEL_SCENES, partsOf, stageContent } from '../../src/stage/registry.js';
 import { FADED, visTargets } from '../../src/stage/visibility.js';
 import { fitPose, FIT_VIEWS, viewPose } from '../../src/stage/views.js';
 import { card, mat, REPO } from './helpers.js';
@@ -127,5 +127,13 @@ describe('3D registry', () => {
   it('maps only state labels that exist in content/states.yaml', () => {
     const ids = YAML.parse(readFileSync(join(REPO, 'content/states.yaml'), 'utf8')).states.map((s: any) => s.id);
     expect(Object.keys(LABEL_SCENES).filter((l) => !ids.includes(l))).toEqual([]);
+  });
+
+  it('stageContent takes the English texts of the bundle, by node id', () => {
+    const nodes = YAML.parse(readFileSync(join(REPO, 'content/nodes.yaml'), 'utf8')).nodes;
+    const got = stageContent({ nodes }).nodes;
+    expect(Object.keys(got)).toEqual(nodes.map((n: any) => n.id));
+    expect(got.rear_derailleur).toEqual({ label: 'Derailleur', name: 'Rear derailleur', aliases: 'Also called the rear mech', about: 'Moves the chain from sprocket to sprocket.' });
+    expect(stageContent({}).nodes).toEqual({});
   });
 });
