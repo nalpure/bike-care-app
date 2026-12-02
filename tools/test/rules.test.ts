@@ -352,6 +352,21 @@ describe('rules broken on purpose', () => {
     expect(formatIssue(e[0])).toMatch(ERROR_LINE);
   });
 
+  it("a state label's scene names a known pose and known nodes", () => {
+    const r = sandbox()
+      .edit('content/states.yaml', (d) => {
+        d.states[0].scene = { pose: 'on_the_roof', hides: ['front_wheel', 'no_such_node'] };
+      })
+      .run();
+    const pose = errorsOf(r, 'unknown-pose');
+    expect(pose.map((e) => e.id), show(r)).toEqual(['state bike_in_stand']);
+    expect(pose[0].line).toBe(lineIn('content/states.yaml', 'id: bike_in_stand'));
+    expect(pose[0].message).toContain('on_the_roof');
+    const node = errorsOf(r, 'unknown-node');
+    expect(node.map((e) => e.id), show(r)).toEqual(['state bike_in_stand']);
+    expect(node[0].message).toContain('no_such_node');
+  });
+
   it("a fact's answers name only its values", () => {
     const r = sandbox()
       .edit('content/facts.yaml', (d) => (d.facts.find((x: any) => x.key === 'drive.gear_type').answers.chain = { en: 'Chain' }))
