@@ -6,7 +6,7 @@
 // catalog/3d.ts, which `npm run check` reads too; the bike builder (bike.ts), the views (views.ts) and the
 // clips (anim.ts) must provide every name listed there, and the tests in player/test/stage/ check that.
 
-import { GROUP_NODES, NODES, POSES } from '../../../catalog/3d.js';
+import { GROUP_NODES, NODES, POSES, POSITIONS } from '../../../catalog/3d.js';
 import type { StageContent } from './types.js';
 
 /**
@@ -97,6 +97,12 @@ export function stageContent(bundle: { nodes?: any[]; states?: any[] }): StageCo
   const nodes: StageContent['nodes'] = {};
   for (const n of bundle.nodes ?? []) nodes[n.id] = { label: n.label.en, name: n.name.en, aliases: n.aliases.en, about: n.about.en };
   const scenes: StageContent['scenes'] = {};
-  for (const s of bundle.states ?? []) if (s.scene) scenes[s.id] = s.scene;
+  // A positional label (`wheel_out.<pos>`) is set as `wheel_out.front` or `.rear`: its scene is stored once per position,
+  // with the position filled into its nodes, so the card-to-scene mapping only meets catalog names.
+  for (const s of bundle.states ?? []) {
+    if (!s.scene) continue;
+    if (!s.id.includes('<pos>')) scenes[s.id] = s.scene;
+    else for (const p of POSITIONS) scenes[s.id.replaceAll('<pos>', p)] = { ...s.scene, ...(s.scene.hides ? { hides: s.scene.hides.map((n: string) => n.replaceAll('<pos>', p)) } : {}) };
+  }
   return { nodes, scenes };
 }
