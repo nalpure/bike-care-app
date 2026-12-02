@@ -119,6 +119,8 @@ The bike is clamped in a work stand.
 
 Put back: "Take the bike out of the stand."
 
+3D: held in a work stand
+
 ### State: bike_hung
 
 <sub>Unit `sheet:state:bike_hung` · hash `96328b86efce` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
@@ -127,6 +129,8 @@ The bike hangs from a hook or a rope.
 
 Put back: "Take the bike down."
 
+3D: hung up
+
 ### State: bike_upside_down
 
 <sub>Unit `sheet:state:bike_upside_down` · hash `5500201c9174` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
@@ -134,6 +138,8 @@ Put back: "Take the bike down."
 The bike stands upside down on its saddle and handlebar.
 
 Put back: "Turn the bike back onto its wheels."
+
+3D: turned upside down
 
 ## 3D part names
 

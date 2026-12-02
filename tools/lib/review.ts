@@ -114,6 +114,13 @@ export function flowUnits(c: Content, flows: Flows, profiles: Map<string, { resu
 
 // ---------------------------------------------------------------- the sheet: what no flow shows
 
+/** How a state label's `scene` reads in the sheet: "3D: held in a work stand; not drawn: front_wheel". */
+const POSE_WORDS: Record<string, string> = { stand: 'held in a work stand', hung: 'hung up', upside_down: 'turned upside down' };
+function sceneLine(scene: { pose?: string; hides?: string[] }): string {
+  const parts = [scene.pose ? (POSE_WORDS[scene.pose] ?? scene.pose) : '', scene.hides?.length ? `not drawn: ${scene.hides.join(', ')}` : ''].filter(Boolean);
+  return `3D: ${parts.join('; ') || 'no change'}`;
+}
+
 export function sheetUnits(c: Content): Unit[] {
   const units: Unit[] = [];
   const file = 'reviews/sheet.md';
@@ -155,7 +162,7 @@ export function sheetUnits(c: Content): Unit[] {
   }
   for (const [id, e] of c.states) {
     add('state', id, `State: ${id}`, e.def, [
-      e.def.description, '', `Put back: "${e.def.put_back}"`, ...(e.def.warning ? ['', `Standing warning: "${e.def.warning}"`] : []),
+      e.def.description, '', `Put back: "${e.def.put_back}"`, ...(e.def.scene ? ['', sceneLine(e.def.scene)] : []), ...(e.def.warning ? ['', `Standing warning: "${e.def.warning}"`] : []),
       ...(e.def.safety_checks?.length ? ['', `Safety checks after it is cleared: ${e.def.safety_checks.map((s: string) => `\`${s}\``).join(', ')}`] : []),
     ]);
   }
