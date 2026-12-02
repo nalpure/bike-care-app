@@ -1,4 +1,4 @@
-> **Removed on 2026-12-01** by the commit "Review system removed: no review units, ledger, flow files, card links; ...". Restore from tag `archive/review-system` (it holds `reviews/`, the review tools and their tests).
+> **Removed on 2026-12-01** by the commit "Review system removed: no review units, ledger, flow files, card links; ...". Restore from tag `archive/review-system` (it holds `reviews/`, the review tools and their tests). The per-flow reading files came back as `npm run read` (`build/read/`, no sign-off, hash or card links).
 
 # The review grid: ideas, not built yet
 

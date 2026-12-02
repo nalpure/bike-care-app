@@ -42,7 +42,7 @@ Where things are and which guide to load; how an area works is in that area's `C
 
 ## Commands
 
-`npm run check` (validate, expand, simulate, write `build/`; must pass before a task is done; errors print `ERROR <file>:<line> | <id> | <rule> | <message>`, fix them from the message), `npm test` (build tool and player tests, about 13 s; all of it, in the `verify` skill, before a pull request), `npm run typecheck`, `npm run dev` / `npm run build` (run the app / static build in `dist/`; both run the check themselves, no `npm run check` first), `npm run clean`. By area: `walk` in the `change-content` skill; `test:e2e`, `shots` in `player/CLAUDE.md`; `parts*` in `tools/assets/CLAUDE.md`.
+`npm run check` (validate, expand, simulate, write `build/`; must pass before a task is done; errors print `ERROR <file>:<line> | <id> | <rule> | <message>`, fix them from the message), `npm test` (build tool and player tests, about 13 s; all of it, in the `verify` skill, before a pull request), `npm run typecheck`, `npm run dev` / `npm run build` (run the app / static build in `dist/`; both run the check themselves, no `npm run check` first), `npm run clean`. By area: `walk`, `read` in the `change-content` skill; `test:e2e`, `shots` in `player/CLAUDE.md`; `parts*` in `tools/assets/CLAUDE.md`.
 
 While you work, run only the tests a change touches: `npm test -- --changed` runs the test files that import a file changed since the last commit; `npm test -- <part of a path>` runs matching files (`npm test -- stage/steer`); `npm test -- --project 3d` runs `player/test/stage/`, `--project logic` everything else. Tests run the check in memory on `content/` and `profiles/`, so `--changed` misses a content change: after one, run `--project logic`.
 
@@ -58,6 +58,7 @@ Look first, then write. These needs came up again and again:
 | several 3D views on one page | one shared `StageRenderer` (`player/src/stage/renderer.ts`); example: `player/stage-dev.html` |
 | pictures of the running app | `npm run shots` (3D views), `npm run test:e2e` (a few screens, 3D) |
 | a content path as the user sees it | `npm run walk` |
+| a whole flow read once, every card in full with its branches | `npm run read` (writes `build/read/<flow>.md`) |
 | to hand in a task: rebase, verify, push, the pull request and its report | `pull-request` skill |
 | to have a plan challenged before a bigger task, then shown to the owner | `challenge-plan` skill (spawns the `plan-challenger` agent in `.claude/agents/`) |
 

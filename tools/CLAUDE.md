@@ -20,7 +20,7 @@ Read first: `docs/architecture/content-model.md` (the words and how they fit). E
 - **3D to-dos:** `lib/todo3d.ts` lists, per flow (tutorial, diagnosis, routine check), the planned 3D names (`PLANNED` in `catalog/3d.ts`, kept in `c.catalog.planned`) its cards, inspections, button solutions and asked facts use; `lib/output.ts` writes them as the report's "3D to-dos" and `runCheck` adds one summary line. `unknown3d` (`lib/refs.ts`) treats a planned name as known; nothing is an error or a warning. A test declares its own names with `RunOptions.catalog` (`sandbox.run(false, { planned: { nodes: new Set(['x']) } })`).
 - **Speed:** `test/speed.test.ts` runs the check on made-up brake-sized content (a job with a position, 6 facts per position, 4 ways; sizes as constants at its top) and fails when the CPU time passes `CPU_LIMIT_MS` or the path count differs from `EXPECTED_PATHS` (set both anew on purpose when you change the resolver or the sizes).
 - **A new rule:** add it to `lib/rules.ts` with a one-line meaning, report it through `lib/issues.ts` in the one-line format, and add a test in `test/rules.test.ts` (rules broken on purpose; `test/check.test.ts` holds the real content and job files). `test/helpers.ts` copies the content to a temp folder so a test can break it on purpose.
-- **A schema change touches:** `schema/*.schema.json`, the content, `render.ts` (so `npm run walk` shows the new field), the bundle, and the player if it reads the field. Say any bundle change in your final message.
+- **A schema change touches:** `schema/*.schema.json`, the content, `render.ts` and `flow-file.ts` (so `npm run walk` and `npm run read` show the new field), the bundle, and the player if it reads the field. Say any bundle change in your final message.
 - **Output must stay deterministic** (no timestamps, stable order): `build/` (`bundle.json`, `report.md`) is git-ignored and made on demand.
 
 
@@ -30,6 +30,7 @@ Read first: `docs/architecture/content-model.md` (the words and how they fit). E
 | --- | --- |
 | `check.ts`, `lib/` | the build tool above (`npm run check`) |
 | `walk.ts` | render paths on demand (`npm run walk`) |
+| `read.ts`, `lib/flow-file.ts` | one reading file per flow in `build/read/` (`npm run read`): the flow once, each card in full where it first appears, its branches, questions, run choices and exits. Reads the check's flows and content; a new card field needs a line in `flow-file.ts` as in `render.ts`. Restored from the review system (tag `archive/review-system`) without sign-off, hash and card links |
 | `stage-digest.ts` | fingerprint of the generated 3D bike (`--clips`: of every animation played on it), to prove a refactor of `player/src/stage/` changes nothing |
 | `journey-digest.ts` | every screen of every profile journey and flow variant (whole `Screen`, actions, ending), and `--diff` of two digests, to prove a refactor of `core/` or content changes nothing the user sees, and to see what a change to core does to the journeys |
 | `run-tests.mjs` | starts Vitest with the drive-letter fix (`npm test`) |
