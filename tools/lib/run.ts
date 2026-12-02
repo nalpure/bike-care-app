@@ -3,7 +3,7 @@
 // Stages: 1 schema, 2 references and static rules, 3 expansion, simulation, coverage and
 // profile journeys, 4 output. A stage runs only when the stages before it found no errors.
 
-import { loadContent, type Content } from './content.js';
+import { loadContent, type CatalogOverride, type Content } from './content.js';
 import { buildFlows, type Flows } from './flows.js';
 import { Issues } from './issues.js';
 import { Content as CoreContent } from '../../core/content.js';
@@ -18,6 +18,8 @@ export interface RunOptions {
   write: boolean;
   /** the dev server's bundle: with the review grid's `variants` (never in `vite build` or npm run check; not in content_hash) */
   dev?: boolean;
+  /** only for tests: names added to or replaced in the 3D catalog the check reads, e.g. `planned: { nodes: new Set(['x']) }` */
+  catalog?: CatalogOverride;
 }
 
 export interface RunResult {
@@ -36,7 +38,7 @@ export interface RunResult {
 export function runCheck(root: string, opts: RunOptions): RunResult {
   const issues = new Issues();
   const result: RunResult = { issues, content: null, flows: null, profiles: new Map(), outputs: null, review: [], report: null, bundle: null, summary: [] };
-  const content = loadContent(root, issues);
+  const content = loadContent(root, issues, opts.catalog);
   result.content = content;
   if (!content) {
     result.summary.push('Stopped after schema validation. Fix the errors above first.');

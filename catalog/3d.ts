@@ -92,6 +92,16 @@ export const MOTIONS = ['rotate', 'push', 'pull', 'slide', 'squeeze', 'remove', 
 export const POSES = ['stand', 'hung', 'upside_down'] as const;
 
 /**
+ * Names content needs before the 3D view has built them. Content may use a planned name: `npm run check` accepts it
+ * and lists it per flow as a 3D to-do (build/report.md), and the 3D view shows "3D view not ready" on a card that
+ * names one (no highlight, no animation). A planned name is not also in `NODES`, `VIEWS` or `CLIPS`: those mean
+ * built (the tests prove each is). Once the view builds it, move it from here to its built list (a node also gets
+ * its texts in content/nodes.yaml). A `<pos>` name is listed as `front_x` and `rear_x`, each. Empty until content
+ * asks for a name that is not built.
+ */
+export const PLANNED: { nodes: readonly string[]; views: readonly string[]; clips: readonly string[] } = { nodes: [], views: [], clips: [] };
+
+/**
  * What `<pos>` in a 3D name stands for: content writes `<pos>_wheel` once for both wheels, core fills in the run's
  * position (front_wheel or rear_wheel), so the 3D view never sees `<pos>`; the check wants a name here for each
  * position. Keep these the same words as `params.pos` in content and the `.front` / `.rear` of state labels.

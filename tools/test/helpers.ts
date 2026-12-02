@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import YAML from 'yaml';
+import type { CatalogOverride } from '../lib/content.js';
 import { formatIssue, type Issue } from '../lib/issues.js';
 import { runCheck, type RunResult } from '../lib/run.js';
 
@@ -41,8 +42,9 @@ export class Sandbox {
     return this;
   }
 
-  run(write = false): RunResult {
-    return runCheck(this.root, { write });
+  /** Run the check; `catalog` declares built or planned 3D names of the test's own (`RunOptions.catalog`). */
+  run(write = false, catalog?: CatalogOverride): RunResult {
+    return runCheck(this.root, { write, catalog });
   }
 
   dispose(): void {
