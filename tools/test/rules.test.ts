@@ -367,6 +367,89 @@ describe('rules broken on purpose', () => {
     expect(e[0].message).not.toContain('rear_derailleur');
   });
 
+  describe('3D names planned ahead of the 3D view (3D to-dos)', () => {
+    const planned = (nodes: string[], views: string[] = [], clips: string[] = []) => ({ planned: { nodes: new Set(nodes), views: new Set(views), clips: new Set(clips) } });
+    /** The "3D to-dos" section of the report, one flow's lines by its heading. */
+    const todo = (report: string | null, heading: string): string => {
+      const section = report!.split('\n## ').find((s) => s.startsWith('3D to-dos')) ?? '';
+      const part = section.split('\n### ').find((s) => s.startsWith(heading));
+      if (!part) throw new Error(`no "${heading}" in the 3D to-dos:\n${section}`);
+      return part;
+    };
+
+    it('a card may use a planned node; it needs no entry in nodes.yaml and is listed under its job', () => {
+      const r = sandbox()
+        .edit(JOB, (d) => (step(d, 'check-cable-tension').focus = ['brake_pad']))
+        .run(false, planned(['brake_pad']));
+      expect(r.issues.errors.map(formatIssue), show(r)).toEqual([]);
+      expect(r.report).toContain('## 3D to-dos');
+      expect(todo(r.report, 'tutorial `adjust-rear-shifting`')).toContain('- node `brake_pad`: check-cable-tension');
+      expect(todo(r.report, 'diagnosis `gears-shift-badly`')).toContain('none');
+      expect(r.summary.join('\n')).toContain('3D to-do: 1 planned name in 1 flow, see build/report.md');
+    });
+
+    it('an entry in nodes.yaml for a planned node is allowed', () => {
+      const r = sandbox()
+        .edit('content/nodes.yaml', (d) => d.nodes.push({ ...d.nodes[0], id: 'brake_pad' }))
+        .run(false, planned(['brake_pad']));
+      expect(errorsOf(r, 'node-text'), show(r)).toEqual([]);
+    });
+
+    it('a name that is neither built nor planned still fails', () => {
+      const r = sandbox()
+        .edit(JOB, (d) => (step(d, 'check-cable-tension').focus = ['brake_pad', 'no_such_part']))
+        .run(false, planned(['brake_pad']));
+      const e = errorsOf(r, 'unknown-node');
+      expect(e, show(r)).toHaveLength(1);
+      expect(e[0].message).toContain('no_such_part');
+    });
+
+    it('a planned <pos> name is planned for every position, and listed once per position', () => {
+      const edit = (d: any) => (step(d, 'check-cable-tension').focus = ['<pos>_brake']);
+      const r = sandbox().edit(JOB, edit).run(false, planned(['front_brake', 'rear_brake']));
+      expect(r.issues.errors.map(formatIssue), show(r)).toEqual([]);
+      const lines = todo(r.report, 'tutorial `adjust-rear-shifting`');
+      expect(lines).toContain('- node `front_brake`: check-cable-tension');
+      expect(lines).toContain('- node `rear_brake`: check-cable-tension');
+      box!.dispose();
+      const half = sandbox().edit(JOB, edit).run(false, planned(['front_brake']));
+      const e = errorsOf(half, 'unknown-node');
+      expect(e, show(half)).toHaveLength(1);
+      expect(e[0].message).toContain('rear_brake');
+    });
+
+    it('a planned view, clip and solution target are listed with the cards that use them', () => {
+      const r = sandbox()
+        .edit(JOB, (d) => {
+          const card = step(d, 'check-cable-tension');
+          card.view = 'brake_close';
+          card.animation = { clip: 'brake-squeeze', caption: 'Squeeze the lever' };
+          card.buttons[0].solution = [{ target: 'brake_pad', motion: 'push', caption: 'Push the pad' }];
+        })
+        .run(false, planned(['brake_pad'], ['brake_close'], ['brake-squeeze']));
+      expect(r.issues.errors.map(formatIssue), show(r)).toEqual([]);
+      const lines = todo(r.report, 'tutorial `adjust-rear-shifting`');
+      for (const l of ['- clip `brake-squeeze`: check-cable-tension', '- node `brake_pad`: check-cable-tension', '- view `brake_close`: check-cable-tension']) expect(lines).toContain(l);
+    });
+
+    it('a planned name on an inspection counts for every flow that uses it, a fact it asks counts too', () => {
+      const r = sandbox()
+        .edit('content/inspections.yaml', (d) => (d.inspections.find((x: any) => x.id === 'chain-condition').focus = ['brake_pad']))
+        .edit('content/facts.yaml', (d) => (d.facts.find((x: any) => x.key === 'drive.barrel_adjuster').focus = ['brake_pad']))
+        .run(false, planned(['brake_pad']));
+      expect(r.issues.errors.map(formatIssue), show(r)).toEqual([]);
+      expect(todo(r.report, 'diagnosis `gears-shift-badly`')).toContain('- node `brake_pad`: chain-condition');
+      expect(todo(r.report, 'routine check `routine-check`')).toContain('- node `brake_pad`: chain-condition');
+      expect(todo(r.report, 'tutorial `adjust-rear-shifting`')).toContain('- node `brake_pad`: drive.barrel_adjuster');
+    });
+
+    it('real content has no 3D to-do', () => {
+      const r = runCheck(REPO, { write: false });
+      expect(r.report).toMatch(/## 3D to-dos[\s\S]*?\n## /);
+      expect(r.summary.join('\n')).not.toContain('3D to-do');
+    });
+  });
+
   it("a state label's scene names a known pose and known nodes", () => {
     const r = sandbox()
       .edit('content/states.yaml', (d) => {
