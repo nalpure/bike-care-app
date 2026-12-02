@@ -337,6 +337,21 @@ describe('rules broken on purpose', () => {
     expect(errorsOf(r2, 'fact-3d'), show(r2)).toHaveLength(1);
   });
 
+  it('every 3D node has its texts in content/nodes.yaml, and every entry is a node', () => {
+    const NODES_FILE = 'content/nodes.yaml';
+    const r = sandbox()
+      .edit(NODES_FILE, (d) => {
+        d.nodes = d.nodes.filter((n: any) => n.id !== 'frame');
+        d.nodes.push({ ...d.nodes[0], id: 'no_such_node' });
+      })
+      .run();
+    const e = errorsOf(r, 'node-text');
+    expect(e.map((x) => x.id).sort(), show(r)).toEqual(['node frame', 'node no_such_node']);
+    expect(e.every((x) => x.file === NODES_FILE)).toBe(true);
+    expect(e.find((x) => x.id === 'node no_such_node')!.line).toBe(lineIn(NODES_FILE, 'id: no_such_node'));
+    expect(formatIssue(e[0])).toMatch(ERROR_LINE);
+  });
+
   it("a fact's answers name only its values", () => {
     const r = sandbox()
       .edit('content/facts.yaml', (d) => (d.facts.find((x: any) => x.key === 'drive.gear_type').answers.chain = { en: 'Chain' }))
