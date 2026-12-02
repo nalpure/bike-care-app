@@ -6,7 +6,7 @@ Read first: `docs/architecture/content-model.md` (the words and how they fit). E
 
 | Stage | Files |
 | --- | --- |
-| 1 Load and schema | `lib/content.ts` (also takes the 3D names from `catalog/3d.ts`), `lib/jobfile.ts` (a job file into the job, a tutorial with one case per way, and steps), `lib/schema.ts`, `lib/yamlfile.ts` (YAML 1.2, keeps lines for errors) |
+| 1 Load and schema | `lib/content.ts` (also takes the 3D names from `catalog/3d.ts`; `content/nodes.yaml` holds their texts, tied by rule `node-text` in `lib/refs.ts`), `lib/jobfile.ts` (a job file into the job, a tutorial with one case per way, and steps), `lib/schema.ts`, `lib/yamlfile.ts` (YAML 1.2, keeps lines for errors) |
 | 2 References and static rules | `lib/refs.ts` |
 | 3 Expand, simulate, coverage, profile journeys | `lib/expand.ts`, `core/resolve.ts`, `lib/flows.ts`, `lib/journey-file.ts` (walks each profile journey with `core/walk.ts`, raises the profile rules from the walk, renders `reviews/journeys/`) |
 | 4 Output | `lib/variants.ts` (each flow's test bikes walked with default taps: the card links, the dev bundle's `variants`, and the report's questions of the worst test bike per flow), `lib/flow-file.ts` (`reviews/flows/<id>.md`), `lib/review.ts` (review units, hashes, ledger, `reviews/sheet.md`, `reviews/index.md`), `lib/output.ts`, `lib/render.ts` (rendering pieces), `lib/bundle.ts` |

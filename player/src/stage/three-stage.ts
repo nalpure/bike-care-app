@@ -12,7 +12,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { h, icon } from '../dom.js';
-import type { Stage, StageView } from './types.js';
+import type { NodeText, Stage, StageContent, StageView } from './types.js';
 import { makeAnim, type Anim, type AnimCtx, type Frame } from './anim.js';
 import { bikeSpec, HP, type BikeSpec, type Part } from './bike.js';
 import { StageRenderer } from './renderer.js';
@@ -132,12 +132,14 @@ export class ThreeStage implements Stage {
   private idleTimer = 0;
   private last = nowS();
   private first = true;
+  private readonly content: StageContent;
 
   /**
    * A stage with its own renderer (the app), or one that shares `shared` with other stages, to show several 3D views
-   * on one page. Without WebGL it shows the written steps only.
+   * on one page. `content` holds the part texts from the bundle (`stageContent`, registry.ts). Without WebGL it shows the written steps only.
    */
-  constructor(shared?: StageRenderer) {
+  constructor(shared?: StageRenderer, content: StageContent = { nodes: {} }) {
+    this.content = content;
     this.canvas = h('canvas.gl', { 'aria-hidden': 'true' }) as HTMLCanvasElement;
     this.noglEl = h('div.nogl', { hidden: true });
     this.tagsEl = h('div.tags3d', { 'aria-hidden': 'true' });
@@ -346,10 +348,15 @@ export class ThreeStage implements Stage {
     if (hadView && !this.exploring && this.v.model) this.v.goCam(this.stepAnim?.view ? this.vpose(this.stepAnim.view) : this.cardView, false);
   }
 
+  /** The texts of a node (from the bundle); a node without text shows its id, which the check's rule node-text prevents. */
+  private text(id: string): NodeText {
+    return this.content.nodes[id] ?? { label: id, name: id, aliases: '', about: '' };
+  }
+
   /** Without WebGL: the names of the parts in focus and the caption, as text. */
   private showText(v: StageView): void {
     this.noglEl.hidden = false;
-    const names = v.focus.filter((f) => NODES[f] && f !== 'bike').map((f) => NODES[f].label);
+    const names = v.focus.filter((f) => NODES[f] && f !== 'bike').map((f) => this.text(f).label);
     this.noglEl.replaceChildren(h('div',
       h('span', 'The 3D view is not available on this device. The written steps still work.'),
       names.length ? h('div.tags', names.map((n) => h('span.tag', n))) : null,
@@ -410,7 +417,7 @@ export class ThreeStage implements Stage {
     for (const { n, at } of tags.slice(0, 4)) {
       const obj = m.anchors.get(at) ?? m.anchors.get(partsOf(at)[0]);
       if (!obj || !partsOf(at).some((p) => m.has(p))) continue;
-      const el = h('div.tag', NODES[n].label);
+      const el = h('div.tag', this.text(n).label);
       this.tagsEl.append(el);
       this.tagList.push({ el, obj, parts: partsOf(at).flatMap((p) => m.parts.get(p) ?? []) });
     }
@@ -497,7 +504,7 @@ export class ThreeStage implements Stage {
    * (`show`) or `endPreview()` leaves the preview. Calling it again with other facts redraws.
    * There is one stage (one WebGL context), so for a list of bikes use `snapshot`. Without WebGL
    * the host shows a one-line note. `PlaceholderStage` (ui/stage.ts, the Stage type is in stage/types.ts) has no preview: callers check
-   * `'preview' in stage`. The tag shows `NODES[node].name` and `modelOf(node, facts)`, of the node
+   * `'preview' in stage`. The tag shows the node's name (`content`) and `modelOf(node, facts)`, of the node
    * `previewNode` maps the tapped part to.
    */
   preview(facts: Record<string, unknown>, host: HTMLElement, opts: PreviewOptions = {}): void {
@@ -600,7 +607,7 @@ export class ThreeStage implements Stage {
       this.previewOpts.onPick?.(null);
       return;
     }
-    const info = NODES[node];
+    const info = this.text(node);
     const model = modelOf(node, this.view.facts);
     hit.obj.add(this.pickAnchor);
     this.pickAnchor.position.copy(hit.obj.worldToLocal(hit.at.clone()));
@@ -668,7 +675,8 @@ export class ThreeStage implements Stage {
   }
 
   private showInfo(id: string | null): void {
-    const n = id ? NODES[id] ?? NODES[previewNode(id)] : null;
+    const key = id ? (NODES[id] ? id : NODES[previewNode(id)] ? previewNode(id) : null) : null;
+    const n = key ? this.text(key) : null;
     this.pname.textContent = n ? n.name : 'Tap a part';
     this.palias.textContent = n ? n.aliases : 'Drag to turn, pinch to zoom.';
     this.pdesc.textContent = n ? n.about : '';
@@ -703,9 +711,9 @@ export class ThreeStage implements Stage {
         this.applyFocus();
       } else {
         this.revealTags();
-        const info = id ? NODES[id] ?? NODES[previewNode(id)] : undefined;
-        if (info) {
-          this.setNote(info.name);
+        const key = id ? (NODES[id] ? id : NODES[previewNode(id)] ? previewNode(id) : null) : null;
+        if (key) {
+          this.setNote(this.text(key).name);
           clearTimeout(this.noteTimer);
           this.noteTimer = window.setTimeout(() => this.setNote(), 3000);
         }

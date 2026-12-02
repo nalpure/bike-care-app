@@ -34,13 +34,6 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Meanwhile: the player maps the three label ids to a way of holding the bike in `player/src/stage/registry.ts` (`LABEL_SCENES`). A new label is drawn as if nothing changed, with a warning in the console.
 - Proposal: an optional `scene` on each state label: `scene: { pose: stand | hung | upside_down, nodes_hidden: [front_wheel, ...] }`. The build checks the nodes against `build/3d-manifest.json`, and the manifest lists the poses the player can draw.
 
-## R-06 Part names for the 3D view
-- 2026-11-17, requested by the agent building the player. Schema change: yes
-- Needed for: tapping a part on the 3D view, explore mode, the small tags on parts
-- Problem: a user-facing name, other common names and a one-line description per 3D node, with translations. These are texts a reviewer should see.
-- Meanwhile: the texts sit in the player's registry (`player/src/stage/registry.ts`, `NODES`), English only.
-- Proposal: `content/parts.yaml` with one entry per node: `label`, `name`, `aliases`, `about`, each `{ en, de }`. The build checks that every node in the manifest has an entry, and lists each as a review card (`card:part:<node>`).
-
 ## R-07 A tap that switches the rest of a tutorial
 - 2026-11-27, requested by the agent that moved the content to one file per job (sketch of the disc-pad job). Schema change: yes
 - Needed for: a disc-pad tutorial's compare card (`compare-pads`): Next means "put the same pads back"; a tap on "Worn" switches the rest of the path to fitting new pads, cleaning the rotor and bedding them in.

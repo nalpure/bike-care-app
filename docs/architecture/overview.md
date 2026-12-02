@@ -11,6 +11,7 @@ Where things are and which guide to load; how an area works is in that area's `C
                                            └──────────► build/  report.md (paths, times, shop share, rules), bundle.json (git-ignored)
                                         │
  catalog/3d.ts (the 3D names content may use: plain data, no imports) ──► read directly by the check and by the 3D view
+ content/nodes.yaml (the texts of those nodes) ──► the check (rule node-text) ──► the bundle's `nodes` ──► the 3D view (`stageContent`)
 
                            core/ (conditions, resolver, Content, Journey, garage, links, walker)
                            the check walks the test bikes with it, the app runs all of it; core imports nothing outside itself
@@ -34,7 +35,7 @@ Where things are and which guide to load; how an area works is in that area's `C
 | Core: the flow logic the build and the app share (conditions, resolver, `Content`, `Journey`, garage, links, the walker) | `core/` (imports nothing outside itself; `tools/test/imports.test.ts` enforces who may import what) | `core/CLAUDE.md` |
 | App: screens, navigation, storage | `player/` (`src/engine/` storage, bikes, notes, no DOM; `src/ui/` screens; `src/dom.ts`; `test/`, `e2e/`) | `player/CLAUDE.md`, then `src/engine/` or `src/ui/` |
 | 3D view: bike drawing, camera, animations | `player/src/stage/` (also `library.md`, `gaps.md`) | `player/src/stage/CLAUDE.md` |
-| 3D catalog: every 3D name content may use (nodes, groups, views, clips, motions) | `catalog/3d.ts` (plain data, imports nothing; the check and the 3D view read it directly, nothing to export; `tools/test/imports.test.ts` enforces it) | `player/src/stage/CLAUDE.md` |
+| 3D catalog: every 3D name content may use (nodes, groups, views, clips, motions; no texts, those are `content/nodes.yaml`) | `catalog/3d.ts` (plain data, imports nothing; the check and the 3D view read it directly, nothing to export; `tools/test/imports.test.ts` enforces it) | `player/src/stage/CLAUDE.md` |
 | Parts library, source models | `tools/assets/`, `assets-src/` (CC BY; `overview.md` has the owner's notes on each) | `tools/assets/CLAUDE.md` |
 | Publishing the test build | `dist/` | `docs/sharing.md` |
 

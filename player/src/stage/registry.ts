@@ -6,6 +6,7 @@
 // clips (anim.ts) must provide every name listed there, and the tests in player/test/stage/ check that.
 
 import { GROUP_NODES, NODES } from '../../../catalog/3d.js';
+import type { StageContent } from './types.js';
 
 /**
  * Which atomic parts a node stands for. A node not listed here is one part of the same name.
@@ -96,4 +97,11 @@ export function modelOf(node: string, facts: Record<string, unknown>): string {
     .filter((v): v is string | number => (typeof v === 'string' && v.trim() !== '' && v !== 'unknown') || typeof v === 'number')
     .map((v) => String(v).trim())
     .join(' ');
+}
+
+/** The part texts of the bundle (`nodes`, from content/nodes.yaml) as the 3D view reads them: English, by node id. */
+export function stageContent(bundle: { nodes?: any[] }): StageContent {
+  const nodes: StageContent['nodes'] = {};
+  for (const n of bundle.nodes ?? []) nodes[n.id] = { label: n.label.en, name: n.name.en, aliases: n.aliases.en, about: n.about.en };
+  return { nodes };
 }

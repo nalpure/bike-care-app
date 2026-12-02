@@ -38,6 +38,7 @@ How to make a change, check it and read it as the user sees it (`walk`, `reviews
 
 ## 3D view
 
+- The texts shown when a part is tapped or tagged are in `nodes.yaml` (one entry per node of `catalog/3d.ts`, English and German, reviewed as `sheet:node:<id>`); a new node needs its entry (rule `node-text`). They describe the part only, never how to repair it.
 - `focus` lists the small parts the step marks in colour; `show` lists the parts drawn plain; the 3D view hides every other part completely (no grey). A node goes in one list only, and the check rejects both. `show: [bike]` draws the whole bike (every part, not the work stand clamp); `drivetrain` and `rear_end` are groups. `show` is optional; a step without it keeps the old 3D look until it gets one.
 
 ## Safety
