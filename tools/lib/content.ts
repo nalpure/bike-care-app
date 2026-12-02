@@ -59,8 +59,6 @@ export interface Content {
   checks: Map<string, Entry>;
   profiles: Map<string, Entry>;
   catalog: Catalog3d;
-  /** reviews/ledger.yaml, when it exists */
-  ledger?: YamlFile;
 }
 
 export function where(e: Entry): { file: string; line?: number } {
@@ -203,9 +201,6 @@ export function loadContent(root: string, issues: Issues, catalog?: CatalogOverr
     const f = load(rel, 'profile');
     if (f) single(c.profiles, 'profile', f, 'profile');
   }
-
-  const ledger = load('reviews/ledger.yaml', 'ledger', false);
-  if (ledger) c.ledger = ledger;
 
   // 3D names: catalog/3d.ts, plain data, imported directly (nothing to export).
   c.catalog = {

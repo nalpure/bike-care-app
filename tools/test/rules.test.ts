@@ -5,8 +5,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { Content } from '../../core/content.js';
 import { formatIssue } from '../lib/issues.js';
 import { runCheck } from '../lib/run.js';
+import { buildVariants } from '../lib/variants.js';
 import { ERROR_LINE, errorsOf, JOB, REPO, Sandbox, show, step } from './helpers.js';
 
 let box: Sandbox | undefined;
@@ -213,13 +215,12 @@ describe('rules broken on purpose', () => {
     expect(errorsOf(r, 'lead-not-allowed')[0].message).toContain('only to jobs');
   });
 
-  it('a routine lead to a diagnosis: allowed, and shown with its symptom; to an unknown diagnosis, an error', () => {
+  it('a routine lead to a diagnosis: allowed; to an unknown diagnosis, an error', () => {
     const ROUTINE = 'content/checks/routine.yaml';
     const lead = (diagnosis: string) => (d: any) =>
       ((d.check.inspections.find((x: any) => x.inspect === 'shift-test-ride').leads_to ??= {})['slow-to-smaller'] = { diagnosis, urgency: 'soon' });
     const ok = sandbox().edit(ROUTINE, lead('gears-shift-badly')).run();
     expect(show(ok)).toBe('');
-    expect(ok.outputs!.files.get('reviews/flows/routine-check.md')).toContain("→ to-do diagnosis **My gears don't shift cleanly** (soon)");
     box!.dispose();
     const bad = sandbox().edit(ROUTINE, lead('no-such-diagnosis')).run();
     expect(errorsOf(bad, 'unknown-diagnosis').map((x) => x.line), show(bad)).toEqual([lineIn(ROUTINE, 'diagnosis: no-such-diagnosis')]);
@@ -230,12 +231,9 @@ describe('rules broken on purpose', () => {
       d.job.choices = [{ hold_bike: ['stand', 'upside_down', 'ground'] }];
       d.flow.ways['wheel-free'].when = { 'choice.hold_bike': ['stand', 'upside_down'] };
     });
-    const r = runCheck(b.root, { write: false, dev: true });
+    const r = runCheck(b.root, { write: false });
     expect(show(r)).toBe('');
-    const md = r.outputs!.files.get('reviews/flows/adjust-rear-shifting.md')!;
-    expect(md).toContain('Upside down, on saddle and handlebar');
-    expect(md).not.toContain('Hanging from a hook or a rope');
-    const ids = JSON.parse(r.bundle!).variants['adjust-rear-shifting'].variants.map((v: any) => v.id);
+    const ids = buildVariants(r.content!, new Content(JSON.parse(r.bundle!))).get('adjust-rear-shifting')!.set.variants.map((v) => v.id);
     expect(ids.length).toBeGreaterThan(0);
     expect(ids.filter((id: string) => id.includes('/hang'))).toEqual([]);
   });

@@ -10,16 +10,16 @@ import { ThreeStage } from './stage/three-stage.js';
 import type { Stage } from './stage/types.js';
 import { PlaceholderStage } from './ui/stage.js';
 
-/** A screen link (`#r=`, core/link.ts) or a card link from the review files (`#card=`). */
+/** A screen link (`#r=`, core/link.ts). */
 function isLink(hash: string): boolean {
-  return hash.startsWith('#r=') || hash.startsWith('#card=');
+  return hash.startsWith('#r=');
 }
 
 async function boot(): Promise<void> {
   const root = document.getElementById('root')!;
   try {
     const content = await loadBundle();
-    // A page opened from a link (#r=..., or a dev card link #card=...) reads the garage but never writes to it.
+    // A page opened from a link (#r=...) reads the garage but never writes to it.
     const link = isLink(location.hash);
     const store = new Store(link ? readOnlyKV() : browserKV(), content.bundle.demo_bikes ?? []);
     let stage: Stage;

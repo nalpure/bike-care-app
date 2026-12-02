@@ -1,4 +1,4 @@
-// npm run check: validate, expand, simulate, write the review files (reviews/) and build/ (git-ignored).
+// npm run check: validate, expand, simulate, write build/ (git-ignored).
 // Exit code 1 when any error is found. Errors print one per line:
 //   ERROR <file>:<line> | <id> | <rule> | <message>
 

@@ -1,17 +1,16 @@
 // The one walker: takes a test bike (a `Variant`) through a flow step by step, the way its owner would
-// tap, and records every screen and what was done on it. The build renders the journey review files
-// from these walks and raises the profile rules from `Walk.missing`; the player tests walk the same way.
+// tap, and records every screen and what was done on it. The build raises the profile rules from
+// `Walk.missing`; `npm run walk`, `tools/journey-digest.ts` and the player tests walk the same way.
 //
 // The walker answers exactly what the variant and the taps say; a screen they do not answer stops the
 // walk with `missing` (the tools map its kind and key to a rule and a profile line). With `taps.defaults`
-// it takes the default instead (`defaultButton`; a job screen or a stop with a jump ends the walk): the
-// review files' card links and the dev app's `walkToCard` walk this way, so both reach the same card.
+// it takes the default instead (`defaultButton`; a job screen or a stop with a jump ends the walk).
 
 import type { Value } from './conditions.js';
 import type { Content } from './content.js';
 import { Journey, Session, type Card, type Recording, type Screen, type Start, type World } from './journey.js';
 
-/** A test bike as the app would hold it: what part 1b's review grid shows in one column. Plain JSON. */
+/** A test bike as the app would hold it. Plain JSON. */
 export interface Variant {
   /** e.g. `road-bike-stand/chain-falls-off-on-test-ride` for a profile journey */
   id: string;
@@ -43,7 +42,7 @@ export interface Taps {
   defaults?: boolean;
 }
 
-/** One flow's test bikes as the dev bundle carries them (`Bundle.variants`): where the flow starts, then each variant. */
+/** One flow's test bikes (`tools/lib/variants.ts`): where the flow starts, then each variant. */
 export interface VariantSet {
   start: Start;
   variants: Variant[];
@@ -271,31 +270,4 @@ export function walk(
     }
   }
   return fail('too-long', '', 'more than 400 screens');
-}
-
-/**
- * The recording that opens `cardId` of a flow: the variant walked with default taps, plus `via` (card id ->
- * button id) where it names a card, up to the card's first appearance. Null when the variant is unknown
- * or the walk never shows the card (the content changed since the link was made). The dev app opens
- * card links with it, and the review files' links are made by walks of the same kind.
- */
-export function walkToCard(content: Content, set: VariantSet | undefined, variantId: string, cardId: string, via: Record<string, string> = {}): Recording | null {
-  const v = set?.variants.find((x) => x.id === variantId);
-  if (!set || !v) return null;
-  let w: Walk;
-  try {
-    w = walk(content, v, set.start, { sees: via, tutorial_sees: via, defaults: true });
-  } catch {
-    return null;
-  }
-  // The journey's log is the walk's actions in order, so the actions before the card's step lead to it.
-  let done = 0;
-  for (const s of w.steps) {
-    if (s.screen.kind === 'card' && s.screen.card.id === cardId) {
-      const rec = w.journey.recording();
-      return { ...rec, log: rec.log.slice(0, done) };
-    }
-    done += s.actions.length;
-  }
-  return null;
 }

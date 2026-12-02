@@ -1,9 +1,9 @@
 // A digest of every screen the app shows on every walk, to prove a refactor of core/ or of content changes
 // nothing the user sees, and to say where it does. It walks with core/walk.ts, as the check does: every profile
 // journey (`profile:<profile>/<journey>`) and every variant of every flow with default taps
-// (`flow:<flow>/<variant>`, the dev bundle's variants). Per walk: each step's whole Screen (card text, buttons,
+// (`flow:<flow>/<variant>`, from `lib/variants.ts`). Per walk: each step's whole Screen (card text, buttons,
 // tone, progress, 3D stage, everything) and the actions done on it, then the ending, minutes and what was missing.
-// reviews/journeys/ shows what reviewers read; this also covers what they do not (tone, progress, stage, labels).
+// It is the cross-check for a change to core: the check no longer writes the journeys to files.
 //
 //   npx tsx tools/journey-digest.ts scratch/digest-before.json
 //   (change code or content)
@@ -20,6 +20,7 @@ import { pathToFileURL } from 'node:url';
 import { Content } from '../core/content.js';
 import { fromProfile, walk, type Walk } from '../core/walk.js';
 import { runCheck } from './lib/run.js';
+import { buildVariants } from './lib/variants.js';
 
 /** walk id -> its steps (screen and actions, plain sorted JSON), ending, minutes, missing */
 export type Digest = Record<string, { ending: string; minutes: number; missing: unknown; steps: unknown[] }>;
@@ -47,7 +48,7 @@ const entry = (w: Walk): Digest[string] => ({
 
 /** The digest of the content, profiles and schema under `root` (the check runs in memory, writing nothing). */
 export function journeyDigest(root: string): Digest {
-  const r = runCheck(root, { write: false, dev: true });
+  const r = runCheck(root, { write: false });
   if (!r.bundle || !r.content) throw new Error(`the check failed:\n${r.issues.errors.map((e) => e.message).join('\n')}`);
   const bundle = JSON.parse(r.bundle);
   const core = new Content(bundle);
@@ -58,9 +59,8 @@ export function journeyDigest(root: string): Digest {
       out[`profile:${p.id}/${j.id}`] = entry(walk(core, variant, start, taps));
     }
   }
-  for (const flow of Object.keys(bundle.variants ?? {}).sort()) {
-    const set = bundle.variants[flow];
-    for (const v of set.variants) out[`flow:${flow}/${v.id}`] = entry(walk(core, v, set.start, { defaults: true }));
+  for (const [flow, fv] of [...buildVariants(r.content, core)].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    for (const v of fv.set.variants) out[`flow:${flow}/${v.id}`] = entry(walk(core, v, fv.set.start, { defaults: true }));
   }
   return out;
 }
