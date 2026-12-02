@@ -115,7 +115,7 @@ describe('flow files and the sheet', () => {
   it('units: one per flow and journey, the sheet for what no flow shows; both roles on flows', () => {
     const ids = plain.review.map((s) => s.unit.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const want of ['flow:tutorial:adjust-rear-shifting', 'flow:diagnosis:gears-shift-badly', 'flow:check:routine-check', 'sheet:fact-group:drive', 'sheet:job:chain-care', 'sheet:state:bike_in_stand', 'sheet:tool:bike-stand', 'sheet:tool-set:derailleur-screw-tool', 'journey:road-bike-stand/chain-falls-off-on-test-ride']) {
+    for (const want of ['flow:tutorial:adjust-rear-shifting', 'flow:diagnosis:gears-shift-badly', 'flow:check:routine-check', 'sheet:fact-group:drive', 'sheet:job:chain-care', 'sheet:state:bike_in_stand', 'sheet:tool:bike-stand', 'sheet:tool-set:derailleur-screw-tool', 'sheet:node:rear_derailleur', 'journey:road-bike-stand/chain-falls-off-on-test-ride']) {
       expect(ids).toContain(want);
     }
     expect(ids.filter((x) => x.startsWith('card:') || x.startsWith('tree:'))).toEqual([]);
