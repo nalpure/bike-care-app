@@ -192,8 +192,8 @@ describe('views and animations', () => {
   });
 
   it('a motion on the whole bike goes from how it was held to how it is held now', () => {
-    const an = makeAnim({ target: 'bike', motion: 'rotate', caption: 'x' }, { ...ctxFor(m), poseBefore: 'flipped', pose: 'ground' })!;
-    expect(an.frame(0).pose).toEqual({ from: 'flipped', to: 'ground', k: 0 });
+    const an = makeAnim({ target: 'bike', motion: 'rotate', caption: 'x' }, { ...ctxFor(m), poseBefore: 'upside_down', pose: 'ground' })!;
+    expect(an.frame(0).pose).toEqual({ from: 'upside_down', to: 'ground', k: 0 });
     expect(an.frame(an.duration).pose?.k).toBe(1);
   });
 });

@@ -398,7 +398,7 @@ export function tourCam(route: V3[], from: ViewPose, to: ViewPose, t: number): {
 /** The way of holding the bike that a motion on the whole bike starts from. */
 function partnerPose(motion: string, to: Pose): Pose {
   if (to !== 'ground') return 'ground';
-  if (motion === 'rotate') return 'flipped';
+  if (motion === 'rotate') return 'upside_down';
   if (motion === 'push' || motion === 'pull') return 'hung';
   return 'ground';
 }

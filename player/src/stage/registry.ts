@@ -46,10 +46,10 @@ export const HELD_PARTS: Record<string, string[]> = {
 };
 
 /**
- * How the bike is held: ground (on its wheels), stand, hung, flipped (upside down), parked (on its wheels, leaning on a
+ * How the bike is held: ground (on its wheels), stand, hung, upside_down, parked (on its wheels, leaning on a
  * wall; only the clip park-at-wall sets it, no state label does).
  */
-export type Pose = 'ground' | 'stand' | 'hung' | 'flipped' | 'parked';
+export type Pose = 'ground' | 'stand' | 'hung' | 'upside_down' | 'parked';
 
 /**
  * What a session state label changes in the scene. The content has no label -> scene mapping
@@ -59,7 +59,7 @@ export type Pose = 'ground' | 'stand' | 'hung' | 'flipped' | 'parked';
 export const LABEL_SCENES: Record<string, { pose?: Pose; hides?: string[] }> = {
   bike_in_stand: { pose: 'stand' },
   bike_hung: { pose: 'hung' },
-  bike_upside_down: { pose: 'flipped' },
+  bike_upside_down: { pose: 'upside_down' },
 };
 
 export function partsOf(node: string): string[] {
