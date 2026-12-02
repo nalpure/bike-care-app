@@ -4,7 +4,7 @@
 //                       order, branches, exits, and everything read inside it (cards, questions, run choices,
 //                       tool names); the file renders in flow-file.ts
 //   sheet:<kind>:<id>   what no flow shows, in reviews/sheet.md: bike sheet groups (fact-group), job and shop
-//                       texts (job), state labels (state), tools and tool sets (tool, tool-set)
+//                       texts (job), state labels (state), 3D part names (node), tools and tool sets (tool, tool-set)
 //   journey:<p>/<j>     one profile journey, end to end, as the user experiences it
 //
 // A sign-off in reviews/ledger.yaml names a unit, its hash at review time, a role and a verdict.
@@ -159,6 +159,14 @@ export function sheetUnits(c: Content): Unit[] {
       ...(e.def.safety_checks?.length ? ['', `Safety checks after it is cleared: ${e.def.safety_checks.map((s: string) => `\`${s}\``).join(', ')}`] : []),
     ]);
   }
+  for (const [id, e] of c.nodeTexts) {
+    const n = e.def;
+    const body = [`<sub>Shown when the part is tapped in the 3D view (the tag is the label); it describes the part, never a repair.</sub>`, ''];
+    for (const [field, what] of [['label', 'Tag on the part'], ['name', 'Name'], ['aliases', 'Other names'], ['about', 'What it does']] as const) {
+      body.push(`- ${what}: "${n[field].en}" / "${n[field].de}"`);
+    }
+    add('node', id, n.name.en, n, body);
+  }
   for (const [id, e] of c.tools) {
     const body = [`Name: "${e.def.name}" (${e.def.kind})`];
     if (e.def.mentions?.length) body.push(`<sub>Step texts may call it: ${e.def.mentions.map((m: string) => `"${m}"`).join(', ')}</sub>`);
@@ -247,10 +255,10 @@ export function reviewFiles(statuses: UnitStatus[], journeyMarkdown: Map<string,
 
   // sheet.md
   const groups: Array<[string, string]> = [
-    ['fact-group', 'Bike sheet'], ['job', 'Jobs and shop texts'], ['state', 'State labels'], ['tool', 'Tools'], ['tool-set', 'Tool sets (one of these)'],
+    ['fact-group', 'Bike sheet'], ['job', 'Jobs and shop texts'], ['state', 'State labels'], ['node', '3D part names'], ['tool', 'Tools'], ['tool-set', 'Tool sets (one of these)'],
   ];
   const S = head('Sheet', [
-    'What the user reads outside the flows: the bike sheet, job and shop texts, state labels, tools. Everything read inside a flow is in its file in [flows/](flows/).',
+    'What the user reads outside the flows: the bike sheet, job and shop texts, state labels, 3D part names, tools. Everything read inside a flow is in its file in [flows/](flows/).',
     'A mechanic reviews the mechanics and approves; an agent reads the wording as a beginner would, which never counts as approval.',
   ]);
   for (const [kind, title] of groups) {
