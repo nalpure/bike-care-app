@@ -24,6 +24,8 @@ export interface BundleData {
   /** "one of these, depending on your part": a set of tools of which the bike needs one */
   tool_sets: any[];
   parts: any[];
+  /** { id, label, name, aliases, about } as { en, de }: what the 3D view shows when a part is tapped (content/nodes.yaml) */
+  nodes: any[];
   inspections: any[];
   jobs: any[];
   steps: any[];
