@@ -7,10 +7,12 @@ import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import YAML from 'yaml';
 import { BikeModel, bikeSpec } from '../../src/stage/bike.js';
-import { LABEL_SCENES, partsOf, stageContent } from '../../src/stage/registry.js';
+import { barrelPick } from '../../src/stage/barrel.js';
+import { cardScene } from '../../src/stage/card-scene.js';
+import { partsOf, stageContent } from '../../src/stage/registry.js';
 import { FADED, visTargets } from '../../src/stage/visibility.js';
 import { fitPose, FIT_VIEWS, viewPose } from '../../src/stage/views.js';
-import { card, mat, REPO } from './helpers.js';
+import { card, mat, REPO, stageScenes } from './helpers.js';
 
 describe('framing what a card draws (fitPose)', () => {
   const B = bikeSpec({ 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.rear_speeds': 11 });
@@ -124,10 +126,29 @@ describe('which parts a card draws (visibility.ts)', () => {
 });
 
 describe('3D registry', () => {
-  it('the scenes of content/states.yaml are the ones LABEL_SCENES holds today', () => {
+  it('stageContent takes the scene of each state label from the bundle, and only the labels that have one', () => {
     const states = YAML.parse(readFileSync(join(REPO, 'content/states.yaml'), 'utf8')).states;
-    const table = Object.fromEntries(states.filter((s: any) => s.scene).map((s: any) => [s.id, s.scene]));
-    expect(table).toEqual(LABEL_SCENES);
+    expect(stageScenes()).toEqual({ bike_in_stand: { pose: 'stand' }, bike_hung: { pose: 'hung' }, bike_upside_down: { pose: 'upside_down' } });
+    expect(Object.keys(stageScenes()).every((l) => states.some((s: any) => s.id === l))).toBe(true);
+    expect(stageContent({ states: [{ id: 'x' }, { id: 'y', scene: { hides: ['front_wheel'] } }] }).scenes).toEqual({ y: { hides: ['front_wheel'] } });
+    expect(stageContent({}).scenes).toEqual({});
+  });
+
+  it('a card is held and emptied by the scenes it is given; an unknown label changes nothing', () => {
+    const m = new BikeModel(bikeSpec({ 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.rear_speeds': 11 }), mat);
+    const pick = barrelPick(m.spec.bar, undefined);
+    const view = (labels: string[], labelsBefore?: string[]) => ({ focus: [], labels, labelsBefore, facts: {} });
+    const hung = cardScene(view(['bike_hung']), m, pick, stageScenes());
+    expect(hung.pose).toBe('hung');
+    expect(hung.unknownLabels).toEqual([]);
+    expect(cardScene(view(['bike_in_stand']), m, pick, stageScenes()).pose).toBe('stand');
+    const none = cardScene(view(['bike_hung']), m, pick, {});
+    expect(none.pose).toBe('ground');
+    expect(none.unknownLabels).toEqual(['bike_hung']);
+    // a hidden node is off only when it is off before and after the step
+    const scenes = { gone: { hides: ['front_wheel'] } };
+    expect([...cardScene(view(['gone']), m, pick, scenes).hidden]).toEqual(['front_wheel']);
+    expect(cardScene(view(['gone'], []), m, pick, scenes).hidden.size).toBe(0);
   });
 
   it('stageContent takes the English texts of the bundle, by node id', () => {
