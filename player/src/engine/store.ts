@@ -9,7 +9,7 @@ export interface Note {
   id: string;
   date: string;
   text: string;
-  /** review unit id and title of the screen the note was written on */
+  /** unit id (card:<kind>:<id>) and title of the screen the note was written on */
   unit?: string;
   title?: string;
   /** the link of that screen (`core/link.ts`); a note outside a flow has none */

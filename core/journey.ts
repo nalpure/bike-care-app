@@ -71,7 +71,7 @@ export interface Card {
   flowKind: 'diagnosis' | 'routine' | 'tutorial';
   itemKind: 'step' | 'inspect';
   id: string;
-  /** the card's id as notes store it, e.g. card:step:check-high-limit (review units are per flow now: docs/sharing.md) */
+  /** the card's id as notes store it, e.g. card:step:check-high-limit */
   unit: string;
   kindLabel: string;
   /** a kind: safety_check card: the UI shows a red tag next to the title */

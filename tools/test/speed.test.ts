@@ -27,10 +27,9 @@ const HOLD_OPTIONS = ['stand', 'hang', 'upside_down'];
 
 /**
  * The most CPU time (user + system, ms) the second run of the check may take. Measured on the owner's machine
- * five times (3516, 3250, 3157, 3406, 4624 ms, median 3406); the limit is about three times the median, rounded up.
- * Most of it is lib/variants.ts (each test bike walked in every option and position, then once more per button of every card).
+ * five times (890, 985, 1031, 1062, 1126 ms, median 1031); the limit is about three times the median, rounded up.
  */
-const CPU_LIMIT_MS = 11000;
+const CPU_LIMIT_MS = 3300;
 /**
  * The paths the check expands for the real content plus the generated one (exact). A change in the resolver, the
  * expansion or the generated content changes it on purpose: run the test, read the new number, set it here.

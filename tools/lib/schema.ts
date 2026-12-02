@@ -10,7 +10,7 @@ const BASE = 'https://bike-app.invalid/schema/';
 
 export type SchemaName =
   | 'facts' | 'choices' | 'states' | 'nodes' | 'tools' | 'inspections' | 'job' | 'steps' | 'procedures'
-  | 'diagnosis' | 'check' | 'profile' | 'ledger';
+  | 'diagnosis' | 'check' | 'profile';
 
 export class SchemaValidator {
   private ajv: Ajv2020;

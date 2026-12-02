@@ -1,7 +1,7 @@
 # The texts shown when a part of the 3D bike is tapped or tagged (catalog/3d.ts lists the nodes; the rule node-text
 # wants one entry per node, in the same order). They describe the part only, never how to repair it.
 # label: the short tag on the part during a step. name: shown when it is tapped. aliases: other common names.
-# about: what it does, one sentence. The German is unverified, like all content. Reviewed as sheet:node:<id>.
+# about: what it does, one sentence. The German is unverified, like all content.
 
 nodes:
   - id: bike

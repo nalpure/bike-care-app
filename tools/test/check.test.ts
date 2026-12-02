@@ -1,11 +1,12 @@
-// Tests of the build tool: the real content passes, review units and the ledger, job files. The
+// Tests of the build tool: the real content passes, job files. The
 // rules broken on purpose are in rules.test.ts.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatIssue } from '../lib/issues.js';
-import { isApproved, localDate, roleRefusal } from '../lib/review.js';
+import { Content } from '../../core/content.js';
+import { fromProfile, walk } from '../../core/walk.js';
 import { runCheck } from '../lib/run.js';
 import { ERROR_LINE, errorsOf, JOB, REPO, Sandbox, show, step } from './helpers.js';
 
@@ -19,20 +20,6 @@ afterEach(() => {
 });
 
 describe('the real content', () => {
-  it('the report lists, per flow, how many questions the worst test bike gets', () => {
-    const r = runCheck(REPO, { write: false });
-    const rows = r.report!.split('\n').filter((l) => l.startsWith('| ['));
-    const cell = (flow: string) => {
-      const header = r.report!.split('\n').find((l) => l.startsWith('| Flow |'))!.split('|').map((x) => x.trim());
-      const row = rows.find((l) => l.startsWith(`| [${flow}]`))!.split('|').map((x) => x.trim());
-      return row[header.indexOf('Questions (worst test bike)')];
-    };
-    // The unknown bike knows nothing: the guide asks the gears, the shifting and the barrel adjuster.
-    expect(cell('adjust-rear-shifting')).toBe('3 (unknown-bike)');
-    expect(cell('gears-shift-badly')).toBe('2 (unknown-bike)');
-    expect(cell('routine-check')).toBe('1 (unknown-bike)');
-  });
-
   it('passes, with the expected paths and journeys', () => {
     const r = runCheck(REPO, { write: false });
     expect(show(r)).toBe('');
@@ -76,7 +63,6 @@ describe('the real content', () => {
       .run();
     expect(r2.issues.errors.map(formatIssue)).toEqual([]);
     const unknown = r2.profiles.get('unknown-bike')!;
-    expect(unknown.markdown).not.toContain('rear_derailleur_screws');
     expect(unknown.results[0].questions).toBe(3);
     const t = r2.flows!.tutorials[0];
     const stand = t.paths.find((p) => p.id === 'derailleur.mechanical.derailleur.stand')!;
@@ -129,60 +115,34 @@ describe('the real content', () => {
       })
       .run();
     expect(show(r)).toBe('');
-    const md = r.profiles.get('city-derailleur-no-stand')!.markdown;
-    expect(md).toContain('`derailleur-alignment` · not shown again');
+    // Walk the city bike's journeys through core: the cards the tutorials show.
+    const core = new Content(JSON.parse(r.bundle!));
+    const p = r.content!.profiles.get('city-derailleur-no-stand')!.def;
+    const shown = p.journeys.flatMap((j: any) => {
+      const { variant, start, taps } = fromProfile(p, j);
+      return walk(core, variant, start, taps).steps.flatMap((s) => (s.screen.kind === 'card' && s.screen.card.flowKind === 'tutorial' ? [s.screen.card.id] : []));
+    });
+    // The alignment was answered earlier in the sitting, so the tutorial does not show it again.
+    expect(shown).not.toContain('derailleur-alignment');
     // The finish test ride comes after the work, so it is shown again although the diagnosis asked it.
-    expect(md).toMatch(/##### \d+\. Test ride the gears · `shift-test-ride`/);
+    expect(shown).toContain('shift-test-ride');
   });
 
-  it('writes the bundle, the report and the review files, but no single paths', () => {
+  it('writes the bundle and the report, but no single paths', () => {
     const b = sandbox();
     const r = b.run(true);
     expect(show(r)).toBe('');
     for (const rel of [
       'build/bundle.json',
       'build/report.md',
-      'reviews/index.md',
-      'reviews/sheet.md',
-      'reviews/flows/adjust-rear-shifting.md',
-      'reviews/flows/gears-shift-badly.md',
-      'reviews/flows/routine-check.md',
-      'reviews/journeys/unknown-bike.md',
     ]) {
       expect(existsSync(join(b.root, rel)), rel).toBe(true);
     }
     expect(existsSync(join(b.root, 'build/walkthroughs'))).toBe(false);
-    expect(existsSync(join(b.root, 'build/review'))).toBe(false);
+    expect(existsSync(join(b.root, 'reviews'))).toBe(false);
     const bundle = JSON.parse(r.bundle!);
     expect(bundle.unverified).toBe(true);
     expect(bundle.tutorials[0].cases[0].case.sequence.length).toBeGreaterThan(5);
-  });
-
-  it('writing the review files replaces what the check owns in reviews/ and keeps the ledger', () => {
-    const b = sandbox();
-    const ledger = join(b.root, 'reviews/ledger.yaml');
-    const text = '# Sign-offs\nreviews:\n  - { unit: "flow:tutorial:adjust-rear-shifting", hash: "abcdefabcdef", role: mechanic, by: "test", date: "2026-11-29", verdict: approved }\n';
-    mkdirSync(join(b.root, 'reviews/flows'), { recursive: true });
-    writeFileSync(ledger, text);
-    writeFileSync(join(b.root, 'reviews/flows/gone-flow.md'), 'left over from a flow that no longer exists');
-    const r = b.run(true);
-    expect(show(r)).toBe('');
-    expect(readFileSync(ledger, 'utf8')).toBe(text);
-    expect(existsSync(join(b.root, 'reviews/index.md'))).toBe(true);
-    expect(existsSync(join(b.root, 'reviews/flows/gone-flow.md'))).toBe(false);
-  });
-
-  it('the committed review files equal a fresh render (a diff there is a change for the user)', () => {
-    const r = runCheck(REPO, { write: false });
-    const want = r.outputs!.files;
-    const onDisk = (dir: string): string[] =>
-      readdirSync(join(REPO, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? onDisk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
-    const committed = onDisk('reviews').filter((rel) => rel !== 'reviews/ledger.yaml');
-    expect(committed.sort(), 'run npm run check and commit reviews/').toEqual([...want.keys()].sort());
-    for (const [rel, text] of want) {
-      const disk = readFileSync(join(REPO, rel), 'utf8').replace(/\r\n/g, '\n');
-      expect(disk, `${rel}: run npm run check and commit reviews/`).toBe(text.endsWith('\n') ? text : `${text}\n`);
-    }
   });
 
   it('is deterministic', () => {
@@ -190,99 +150,6 @@ describe('the real content', () => {
     const b = runCheck(REPO, { write: false });
     expect(a.report).toBe(b.report);
     expect(a.bundle).toBe(b.bundle);
-  });
-});
-
-describe('review units and the ledger', () => {
-  const unit = (r: ReturnType<typeof runCheck>, id: string) => r.review.find((s) => s.unit.id === id)!;
-  const sign = (b: Sandbox, id: string, hash: string, role: string) =>
-    writeFileSync(join(b.root, 'reviews/ledger.yaml'), `reviews:\n  - { unit: "${id}", hash: "${hash}", role: ${role}, by: "test", date: "2026-11-17", verdict: approved }\n`);
-
-  it('a sign-off holds while the unit is unchanged', () => {
-    const b = sandbox();
-    mkdirSync(join(b.root, 'reviews'));
-    const before = b.run();
-    const card = unit(before, 'flow:tutorial:adjust-rear-shifting');
-    sign(b, card.unit.id, card.unit.hash, 'mechanic');
-    const after = b.run();
-    expect(show(after)).toBe('');
-    expect(unit(after, 'flow:tutorial:adjust-rear-shifting').byRole.mechanic.status).toBe('approved');
-    expect(unit(after, 'flow:tutorial:adjust-rear-shifting').byRole.agent.status).toBe('unreviewed');
-    expect(isApproved(unit(after, 'flow:tutorial:adjust-rear-shifting'))).toBe(true);
-  });
-
-  it('an agent sign-off is a read, never an approval; every unit needs the mechanic', () => {
-    const b = sandbox();
-    mkdirSync(join(b.root, 'reviews'));
-    const before = b.run();
-    for (const s of before.review) expect(s.unit.roles, s.unit.id).toContain('mechanic');
-    const j = unit(before, 'journey:road-bike-stand/chain-falls-off-on-test-ride').unit;
-    writeFileSync(join(b.root, 'reviews/ledger.yaml'), `reviews:\n  - { unit: "${j.id}", hash: "${j.hash}", role: agent, by: "run-1", date: "2026-11-29", verdict: read }\n`);
-    const after = b.run();
-    expect(show(after)).toBe('');
-    expect(unit(after, j.id).byRole.agent.status).toBe('read');
-    expect(unit(after, j.id).byRole.mechanic.status).toBe('unreviewed');
-    expect(isApproved(unit(after, j.id))).toBe(false);
-  });
-
-  it('the ledger refuses an agent approval and the old beginner role', () => {
-    for (const [role, verdict] of [['agent', 'approved'], ['beginner', 'approved'], ['mechanic', 'read']]) {
-      const b = sandbox();
-      mkdirSync(join(b.root, 'reviews'));
-      writeFileSync(join(b.root, 'reviews/ledger.yaml'), `reviews:\n  - { unit: "flow:tutorial:adjust-rear-shifting", hash: "abcdefabcdef", role: ${role}, by: "x", date: "2026-11-29", verdict: ${verdict} }\n`);
-      expect(b.run().issues.errors.length, `${role} ${verdict}`).toBeGreaterThan(0);
-      b.dispose();
-    }
-  });
-
-  it('a sign-off is dated with the local day', () => {
-    // Late evening and just after midnight: a UTC date would be off by one on one of them in any time zone but UTC.
-    expect(localDate(new Date(2026, 10, 29, 23, 30))).toBe('2026-11-29');
-    expect(localDate(new Date(2026, 10, 29, 0, 30))).toBe('2026-11-29');
-    expect(localDate(new Date(2026, 0, 5, 12))).toBe('2026-01-05');
-  });
-
-  it('an agent may sign only as agent', () => {
-    expect(roleRefusal('mechanic', { CLAUDECODE: '1' })).toMatch(/agent/);
-    expect(roleRefusal('agent', { CLAUDECODE: '1' })).toBeNull();
-    expect(roleRefusal('mechanic', {})).toBeNull();
-  });
-
-  it('rewording a step invalidates the flow and the journeys that show it, not another flow', () => {
-    const b = sandbox();
-    mkdirSync(join(b.root, 'reviews'));
-    const before = b.run();
-    const card = unit(before, 'flow:tutorial:adjust-rear-shifting').unit;
-    const tree = unit(before, 'flow:diagnosis:gears-shift-badly').unit;
-    writeFileSync(join(b.root, 'reviews/ledger.yaml'), `reviews:
-  - { unit: "${card.id}", hash: "${card.hash}", role: mechanic, by: "test", date: "2026-11-17", verdict: approved }
-  - { unit: "${tree.id}", hash: "${tree.hash}", role: mechanic, by: "test", date: "2026-11-17", verdict: approved }
-`);
-    b.edit(JOB, (d) => (step(d, 'check-b-gap').text = 'Look from the side at the small gap between the upper toothed wheel and the largest sprocket. Keep the screwdriver at hand.'));
-    const after = b.run();
-    expect(unit(after, card.id).byRole.mechanic.status).toBe('changed');
-    expect(unit(after, tree.id).byRole.mechanic.status).toBe('approved');
-    expect(unit(after, 'journey:road-bike-stand/chain-falls-off-on-test-ride').unit.hash).not.toBe(unit(before, 'journey:road-bike-stand/chain-falls-off-on-test-ride').unit.hash);
-  });
-
-  it('reordering steps invalidates the flow', () => {
-    const b = sandbox();
-    const before = b.run();
-    b.edit(JOB, (d) => {
-      const i = d.flow.work.indexOf('check-b-gap');
-      const [item] = d.flow.work.splice(i, 1);
-      d.flow.work.splice(i + 1, 0, item);
-    });
-    const after = b.run();
-    expect(unit(after, 'flow:tutorial:adjust-rear-shifting').unit.hash).not.toBe(unit(before, 'flow:tutorial:adjust-rear-shifting').unit.hash);
-  });
-
-  it('warns about a ledger entry for a unit that no longer exists', () => {
-    const b = sandbox();
-    mkdirSync(join(b.root, 'reviews'));
-    sign(b, 'flow:tutorial:gone', 'abcdefabcdef', 'mechanic');
-    const r = b.run();
-    expect(r.issues.warnings.some((w) => w.rule === 'ledger-unknown-unit')).toBe(true);
   });
 });
 

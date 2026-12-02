@@ -5,7 +5,7 @@ description: Hand in a task. Rebase its branch on main, run the full verificatio
 
 # Pull request
 
-1. `git fetch origin`, then `git rebase origin/main`. If files in `reviews/` conflict (only the generated ones; never `ledger.yaml`, which is append-only: keep both sides' entries), take either side, run `npm run check`, add the result and continue; never resolve generated files by hand.
+1. `git fetch origin`, then `git rebase origin/main`.
 2. Verify as much as the change needs. Docs, skills or comments only: nothing to run. A small change in one area: the `verify` skill's quick level. Anything bigger (several areas, screens, the 3D view, the build tool's rules, the schema): its full level. Under Checks, say which and why.
 3. `git push --force-with-lease origin HEAD`.
 4. Write the report below to `scratch/pr.md`, then `gh pr create --base main --title "<what is true now, one line>" --body-file scratch/pr.md`. If the branch already has an open pull request: `gh pr edit --body-file scratch/pr.md`.

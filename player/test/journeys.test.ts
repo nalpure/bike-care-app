@@ -1,6 +1,6 @@
 // The profile journeys walked through core (core/walk.ts) on the app's bundle: peeking, blocks and stops,
-// the stand's jump ahead, a routine to-do. That every journey ends as its committed review file says is
-// the check's test (tools/test/check.test.ts: the committed review files equal a fresh render).
+// the stand's jump ahead, a routine to-do. That every journey ends as the profile says is the check's test
+// (tools/test/check.test.ts: the endings of the real content).
 
 import { describe, expect, it } from 'vitest';
 import { Sandbox, show, step } from '../../tools/test/helpers.js';

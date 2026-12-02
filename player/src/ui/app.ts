@@ -4,8 +4,7 @@
 
 import type { Content } from '../../../core/content.js';
 import { Journey, Session, type Start } from '../../../core/journey.js';
-import { decodeCardLink, decodeLink } from '../../../core/link.js';
-import { walkToCard } from '../../../core/walk.js';
+import { decodeLink } from '../../../core/link.js';
 import type { Value } from '../../../core/conditions.js';
 import type { Bike, Finding } from '../../../core/garage.js';
 import { today, type Store } from '../engine/store.js';
@@ -224,8 +223,6 @@ export class App {
    * Opens the flow a link holds (`location.hash`, see `core/link.ts`), read-only: `replay` stays true and
    * the store was made over `readOnlyKV`, so nothing reaches localStorage. A link that cannot be read, or
    * was made with other content, says so in a toast; the flow then shows as far as it could be reproduced.
-   * A card link (`#card=...`, the review files' dev links) is first walked to its card through core, with
-   * the dev bundle's variants; a card that cannot be reached says so plainly and nothing is guessed.
    */
   openLink(hash: string): void {
     this.replay = true;
@@ -233,18 +230,7 @@ export class App {
     this.flowBike = null;
     this.origin = { k: 'home' };
     this.view = { k: 'home' };
-    let link = decodeLink(hash);
-    if (hash.startsWith('#card=')) {
-      const card = decodeCardLink(hash);
-      const variants = this.c.bundle.variants;
-      const recording = card && walkToCard(this.c, variants?.[card.flow], card.variant, card.card, card.via);
-      if (!recording) {
-        this.toast(variants ? 'This card cannot be reached with this content. The app is open on the home screen.' : 'Card links open only on the dev server (npm run dev). The app is open on the home screen.', 6000);
-        this.render();
-        return;
-      }
-      link = { hash: this.c.bundle.content_hash, recording };
-    }
+    const link = decodeLink(hash);
     if (!link) {
       this.toast('This link cannot be read. The app is open on the home screen.', 6000);
       this.render();
@@ -469,7 +455,7 @@ export class App {
         `Bike: ${this.journey?.bikeName ?? '(none chosen)'}`,
         `Flow: ${ctx.flow ?? '(none)'}`,
         `Step: ${ctx.item ?? '(none)'}`,
-        `Review unit: ${ctx.unit ?? '(none)'}`,
+        `Unit: ${ctx.unit ?? '(none)'}`,
         `Facts: ${Object.entries(ctx.facts).map(([k, v]) => `${k}=${v}`).join(', ') || '(none)'}`,
         `Taken apart / not ready to ride: ${ctx.state.join(', ') || '(nothing)'}`,
         `Path so far: ${ctx.path.join(' > ') || '(nothing yet)'}`,
