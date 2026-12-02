@@ -134,6 +134,14 @@ describe('3D registry', () => {
     expect(stageContent({}).scenes).toEqual({});
   });
 
+  it('stageContent stores the scene of a positional label once per position, with the position filled in', () => {
+    const states = [{ id: 'wheel_out.<pos>', scene: { pose: 'stand', hides: ['<pos>_wheel'] } }];
+    expect(stageContent({ states }).scenes).toEqual({
+      'wheel_out.front': { pose: 'stand', hides: ['front_wheel'] },
+      'wheel_out.rear': { pose: 'stand', hides: ['rear_wheel'] },
+    });
+  });
+
   it('a card is held and emptied by the scenes it is given; an unknown label changes nothing', () => {
     const m = new BikeModel(bikeSpec({ 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.rear_speeds': 11 }), mat);
     const pick = barrelPick(m.spec.bar, undefined);
