@@ -40,6 +40,8 @@ export interface Content {
   tools: Map<string, Entry>;
   toolSets: Map<string, Entry>;
   parts: Map<string, Entry>;
+  /** the texts shown when a 3D node is tapped (content/nodes.yaml), by node id */
+  nodeTexts: Map<string, Entry>;
   inspections: Map<string, Entry>;
   jobs: Map<string, Entry>;
   steps: Map<string, Entry>;
@@ -62,7 +64,7 @@ export function loadContent(root: string, issues: Issues): Content | null {
   const c: Content = {
     root,
     files: [],
-    facts: new Map(), factGroups: new Map(), choices: new Map(), states: new Map(), tools: new Map(), toolSets: new Map(), parts: new Map(),
+    facts: new Map(), factGroups: new Map(), choices: new Map(), states: new Map(), tools: new Map(), toolSets: new Map(), parts: new Map(), nodeTexts: new Map(),
     inspections: new Map(), jobs: new Map(), steps: new Map(), procedures: new Map(),
     tutorials: new Map(), diagnoses: new Map(), checks: new Map(), profiles: new Map(),
     catalog: { nodes: new Set(), views: new Set(), clips: new Set(), motions: new Set(), source: '' },
@@ -131,6 +133,8 @@ export function loadContent(root: string, issues: Issues): Content | null {
     register(c.toolSets, 'tool set', toolsF, 'tool_sets');
     register(c.parts, 'part', toolsF, 'parts');
   }
+  const nodesF = load('content/nodes.yaml', 'nodes');
+  if (nodesF) register(c.nodeTexts, 'node', nodesF, 'nodes');
   const inspF = load('content/inspections.yaml', 'inspections');
   if (inspF) register(c.inspections, 'inspection', inspF, 'inspections');
   const procF = load('content/procedures.yaml', 'procedures');

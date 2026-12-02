@@ -13,6 +13,16 @@
       "type": "string",
       "minLength": 1
     },
+    "translated": {
+      "description": "A user-facing text in English, and in German when there is one. German is unverified like all content.",
+      "type": "object",
+      "properties": {
+        "en": { "$ref": "#/$defs/text" },
+        "de": { "$ref": "#/$defs/text" }
+      },
+      "required": ["en"],
+      "additionalProperties": false
+    },
     "factKey": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_<>]+)+$"
