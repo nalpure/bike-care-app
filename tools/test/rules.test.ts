@@ -352,6 +352,21 @@ describe('rules broken on purpose', () => {
     expect(formatIssue(e[0])).toMatch(ERROR_LINE);
   });
 
+  it('a 3D name with <pos> is known when it is for every position', () => {
+    const r = sandbox()
+      .edit(JOB, (d) => {
+        const card = d.cards.find((x: any) => x.id === 'check-cable-tension');
+        card.focus = ['<pos>_wheel', '<pos>_derailleur'];
+        card.show = ['<pos>_barrel'];
+      })
+      .edit('content/states.yaml', (d) => (d.states[0].scene.hides = ['<pos>_wheel']))
+      .run();
+    const e = errorsOf(r, 'unknown-node');
+    // front_wheel, rear_wheel, front_barrel and rear_barrel exist; rear_derailleur does, front_derailleur does not
+    expect(e.map((x) => x.message), show(r)).toEqual([expect.stringContaining('front_derailleur')]);
+    expect(e[0].message).not.toContain('rear_derailleur');
+  });
+
   it("a state label's scene names a known pose and known nodes", () => {
     const r = sandbox()
       .edit('content/states.yaml', (d) => {
