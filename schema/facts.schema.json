@@ -11,15 +11,7 @@
         "type": "object",
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "label": {
-            "type": "object",
-            "properties": {
-              "en": { "$ref": "common.schema.json#/$defs/text" },
-              "de": { "$ref": "common.schema.json#/$defs/text" }
-            },
-            "required": ["en"],
-            "additionalProperties": false
-          },
+          "label": { "$ref": "common.schema.json#/$defs/translated" },
           "icon": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Icon id. The app draws the icon." }
         },
         "required": ["id", "label", "icon"],
@@ -35,13 +27,7 @@
           "type": { "enum": ["enum", "boolean", "text", "number"] },
           "label": {
             "description": "Short name for lists, such as the bike sheet: \"Gears\", \"Rear derailleur\".",
-            "type": "object",
-            "properties": {
-              "en": { "$ref": "common.schema.json#/$defs/text" },
-              "de": { "$ref": "common.schema.json#/$defs/text" }
-            },
-            "required": ["en"],
-            "additionalProperties": false
+            "$ref": "common.schema.json#/$defs/translated"
           },
           "values": { "type": "array", "minItems": 2, "items": { "type": ["string", "integer"] }, "description": "enum: the values. number: the only values allowed, when the number comes from a fixed list." },
           "unit": { "enum": ["mm", "deg"], "description": "number only: unit of the value, shown after it." },
@@ -60,26 +46,12 @@
           },
           "help": {
             "description": "Optional longer help behind a '?' next to the question: how to tell the answers apart. The app adds its own last line pointing to the assistant; do not write it here.",
-            "type": "object",
-            "properties": {
-              "en": { "$ref": "common.schema.json#/$defs/text" },
-              "de": { "$ref": "common.schema.json#/$defs/text" }
-            },
-            "required": ["en"],
-            "additionalProperties": false
+            "$ref": "common.schema.json#/$defs/translated"
           },
           "answers": {
             "description": "The answer button for each value, in the user's words.",
             "type": "object",
-            "additionalProperties": {
-              "type": "object",
-              "properties": {
-                "en": { "$ref": "common.schema.json#/$defs/text" },
-                "de": { "$ref": "common.schema.json#/$defs/text" }
-              },
-              "required": ["en"],
-              "additionalProperties": false
-            }
+            "additionalProperties": { "$ref": "common.schema.json#/$defs/translated" }
           },
           "allow_unknown": {
             "description": "false: the question offers only the fact's values, no \"I'll check later\" (owner, 2026-11-27, the barrel adjuster). The user must pick one; the help and the assistant are how to get on. Conditions and profiles then never use unknown for it. Default true.",

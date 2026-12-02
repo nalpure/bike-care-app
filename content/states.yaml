@@ -2,16 +2,22 @@
 # Steps declare sets, clears and forbidden_while with these ids.
 # The build checks that every path ends with no label set, and that a stop reached while a
 # label is set names what to put back and has show_how_from.
+# `scene` is what the 3D view changes while the label is set: `pose` how the bike is held (stand, hung,
+# upside_down; the ways are POSES in catalog/3d.ts) and `hides` the 3D nodes that are off the bike (not drawn).
+# A label without `scene` changes nothing in the 3D view (the bike is drawn as usual, a warning in the console).
 
 states:
   - id: bike_in_stand
     description: "The bike is clamped in a work stand."
     put_back: "Take the bike out of the stand."
+    scene: { pose: stand }
 
   - id: bike_hung
     description: "The bike hangs from a hook or a rope."
     put_back: "Take the bike down."
+    scene: { pose: hung }
 
   - id: bike_upside_down
     description: "The bike stands upside down on its saddle and handlebar."
     put_back: "Turn the bike back onto its wheels."
+    scene: { pose: upside_down }

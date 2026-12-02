@@ -1,5 +1,33 @@
 // What the app tells a 3D stage to show (StageView) and what a stage offers (Stage). The 3D view
-// (three-stage.ts) implements it; the placeholder in ui/stage.ts is the stand-in. Types only, no imports.
+// (three-stage.ts) implements it; the placeholder in ui/stage.ts is the stand-in. Types only (the only import is the type `Pose`).
+import type { Pose } from './registry.js';
+
+/** What the user reads about a part (English; the app has no German yet), from the bundle's `nodes` (content/nodes.yaml). */
+export interface NodeText {
+  /** short tag shown on the part during a step */
+  label: string;
+  /** name shown when the part is tapped */
+  name: string;
+  /** other common names */
+  aliases: string;
+  /** what the part does, one sentence */
+  about: string;
+}
+
+/** The texts the 3D view needs from content, by node id. Made from the bundle by `stageContent` (registry.ts). */
+/** What a state label changes in the scene while it is set (content/states.yaml `scene`). */
+export interface LabelScene {
+  /** how the bike is held */
+  pose?: Pose;
+  /** 3D nodes that are off the bike (not drawn) */
+  hides?: string[];
+}
+
+export interface StageContent {
+  nodes: Record<string, NodeText>;
+  /** by state label id; a label without an entry changes nothing */
+  scenes: Record<string, LabelScene>;
+}
 
 export interface StageView {
   /** the card this view belongs to; a new id restarts camera, focus and animation */

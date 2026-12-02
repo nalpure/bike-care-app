@@ -4,6 +4,7 @@
 // npm run test:e2e checks it (extras/two-views).
 
 import { loadLibrary } from './library.js';
+import { stageContent } from './registry.js';
 import { StageRenderer } from './renderer.js';
 import { ThreeStage } from './three-stage.js';
 
@@ -15,10 +16,14 @@ const BIKES: Array<{ name: string; facts: Record<string, unknown> }> = [
 async function boot(): Promise<void> {
   const root = document.getElementById('root')!;
   await loadLibrary();
+  // The part texts come from the bundle, fetched as the app does (core/content.ts loadBundle; this folder may not import core).
+  const res = await fetch('./bundle.json', { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`Could not load the content bundle (${res.status}).`);
+  const content = stageContent(await res.json());
   const clip = new URLSearchParams(location.search).get('clip') ?? 'hanger-bend';
   const shared = new StageRenderer();
   const views = BIKES.map((b) => {
-    const stage = new ThreeStage(shared);
+    const stage = new ThreeStage(shared, content);
     const box = document.createElement('div');
     box.className = 'devview';
     box.append(stage.el);

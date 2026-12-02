@@ -37,6 +37,11 @@ describe('shared resolver on the written bundle', () => {
     }
   });
 
+  it('carries the 3D part texts for the app: one entry per node, both languages', () => {
+    expect(bundle.nodes.map((n: any) => n.id)).toEqual([...c.catalog.nodes]);
+    for (const n of bundle.nodes) for (const k of ['label', 'name', 'aliases', 'about']) expect(n[k].en && n[k].de, `${n.id}.${k}`).toBeTruthy();
+  });
+
   it('resolves every tutorial combination like the build tool', () => {
     let n = 0;
     for (const t of c.tutorials.values()) {

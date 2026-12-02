@@ -76,6 +76,19 @@ export function substParams(s: string, params: Record<string, string>): string {
   return s.replace(/<([a-z]+)>/g, (m, name: string) => params[name] ?? m);
 }
 
+/**
+ * 3D names (a card's focus, show, view, animation, a button's solution) with <name> filled from the run's params:
+ * `<pos>_wheel` -> `front_wheel`. Core fills them, so the 3D view only ever gets catalog names (owner, 2026-12-01).
+ * Returns `v` itself when there are no params.
+ */
+export function substNames<T>(v: T, params: Record<string, string>): T {
+  if (v == null || !Object.keys(params).length) return v;
+  if (typeof v === 'string') return substParams(v, params) as T;
+  if (Array.isArray(v)) return v.map((x) => substNames(x, params)) as T;
+  if (typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, substNames(x, params)])) as T;
+  return v;
+}
+
 export function substCondition(cond: Condition | undefined, params: Record<string, string>): Condition | undefined {
   if (!cond || !Object.keys(params).length) return cond;
   const out: Condition = {};

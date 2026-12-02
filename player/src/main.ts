@@ -5,6 +5,7 @@ import { browserKV, readOnlyKV, Store } from './engine/store.js';
 import { App } from './ui/app.js';
 import { h } from './dom.js';
 import { loadLibrary } from './stage/library.js';
+import { stageContent } from './stage/registry.js';
 import { ThreeStage } from './stage/three-stage.js';
 import type { Stage } from './stage/types.js';
 import { PlaceholderStage } from './ui/stage.js';
@@ -24,7 +25,7 @@ async function boot(): Promise<void> {
     let stage: Stage;
     try {
       await loadLibrary();
-      stage = new ThreeStage();
+      stage = new ThreeStage(undefined, stageContent(content.bundle));
     } catch (e) {
       console.warn('[stage] The 3D view could not start (or the parts library did not load); using the text stage.', e);
       stage = new PlaceholderStage();

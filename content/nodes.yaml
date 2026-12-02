@@ -1,0 +1,166 @@
+# The texts shown when a part of the 3D bike is tapped or tagged (catalog/3d.ts lists the nodes; the rule node-text
+# wants one entry per node, in the same order). They describe the part only, never how to repair it.
+# label: the short tag on the part during a step. name: shown when it is tapped. aliases: other common names.
+# about: what it does, one sentence. The German is unverified, like all content. Reviewed as sheet:node:<id>.
+
+nodes:
+  - id: bike
+    label: { en: "Bike", de: "Fahrrad" }
+    name: { en: "The whole bike", de: "Das ganze Fahrrad" }
+    aliases: { en: "Drag to turn it, pinch to zoom.", de: "Ziehen zum Drehen, zwei Finger zum Zoomen." }
+    about: { en: "Tap any part to see its name.", de: "Tippe auf ein Teil, um seinen Namen zu sehen." }
+  - id: frame
+    label: { en: "Frame", de: "Rahmen" }
+    name: { en: "Frame", de: "Rahmen" }
+    aliases: { en: "Main frame and rear triangle", de: "Hauptrahmen und Hinterbau" }
+    about: { en: "Everything else is fixed to it.", de: "Alles andere ist daran befestigt." }
+  - id: fork
+    label: { en: "Fork", de: "Gabel" }
+    name: { en: "Fork", de: "Gabel" }
+    aliases: { en: "Holds the front wheel", de: "Hält das Vorderrad" }
+    about: { en: "Steers the bike. On mountain bikes it also absorbs bumps.", de: "Lenkt das Fahrrad. Beim Mountainbike federt sie auch Stöße ab." }
+  - id: front_wheel
+    label: { en: "Front wheel", de: "Vorderrad" }
+    name: { en: "Front wheel", de: "Vorderrad" }
+    aliases: { en: "Rim, tyre and spokes", de: "Felge, Reifen und Speichen" }
+    about: { en: "Turns with the handlebar.", de: "Dreht sich mit dem Lenker." }
+  - id: rear_wheel
+    label: { en: "Rear wheel", de: "Hinterrad" }
+    name: { en: "Rear wheel", de: "Hinterrad" }
+    aliases: { en: "Rim, tyre and spokes", de: "Felge, Reifen und Speichen" }
+    about: { en: "Carries the sprockets on its hub and drives the bike.", de: "Trägt die Ritzel auf der Nabe und treibt das Fahrrad an." }
+  - id: saddle
+    label: { en: "Saddle", de: "Sattel" }
+    name: { en: "Saddle", de: "Sattel" }
+    aliases: { en: "Also called the seat", de: "Auch Sitz genannt" }
+    about: { en: "Where you sit.", de: "Hier sitzt du." }
+  - id: seat_post
+    label: { en: "Seat post", de: "Sattelstütze" }
+    name: { en: "Seat post", de: "Sattelstütze" }
+    aliases: { en: "The tube that holds the saddle", de: "Das Rohr, das den Sattel hält" }
+    about: { en: "Sets the saddle height.", de: "Stellt die Sattelhöhe ein." }
+  - id: handlebar
+    label: { en: "Handlebar", de: "Lenker" }
+    name: { en: "Handlebar and stem", de: "Lenker und Vorbau" }
+    aliases: { en: "Cockpit", de: "Cockpit" }
+    about: { en: "Holds the shifters and brake levers.", de: "Hält die Schalthebel und die Bremshebel." }
+  - id: brake_lever
+    label: { en: "Brake lever", de: "Bremshebel" }
+    name: { en: "Brake levers", de: "Bremshebel" }
+    aliases: { en: "One on each side of the handlebar", de: "Einer auf jeder Seite des Lenkers" }
+    about: { en: "Pull them to brake.", de: "Zieh daran, um zu bremsen." }
+  - id: kickstand
+    label: { en: "Kickstand", de: "Ständer" }
+    name: { en: "Kickstand", de: "Ständer" }
+    aliases: { en: "Also called the side stand", de: "Auch Seitenständer genannt" }
+    about: { en: "Holds the bike upright when parked.", de: "Hält das Fahrrad im Stand aufrecht." }
+  - id: stand_clamp
+    label: { en: "Clamp", de: "Klemme" }
+    name: { en: "Work stand clamp", de: "Klemme des Montageständers" }
+    aliases: { en: "Part of the work stand", de: "Teil des Montageständers" }
+    about: { en: "Holds the bike by the seat post.", de: "Hält das Fahrrad an der Sattelstütze." }
+  - id: motor
+    label: { en: "Motor", de: "Motor" }
+    name: { en: "Motor and battery", de: "Motor und Akku" }
+    aliases: { en: "E-bike drive", de: "E-Bike-Antrieb" }
+    about: { en: "Helps you pedal. Work on it belongs in a shop.", de: "Unterstützt dich beim Treten. Arbeiten daran gehören in die Werkstatt." }
+  - id: chainring
+    label: { en: "Chainring", de: "Kettenblatt" }
+    name: { en: "Chainring", de: "Kettenblatt" }
+    aliases: { en: "The front gear", de: "Das vordere Zahnrad" }
+    about: { en: "Where your pedalling force enters the chain.", de: "Hier gelangt deine Tretkraft auf die Kette." }
+  - id: crank
+    label: { en: "Crank", de: "Kurbel" }
+    name: { en: "Crank and pedal", de: "Kurbel und Pedal" }
+    aliases: { en: "Crank arm", de: "Kurbelarm" }
+    about: { en: "Turns the chainring when you pedal.", de: "Dreht das Kettenblatt, wenn du trittst." }
+  - id: chain
+    label: { en: "Chain", de: "Kette" }
+    name: { en: "Chain", de: "Kette" }
+    aliases: { en: "Part of the drivetrain", de: "Teil des Antriebs" }
+    about: { en: "Runs around the chainring, a sprocket and the derailleur.", de: "Läuft um das Kettenblatt, ein Ritzel und das Schaltwerk." }
+  - id: cassette
+    label: { en: "Sprockets", de: "Ritzel" }
+    name: { en: "Sprockets", de: "Ritzel" }
+    aliases: { en: "Also called the cassette, cogs or rear gears", de: "Auch Kassette oder Zahnkranz genannt" }
+    about: { en: "The stack of rear gears the chain moves across.", de: "Das Paket hinterer Zahnräder, über die die Kette wandert." }
+  - id: smallest_sprocket
+    label: { en: "Smallest sprocket", de: "Kleinstes Ritzel" }
+    name: { en: "Smallest sprocket", de: "Kleinstes Ritzel" }
+    aliases: { en: "The hardest gear", de: "Der schwerste Gang" }
+    about: { en: "The outermost sprocket, furthest from the spokes.", de: "Das äußerste Ritzel, am weitesten von den Speichen entfernt." }
+  - id: largest_sprocket
+    label: { en: "Largest sprocket", de: "Größtes Ritzel" }
+    name: { en: "Largest sprocket", de: "Größtes Ritzel" }
+    aliases: { en: "The easiest gear", de: "Der leichteste Gang" }
+    about: { en: "The innermost sprocket, closest to the spokes.", de: "Das innerste Ritzel, am nächsten an den Speichen." }
+  - id: rear_derailleur
+    label: { en: "Derailleur", de: "Schaltwerk" }
+    name: { en: "Rear derailleur", de: "Hinteres Schaltwerk" }
+    aliases: { en: "Also called the rear mech", de: "Auch nur Schaltwerk genannt" }
+    about: { en: "Moves the chain from sprocket to sprocket.", de: "Bringt die Kette von Ritzel zu Ritzel." }
+  - id: derailleur_hanger
+    label: { en: "Hanger", de: "Schaltauge" }
+    name: { en: "Derailleur hanger", de: "Schaltauge" }
+    aliases: { en: "Also called the dropout", de: "Auch Ausfallende genannt" }
+    about: { en: "The small plate that holds the derailleur on the frame.", de: "Die kleine Platte, die das Schaltwerk am Rahmen hält." }
+  - id: upper_pulley
+    label: { en: "Upper wheel", de: "Obere Rolle" }
+    name: { en: "Upper jockey wheel", de: "Obere Leitrolle" }
+    aliases: { en: "Also called the guide pulley", de: "Auch Schaltröllchen genannt" }
+    about: { en: "The upper of the two small toothed wheels on the derailleur.", de: "Das obere der beiden kleinen Zahnräder am Schaltwerk." }
+  - id: h_screw
+    label: { en: "H", de: "H" }
+    name: { en: "Limit screw H", de: "Anschlagschraube H" }
+    aliases: { en: "Marked H on the derailleur", de: "Am Schaltwerk mit H markiert" }
+    about: { en: "Sets how far out the derailleur can go.", de: "Legt fest, wie weit das Schaltwerk nach außen gehen kann." }
+  - id: l_screw
+    label: { en: "L", de: "L" }
+    name: { en: "Limit screw L", de: "Anschlagschraube L" }
+    aliases: { en: "Marked L on the derailleur", de: "Am Schaltwerk mit L markiert" }
+    about: { en: "Sets how far in, towards the spokes, the derailleur can go.", de: "Legt fest, wie weit das Schaltwerk nach innen, zu den Speichen hin, gehen kann." }
+  - id: cable_bolt
+    label: { en: "Cable bolt", de: "Klemmschraube" }
+    name: { en: "Cable clamp bolt", de: "Klemmschraube für den Zug" }
+    aliases: { en: "Also called the cable anchor bolt", de: "Auch Zugklemmschraube genannt" }
+    about: { en: "Clamps the gear cable to the derailleur.", de: "Klemmt den Schaltzug am Schaltwerk fest." }
+  - id: b_screw
+    label: { en: "B screw", de: "B-Schraube" }
+    name: { en: "B screw", de: "B-Schraube" }
+    aliases: { en: "Also called the B-tension screw", de: "Auch B-Spannschraube genannt" }
+    about: { en: "Sets the gap between the upper wheel and the sprockets.", de: "Legt den Abstand zwischen der oberen Rolle und den Ritzeln fest." }
+  - id: barrel_adjuster
+    label: { en: "Barrel adjuster", de: "Einstellschraube" }
+    name: { en: "Barrel adjuster", de: "Einstellschraube" }
+    aliases: { en: "Also called the cable adjuster", de: "Auch Zugeinsteller genannt" }
+    about: { en: "Changes the cable tension in small steps.", de: "Verändert die Zugspannung in kleinen Schritten." }
+  - id: rear_barrel
+    label: { en: "Barrel adjuster", de: "Einstellschraube" }
+    name: { en: "Barrel adjuster at the derailleur", de: "Einstellschraube am Schaltwerk" }
+    aliases: { en: "Also called the cable adjuster", de: "Auch Zugeinsteller genannt" }
+    about: { en: "Changes the cable tension in small steps.", de: "Verändert die Zugspannung in kleinen Schritten." }
+  - id: front_barrel
+    label: { en: "Barrel adjuster", de: "Einstellschraube" }
+    name: { en: "Barrel adjuster at the front", de: "Einstellschraube vorn" }
+    aliases: { en: "On the shifter, or in the cable near the handlebar", de: "Am Schalthebel oder im Zug nahe am Lenker" }
+    about: { en: "Changes the cable tension in small steps.", de: "Verändert die Zugspannung in kleinen Schritten." }
+  - id: shift_cable
+    label: { en: "Cable", de: "Zug" }
+    name: { en: "Gear cable", de: "Schaltzug" }
+    aliases: { en: "Inner wire in its housing", de: "Innenzug in seiner Hülle" }
+    about: { en: "Carries the pull from the shifter to the derailleur.", de: "Überträgt den Zug vom Schalthebel zum Schaltwerk." }
+  - id: drivetrain
+    label: { en: "Drivetrain", de: "Antrieb" }
+    name: { en: "Drivetrain", de: "Antrieb" }
+    aliases: { en: "Chainring, chain, sprockets and derailleur", de: "Kettenblatt, Kette, Ritzel und Schaltwerk" }
+    about: { en: "Everything that turns pedalling into driving the rear wheel.", de: "Alles, was dein Treten in den Antrieb des Hinterrads verwandelt." }
+  - id: rear_end
+    label: { en: "Rear end", de: "Hinterbau" }
+    name: { en: "Rear end of the frame", de: "Hinterbau des Rahmens" }
+    aliases: { en: "Stay ends, dropouts and rear hub", de: "Strebenenden, Ausfallenden und Hinterradnabe" }
+    about: { en: "Where the rear wheel and the derailleur hanger are held.", de: "Hier werden das Hinterrad und das Schaltauge gehalten." }
+  - id: shifter_rear
+    label: { en: "Shifter", de: "Schalthebel" }
+    name: { en: "Right shifter", de: "Rechter Schalthebel" }
+    aliases: { en: "Also called the shift lever", de: "Auch Schaltgriff genannt" }
+    about: { en: "Pulls or releases the gear cable.", de: "Zieht oder löst den Schaltzug." }

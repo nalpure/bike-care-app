@@ -27,20 +27,6 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Meanwhile: player wording "Which one?" with "Front" / "Rear", and fixed headings per exit kind.
 - Proposal: `params.<name>.question: { en, de }` and `answers` per value; exit headings in a small `ui.yaml` with translations.
 
-## R-05 What a state label changes in the 3D scene
-- 2026-11-17, requested by the agent building the player. Schema change: yes
-- Needed for: `content/states.yaml`, the 3D stage
-- Problem: how a label holds the bike (in a stand, hanging, upside down) and which parts are off the bike while it is set ("a wheel that is out is not drawn").
-- Meanwhile: the player maps the three label ids to a way of holding the bike in `player/src/stage/registry.ts` (`LABEL_SCENES`). A new label is drawn as if nothing changed, with a warning in the console.
-- Proposal: an optional `scene` on each state label: `scene: { pose: stand | hung | upside_down, nodes_hidden: [front_wheel, ...] }`. The build checks the nodes against `build/3d-manifest.json`, and the manifest lists the poses the player can draw.
-
-## R-06 Part names for the 3D view
-- 2026-11-17, requested by the agent building the player. Schema change: yes
-- Needed for: tapping a part on the 3D view, explore mode, the small tags on parts
-- Problem: a user-facing name, other common names and a one-line description per 3D node, with translations. These are texts a reviewer should see.
-- Meanwhile: the texts sit in the player's registry (`player/src/stage/registry.ts`, `NODES`), English only.
-- Proposal: `content/parts.yaml` with one entry per node: `label`, `name`, `aliases`, `about`, each `{ en, de }`. The build checks that every node in the manifest has an entry, and lists each as a review card (`card:part:<node>`).
-
 ## R-07 A tap that switches the rest of a tutorial
 - 2026-11-27, requested by the agent that moved the content to one file per job (sketch of the disc-pad job). Schema change: yes
 - Needed for: a disc-pad tutorial's compare card (`compare-pads`): Next means "put the same pads back"; a tap on "Worn" switches the rest of the path to fitting new pads, cleaning the rotor and bedding them in.
@@ -54,6 +40,13 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Problem: only tutorials have the tools and parts screen (`Journey.toolsScreen`). Their checks are hands-off and list no tools today, so the screen would always be empty; the owner chose to build it later.
 - Meanwhile: a check's tools show only on its card (`needs`).
 - Proposal: the diagnosis and the routine check merge their planned checks' tools into the same screen, shown only when the list is not empty; the tick state goes on their stage like the tutorial's `TutState.ticked`.
+
+## R-12 A positional check id in a test bike's answers
+- 2026-12-01, the agent writing the check's speed test (part 4b). Schema change: no. Importance: 2 (brake content will need it)
+- Needed for: a profile journey's `sees` naming a check whose id has `<pos>` (`brake-<pos>-feel`)
+- Problem: the walk wants the filled-in id (`brake-front-feel`), but the static rule in `tools/lib/refs.ts` (profile `sees`) maps only a `.front` / `.rear` suffix back to `<pos>`, so it reports `unknown-inspection` for it.
+- Meanwhile: give such checks an id without `<pos>`.
+- Proposal: look the id up with `posify` (`core/resolve.ts`, `-front-` -> `-<pos>-`), as the resolver does.
 
 ## R-10 Shorter screen links
 - 2026-11-30, the owner, during part 2. Schema change: no. Importance: 1

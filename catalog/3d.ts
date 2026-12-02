@@ -1,22 +1,15 @@
-// The 3D catalog: every 3D name content may use (nodes, groups, views, clips, motions), as plain data.
+// The 3D catalog: every 3D name content may use (nodes, groups, views, clips, motions, poses), as plain data.
 //
 // Read directly by `npm run check` (tools/lib/content.ts, so content is checked against the names the 3D
 // view really has) and by the 3D view (player/src/stage/). Nothing to export or regenerate.
 // It imports nothing at all, and has no functions: tools/test/imports.test.ts enforces that, so any area may import it.
 // The 3D view must build every name listed here (bike builder, views, clips); the tests in player/test/stage/ check that.
 //
-// Part names, other names and the one-line "what it does" are shown when the user taps a part.
-// They describe the part only, never how to repair it (request R-06).
+// The texts shown when a part is tapped (label, name, other names, what it does), English and German, are in
+// content/nodes.yaml; the check wants one entry per node listed here (rule node-text), and the 3D view gets them
+// from the bundle. `model_fact` stays here: it is drawing data for the garage preview, not a text.
 
 export interface NodeInfo {
-  /** short tag shown on the part during a step */
-  label: string;
-  /** name shown when the part is tapped */
-  name: string;
-  /** other common names */
-  aliases: string;
-  /** what the part does, one sentence */
-  about: string;
   /**
    * The text fact(s) holding this part's model name ("Shimano XT RD-M8100"), shown in small
    * text under the name in the garage preview when known. Several facts are joined by spaces.
@@ -25,38 +18,38 @@ export interface NodeInfo {
 }
 
 export const NODES: Record<string, NodeInfo> = {
-  bike: { label: 'Bike', name: 'The whole bike', aliases: 'Drag to turn it, pinch to zoom.', about: 'Tap any part to see its name.' },
-  frame: { label: 'Frame', name: 'Frame', aliases: 'Main frame and rear triangle', about: 'Everything else is fixed to it.', model_fact: ['bike.brand', 'bike.model', 'bike.line'] },
-  fork: { label: 'Fork', name: 'Fork', aliases: 'Holds the front wheel', about: 'Steers the bike. On mountain bikes it also absorbs bumps.' },
-  front_wheel: { label: 'Front wheel', name: 'Front wheel', aliases: 'Rim, tyre and spokes', about: 'Turns with the handlebar.' },
-  rear_wheel: { label: 'Rear wheel', name: 'Rear wheel', aliases: 'Rim, tyre and spokes', about: 'Carries the sprockets on its hub and drives the bike.' },
-  saddle: { label: 'Saddle', name: 'Saddle', aliases: 'Also called the seat', about: 'Where you sit.' },
-  seat_post: { label: 'Seat post', name: 'Seat post', aliases: 'The tube that holds the saddle', about: 'Sets the saddle height.' },
-  handlebar: { label: 'Handlebar', name: 'Handlebar and stem', aliases: 'Cockpit', about: 'Holds the shifters and brake levers.' },
-  brake_lever: { label: 'Brake lever', name: 'Brake levers', aliases: 'One on each side of the handlebar', about: 'Pull them to brake.' },
-  kickstand: { label: 'Kickstand', name: 'Kickstand', aliases: 'Also called the side stand', about: 'Holds the bike upright when parked.' },
-  stand_clamp: { label: 'Clamp', name: 'Work stand clamp', aliases: 'Part of the work stand', about: 'Holds the bike by the seat post.' },
-  motor: { label: 'Motor', name: 'Motor and battery', aliases: 'E-bike drive', about: 'Helps you pedal. Work on it belongs in a shop.' },
-  chainring: { label: 'Chainring', name: 'Chainring', aliases: 'The front gear', about: 'Where your pedalling force enters the chain.', model_fact: 'drive.crankset_model' },
-  crank: { label: 'Crank', name: 'Crank and pedal', aliases: 'Crank arm', about: 'Turns the chainring when you pedal.', model_fact: 'drive.crankset_model' },
-  chain: { label: 'Chain', name: 'Chain', aliases: 'Part of the drivetrain', about: 'Runs around the chainring, a sprocket and the derailleur.', model_fact: 'drive.chain_model' },
-  cassette: { label: 'Sprockets', name: 'Sprockets', aliases: 'Also called the cassette, cogs or rear gears', about: 'The stack of rear gears the chain moves across.', model_fact: 'drive.cassette_model' },
-  smallest_sprocket: { label: 'Smallest sprocket', name: 'Smallest sprocket', aliases: 'The hardest gear', about: 'The outermost sprocket, furthest from the spokes.' },
-  largest_sprocket: { label: 'Largest sprocket', name: 'Largest sprocket', aliases: 'The easiest gear', about: 'The innermost sprocket, closest to the spokes.' },
-  rear_derailleur: { label: 'Derailleur', name: 'Rear derailleur', aliases: 'Also called the rear mech', about: 'Moves the chain from sprocket to sprocket.', model_fact: 'drive.rear_derailleur_model' },
-  derailleur_hanger: { label: 'Hanger', name: 'Derailleur hanger', aliases: 'Also called the dropout', about: 'The small plate that holds the derailleur on the frame.' },
-  upper_pulley: { label: 'Upper wheel', name: 'Upper jockey wheel', aliases: 'Also called the guide pulley', about: 'The upper of the two small toothed wheels on the derailleur.' },
-  h_screw: { label: 'H', name: 'Limit screw H', aliases: 'Marked H on the derailleur', about: 'Sets how far out the derailleur can go.' },
-  l_screw: { label: 'L', name: 'Limit screw L', aliases: 'Marked L on the derailleur', about: 'Sets how far in, towards the spokes, the derailleur can go.' },
-  cable_bolt: { label: 'Cable bolt', name: 'Cable clamp bolt', aliases: 'Also called the cable anchor bolt', about: 'Clamps the gear cable to the derailleur.' },
-  b_screw: { label: 'B screw', name: 'B screw', aliases: 'Also called the B-tension screw', about: 'Sets the gap between the upper wheel and the sprockets.' },
-  barrel_adjuster: { label: 'Barrel adjuster', name: 'Barrel adjuster', aliases: 'Also called the cable adjuster', about: 'Changes the cable tension in small steps.' },
-  rear_barrel: { label: 'Barrel adjuster', name: 'Barrel adjuster at the derailleur', aliases: 'Also called the cable adjuster', about: 'Changes the cable tension in small steps.' },
-  front_barrel: { label: 'Barrel adjuster', name: 'Barrel adjuster at the front', aliases: 'On the shifter, or in the cable near the handlebar', about: 'Changes the cable tension in small steps.' },
-  shift_cable: { label: 'Cable', name: 'Gear cable', aliases: 'Inner wire in its housing', about: 'Carries the pull from the shifter to the derailleur.' },
-  drivetrain: { label: 'Drivetrain', name: 'Drivetrain', aliases: 'Chainring, chain, sprockets and derailleur', about: 'Everything that turns pedalling into driving the rear wheel.' },
-  rear_end: { label: 'Rear end', name: 'Rear end of the frame', aliases: 'Stay ends, dropouts and rear hub', about: 'Where the rear wheel and the derailleur hanger are held.' },
-  shifter_rear: { label: 'Shifter', name: 'Right shifter', aliases: 'Also called the shift lever', about: 'Pulls or releases the gear cable.', model_fact: 'drive.shifter_model' },
+  bike: {},
+  frame: { model_fact: ['bike.brand', 'bike.model', 'bike.line'] },
+  fork: {},
+  front_wheel: {},
+  rear_wheel: {},
+  saddle: {},
+  seat_post: {},
+  handlebar: {},
+  brake_lever: {},
+  kickstand: {},
+  stand_clamp: {},
+  motor: {},
+  chainring: { model_fact: 'drive.crankset_model' },
+  crank: { model_fact: 'drive.crankset_model' },
+  chain: { model_fact: 'drive.chain_model' },
+  cassette: { model_fact: 'drive.cassette_model' },
+  smallest_sprocket: {},
+  largest_sprocket: {},
+  rear_derailleur: { model_fact: 'drive.rear_derailleur_model' },
+  derailleur_hanger: {},
+  upper_pulley: {},
+  h_screw: {},
+  l_screw: {},
+  cable_bolt: {},
+  b_screw: {},
+  barrel_adjuster: {},
+  rear_barrel: {},
+  front_barrel: {},
+  shift_cable: {},
+  drivetrain: {},
+  rear_end: {},
+  shifter_rear: { model_fact: 'drive.shifter_model' },
 };
 
 /** Nodes that only group parts for `show` and `focus`: no part is "its own" one, so a tap never means them. */
@@ -91,3 +84,26 @@ export const CLIPS = [
 
 /** Generic motions on any node. */
 export const MOTIONS = ['rotate', 'push', 'pull', 'slide', 'squeeze', 'remove', 'insert'] as const;
+
+/**
+ * The ways of holding the bike that a state label may set (`scene.pose` in content/states.yaml). `ground` (on its
+ * wheels) is the default and `parked` (leaning on a wall) only the clip park-at-wall sets; neither is listed here.
+ */
+export const POSES = ['stand', 'hung', 'upside_down'] as const;
+
+/**
+ * Names content needs before the 3D view has built them. Content may use a planned name: `npm run check` accepts it
+ * and lists it per flow as a 3D to-do (build/report.md), and the 3D view shows "3D view not ready" on a card that
+ * names one (no highlight, no animation). A planned name is not also in `NODES`, `VIEWS` or `CLIPS`: those mean
+ * built (the tests prove each is). Once the view builds it, move it from here to its built list (a node also gets
+ * its texts in content/nodes.yaml). A `<pos>` name is listed as `front_x` and `rear_x`, each. Empty until content
+ * asks for a name that is not built.
+ */
+export const PLANNED: { nodes: readonly string[]; views: readonly string[]; clips: readonly string[] } = { nodes: [], views: [], clips: [] };
+
+/**
+ * What `<pos>` in a 3D name stands for: content writes `<pos>_wheel` once for both wheels, core fills in the run's
+ * position (front_wheel or rear_wheel), so the 3D view never sees `<pos>`; the check wants a name here for each
+ * position. Keep these the same words as `params.pos` in content and the `.front` / `.rear` of state labels.
+ */
+export const POSITIONS = ['front', 'rear'] as const;

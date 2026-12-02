@@ -32,6 +32,15 @@ describe('flow files and the sheet', () => {
     expect(files.filter((f) => f.startsWith('reviews/trees/') || f === 'reviews/cards.md')).toEqual([]);
   });
 
+  it('a state unit in the sheet says what the 3D view does while it is set', () => {
+    const md = plain.outputs!.files.get('reviews/sheet.md')!;
+    const at = md.indexOf('### State: bike_in_stand');
+    expect(at).toBeGreaterThan(0);
+    expect(md.slice(at, md.indexOf('\n### ', at + 1))).toContain('3D: held in a work stand');
+    const up = md.indexOf('### State: bike_upside_down');
+    expect(md.slice(up, md.indexOf('\n### ', up + 1))).toContain('3D: turned upside down');
+  });
+
   it('a card in its flow file: full text, buttons, 3D line, who reaches it and its link', () => {
     const md = plain.outputs!.files.get('reviews/flows/adjust-rear-shifting.md')!;
     const at = md.indexOf('`check-b-gap`');
@@ -115,7 +124,7 @@ describe('flow files and the sheet', () => {
   it('units: one per flow and journey, the sheet for what no flow shows; both roles on flows', () => {
     const ids = plain.review.map((s) => s.unit.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const want of ['flow:tutorial:adjust-rear-shifting', 'flow:diagnosis:gears-shift-badly', 'flow:check:routine-check', 'sheet:fact-group:drive', 'sheet:job:chain-care', 'sheet:state:bike_in_stand', 'sheet:tool:bike-stand', 'sheet:tool-set:derailleur-screw-tool', 'journey:road-bike-stand/chain-falls-off-on-test-ride']) {
+    for (const want of ['flow:tutorial:adjust-rear-shifting', 'flow:diagnosis:gears-shift-badly', 'flow:check:routine-check', 'sheet:fact-group:drive', 'sheet:job:chain-care', 'sheet:state:bike_in_stand', 'sheet:tool:bike-stand', 'sheet:tool-set:derailleur-screw-tool', 'sheet:node:rear_derailleur', 'journey:road-bike-stand/chain-falls-off-on-test-ride']) {
       expect(ids).toContain(want);
     }
     expect(ids.filter((x) => x.startsWith('card:') || x.startsWith('tree:'))).toEqual([]);

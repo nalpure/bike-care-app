@@ -12,6 +12,7 @@ import { formatIssue, type Issues } from './issues.js';
 import type { JourneyResult } from './journey-file.js';
 import { factsCell, NOTICE } from './render.js';
 import { UNIT_KINDS, type UnitStatus } from './review.js';
+import type { FlowTodo } from './todo3d.js';
 import { ALL_RULES } from './rules.js';
 import type { FlowVariants } from './variants.js';
 
@@ -26,7 +27,7 @@ export function journeyFiles(profiles: Map<string, { markdown: string }>): Map<s
 }
 
 export function renderReport(
-  c: Content, flows: Flows, profiles: Map<string, { results: JourneyResult[] }>, issues: Issues, statuses: UnitStatus[], variants: Map<string, FlowVariants>,
+  c: Content, flows: Flows, profiles: Map<string, { results: JourneyResult[] }>, issues: Issues, statuses: UnitStatus[], variants: Map<string, FlowVariants>, todos: FlowTodo[],
 ): string {
   /** the facts phase's worst case per flow: the most questions one test bike gets (every variant walked) */
   const worst = (id: string) => {
@@ -55,6 +56,14 @@ export function renderReport(
   }
   for (const id of c.checks.keys()) L.push(`| [${id}](../reviews/flows/${id}.md) | routine check | - | - | - | - | - | ${worst(id)} |`);
   L.push('', 'Read any single path with `npm run walk -- --list` and `npm run walk -- <path-id>`.', '');
+
+  L.push('## 3D to-dos', '', 'Planned 3D names (`PLANNED` in `catalog/3d.ts`) that a flow can show, with the cards, inspections and facts that use them. The 3D view shows "3D view not ready" on those cards. Not an error.', '');
+  for (const t of todos) {
+    L.push(`### ${t.kind} \`${t.id}\``, '');
+    if (!t.names.length) L.push('- none');
+    for (const n of t.names) L.push(`- ${n.kind} \`${n.name}\`: ${n.cards.join(', ')}`);
+    L.push('');
+  }
 
   L.push('## Review status', '', 'Details per unit in [reviews/index.md](../reviews/index.md).', '', 'Only a mechanic approves; an agent\'s read never counts as approval.', '', '| Unit kind | Units | Approved by a mechanic | Read by an agent | Changed since sign-off |', '| --- | --- | --- | --- | --- |');
   for (const kind of UNIT_KINDS) {

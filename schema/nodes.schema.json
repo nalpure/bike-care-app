@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bike-app.invalid/schema/nodes.schema.json",
+  "title": "content/nodes.yaml: the texts shown when a part of the 3D bike is tapped",
+  "type": "object",
+  "properties": {
+    "nodes": {
+      "description": "One entry per node of catalog/3d.ts, no more and no fewer (rule node-text). The texts describe the part only, never how to repair it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/nodeName" },
+          "label": {
+            "description": "Short tag shown on the part during a step.",
+            "allOf": [{ "$ref": "common.schema.json#/$defs/translated" }, { "type": "object", "required": ["de"] }]
+          },
+          "name": {
+            "description": "Name shown when the part is tapped.",
+            "allOf": [{ "$ref": "common.schema.json#/$defs/translated" }, { "type": "object", "required": ["de"] }]
+          },
+          "aliases": {
+            "description": "Other common names.",
+            "allOf": [{ "$ref": "common.schema.json#/$defs/translated" }, { "type": "object", "required": ["de"] }]
+          },
+          "about": {
+            "description": "What the part does, one sentence.",
+            "allOf": [{ "$ref": "common.schema.json#/$defs/translated" }, { "type": "object", "required": ["de"] }]
+          }
+        },
+        "required": ["id", "label", "name", "aliases", "about"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["nodes"],
+  "additionalProperties": false
+}

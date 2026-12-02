@@ -9,7 +9,7 @@ import { lineAt, type YamlFile, type YPath } from './yamlfile.js';
 const BASE = 'https://bike-app.invalid/schema/';
 
 export type SchemaName =
-  | 'facts' | 'choices' | 'states' | 'tools' | 'inspections' | 'job' | 'steps' | 'procedures'
+  | 'facts' | 'choices' | 'states' | 'nodes' | 'tools' | 'inspections' | 'job' | 'steps' | 'procedures'
   | 'diagnosis' | 'check' | 'profile' | 'ledger';
 
 export class SchemaValidator {

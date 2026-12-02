@@ -5,7 +5,8 @@ import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import { dirSign, makeAnim, partColour, placeMoved } from '../../src/stage/anim.js';
 import { BikeModel, bikeSpec, GAP_OK } from '../../src/stage/bike.js';
-import { CLIPS, MOTIONS, NODES, VIEWS } from '../../../catalog/3d.js';
+import { CLIPS, MOTIONS, NODES, PLANNED, VIEWS } from '../../../catalog/3d.js';
+import { partsOf } from '../../src/stage/registry.js';
 import { viewPose } from '../../src/stage/views.js';
 import { ctxFor, mat } from './helpers.js';
 
@@ -30,6 +31,16 @@ describe('views and animations', () => {
         if (f.derZ !== undefined) expect(Number.isFinite(f.derZ)).toBe(true);
       }
     }
+  });
+
+  // Every name in NODES, VIEWS and CLIPS is built (the tests above and builder.test.ts); this is the other half: a
+  // planned name (PLANNED in catalog/3d.ts) is not built yet. Once it is, it moves to its built list and this fails until it does.
+  it('builds no planned name', () => {
+    const bikes = [{}, { 'bike.category': 'trekking_city', 'bike.ebike': true, 'drive.gear_type': 'derailleur' }, { 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.rear_speeds': 11 }]
+      .map((f) => new BikeModel(bikeSpec(f), mat));
+    for (const n of PLANNED.nodes) for (const b of bikes) expect(partsOf(n).some((p) => b.has(p)), `node ${n} is built: move it from PLANNED to NODES`).toBe(false);
+    for (const v of PLANNED.views) expect(viewPose(v, m.spec), `view ${v} is built: move it from PLANNED to VIEWS`).toBeUndefined();
+    for (const c of PLANNED.clips) expect(makeAnim({ clip: c, caption: 'x' }, ctxFor(m)), `clip ${c} is built: move it from PLANNED to CLIPS`).toBeUndefined();
   });
 
   it('returns nothing for an unknown clip, node or motion', () => {
@@ -192,8 +203,8 @@ describe('views and animations', () => {
   });
 
   it('a motion on the whole bike goes from how it was held to how it is held now', () => {
-    const an = makeAnim({ target: 'bike', motion: 'rotate', caption: 'x' }, { ...ctxFor(m), poseBefore: 'flipped', pose: 'ground' })!;
-    expect(an.frame(0).pose).toEqual({ from: 'flipped', to: 'ground', k: 0 });
+    const an = makeAnim({ target: 'bike', motion: 'rotate', caption: 'x' }, { ...ctxFor(m), poseBefore: 'upside_down', pose: 'ground' })!;
+    expect(an.frame(0).pose).toEqual({ from: 'upside_down', to: 'ground', k: 0 });
     expect(an.frame(an.duration).pose?.k).toBe(1);
   });
 });

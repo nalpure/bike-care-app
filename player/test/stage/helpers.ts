@@ -2,13 +2,16 @@
 // derailleur, an animation context, a card, and the steering hinge's helpers. The 3D stage is tested
 // without a browser; WebGL itself is covered by the browser walk (npm run test:e2e).
 
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import * as T from 'three';
 import { expect } from 'vitest';
+import YAML from 'yaml';
 import type { AnimCtx } from '../../src/stage/anim.js';
 import { barrelPick } from '../../src/stage/barrel.js';
 import { BikeModel, bikeSpec, type BikeSpec } from '../../src/stage/bike.js';
-import { partsOf } from '../../src/stage/registry.js';
+import { partsOf, stageContent } from '../../src/stage/registry.js';
+import type { StageContent } from '../../src/stage/types.js';
 import { shownParts, type VisCard } from '../../src/stage/visibility.js';
 
 export const REPO = resolve(import.meta.dirname, '../../..');
@@ -117,3 +120,9 @@ export const closeM = (a: T.Matrix4, b: T.Matrix4, label: string) => a.elements.
 export const closeV = (a: ArrayLike<number>, b: ArrayLike<number>, label: string) => [0, 1, 2].forEach((i) => expect(a[i], label).toBeCloseTo(b[i], 9));
 export const pos = (o: T.Object3D) => new T.Vector3().setFromMatrixPosition(o.matrixWorld);
 export const turned = (p: ArrayLike<number>, H: T.Matrix4) => new T.Vector3(p[0], p[1], p[2]).applyMatrix4(H).toArray();
+
+/** The scene table the 3D view gets from the bundle (`StageContent.scenes`), made from content/states.yaml. */
+export function stageScenes(): StageContent['scenes'] {
+  const states = YAML.parse(readFileSync(join(REPO, 'content/states.yaml'), 'utf8')).states;
+  return stageContent({ states }).scenes;
+}

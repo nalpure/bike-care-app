@@ -7,7 +7,7 @@
 //
 // It is plain TypeScript without DOM access, so the journey test can drive it like a user.
 
-import { evaluate, substCondition, substParams, UNKNOWN, type Value } from './conditions.js';
+import { evaluate, substCondition, substNames, substParams, UNKNOWN, type Value } from './conditions.js';
 import {
   combined, enumerate, factsAhead, findJumpTarget, knownCoverageExit, leadsOf, minutesOf, NeedKey, neverAsked, nextQuestion, readRoutine, resolveDiagnosis, resolveTutorial, skippedBy,
   type DiagnosisRun, type Lead, type PathItem, type Reader, type ToolList, type ToolSetUse, type TutorialRun, mergeTools,
@@ -580,11 +580,11 @@ export class Journey {
     }
   }
 
-  private questionScreen(key: string): Screen {
+  private questionScreen(key: string, params: Record<string, string> = {}): Screen {
     if (key.startsWith('tool.')) return { kind: 'tool-question', tool: key.slice(5), canBack: this.canBack };
     const asked = Object.keys(this.bike.facts).length;
     const f = this.c.fact(key);
-    const stage = this.with3d(key) ? { focus: f.focus ?? [], show: f.show, view: f.view, animation: f.animation } : undefined;
+    const stage = this.with3d(key) ? stage3d(f, params) : undefined;
     return { kind: 'question', key, fact: f, n: asked + 1, canBack: this.canBack, ...(stage ? { stage } : {}) };
   }
 
@@ -719,7 +719,7 @@ export class Journey {
       progress: 0,
       warnings: [],
       jumped: false,
-      stage: { focus: insp.focus ?? [], show: insp.show, view: insp.view, animation: insp.animation, labels: [], labelsBefore: [] },
+      stage: { ...stage3d(insp, params), labels: [], labelsBefore: [] },
       ...extra,
     };
   }
@@ -776,9 +776,9 @@ export class Journey {
     const pos = this.positionOf(d.params, s.params);
     if (pos) return pos;
     const q = this.nextFact(d.questions, (r) => resolveDiagnosis(this.c.ix, d, r, s.params), undefined, s.params);
-    if (q) return this.questionScreen(q);
+    if (q) return this.questionScreen(q, s.params);
     const res = this.diagRun(s);
-    if ('need' in res) return this.questionScreen(res.need);
+    if ('need' in res) return this.questionScreen(res.need, s.params);
     const run = res.ok;
     if (run.exit) return { kind: 'not-covered', message: run.exit.message, canBack: this.canBack };
     const ch = run.checks[s.i];
@@ -881,7 +881,7 @@ export class Journey {
       const it = items[s.i];
       const params: Record<string, string> = it.pos ? { pos: it.pos } : {};
       const res = this.tryResolve(() => !it.def.applies_when || evaluate(substCondition(it.def.applies_when, params), this.reader().ask));
-      if ('need' in res) return this.questionScreen(res.need);
+      if ('need' in res) return this.questionScreen(res.need, params);
       if (res.ok) break;
       s.i++;
     }
@@ -1096,7 +1096,7 @@ export class Journey {
     if (!def) return { kind: 'not-covered', message: 'This guide is not available.', canBack: this.canBack };
     if (!t.started) return this.preScreen(t, def);
     const res = this.tutRun(t);
-    if (!('ok' in res)) return this.questionScreen(res.need);
+    if (!('ok' in res)) return this.questionScreen(res.need, t.params);
     const run = res.ok;
     const all = combined(run);
     const p = t.path.length - 1;
@@ -1140,7 +1140,7 @@ export class Journey {
       chosen: tap,
       chosenText: o.text,
       chosenTone: o.kind === 'block' || o.kind === 'exit' ? 'bad' : o.kind === 'continue' ? (it.kind === 'inspect' ? 'good' : 'info') : undefined,
-      solution: it.kind === 'step' ? it.buttons.find((b) => b.id === tap)?.solution : undefined,
+      solution: it.kind === 'step' ? substNames(it.buttons.find((b) => b.id === tap)?.solution, t.params) : undefined,
       nextAnswers: this.nextAnswers(it),
       nextEnabled: this.nextAnswers(it) || o.kind === 'continue' || (o.kind === 'none' && !this.needsTap(it)),
       nextLabel: nxt.idx === undefined ? 'Finish' : 'Next',
@@ -1149,7 +1149,7 @@ export class Journey {
       position: { n, of: n + remaining },
       warnings: [...labels].map((l) => this.c.stateLabel(l)?.warning).filter(Boolean),
       jumped: t.jumped,
-      stage: { focus: it.def.focus ?? [], show: it.def.show, view: it.def.view, animation: it.def.animation, labels: [...labels], labelsBefore: [...this.labelsAt(t, all, p - 1)] },
+      stage: { ...stage3d(it.def, t.params), labels: [...labels], labelsBefore: [...this.labelsAt(t, all, p - 1)] },
     };
     return { kind: 'card', card };
   }
@@ -1194,7 +1194,7 @@ export class Journey {
     // The phases in order (content-model.md): facts (the save offer follows from `screen()`), tools and parts,
     // holding, then the first card.
     const q = this.nextFact(def.questions, (r) => resolveTutorial(this.c.ix, def, r, t.params), t, t.params);
-    if (q) return this.questionScreen(q);
+    if (q) return this.questionScreen(q, t.params);
     const res = this.tutRun(t);
     if ('ok' in res && res.ok.exit) {
       const ex = res.ok.exit;
@@ -1205,7 +1205,7 @@ export class Journey {
     if ('need' in res) {
       // A run choice is asked only when the flow reads it for this bike and more than one option is left
       // (`autoChoose` takes a single one).
-      if (!res.need.startsWith('choice.')) return this.questionScreen(res.need);
+      if (!res.need.startsWith('choice.')) return this.questionScreen(res.need, t.params);
       const id = res.need.slice(7);
       const ch = this.c.ix.choices.get(id);
       const options = this.choiceOptions(def, id);
@@ -1513,6 +1513,11 @@ export class Journey {
  * Why an answer does not fit the screen it would be given on (a link made with other content), or null.
  * The engine ignores such a call; a replay must not, or it would go on from the wrong state.
  */
+/** A card's, check's or question's 3D fields for the 3D view, with the run's position filled into `<pos>` names. */
+function stage3d(def: any, params: Record<string, string>): { focus: string[]; show?: string[]; view?: string; animation?: any } {
+  return substNames({ focus: def.focus ?? [], show: def.show, view: def.view, animation: def.animation }, params);
+}
+
 function misfit(s: Screen, name: string, args: any[]): string | null {
   const [id] = args;
   if (name === 'tap' && !(s.kind === 'card' && s.card.buttons.some((b) => b.id === id))) return `no button ${id} on this screen`;

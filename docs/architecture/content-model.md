@@ -10,9 +10,10 @@ The words content, the build tool and the app share, and how a flow runs. Every 
 | procedure | a shared run of cards, one implementation per fact or tool | `content/procedures.yaml` |
 | run choice | asked fresh in every run, never stored (`choice.hold_bike`, whose values are the holding options) | `content/choices.yaml` |
 | tool, tool set, part | what the user needs; tools are owned, parts are bought | `content/tools.yaml` |
-| state label | anything to undo before riding: what is apart, or a bike in a stand, hung or upside down (`sets`, `clears`, `forbidden_while`) | `content/states.yaml` |
+| state label | anything to undo before riding: what is apart, or a bike in a stand, hung or upside down (`sets`, `clears`, `forbidden_while`); its optional `scene` says how the 3D view holds the bike and which parts it leaves off | `content/states.yaml` |
 | job | one fix: covers, shop route (what to tell, price), service, and maybe a tutorial | `content/jobs/<job>.yaml` |
 | flow | a diagnosis, the routine check, or a tutorial (a job's `flow`) | `content/diagnoses/`, `content/checks/`, `content/jobs/` |
+| 3D to-do | a planned 3D name (`PLANNED` in `catalog/3d.ts`: content may use it, the 3D view has not built it) that a flow can show; listed per flow in `build/report.md`, and the 3D view shows "3D view not ready" on that card | `catalog/3d.ts` |
 | test bike | a profile: a bike, its journeys and the answers its owner gives | `profiles/` |
 | finding | the dated state a check reported on a bike | the garage |
 | the garage | the user's saved bikes (facts, findings, finished jobs) and owned tools | `player/src/engine/store.ts` |

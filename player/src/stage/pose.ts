@@ -14,7 +14,7 @@ const REST: PoseVals = { hx: 0, hy: 0, hrz: 0, rx: 0, ry: 0, rz: 0, rrx: 0, stee
 
 export function poseVals(p: Pose, B: BikeSpec): PoseVals {
   if (p === 'stand') return { ...REST, ry: LIFT };
-  if (p === 'flipped') {
+  if (p === 'upside_down') {
     // resting on the saddle's highest point and the bar's (both measured on the library parts, mounts.ts)
     const [xs, ys] = B.saddleRest;
     const by = B.barTop;

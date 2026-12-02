@@ -1,4 +1,4 @@
-// Session E: library parts placed per bike (crank, pedals, saddle, collar, stem, bar, grips), how the flipped bike rests,
+// Session E: library parts placed per bike (crank, pedals, saddle, collar, stem, bar, grips), how the upside-down bike rests,
 // the pedal animation without strobing, and the budgets of the whole bike.
 
 import { describe, expect, it } from 'vitest';
@@ -145,10 +145,10 @@ describe('library parts, placed per bike', () => {
 });
 
 describe('how the bike is held', () => {
-  it('flipped, the bike rests on the saddle and the grips (or the hoods), not floating and not sunk', () => {
+  it('upside down, the bike rests on the saddle and the grips (or the hoods), not floating and not sunk', () => {
     for (const { facts } of BUDGET) {
       const m = new BikeModel(bikeSpec(facts), mat);
-      const v = poseVals('flipped', m.spec);
+      const v = poseVals('upside_down', m.spec);
       const lowest = (id: string | null) => vertices(m, id, 1).reduce((a, p) => Math.min(a, world(v, [p.x, p.y, p.z])[1]), Infinity);
       // the saddle's highest vertex touches the ground
       expect(lowest('saddle')).toBeGreaterThan(GROUND - 0.002);
@@ -209,7 +209,7 @@ describe('how the bike is held', () => {
 
   it('parking eases in without lifting the bike, and only the parked pose has a wall and a turned bar', () => {
     const B = bikeSpec({});
-    for (const p of ['ground', 'stand', 'hung', 'flipped'] as const) {
+    for (const p of ['ground', 'stand', 'hung', 'upside_down'] as const) {
       expect(poseVals(p, B).wall).toBe(0);
       expect(poseVals(p, B).steer).toBe(0);
     }

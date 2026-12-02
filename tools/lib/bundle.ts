@@ -47,6 +47,7 @@ export function bundleOf(c: Content): BundleView {
     tools: defs(c.tools),
     tool_sets: defs(c.toolSets),
     parts: defs(c.parts),
+    nodes: defs(c.nodeTexts),
     inspections: defs(c.inspections),
     jobs: defs(c.jobs),
     steps: defs(c.steps),
