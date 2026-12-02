@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import YAML from 'yaml';
 import { BikeModel, bikeSpec } from '../../src/stage/bike.js';
 import { barrelPick } from '../../src/stage/barrel.js';
-import { cardScene } from '../../src/stage/card-scene.js';
+import { animProblems, cardScene } from '../../src/stage/card-scene.js';
 import { partsOf, stageContent } from '../../src/stage/registry.js';
 import { FADED, visTargets } from '../../src/stage/visibility.js';
 import { fitPose, FIT_VIEWS, viewPose } from '../../src/stage/views.js';
@@ -157,6 +157,46 @@ describe('3D registry', () => {
     const scenes = { gone: { hides: ['front_wheel'] } };
     expect([...cardScene(view(['gone']), m, pick, scenes).hidden]).toEqual(['front_wheel']);
     expect(cardScene(view(['gone'], []), m, pick, scenes).hidden.size).toBe(0);
+  });
+
+  describe('a name planned ahead of the 3D view (PLANNED in catalog/3d.ts)', () => {
+    const m = new BikeModel(bikeSpec({ 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.rear_speeds': 11 }), mat);
+    const pick = barrelPick(m.spec.bar, undefined);
+    const planned = { nodes: ['brake_pad'], views: ['brake_close'], clips: ['brake-squeeze'] };
+    const view = (more: object) => ({ focus: ['chain'], show: ['drivetrain'], labels: [], facts: {}, ...more });
+
+    it.each([
+      ['focus', { focus: ['brake_pad'] }, 'node "brake_pad"'],
+      ['show', { show: ['brake_pad'] }, 'node "brake_pad"'],
+      ['view', { view: 'brake_close' }, 'view "brake_close"'],
+      ['clip', { animation: { clip: 'brake-squeeze', caption: 'x' } }, 'clip "brake-squeeze"'],
+      ['animation target', { animation: { target: 'brake_pad', motion: 'push', caption: 'x' } }, 'node "brake_pad"'],
+    ])('a card whose %s is planned falls back to the whole bike and reports it, not as unknown', (_what, more, reported) => {
+      const cs = cardScene(view(more), m, pick, {}, planned);
+      expect(cs.planned).toEqual([reported]);
+      expect(cs.problems).toEqual([]);
+      expect(cs.focus).toEqual([]);
+      expect(cs.hot.size).toBe(0);
+      expect(cs.shown).toBeNull();
+      expect(cs.viewName).toBe('whole_bike');
+    });
+
+    it('a card with only built names reports nothing planned, and a name neither built nor planned is still unknown', () => {
+      const ok = cardScene(view({ view: 'drive_side', animation: { clip: 'shift-through-gears', caption: 'x' } }), m, pick, {}, planned);
+      expect(ok.planned).toEqual([]);
+      expect(ok.problems).toEqual([]);
+      expect(ok.focus).toEqual(['chain']);
+      const bad = cardScene(view({ focus: ['no_such_part', 'brake_pad'] }), m, pick, {}, planned);
+      expect(bad.problems).toEqual(['node "no_such_part"']);
+      expect(bad.planned).toEqual(['node "brake_pad"']);
+    });
+
+    it('a solution on a planned node, view or clip is not played, and is not reported as unknown', () => {
+      for (const a of [{ target: 'brake_pad', motion: 'push' }, { clip: 'brake-squeeze' }, { clip: 'shift-through-gears', view: 'brake_close' }])
+        expect(animProblems(a, planned), JSON.stringify(a)).toEqual({ unknown: [], planned: [expect.any(String)] });
+      expect(animProblems({ target: 'barrel_adjuster', motion: 'rotate', view: 'barrel_adjuster_close' }, planned)).toEqual({ unknown: [], planned: [] });
+      expect(animProblems({ clip: 'no-such-clip' }, planned)).toEqual({ unknown: ['clip "no-such-clip"'], planned: [] });
+    });
   });
 
   it('stageContent takes the English texts of the bundle, by node id', () => {
