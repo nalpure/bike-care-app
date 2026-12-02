@@ -69,6 +69,10 @@ const BIKES: ShotBike[] = [
     answers: { 'drive.barrel_adjuster': 'shifter' }, solve: { 'check-cable-tension': 'slow-harder' },
   },
   {
+    id: 'city-hung', garage: 'city-derailleur-no-stand', facts: { 'bike.category': 'city', 'bike.ebike': false, 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.rear_speeds': 8 }, hold: 'hang',
+    answers: { 'drive.barrel_adjuster': 'derailleur' },
+  },
+  {
     id: 'unknown-ground', garage: 'unknown', facts: {}, hold: 'ground',
     answers: { 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.barrel_adjuster': 'inline' },
     solve: { 'check-cable-tension-riding': 'slow-easier' },
