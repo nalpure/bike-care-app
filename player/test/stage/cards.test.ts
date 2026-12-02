@@ -124,9 +124,10 @@ describe('which parts a card draws (visibility.ts)', () => {
 });
 
 describe('3D registry', () => {
-  it('maps only state labels that exist in content/states.yaml', () => {
-    const ids = YAML.parse(readFileSync(join(REPO, 'content/states.yaml'), 'utf8')).states.map((s: any) => s.id);
-    expect(Object.keys(LABEL_SCENES).filter((l) => !ids.includes(l))).toEqual([]);
+  it('the scenes of content/states.yaml are the ones LABEL_SCENES holds today', () => {
+    const states = YAML.parse(readFileSync(join(REPO, 'content/states.yaml'), 'utf8')).states;
+    const table = Object.fromEntries(states.filter((s: any) => s.scene).map((s: any) => [s.id, s.scene]));
+    expect(table).toEqual(LABEL_SCENES);
   });
 
   it('stageContent takes the English texts of the bundle, by node id', () => {

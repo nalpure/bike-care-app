@@ -16,6 +16,15 @@
             "description": "Standing warning the player shows while this label holds.",
             "$ref": "common.schema.json#/$defs/text"
           },
+          "scene": {
+            "description": "What the 3D view changes while this label is set: `pose` how the bike is held (one of POSES in catalog/3d.ts; the check rule unknown-pose), `hides` the 3D nodes that are off the bike (not drawn).",
+            "type": "object",
+            "properties": {
+              "pose": { "$ref": "common.schema.json#/$defs/nodeName" },
+              "hides": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/nodeName" } }
+            },
+            "additionalProperties": false
+          },
           "safety_checks": {
             "description": "Step ids that every path must pass after the step that clears this label.",
             "type": "array",

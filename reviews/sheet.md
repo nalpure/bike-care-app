@@ -113,7 +113,7 @@ Tutorial: none (shop only)
 
 ### State: bike_in_stand
 
-<sub>Unit `sheet:state:bike_in_stand` · hash `a87311ed8f9d` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
+<sub>Unit `sheet:state:bike_in_stand` · hash `8738bdf466f8` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 The bike is clamped in a work stand.
 
@@ -121,7 +121,7 @@ Put back: "Take the bike out of the stand."
 
 ### State: bike_hung
 
-<sub>Unit `sheet:state:bike_hung` · hash `1a0436a1b739` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
+<sub>Unit `sheet:state:bike_hung` · hash `96328b86efce` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 The bike hangs from a hook or a rope.
 
@@ -129,7 +129,7 @@ Put back: "Take the bike down."
 
 ### State: bike_upside_down
 
-<sub>Unit `sheet:state:bike_upside_down` · hash `aec4728757ec` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
+<sub>Unit `sheet:state:bike_upside_down` · hash `5500201c9174` · mechanic: ⬜ not reviewed · agent: ⬜ not reviewed</sub>
 
 The bike stands upside down on its saddle and handlebar.
 
