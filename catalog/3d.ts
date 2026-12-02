@@ -90,3 +90,10 @@ export const MOTIONS = ['rotate', 'push', 'pull', 'slide', 'squeeze', 'remove', 
  * wheels) is the default and `parked` (leaning on a wall) only the clip park-at-wall sets; neither is listed here.
  */
 export const POSES = ['stand', 'hung', 'upside_down'] as const;
+
+/**
+ * What `<pos>` in a 3D name stands for: content writes `<pos>_wheel` once for both wheels, core fills in the run's
+ * position (front_wheel or rear_wheel), so the 3D view never sees `<pos>`; the check wants a name here for each
+ * position. Keep these the same words as `params.pos` in content and the `.front` / `.rear` of state labels.
+ */
+export const POSITIONS = ['front', 'rear'] as const;

@@ -2,7 +2,7 @@
 
 import { existsSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { CLIPS, MOTIONS, NODES, POSES, VIEWS } from '../../catalog/3d.js';
+import { CLIPS, MOTIONS, NODES, POSES, POSITIONS, VIEWS } from '../../catalog/3d.js';
 import type { Issues } from './issues.js';
 import { SchemaValidator, type SchemaName } from './schema.js';
 import { expandJobFile } from './jobfile.js';
@@ -27,6 +27,8 @@ export interface Catalog3d {
   clips: Set<string>;
   motions: Set<string>;
   poses: Set<string>;
+  /** what `<pos>` in a 3D name stands for */
+  positions: readonly string[];
   source: string;
 }
 
@@ -68,7 +70,7 @@ export function loadContent(root: string, issues: Issues): Content | null {
     facts: new Map(), factGroups: new Map(), choices: new Map(), states: new Map(), tools: new Map(), toolSets: new Map(), parts: new Map(), nodeTexts: new Map(),
     inspections: new Map(), jobs: new Map(), steps: new Map(), procedures: new Map(),
     tutorials: new Map(), diagnoses: new Map(), checks: new Map(), profiles: new Map(),
-    catalog: { nodes: new Set(), views: new Set(), clips: new Set(), motions: new Set(), poses: new Set(), source: '' },
+    catalog: { nodes: new Set(), views: new Set(), clips: new Set(), motions: new Set(), poses: new Set(), positions: [], source: '' },
   };
   let ok = true;
 
@@ -203,7 +205,7 @@ export function loadContent(root: string, issues: Issues): Content | null {
   // 3D names: catalog/3d.ts, plain data, imported directly (nothing to export).
   c.catalog = {
     nodes: new Set(Object.keys(NODES)), views: new Set<string>(VIEWS), clips: new Set<string>(CLIPS), motions: new Set<string>(MOTIONS), poses: new Set<string>(POSES),
-    source: 'catalog/3d.ts',
+    positions: POSITIONS, source: 'catalog/3d.ts',
   };
 
   // Files in content/ that no loader reads

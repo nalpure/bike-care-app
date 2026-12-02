@@ -23,6 +23,17 @@ const warn = (x: Ctx, loc: Loc, rule: string, msg: string) =>
 const sub = (loc: Loc, ...p: YPath): Loc => ({ ...loc, path: [...loc.path, ...p] });
 const locOf = (e: Entry, kind: string): Loc => ({ file: e.file, path: e.path, id: `${kind} ${e.def.id ?? e.def.key}` });
 
+/**
+ * A 3D name that is not in `known`, quoted for a message, or '' when it is known. A name with `<pos>` stands for
+ * one name per position (`<pos>_wheel`: front_wheel and rear_wheel; core fills it in for the 3D view), and is known
+ * only when every one of them is.
+ */
+function unknown3d(c: Content, known: Set<string>, name: string): string {
+  const missing = (name.includes('<pos>') ? c.catalog.positions.map((p) => name.replaceAll('<pos>', p)) : [name]).filter((n) => !known.has(n));
+  if (!missing.length) return '';
+  return missing.map((n) => `"${n}"`).join(' and ') + (missing[0] === name ? '' : ` (from "${name}")`);
+}
+
 /** Finds a fact definition; brake.type.front also matches a definition brake.type.<pos>. */
 export function factDef(c: Content, key: string): Entry | undefined {
   const direct = c.facts.get(key);
@@ -195,22 +206,28 @@ function checkAnimation(x: Ctx, a: any, loc: Loc): void {
     err(x, loc, 'animation-kind', 'An animation is either a named clip (clip, caption) or a generic motion (target, motion, caption, optional direction and amount).');
   }
   if (isClip && (a.direction || a.amount)) err(x, loc, 'animation-kind', 'A clip takes no direction or amount; they belong to the clip.');
-  if (a.clip && !x.c.catalog.clips.has(a.clip)) err(x, loc, 'unknown-clip', `Clip "${a.clip}" is not in ${x.c.catalog.source}.`);
-  if (a.target && !x.c.catalog.nodes.has(a.target)) err(x, loc, 'unknown-node', `Animation target "${a.target}" is not a 3D node in ${x.c.catalog.source}.`);
+  const clip = a.clip && unknown3d(x.c, x.c.catalog.clips, a.clip);
+  if (clip) err(x, loc, 'unknown-clip', `Clip ${clip} is not in ${x.c.catalog.source}.`);
+  const target = a.target && unknown3d(x.c, x.c.catalog.nodes, a.target);
+  if (target) err(x, loc, 'unknown-node', `Animation target ${target} is not a 3D node in ${x.c.catalog.source}.`);
   if (a.motion && x.c.catalog.motions.size && !x.c.catalog.motions.has(a.motion)) err(x, loc, 'unknown-motion', `Motion "${a.motion}" is not supported.`);
-  if (a.view && !x.c.catalog.views.has(a.view)) err(x, loc, 'unknown-view', `View "${a.view}" is not in ${x.c.catalog.source}.`);
+  const view = a.view && unknown3d(x.c, x.c.catalog.views, a.view);
+  if (view) err(x, loc, 'unknown-view', `View ${view} is not in ${x.c.catalog.source}.`);
   checkText(x, a.caption, loc);
 }
 
 function checkScene(x: Ctx, def: any, loc: Loc): void {
   (def.focus ?? []).forEach((n: string, i: number) => {
-    if (!x.c.catalog.nodes.has(n)) err(x, sub(loc, 'focus', i), 'unknown-node', `Focus node "${n}" is not a 3D node in ${x.c.catalog.source}.`);
+    const u = unknown3d(x.c, x.c.catalog.nodes, n);
+    if (u) err(x, sub(loc, 'focus', i), 'unknown-node', `Focus node ${u} is not a 3D node in ${x.c.catalog.source}.`);
   });
   (def.show ?? []).forEach((n: string, i: number) => {
-    if (!x.c.catalog.nodes.has(n)) err(x, sub(loc, 'show', i), 'unknown-node', `Show node "${n}" is not a 3D node in ${x.c.catalog.source}.`);
+    const u = unknown3d(x.c, x.c.catalog.nodes, n);
+    if (u) err(x, sub(loc, 'show', i), 'unknown-node', `Show node ${u} is not a 3D node in ${x.c.catalog.source}.`);
     else if ((def.focus ?? []).includes(n)) err(x, sub(loc, 'show', i), 'show-and-focus', `Node "${n}" is in both focus and show; list it once, in focus.`);
   });
-  if (def.view && !x.c.catalog.views.has(def.view)) err(x, sub(loc, 'view'), 'unknown-view', `View "${def.view}" is not in ${x.c.catalog.source}.`);
+  const view = def.view && unknown3d(x.c, x.c.catalog.views, def.view);
+  if (view) err(x, sub(loc, 'view'), 'unknown-view', `View ${view} is not in ${x.c.catalog.source}.`);
   checkAnimation(x, def.animation, sub(loc, 'animation'));
 }
 
@@ -678,7 +695,8 @@ export function checkStatic(c: Content, issues: Issues): void {
     const sl = sub(locOf(e, 'state'), 'scene');
     if (scene?.pose && !c.catalog.poses.has(scene.pose)) err(x, sub(sl, 'pose'), 'unknown-pose', `Pose "${scene.pose}" is not in ${c.catalog.source} (${[...c.catalog.poses].join(', ')}).`);
     (scene?.hides ?? []).forEach((n: string, i: number) => {
-      if (!c.catalog.nodes.has(n)) err(x, sub(sl, 'hides', i), 'unknown-node', `Hidden node "${n}" is not a 3D node in ${c.catalog.source}.`);
+      const u = unknown3d(c, c.catalog.nodes, n);
+      if (u) err(x, sub(sl, 'hides', i), 'unknown-node', `Hidden node ${u} is not a 3D node in ${c.catalog.source}.`);
     });
   }
   for (const e of c.choices.values()) {

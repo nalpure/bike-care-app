@@ -41,6 +41,7 @@ How to make a change, check it and read it as the user sees it (`walk`, `reviews
 - A state label's `scene` in `states.yaml` says what the 3D view does while it is set: `pose` (how the bike is held: `stand`, `hung`, `upside_down`) and `hides` (nodes off the bike, not drawn); rules `unknown-pose`, `unknown-node`. A label without `scene` changes nothing.
 - The texts shown when a part is tapped or tagged are in `nodes.yaml` (one entry per node of `catalog/3d.ts`, English and German, reviewed as `sheet:node:<id>`); a new node needs its entry (rule `node-text`). They describe the part only, never how to repair it.
 - `focus` lists the small parts the step marks in colour; `show` lists the parts drawn plain; the 3D view hides every other part completely (no grey). A node goes in one list only, and the check rejects both. `show: [bike]` draws the whole bike (every part, not the work stand clamp); `drivetrain` and `rear_end` are groups. `show` is optional; a step without it keeps the old 3D look until it gets one.
+- **Front and rear** (owner, 2026-12-01): in a flow with a position, write a 3D name once with `<pos>` (`<pos>_wheel`, also in `view`, an animation, a solution or a state label's `hides`); the app fills in the run's position. The check wants the name for every position of `POSITIONS` in `catalog/3d.ts` (`front_wheel` and `rear_wheel`).
 
 ## Safety
 
