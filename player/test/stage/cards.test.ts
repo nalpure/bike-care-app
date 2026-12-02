@@ -7,7 +7,6 @@ import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import YAML from 'yaml';
 import { BikeModel, bikeSpec } from '../../src/stage/bike.js';
-import { NODES } from '../../../catalog/3d.js';
 import { LABEL_SCENES, partsOf } from '../../src/stage/registry.js';
 import { FADED, visTargets } from '../../src/stage/visibility.js';
 import { fitPose, FIT_VIEWS, viewPose } from '../../src/stage/views.js';
@@ -128,11 +127,5 @@ describe('3D registry', () => {
   it('maps only state labels that exist in content/states.yaml', () => {
     const ids = YAML.parse(readFileSync(join(REPO, 'content/states.yaml'), 'utf8')).states.map((s: any) => s.id);
     expect(Object.keys(LABEL_SCENES).filter((l) => !ids.includes(l))).toEqual([]);
-  });
-
-  it('names every node for the tap card', () => {
-    for (const [k, n] of Object.entries(NODES)) {
-      expect(n.label && n.name && n.aliases && n.about, k).toBeTruthy();
-    }
   });
 });

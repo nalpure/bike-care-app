@@ -34,6 +34,7 @@ export const STATIC_RULES: Record<string, string> = {
   'skip-unsafe': 'Buttons skip only later plain steps: never safety checks, inspection calls or steps that change state labels.',
   'unknown-show-how-from': 'Every show_how_from names an existing step or procedure.',
   'unknown-node': 'Every focus node, show node and animation target (on cards, inspections and facts) exists in the 3D catalog.',
+  'node-text': 'Every node of the 3D catalog has its tap texts in content/nodes.yaml, and every entry there is a node.',
   'show-and-focus': 'A node is listed once: in focus (marked) or in show (plain), not both.',
   'unknown-view': 'Every view exists in the 3D catalog.',
   'unknown-clip': 'Every clip exists in the 3D catalog.',

@@ -705,6 +705,13 @@ export function checkStatic(c: Content, issues: Issues): void {
   }
   for (const e of c.factGroups.values())
     if (!groupsUsed.has(e.def.id)) err(x, locOf(e, 'fact group'), 'fact-group', `Fact group "${e.def.id}" has no facts. Remove it.`);
+  // The tap card's texts: one entry in content/nodes.yaml per node of the 3D catalog.
+  for (const e of c.nodeTexts.values())
+    if (!c.catalog.nodes.has(e.def.id)) err(x, locOf(e, 'node'), 'node-text', `Node "${e.def.id}" is not in the 3D catalog (${c.catalog.source}). Remove the entry, or add the node there.`);
+  const nodesFile = c.files.find((f) => f.rel === 'content/nodes.yaml');
+  if (nodesFile)
+    for (const n of c.catalog.nodes)
+      if (!c.nodeTexts.has(n)) err(x, { file: nodesFile, path: ['nodes'], id: `node ${n}` }, 'node-text', `Node "${n}" of the 3D catalog has no entry in content/nodes.yaml (label, name, aliases, about; English and German).`);
   checkUnused(x);
 }
 
