@@ -138,7 +138,7 @@ export class ThreeStage implements Stage {
    * A stage with its own renderer (the app), or one that shares `shared` with other stages, to show several 3D views
    * on one page. `content` holds the part texts from the bundle (`stageContent`, registry.ts). Without WebGL it shows the written steps only.
    */
-  constructor(shared?: StageRenderer, content: StageContent = { nodes: {} }) {
+  constructor(shared?: StageRenderer, content: StageContent = { nodes: {}, scenes: {} }) {
     this.content = content;
     this.canvas = h('canvas.gl', { 'aria-hidden': 'true' }) as HTMLCanvasElement;
     this.noglEl = h('div.nogl', { hidden: true });
@@ -286,7 +286,7 @@ export class ThreeStage implements Stage {
     this.sol = null;
     vs.barrels = pick;
     const m = vs.model!;
-    const cs = cardScene(v, m, pick);
+    const cs = cardScene(v, m, pick, this.content.scenes);
     // Unknown names: whole bike, no highlight, a warning. Never block the card.
     const fallback = cs.problems.length > 0;
     if (fallback) this.warnOnce(`${v.id}|${cs.problems.join()}`, `[stage] ${v.id ?? 'card'}: unknown ${cs.problems.join(', ')}. Showing the whole bike without highlight.`);

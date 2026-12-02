@@ -4,7 +4,7 @@
 
 ## Map
 
-- Names content may use: `catalog/3d.ts` at the repo root (plain data, imports nothing; `NODES`, `GROUP_NODES`, `VIEWS`, `CLIPS`, `MOTIONS`), read directly by the check and by this folder. The texts shown for a node (tag, name, other names, what it does) are not there: they are in `content/nodes.yaml` (English and German) and reach the view through the bundle, `stageContent(bundle)` (`registry.ts`) into `new ThreeStage(shared, content)`; this folder never imports core. What a node stands for and what a state label changes: `registry.ts` (`NODE_PARTS`, `SPLIT_PARTS`, `HELD_PARTS`, `LABEL_SCENES`, `partsOf`).
+- Names content may use: `catalog/3d.ts` at the repo root (plain data, imports nothing; `NODES`, `GROUP_NODES`, `VIEWS`, `CLIPS`, `MOTIONS`, `POSES`), read directly by the check and by this folder. The texts shown for a node (tag, name, other names, what it does) are not there: they are in `content/nodes.yaml` (English and German) and reach the view through the bundle, `stageContent(bundle)` (`registry.ts`) into `new ThreeStage(shared, content)`; this folder never imports core. What a state label changes (how the bike is held, which nodes are off it) is its `scene` in `content/states.yaml`, which `stageContent` hands over as `content.scenes`; `cardScene` takes that table. What a node stands for: `registry.ts` (`NODE_PARTS`, `SPLIT_PARTS`, `HELD_PARTS`, `partsOf`).
 - Which bike: `spec.ts` (`bikeSpec`) -> `bike.ts` (`BikeModel`; import from here, it re-exports) with the builders `drivetrain.ts`, `derailleur.ts`, `cockpit.ts` and the helpers in `geo.ts`.
 - Derailleur: `rd-rig.ts` (measured) -> `rd-kin.ts` (linkage) -> `rd-fit.ts` (fitted to a bike) -> `derailleur.ts` (meshes).
 - Pure, tested in `player/test/stage/`: `visibility`, `barrel`, `pose`, `park`, `pins`, `chain`, `views` (`fitPose`).
@@ -21,7 +21,7 @@
 - A new part content may name: add it to `NODES` in `catalog/3d.ts` and its texts to `content/nodes.yaml` (rule `node-text` fails without them; German unverified is fine, say so in the header), add `NODE_PARTS` in `registry.ts` if it groups meshes, and build it with that id. `builder.test.ts` fails until every node is built; the check reads the catalog directly, nothing to export.
 - Renaming a node: in `content/` (cards, facts, `nodes.yaml`) and `catalog/3d.ts` together.
 - Which bike the facts produce: `bikeSpec`. Write a new rule as a comment above it and ask the owner at the end of the session.
-- Camera: `views.ts`. Holding poses: `LABEL_SCENES` and `pose.ts`. Look and lights: `view.ts`.
+- Camera: `views.ts`. Holding poses: the `scene` of a state label in `content/states.yaml` says which, `pose.ts` draws each of `POSES` (plus `ground` and `parked`; a new pose: `POSES` in the catalog, `Pose`, `poseVals`, and a test in `parts.test.ts`). Look and lights: `view.ts`.
 - A new clip: its name in `CLIPS` (`catalog/3d.ts`), then as data in `clip-data.ts` (below); as code in `anim.ts` only when it needs mechanics (the derailleur following the gears, a reach the links allow, a camera along the cable).
 - Then the `check-3d` skill and the `verify` skill.
 

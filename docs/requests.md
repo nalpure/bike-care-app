@@ -27,13 +27,6 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Meanwhile: player wording "Which one?" with "Front" / "Rear", and fixed headings per exit kind.
 - Proposal: `params.<name>.question: { en, de }` and `answers` per value; exit headings in a small `ui.yaml` with translations.
 
-## R-05 What a state label changes in the 3D scene
-- 2026-11-17, requested by the agent building the player. Schema change: yes
-- Needed for: `content/states.yaml`, the 3D stage
-- Problem: how a label holds the bike (in a stand, hanging, upside down) and which parts are off the bike while it is set ("a wheel that is out is not drawn").
-- Meanwhile: the player maps the three label ids to a way of holding the bike in `player/src/stage/registry.ts` (`LABEL_SCENES`). A new label is drawn as if nothing changed, with a warning in the console.
-- Proposal: an optional `scene` on each state label: `scene: { pose: stand | hung | upside_down, nodes_hidden: [front_wheel, ...] }`. The build checks the nodes against `build/3d-manifest.json`, and the manifest lists the poses the player can draw.
-
 ## R-07 A tap that switches the rest of a tutorial
 - 2026-11-27, requested by the agent that moved the content to one file per job (sketch of the disc-pad job). Schema change: yes
 - Needed for: a disc-pad tutorial's compare card (`compare-pads`): Next means "put the same pads back"; a tap on "Worn" switches the rest of the path to fitting new pads, cleaning the rotor and bedding them in.

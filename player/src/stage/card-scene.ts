@@ -1,14 +1,15 @@
 // What a card asks the 3D view to show, worked out from its StageView: the names the stage does not know, how the
 // bike is held before and after the step, what is off the bike, which parts are marked and which are drawn, the
-// named view, and where the derailleur rests. Also a clip's Frame.scene added to the card's. Pure: no three.js
+// named view, and where the derailleur rests. What a state label changes (pose, hidden nodes) comes from the scene table
+// it is given (content/states.yaml, `StageContent.scenes`). Also a clip's Frame.scene added to the card's. Pure: no three.js
 // objects are changed here; ThreeStage applies the result.
 
-import type { StageView } from './types.js';
+import type { LabelScene, StageView } from './types.js';
 import type { Frame } from './anim.js';
 import { BARREL_HOLDERS, pickedParts, type BarrelPick } from './barrel.js';
 import type { BikeModel } from './bike.js';
 import { CLIPS, MOTIONS, NODES, VIEWS } from '../../../catalog/3d.js';
-import { HELD_PARTS, LABEL_SCENES, partsOf, showPartsOf, type Pose } from './registry.js';
+import { HELD_PARTS, partsOf, showPartsOf, type Pose } from './registry.js';
 import { addHeld, shownParts } from './visibility.js';
 
 export interface CardScene {
@@ -46,11 +47,11 @@ export function animProblems(a: any): string[] {
 }
 
 /** The pose and the hidden parts that a set of state labels gives. */
-function sceneOf(labels: string[], unknown: string[]): { pose: Pose; hides: Set<string> } {
+function sceneOf(labels: string[], scenes: Record<string, LabelScene>, unknown: string[]): { pose: Pose; hides: Set<string> } {
   let pose: Pose = 'ground';
   const hides = new Set<string>();
   for (const l of labels) {
-    const sc = LABEL_SCENES[l];
+    const sc = scenes[l];
     if (!sc) {
       unknown.push(l);
       continue;
@@ -61,8 +62,8 @@ function sceneOf(labels: string[], unknown: string[]): { pose: Pose; hides: Set<
   return { pose, hides };
 }
 
-/** The scene of a card on this bike, with the barrel its facts pick. */
-export function cardScene(v: StageView, m: BikeModel, pick: BarrelPick): CardScene {
+/** The scene of a card on this bike, with the barrel its facts pick and the scenes of the state labels (`StageContent.scenes`). */
+export function cardScene(v: StageView, m: BikeModel, pick: BarrelPick, scenes: Record<string, LabelScene>): CardScene {
   const has = (p: string) => m.has(p);
   // Unknown names: whole bike, no highlight. Never block the card.
   const problems: string[] = [];
@@ -75,8 +76,8 @@ export function cardScene(v: StageView, m: BikeModel, pick: BarrelPick): CardSce
   // the bike held during the step (in the stand while the clamp opens), and a part is hidden
   // only when it is off both before and after the step, so taking it off or putting it on shows.
   const unknownLabels: string[] = [];
-  const after = sceneOf(v.labels, unknownLabels);
-  const before = sceneOf(v.labelsBefore ?? v.labels, unknownLabels);
+  const after = sceneOf(v.labels, scenes, unknownLabels);
+  const before = sceneOf(v.labelsBefore ?? v.labels, scenes, unknownLabels);
   const pose: Pose = after.pose !== 'ground' ? after.pose : before.pose;
   const hidden = new Set([...after.hides].filter((p) => before.hides.has(p)));
 
