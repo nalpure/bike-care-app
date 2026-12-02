@@ -32,6 +32,15 @@ describe('flow files and the sheet', () => {
     expect(files.filter((f) => f.startsWith('reviews/trees/') || f === 'reviews/cards.md')).toEqual([]);
   });
 
+  it('a state unit in the sheet says what the 3D view does while it is set', () => {
+    const md = plain.outputs!.files.get('reviews/sheet.md')!;
+    const at = md.indexOf('### State: bike_in_stand');
+    expect(at).toBeGreaterThan(0);
+    expect(md.slice(at, md.indexOf('\n### ', at + 1))).toContain('3D: held in a work stand');
+    const up = md.indexOf('### State: bike_upside_down');
+    expect(md.slice(up, md.indexOf('\n### ', up + 1))).toContain('3D: turned upside down');
+  });
+
   it('a card in its flow file: full text, buttons, 3D line, who reaches it and its link', () => {
     const md = plain.outputs!.files.get('reviews/flows/adjust-rear-shifting.md')!;
     const at = md.indexOf('`check-b-gap`');
