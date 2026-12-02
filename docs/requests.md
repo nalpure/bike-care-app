@@ -41,6 +41,13 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Meanwhile: a check's tools show only on its card (`needs`).
 - Proposal: the diagnosis and the routine check merge their planned checks' tools into the same screen, shown only when the list is not empty; the tick state goes on their stage like the tutorial's `TutState.ticked`.
 
+## R-12 A positional check id in a test bike's answers
+- 2026-12-01, the agent writing the check's speed test (part 4b). Schema change: no. Importance: 2 (brake content will need it)
+- Needed for: a profile journey's `sees` naming a check whose id has `<pos>` (`brake-<pos>-feel`)
+- Problem: the walk wants the filled-in id (`brake-front-feel`), but the static rule in `tools/lib/refs.ts` (profile `sees`) maps only a `.front` / `.rear` suffix back to `<pos>`, so it reports `unknown-inspection` for it.
+- Meanwhile: give such checks an id without `<pos>`.
+- Proposal: look the id up with `posify` (`core/resolve.ts`, `-front-` -> `-<pos>-`), as the resolver does.
+
 ## R-10 Shorter screen links
 - 2026-11-30, the owner, during part 2. Schema change: no. Importance: 1
 - Needed for: "Copy link" and the link stored with every tester's note (`core/link.ts`)
