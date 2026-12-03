@@ -1,11 +1,11 @@
-// Records the README demo: a phone-sized walk through the rear-shifting tutorial on a road bike, ending when the
-// cable-tension solution has played (the barrel adjuster turns), then cuts a GIF from it with ffmpeg.
+// Records the README demo: a phone-sized walk through the first steps of the rear-shifting tutorial on a road bike
+// (the bike in the stand, then the gears and the outer limit), then cuts a GIF from it with ffmpeg.
 //
-//   npm run build && npm run demo:gif                 record, then cut from the cable-tension card to the end (about 8 s)
+//   npm run build && npm run demo:gif                 record, then cut from the demo's first card to its last (about 10 s)
 //   npm run demo:gif -- --from <card> --to <card>     cut between two cards (the timeline is printed after recording)
 //   npm run demo:gif -- --reuse --from a --to b       cut again from the last recording, no new recording
 //   options: --demo <name>  --out <file> (the demo's own, docs/media/<name>.gif)  --width 320  --fps 12  --colors 64  --pad 0.3 (s before --from)
-//   (a GIF has 256 colours at most; these settings give about 1.7 MB. More colours or fps grow it quickly.)
+//   (a GIF has 256 colours at most; these settings are the least that still looks fine. More colours or fps grow it quickly.)
 //
 // The stills next to the GIF in docs/media/ are 2x screenshots of three cards of the same walk:
 //   npm run shots -- --only road-stand --card clamp-in-stand,check-high-limit,check-cable-tension
@@ -41,9 +41,10 @@ interface Demo {
   hold: string;
   /** bike questions: fact key -> answer value (else the first answer) */
   answers: Record<string, string>;
-  /** the card on which a problem answer is tapped, and which one: its solution plays and ends the walk */
-  solveCard: string;
-  solveAnswer: string;
+  /** the first card of the GIF (unless --from says otherwise) */
+  from: string;
+  /** the card that ends the walk: the GIF stops just before it appears (unless --to says otherwise) */
+  to: string;
   /** where the GIF goes unless --out says otherwise */
   out: string;
 }
@@ -56,8 +57,8 @@ const DEMOS: Record<string, Demo> = {
     facts: { 'bike.category': 'road_gravel', 'bike.ebike': false, 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.rear_speeds': 11 },
     hold: 'stand',
     answers: { 'drive.barrel_adjuster': 'derailleur' },
-    solveCard: 'check-cable-tension',
-    solveAnswer: 'slow-easier',
+    from: 'clamp-in-stand', // step 1 of 10
+    to: 'check-low-limit', // step 5: the GIF holds steps 1 to 4
     out: 'docs/media/rear-derailleur.gif',
   },
 };
@@ -65,7 +66,7 @@ const D = DEMOS[process.argv.includes('--demo') ? process.argv[process.argv.inde
 if (!D) throw new Error(`no such demo; the demos are: ${Object.keys(DEMOS).join(', ')}`);
 const VIEWPORT = { width: 390, height: 844 };
 const DWELL_MS = 2200; // how long a card stays on screen before the walk goes on
-const SOLUTION_MS = 5500; // how long the solution is watched after the tap
+const END_BEFORE_S = 0.25; // the GIF ends this long before the `to` card appears, so its last picture is the card before
 
 const arg = (name: string, dflt = '') => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] ?? dflt : dflt);
 const flag = (name: string) => process.argv.includes(name);
@@ -106,8 +107,9 @@ async function record(): Promise<Mark[]> {
     const page = await context.newPage();
     const t0 = Date.now();
     const mark = (name: string) => {
-      marks.push({ name, t: (Date.now() - t0) / 1000 });
-      console.log(`  ${(Date.now() - t0) / 1000 < 10 ? ' ' : ''}${((Date.now() - t0) / 1000).toFixed(1)} s  ${name}`);
+      const t = (Date.now() - t0) / 1000;
+      marks.push({ name, t });
+      console.log(`  ${t < 10 ? ' ' : ''}${t.toFixed(1)} s  ${name}`);
     };
     page.on('pageerror', (e) => console.log(`PAGE ERROR: ${e}`));
     await page.goto(`http://localhost:${PORT}/`);
@@ -146,28 +148,10 @@ async function record(): Promise<Mark[]> {
         continue;
       }
       mark(`card ${id}`);
+      if (id === D.to) break;
       await page.waitForTimeout(DWELL_MS);
-      if (id === D.solveCard) {
-        mark(`tap ${D.solveAnswer}`);
-        await page.click(`[data-test="btn-${D.solveAnswer}"]`);
-        // the solution plays its clip (about 4 s) and then holds its last picture; `stage.playing()` stays true
-        // while it loops, so wait a fixed time
-        await page.waitForTimeout(SOLUTION_MS);
-        mark('solution done');
-        break;
-      }
       const next = page.locator('[data-test="next"]');
-      const canGo = async () => (await next.count()) > 0 && !(await next.isDisabled({ timeout: 1000 }));
-      if (!(await canGo())) {
-        const ids: string[] = await page.evaluate(() => (window as any).__app.journey.screen().card?.buttons.map((b: any) => b.id) ?? []);
-        for (const b of ids) {
-          await page.click(`[data-test="btn-${b}"]`);
-          if (await left(v)) break;
-          if (await canGo()) break;
-        }
-      }
-      if ((await view()) !== v) continue;
-      if (!(await canGo())) throw new Error(`stuck on ${v}`);
+      if (!(await next.count()) || (await next.isDisabled({ timeout: 1000 }))) throw new Error(`Next is not available on ${v}: add an answer for it, or end the walk before it`);
       await next.click();
       await left(v);
     }
@@ -183,15 +167,13 @@ async function record(): Promise<Mark[]> {
 }
 
 function encode(marks: Mark[]): void {
-  const find = (key: string, dflt: number) => {
-    if (!key) return dflt;
+  const find = (key: string) => {
     const m = marks.find((x) => x.name === key || x.name === `card ${key}`);
     if (!m) throw new Error(`no mark "${key}" in the timeline: ${marks.map((x) => x.name).join(', ')}`);
     return m.t;
   };
-  const end = marks[marks.length - 1].t;
-  const from = Math.max(0, find(arg('--from', D.solveCard), 0) - Number(arg('--pad', '0.3')));
-  const to = find(arg('--to'), end);
+  const from = Math.max(0, find(arg('--from', D.from)) - Number(arg('--pad', '0.3')));
+  const to = find(arg('--to', D.to)) - END_BEFORE_S;
   const out = resolve(REPO, arg('--out', D.out));
   mkdirSync(join(out, '..'), { recursive: true });
   const fps = arg('--fps', '12');
