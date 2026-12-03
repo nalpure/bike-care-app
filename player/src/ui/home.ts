@@ -2,7 +2,7 @@
 
 import { UNKNOWN, type Value } from '../../../core/conditions.js';
 import { noteLines, noteMeta, notesText } from '../engine/notes.js';
-import type { Bike } from '../../../core/garage.js';
+import { todos, type Bike } from '../../../core/garage.js';
 import type { Note } from '../engine/store.js';
 import type { App } from './app.js';
 import { h, icon, ICON } from '../dom.js';
@@ -36,21 +36,21 @@ function urgencyBadge(u?: string): HTMLElement | null {
 
 export function renderHome(app: App): HTMLElement {
   const c = app.c;
-  const todos = app.store.garage().flatMap((b) => app.store.todos(b).map((f) => ({ b, f })));
+  const open = app.store.garage().flatMap((b) => todos(b).map((f) => ({ b, f })));
   const row = (title: string, sub: string, onclick: () => void, badge?: HTMLElement | null, test?: string) =>
     h('li', h('button.li', { onclick, 'data-test': test }, h('span.tx', h('b', title), sub ? h('span', sub) : null), badge ?? null));
 
   // To-do items come after the repair choices, unless one says not to ride: that one comes first.
-  const todoBlock = todos.length
+  const todoBlock = open.length
     ? h('div.section', { 'data-test': 'todo-block' },
       h('span.eyebrow', 'To do'),
-      h('ul.list', todos.map(({ b, f }) => {
+      h('ul.list', open.map(({ b, f }) => {
         const st = c.inspection(f.inspection)?.states.find((x: any) => x.id === f.state);
         return row(c.jobTitle(f.job!), [b.name, st?.label].filter(Boolean).join(' · '), () => app.openTodo(b, f), urgencyBadge(f.urgency), `todo-${f.job}`);
       })),
     )
     : null;
-  const urgent = todos.some(({ f }) => f.urgency === 'do_not_ride');
+  const urgent = open.some(({ f }) => f.urgency === 'do_not_ride');
   const guides = c.tutorialJobs();
   const check = c.routineCheck();
 
@@ -116,12 +116,12 @@ export function renderGarage(app: App): HTMLElement {
   };
   name.addEventListener('keydown', (e) => e.key === 'Enter' && add());
   const card = (b: Bike) => {
-    const todos = app.store.todos(b).length;
+    const count = todos(b).length;
     return swipeRow(
       h('button.card.bikecard', { onclick: () => app.go({ k: 'bike', id: b.id }), 'data-test': `bike-${b.id}` },
         thumb(app, b),
         h('span.tx',
-          h('div.top', h('b.t', b.name), todos ? h('span.badge', `${todos} to do`) : null),
+          h('div.top', h('b.t', b.name), count ? h('span.badge', `${count} to do`) : null),
           h('span.s', bikeSummary(app, b)),
           redBanner(app, b),
         ),
@@ -173,24 +173,24 @@ export function renderShopTab(app: App): HTMLElement {
 function noteGroups(app: App, notes: Note[]): HTMLElement {
   const groups = new Map<string, Note[]>();
   for (const n of notes) {
-    const k = n.unit ?? n.item ?? n.flow ?? 'general';
+    const k = n.unit ?? 'general';
     groups.set(k, [...(groups.get(k) ?? []), n]);
   }
   return h('div.ngroups', [...groups.values()].reverse().map((g) =>
     h('section.ngroup', { 'data-test': 'note-group' },
-      h('div.ghead', h('b', g[0].title ?? g[0].unit ?? g[0].flow ?? 'General'), h('span.badge', String(g.length))),
-      h('span.s', g[0].unit ?? g[0].flow ?? ''),
+      h('div.ghead', h('b', g[0].title ?? g[0].unit ?? 'General'), h('span.badge', String(g.length))),
+      h('span.s', g[0].unit ?? ''),
       g.map((n) => h('div.note1', { 'data-test': 'note-item' },
         h('p', n.text),
         h('span.s', noteMeta(g, n)),
-        h('details', h('summary.s', 'Details'), noteLines(app.c, n).map((l) => h('p.s', l))),
+        h('details', h('summary.s', 'Details'), noteLines(n).map((l) => h('p.s', l))),
       )),
     )));
 }
 
 export function renderNotes(app: App): HTMLElement {
   const notes = app.store.data.notes;
-  const text = notesText(app.c, notes);
+  const text = notesText(notes);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);

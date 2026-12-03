@@ -7,6 +7,7 @@ import { Sandbox, show, step } from '../../tools/test/helpers.js';
 import { Journey, Session, type Screen } from '../../core/journey.js';
 import { memoryKV, Store, today } from '../src/engine/store.js';
 import { Content } from '../../core/content.js';
+import { todos } from '../../core/garage.js';
 import { check, content } from './bundle.js';
 import { screensOf, walkProfile } from './helpers.js';
 
@@ -99,7 +100,7 @@ describe('profile journeys in the player', () => {
     const g = routine.garage();
     store.apply(g, bike.id);
     Object.assign(session, g.session);
-    const item = store.todos(bike).find((f) => f.job === 'adjust-rear-shifting')!;
+    const item = todos(bike).find((f) => f.job === 'adjust-rear-shifting')!;
     expect(item).toBeDefined();
     // Opened later from the home screen: the job screen, then the tutorial's first pre-step.
     const todo = new Journey(content, world(), { job: item.job!, urgency: item.urgency });

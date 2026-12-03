@@ -3,7 +3,7 @@
 // repair content.
 
 import type { Content } from '../../../core/content.js';
-import { Journey, Session, type Start } from '../../../core/journey.js';
+import { describeJourney, Journey, Session, type Start } from '../../../core/journey.js';
 import { decodeLink } from '../../../core/link.js';
 import type { Value } from '../../../core/conditions.js';
 import type { Bike, Finding } from '../../../core/garage.js';
@@ -487,6 +487,7 @@ export class App {
             unit: ctx.unit,
             title: ctx.title,
             link: currentLink(this) ?? undefined,
+            lines: this.journey ? describeJourney(this.journey) : [],
             bike: this.journey?.bikeName ?? '(none chosen)',
             content_hash: this.c.bundle.content_hash,
           });

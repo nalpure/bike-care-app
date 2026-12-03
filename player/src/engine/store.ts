@@ -3,7 +3,7 @@
 // (for this visit only) when storage is unavailable, full or blocked.
 
 import type { Value } from '../../../core/conditions.js';
-import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult } from '../../../core/garage.js';
+import type { Bike, Finding, GarageResult } from '../../../core/garage.js';
 
 export interface Note {
   id: string;
@@ -14,14 +14,10 @@ export interface Note {
   title?: string;
   /** the link of that screen (`core/link.ts`); a note outside a flow has none */
   link?: string;
+  /** where the flow was when the note was saved (`describeJourney` in core); empty outside a flow */
+  lines: string[];
   bike: string;
   content_hash: string;
-  /** Written by older builds, no longer: they still show and export (`engine/notes.ts`). */
-  flow?: string;
-  item?: string;
-  last?: string[];
-  path?: string[];
-  facts?: Record<string, Value>;
 }
 
 export interface AppData {
@@ -166,20 +162,6 @@ export class Store {
   setFact(bike: Bike, key: string, v: Value | undefined): void {
     if (v === undefined) delete bike.facts[key];
     else bike.facts[key] = v;
-    this.save();
-  }
-
-  addFinding(bike: Bike, f: Finding): void {
-    addFinding(bike, f);
-    this.save();
-  }
-
-  todos(bike: Bike): Finding[] {
-    return todos(bike);
-  }
-
-  clearJob(bike: Bike, job: string, date: string): void {
-    clearJob(bike, job, date);
     this.save();
   }
 

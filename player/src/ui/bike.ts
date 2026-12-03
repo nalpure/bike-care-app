@@ -6,7 +6,7 @@
 import type { Value } from '../../../core/conditions.js';
 import { fitProblem, numberProblem } from '../engine/bikes.js';
 import { redItems, serviceItems, type Light, type ServiceItem } from '../engine/service.js';
-import type { Bike } from '../../../core/garage.js';
+import { todos, type Bike } from '../../../core/garage.js';
 import { today } from '../engine/store.js';
 import type { App } from './app.js';
 import { GROUP_ICON, h, icon, ICON } from '../dom.js';
@@ -260,7 +260,7 @@ export function renderBike(app: App, id: string, back: () => void): HTMLElement 
       pv.append(app.stage.el);
     }
   }
-  const todos = app.store.todos(b);
+  const open = todos(b);
 
   const tabs = h('div.tabs2', { role: 'tablist' }, TABS.map(([k, text]) =>
     h('button', {
@@ -280,7 +280,7 @@ export function renderBike(app: App, id: string, back: () => void): HTMLElement 
         ),
         h('div.bp-main',
           redBanner(app, b),
-          todos.length && ui.tab !== 'service' ? h('div.note', `${todos.length === 1 ? 'One to-do item' : `${todos.length} to-do items`}. See Service.`) : null,
+          open.length && ui.tab !== 'service' ? h('div.note', `${open.length === 1 ? 'One to-do item' : `${open.length} to-do items`}. See Service.`) : null,
           tabs,
           h('div.tabbody', { 'data-tab': ui.tab }, body),
           h('button.link', { 'data-test': 'remove-bike', onclick: () => app.confirmDelete(b, () => (app.view = { k: 'garage' })) }, 'Delete this bike'),
