@@ -215,7 +215,7 @@ function renderQuestion(app: App, j: Journey, s: Extract<Screen, { kind: 'questi
   if (!s.stage || app.store.data.textOnly) return screenWith(app, head, body);
   app.stage.show({
     id: `fact:${s.key}`, bike: app.bikeName, focus: s.stage.focus, show: s.stage.show, view: s.stage.view, animation: s.stage.animation,
-    labels: [], labelsBefore: [], facts: j.bikeFacts,
+    facts: j.bikeFacts,
   });
   return h('section.screen', head,
     h('main.app.exitapp.qapp', { 'data-test': 'question-3d' }, app.stage.el, h('section.side', h('div.scroll', body))),
@@ -528,7 +528,7 @@ function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textO
 function stageView(app: App, card: Card, facts: Record<string, unknown>): StageView {
   return {
     id: `${card.flow}:${card.id}`, chosen: card.chosen, bike: app.bikeName,
-    focus: card.stage.focus, show: card.stage.show, view: card.stage.view, animation: card.stage.animation, labels: card.stage.labels, labelsBefore: card.stage.labelsBefore, facts: facts as StageView['facts'],
+    focus: card.stage.focus, show: card.stage.show, view: card.stage.view, animation: card.stage.animation, scene: card.stage.scene, sceneBefore: card.stage.sceneBefore, facts: facts as StageView['facts'],
   };
 }
 
@@ -623,7 +623,7 @@ function renderExit(app: App, s: Extract<Screen, { kind: 'exit' }>): HTMLElement
   // With something still apart, the stage shows the bike as it is held now (in the stand, hung,
   // upside down), so the user sees what to undo. Optional: the text reads the same without it.
   if (!s.labels.length || app.store.data.textOnly) return screenWith(app, head, body, buttons);
-  app.stage.show({ id: `exit:${s.labels.join(',')}`, bike: app.bikeName, focus: [], labels: s.labels, labelsBefore: s.labels, facts: (app.journey?.bikeFacts ?? {}) });
+  app.stage.show({ id: `exit:${s.labels.join(',')}`, bike: app.bikeName, focus: [], scene: s.scene, facts: (app.journey?.bikeFacts ?? {}) });
   return h('section.screen', head,
     h('main.app.exitapp', app.stage.el, h('section.side', h('div.scroll', body), h('div.cta', buttons))),
   );

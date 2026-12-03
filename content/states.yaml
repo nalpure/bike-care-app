@@ -4,7 +4,7 @@
 # label is set names what to put back and has show_how_from.
 # `scene` is what the 3D view changes while the label is set: `pose` how the bike is held (stand, hung,
 # upside_down; the ways are POSES in catalog/3d.ts) and `hides` the 3D nodes that are off the bike (not drawn).
-# A label without `scene` changes nothing in the 3D view (the bike is drawn as usual, a warning in the console).
+# A label without `scene` changes nothing in the 3D view (the bike is drawn as usual).
 
 states:
   - id: bike_in_stand

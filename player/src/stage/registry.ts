@@ -1,13 +1,11 @@
 // The 3D view's drawing tables: which meshes a node stands for (`NODE_PARTS`, `SPLIT_PARTS`, `HELD_PARTS`),
-// the lookups on them, the pose names (`Pose`) and `stageContent`, which takes the texts and the scenes of the state
-// labels (content/states.yaml `scene`) from the bundle.
+// the lookups on them and the pose names (`Pose`).
 //
 // Pure data and functions, no three.js. The names content may use (nodes, views, clips, motions) are in
 // catalog/3d.ts, which `npm run check` reads too; the bike builder (bike.ts), the views (views.ts) and the
 // clips (anim.ts) must provide every name listed there, and the tests in player/test/stage/ check that.
 
-import { GROUP_NODES, NODES, POSES, POSITIONS } from '../../../catalog/3d.js';
-import type { StageContent } from './types.js';
+import { GROUP_NODES, NODES, POSES } from '../../../catalog/3d.js';
 
 /**
  * Which atomic parts a node stands for. A node not listed here is one part of the same name.
@@ -87,22 +85,4 @@ export function modelOf(node: string, facts: Record<string, unknown>): string {
     .filter((v): v is string | number => (typeof v === 'string' && v.trim() !== '' && v !== 'unknown') || typeof v === 'number')
     .map((v) => String(v).trim())
     .join(' ');
-}
-
-/**
- * What the 3D view reads from the bundle: the part texts (`nodes`, content/nodes.yaml; English, by node id) and the scene of
- * each state label that has one (`states[].scene`, content/states.yaml).
- */
-export function stageContent(bundle: { nodes?: any[]; states?: any[] }): StageContent {
-  const nodes: StageContent['nodes'] = {};
-  for (const n of bundle.nodes ?? []) nodes[n.id] = { label: n.label.en, name: n.name.en, aliases: n.aliases.en, about: n.about.en };
-  const scenes: StageContent['scenes'] = {};
-  // A positional label (`wheel_out.<pos>`) is set as `wheel_out.front` or `.rear`: its scene is stored once per position,
-  // with the position filled into its nodes, so the card-to-scene mapping only meets catalog names.
-  for (const s of bundle.states ?? []) {
-    if (!s.scene) continue;
-    if (!s.id.includes('<pos>')) scenes[s.id] = s.scene;
-    else for (const p of POSITIONS) scenes[s.id.replaceAll('<pos>', p)] = { ...s.scene, ...(s.scene.hides ? { hides: s.scene.hides.map((n: string) => n.replaceAll('<pos>', p)) } : {}) };
-  }
-  return { nodes, scenes };
 }

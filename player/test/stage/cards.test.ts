@@ -146,7 +146,7 @@ describe('3D registry', () => {
     const m = new BikeModel(bikeSpec({ 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.rear_speeds': 11 }), mat);
     const pick = barrelPick(m.spec.bar, undefined);
     const planned = { nodes: ['brake_pad'], views: ['brake_close'], clips: ['brake-squeeze'] };
-    const view = (more: object) => ({ focus: ['chain'], show: ['drivetrain'], labels: [], facts: {}, ...more });
+    const view = (more: object) => ({ focus: ['chain'], show: ['drivetrain'], facts: {}, ...more });
 
     it.each([
       ['focus', { focus: ['brake_pad'] }, 'node "brake_pad"'],
@@ -155,7 +155,7 @@ describe('3D registry', () => {
       ['clip', { animation: { clip: 'brake-squeeze', caption: 'x' } }, 'clip "brake-squeeze"'],
       ['animation target', { animation: { target: 'brake_pad', motion: 'push', caption: 'x' } }, 'node "brake_pad"'],
     ])('a card whose %s is planned falls back to the whole bike and reports it, not as unknown', (_what, more, reported) => {
-      const cs = cardScene(view(more), m, pick, {}, planned);
+      const cs = cardScene(view(more), m, pick, planned);
       expect(cs.planned).toEqual([reported]);
       expect(cs.problems).toEqual([]);
       expect(cs.focus).toEqual([]);
@@ -165,11 +165,11 @@ describe('3D registry', () => {
     });
 
     it('a card with only built names reports nothing planned, and a name neither built nor planned is still unknown', () => {
-      const ok = cardScene(view({ view: 'drive_side', animation: { clip: 'shift-through-gears', caption: 'x' } }), m, pick, {}, planned);
+      const ok = cardScene(view({ view: 'drive_side', animation: { clip: 'shift-through-gears', caption: 'x' } }), m, pick, planned);
       expect(ok.planned).toEqual([]);
       expect(ok.problems).toEqual([]);
       expect(ok.focus).toEqual(['chain']);
-      const bad = cardScene(view({ focus: ['no_such_part', 'brake_pad'] }), m, pick, {}, planned);
+      const bad = cardScene(view({ focus: ['no_such_part', 'brake_pad'] }), m, pick, planned);
       expect(bad.problems).toEqual(['node "no_such_part"']);
       expect(bad.planned).toEqual(['node "brake_pad"']);
     });

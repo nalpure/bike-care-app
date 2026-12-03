@@ -324,7 +324,7 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
   }
 }
 /**
- * Two 3D views on one page share one renderer (stage-dev.html, player/src/stage/dev-views.ts): each view's
+ * Two 3D views on one page share one renderer (stage-dev.html, player/src/dev-views.ts): each view's
  * canvas gets its own picture of its own bike, and each view's framing numbers work.
  */
 async function twoViews(browser: import('playwright').Browser): Promise<Result> {

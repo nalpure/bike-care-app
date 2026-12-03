@@ -12,7 +12,7 @@ import {
   combined, enumerate, factsAhead, findJumpTarget, knownCoverageExit, leadsOf, minutesOf, NeedKey, neverAsked, nextQuestion, readRoutine, resolveDiagnosis, resolveTutorial, skippedBy,
   type DiagnosisRun, type Lead, type PathItem, type Reader, type ToolList, type ToolSetUse, type TutorialRun, mergeTools,
 } from './resolve.js';
-import type { Content } from './content.js';
+import type { Content, Scene } from './content.js';
 import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult } from './garage.js';
 
 // ---------------------------------------------------------------- session
@@ -97,9 +97,11 @@ export interface Card {
   /** "3 of 9" over the user's own path */
   position?: { n: number; of: number };
   warnings: string[];
+  /** session state labels (what is apart or not ready to ride) after this card; the assistant's context */
+  labels: string[];
   jumped: boolean;
-  /** what the 3D stage shows; labels are the state after this card, labelsBefore the state before it */
-  stage: { focus: string[]; show?: string[]; view?: string; animation?: any; labels: string[]; labelsBefore: string[] };
+  /** what the 3D stage shows; `scene` is what the set state labels change after this card, `sceneBefore` before it (a step that sets or clears one shows the change) */
+  stage: { focus: string[]; show?: string[]; view?: string; animation?: any; scene: Scene; sceneBefore: Scene };
 }
 
 export interface ShopSummary {
@@ -137,7 +139,7 @@ export type Screen =
    */
   | { kind: 'tools'; required: string[]; oneOf: ToolSetUse[]; helpful: string[]; ticked: string[]; parts: any[]; holdBy: HoldBy[]; canBack: boolean }
   | { kind: 'card'; card: Card }
-  | { kind: 'exit'; exitKind: ExitKind; message: string; canJump: boolean; putBack: string[]; /** state labels still set; the stage shows the bike as it is held */ labels: string[]; canBack: boolean }
+  | { kind: 'exit'; exitKind: ExitKind; message: string; canJump: boolean; putBack: string[]; /** state labels still set, and what they change in 3D: the stage shows the bike as it is held */ labels: string[]; scene: Scene; canBack: boolean }
   /**
    * wrongBike: a tutorial started on its own (the tutorials list or a garage to-do) does not fit this
    * bike's facts; the UI offers to change the bike. message is the job's not_covered text, '' when none matches.
@@ -392,7 +394,7 @@ export class Journey {
       out.item = scr.card.id;
       out.unit = scr.card.unit;
       out.title = scr.card.title;
-      out.state = scr.card.stage.labels;
+      out.state = scr.card.labels;
     } else if (scr.kind === 'question') {
       out.item = scr.key;
       out.unit = `card:fact:${scr.key}`;
@@ -665,7 +667,7 @@ export class Journey {
       case 'todo':
         return { kind: 'todo', title: s.title, items: todos(this.bike), canBack: this.canBack };
       case 'exit':
-        return { kind: 'exit', exitKind: s.kind, message: s.message, canJump: false, putBack: [], labels: [], canBack: this.canBack };
+        return { kind: 'exit', exitKind: s.kind, message: s.message, canJump: false, putBack: [], labels: [], scene: { hides: [] }, canBack: this.canBack };
     }
   }
 
@@ -718,8 +720,9 @@ export class Journey {
       canBack: this.canBack,
       progress: 0,
       warnings: [],
+      labels: [],
       jumped: false,
-      stage: { ...stage3d(insp, params), labels: [], labelsBefore: [] },
+      stage: { ...stage3d(insp, params), scene: { hides: [] }, sceneBefore: { hides: [] } },
       ...extra,
     };
   }
@@ -1114,6 +1117,7 @@ export class Journey {
         canJump: labels.size > 0 && target !== undefined,
         putBack: [...labels].map((l) => this.c.stateLabel(l)?.put_back).filter(Boolean),
         labels: [...labels],
+        scene: this.c.scene(labels),
         canBack: this.canBack,
       };
     }
@@ -1148,8 +1152,9 @@ export class Journey {
       progress,
       position: { n, of: n + remaining },
       warnings: [...labels].map((l) => this.c.stateLabel(l)?.warning).filter(Boolean),
+      labels: [...labels],
       jumped: t.jumped,
-      stage: { ...stage3d(it.def, t.params), labels: [...labels], labelsBefore: [...this.labelsAt(t, all, p - 1)] },
+      stage: { ...stage3d(it.def, t.params), scene: this.c.scene(labels), sceneBefore: this.c.scene(this.labelsAt(t, all, p - 1)) },
     };
     return { kind: 'card', card };
   }
@@ -1199,7 +1204,7 @@ export class Journey {
     if ('ok' in res && res.ok.exit) {
       const ex = res.ok.exit;
       if (ex.kind === 'not_covered' || ex.kind === 'uncovered') return { kind: 'not-covered', message: ex.message, canBack: this.canBack };
-      return { kind: 'exit', exitKind: ex.kind, message: ex.message, canJump: false, putBack: [], labels: [], canBack: this.canBack };
+      return { kind: 'exit', exitKind: ex.kind, message: ex.message, canJump: false, putBack: [], labels: [], scene: { hides: [] }, canBack: this.canBack };
     }
     if (!t.tools) return this.toolsScreen(t, def);
     if ('need' in res) {
