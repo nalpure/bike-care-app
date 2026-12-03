@@ -4,8 +4,10 @@ A phone app that helps a beginner find out what is wrong with their bike and fix
 
 **[Open the live demo](https://bike-care-app.netlify.app/)** (test build, best on a phone)
 
+[![CI](https://github.com/nalpure/bike-care-app/actions/workflows/ci.yml/badge.svg)](https://github.com/nalpure/bike-care-app/actions/workflows/ci.yml)
+
 <p align="center">
-  <img src="docs/media/rear-derailleur.gif" width="320" alt="Adjusting the rear derailleur: the app asks what the shifting does, then the 3D view shows which part to turn and how">
+  <img src="docs/media/rear-derailleur.gif" width="320" alt="The first four steps of adjusting a rear derailleur: the bike clamped in the stand, shifting through the gears, and the outer limit, each with a 3D view that follows the step">
 </p>
 
 <p align="center">
@@ -16,9 +18,10 @@ A phone app that helps a beginner find out what is wrong with their bike and fix
 
 ## What it does
 
-- Asks about your bike and what is wrong, and walks you through a diagnosis.
-- Guides each repair one card at a time. Every card has a 3D view of the part that moves to show what to do.
-- Keeps a garage of your bikes with their findings and to-dos.
+- **Starts with a diagnosis.** You say what is wrong and answer a few questions; the app finds the cause.
+- **Leads to the tutorial for your bike.** The diagnosis and the details of your bike (gears, handlebar, how you can hold it) pick the right tutorial. Its steps, tools and 3D bike fit your bike, not a generic one.
+- **Interactive, not a manual.** One card at a time, each with a 3D view of the part that moves to show what to do. You answer what you see, and the app tells you what it means and what to do next.
+- **Keeps a garage** of your bikes with their findings and to-dos.
 
 ## Under the hood
 
@@ -66,7 +69,6 @@ flowchart TB
   ui -->|"what to show, pose"| stage
   catalog --> stage
   models --> parts --> lib -->|loaded at start| stage
-  classDef note fill:none,stroke:none,font-style:italic
 ```
 
 The 3D view never reads the content bundle; it gets plain scene data from the screens. One tap, step by step: [docs/architecture/tap-flow.md](docs/architecture/tap-flow.md).
@@ -89,3 +91,7 @@ A test build. The repair steps are unverified drafts, not tested mechanics, and 
 ## Credits
 
 3D parts: "Rigid Bike [Touring Bike]" (https://skfb.ly/pAzTT) by Mohamed Farhan, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/). Changed: split into parts, simplified, re-oriented.
+
+## License
+
+Copyright © 2026 Benedikt Schenk. All rights reserved. The source is public to read, not to reuse; see [LICENSE](LICENSE). The 3D parts keep their own licence, credited above.
