@@ -39,6 +39,7 @@ Look first, then write.
 | to prove a refactor of core or content changed no screen, or see which | `tools/journey-digest.ts` (`--diff`) |
 | several 3D views on one page | one shared `StageRenderer`; example `player/stage-dev.html` |
 | pictures of the running app | `npm run shots` (3D views), `npm run test:e2e` |
+| a GIF of the running app (the README demo) | `npm run demo:gif`; how to add a demo: header of `tools/demo-gif.ts` |
 | a content path as the user sees it | `npm run walk` |
 | a whole flow read once, every card in full | `npm run read` (`build/read/<flow>.md`) |
 | to hand in a task | `pull-request` skill |

@@ -19,7 +19,8 @@
     "parts": "tsx tools/assets/library/build.ts",
     "parts:check": "tsx tools/assets/library/check.ts",
     "parts:mounts": "tsx tools/assets/measure/mounts.ts",
-    "parts:rig": "tsx tools/assets/measure/rd.ts"
+    "parts:rig": "tsx tools/assets/measure/rd.ts",
+    "demo:gif": "tsx tools/demo-gif.ts"
   },
   "dependencies": {
     "ajv": "^8.20.0",
