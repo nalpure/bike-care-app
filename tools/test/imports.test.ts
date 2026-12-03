@@ -22,16 +22,18 @@ function tsFiles(dir: string): string[] {
   return out;
 }
 
+type Spec = { spec: string; typeOnly: boolean }; // typeOnly: `import type` / `export type`, gone at run time
+
 /** Every import specifier in a source text, comments left out. */
-function specifiers(source: string): string[] {
+function specifiers(source: string): Spec[] {
   const text = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
-  const found: string[] = [];
+  const found: Spec[] = [];
   const patterns = [
     /\b(?:import|export)\s[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g, // import x from, import type {..} from, export * from, export {..} from
     /\bimport\s*['"]([^'"]+)['"]/g, // import 'x'
     /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g, // import('x')
   ];
-  for (const re of patterns) for (const m of text.matchAll(re)) found.push(m[1]);
+  for (const re of patterns) for (const m of text.matchAll(re)) found.push({ spec: m[1], typeOnly: /^(?:import|export)\s+type\s/.test(m[0]) });
   return found;
 }
 
@@ -48,7 +50,7 @@ const inside = (path: string, folder: string) => path === folder || path.startsW
 const TOOLS_MAY_IMPORT_PLAYER = (from: string) => from === 'tools/stage-digest.ts' || inside(from, 'tools/assets');
 
 /** One rule per area: returns why `spec` is not allowed in `from`, or null. */
-const RULES: Array<(from: string, spec: string, to: Target) => string | null> = [
+const RULES: Array<(from: string, spec: string, to: Target, typeOnly: boolean) => string | null> = [
   (from, spec, to) => {
     if (!inside(from, 'core')) return null;
     if (to.kind === 'package') return 'core imports no package and no node: module';
@@ -69,6 +71,11 @@ const RULES: Array<(from: string, spec: string, to: Target) => string | null> = 
     if (inside(to.path, 'player/src/ui')) return 'the 3D view (player/src/stage/) does not import player/src/ui/';
     return null;
   },
+  // the engine runs no flow logic: the screens call core/ and hand the engine plain data
+  (from, _spec, to, typeOnly) =>
+    inside(from, 'player/src/engine') && to.kind === 'repo' && inside(to.path, 'core') && !typeOnly
+      ? 'the engine (player/src/engine/) imports only types from core/ (import type)'
+      : null,
   // catalog/ is plain data: it imports nothing at all (no relative path, no package). Any area may import it.
   (from, _spec, _to) => (inside(from, 'catalog') ? 'catalog/ imports nothing at all' : null),
 ];
@@ -79,10 +86,10 @@ describe('import boundaries', () => {
     for (const root of ROOTS) {
       for (const abs of tsFiles(join(REPO, root))) {
         const from = relative(REPO, abs).replaceAll('\\', '/');
-        for (const spec of specifiers(readFileSync(abs, 'utf8'))) {
+        for (const { spec, typeOnly } of specifiers(readFileSync(abs, 'utf8'))) {
           const to = target(abs, spec);
           for (const rule of RULES) {
-            const why = rule(from, spec, to);
+            const why = rule(from, spec, to, typeOnly);
             if (why) offences.push(`${from}: '${spec}' (${why})`);
           }
         }
@@ -102,7 +109,8 @@ describe('import boundaries', () => {
       "import {\n  g,\n  h,\n} from './g.js';",
       "// import x from './commented.js';",
     ].join('\n');
-    expect(specifiers(source).sort()).toEqual(['./a.js', './b.js', './c.js', './d.js', './e.js', './f.js', './g.js']);
+    expect(specifiers(source).map((s) => s.spec).sort()).toEqual(['./a.js', './b.js', './c.js', './d.js', './e.js', './f.js', './g.js']);
+    expect(specifiers(source).filter((s) => s.typeOnly).map((s) => s.spec)).toEqual(['./b.js']);
   });
 });
 

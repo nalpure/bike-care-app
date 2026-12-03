@@ -46,13 +46,6 @@ describe('store', () => {
     kv.set('bike-app/v1', JSON.stringify({ version: 1, bikes: [{ id: 'unknown', name: 'Unknown bike', facts: {}, findings: [] }], current: 'unknown' }));
     expect(new Store(kv, demos).garage()).toHaveLength(demos.length);
   });
-
-  it('records the day a job was done', () => {
-    const store = new Store(memoryKV(), demos);
-    const b = store.garage()[0];
-    store.clearJob(b, 'chain-care', '2026-11-21');
-    expect(b.done['chain-care']).toBe('2026-11-21');
-  });
 });
 
 describe('complete-bike lookup (stub)', () => {

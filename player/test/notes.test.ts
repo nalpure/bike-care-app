@@ -1,11 +1,12 @@
-// A note carries the link of its screen; describeLink reads the link as a few lines, and the exported
-// notes text shows them (see "Notes" in src/engine/CLAUDE.md). Old notes (flow, last, path, facts) still show.
+// A note keeps the lines that describe its screen, written when it is saved (`describeJourney` reads them
+// off the running journey); the exported notes text prints them as they were saved, with no replay
+// (see "Notes" in src/engine/CLAUDE.md).
 
 import { describe, expect, it } from 'vitest';
-import type { Recording } from '../../core/journey.js';
-import * as linkModule from '../../core/link.js';
-import * as notesModule from '../src/engine/notes.js';
+import * as journeyModule from '../../core/journey.js';
+import { Journey, type Recording } from '../../core/journey.js';
 import { encodeLink } from '../../core/link.js';
+import * as notesModule from '../src/engine/notes.js';
 import type { Note } from '../src/engine/store.js';
 import { check, content } from './bundle.js';
 import { walkProfile } from './helpers.js';
@@ -26,80 +27,53 @@ function somewhereInAFlow() {
   return found!;
 }
 
-describe('describeLink', () => {
+describe('describeJourney', () => {
   const at = somewhereInAFlow();
-  const link = encodeLink('https://example.org/app/', at.rec, HASH);
 
-  it('says the bike, flow, screen, cards on the way and facts; no warning when the content is the same', () => {
-    expect(linkModule.describeLink).toBeTypeOf('function');
-    const text = linkModule.describeLink(content, link).join('\n');
-    expect(text).toContain(at.bike);
-    expect(text).toContain(at.ctx.flow);
-    expect(text).toContain(at.ctx.title);
-    expect(text).toContain(at.ctx.path.join(' > '));
+  it('says the flow, the cards on the way and the facts; not the screen or the bike, which the note keeps itself', () => {
+    expect((journeyModule as any).describeJourney).toBeTypeOf('function');
+    const text = (journeyModule as any).describeJourney(Journey.replay(content, at.rec).journey).join('\n');
+    expect(text).toContain(`Flow: ${at.ctx.flow}`);
+    expect(text).toContain(`Cards on the way: ${at.ctx.path.join(' > ')}`);
     const [k, v] = Object.entries(at.ctx.facts)[0] as [string, unknown];
     expect(text).toContain(`${k}=${v}`);
-    expect(text.toLowerCase()).not.toContain('warning');
-  });
-
-  it('warns when the link was made with other content', () => {
-    const other = encodeLink('https://example.org/app/', at.rec, 'someoldhash');
-    const text = linkModule.describeLink(content, other).join('\n');
-    expect(text).toContain('Warning');
-    expect(text).toContain('someoldhash');
-  });
-
-  it('reads a bare hash too, and never throws on a link that is broken or starts what the content does not know', () => {
-    expect(linkModule.describeLink(content, link.slice(link.indexOf('#'))).join('\n')).toContain(at.ctx.title);
-    const unknownStart: Recording = { ...at.rec, start: { tutorial: 'no-such-job', params: {} }, log: [] };
-    for (const bad of ['', 'https://example.org/#r=%%%']) {
-      expect(linkModule.describeLink(content, bad).join('\n')).toMatch(/cannot be read/i);
-    }
-    // the journey shows its "not covered" screen for a job it does not know; it is described like any other
-    expect(linkModule.describeLink(content, encodeLink('https://example.org/', unknownStart, HASH)).join('\n')).toContain('no-such-job');
+    expect(text).not.toContain('Screen:');
+    expect(text).not.toContain('Bike:');
   });
 });
 
 describe('the notes text', () => {
   const at = somewhereInAFlow();
   const link = encodeLink('https://example.org/app/', at.rec, HASH);
-  const fresh: Note = { id: 'n1', date: '2026-02-03T10:20:30.000Z', text: 'Which side is behind?', bike: at.bike, unit: at.ctx.unit, title: at.ctx.title, link, content_hash: HASH };
-  const old: Note = { id: 'n0', date: '2026-01-01T08:00:00.000Z', text: 'Old words', bike: 'Grandma bike', flow: 'old-flow', item: 'old-step', unit: 'card:step:old-step', title: 'Old step', last: ['a', 'b'], path: ['a', 'b', 'c'], facts: { gears: 7 }, content_hash: 'oldhash' };
-  const general: Note = { id: 'n2', date: '2026-02-04T10:00:00.000Z', text: 'General thought', bike: '(none chosen)', content_hash: HASH };
+  // lines no replay of the link could give: the export must print the saved ones
+  const lines = ['Flow: saved-flow', 'Cards on the way: x > y', 'Facts: gears=7'];
+  const inFlow = { id: 'n1', date: '2026-02-03T10:20:30.000Z', text: 'Which side is behind?', bike: 'Blue bike', unit: 'card:step:x', title: 'X', link, lines, content_hash: 'oldhash' } as Note;
+  const general = { id: 'n2', date: '2026-02-04T10:00:00.000Z', text: 'General thought', bike: '(none chosen)', lines: [], content_hash: HASH } as Note;
 
-  it('shows a new note with its text, screen, unit, the lines of its link and the link itself', () => {
+  it('prints a note written in a flow with its screen, bike, content hash, saved lines and link', () => {
     expect(notesModule.notesText).toBeTypeOf('function');
-    const text = notesModule.notesText(content, [fresh]);
-    for (const want of ['Which side is behind?', at.ctx.unit, at.ctx.title, at.bike, at.ctx.flow, at.ctx.path.join(' > '), link]) expect(text).toContain(want);
-    // the old flat fields are not written any more, so nothing of them is invented
-    expect(text).not.toContain('Last steps');
-    expect(text).not.toContain('Details');
+    const text = (notesModule.notesText as any)([inFlow]);
+    for (const want of ['Note: Which side is behind?', 'Screen: card:step:x · X', 'Bike: Blue bike', 'Content: oldhash', ...lines, `Link: ${link}`]) expect(text).toContain(want);
+    expect(text).not.toContain(`Flow: ${at.ctx.flow}`);
+    expect(text.toLowerCase()).not.toContain('warning');
   });
 
-  it('shows an old note by its old fields, and a note outside a flow without a link', () => {
-    const text = notesModule.notesText(content, [old, general]);
-    for (const want of ['Old words', 'card:step:old-step', 'Old step', 'Grandma bike', 'old-flow', 'a > b', 'a > b > c', 'gears=7', 'General thought']) expect(text).toContain(want);
-    expect(text).not.toContain('#r=');
+  it('prints a note outside a flow without a link', () => {
+    const text = (notesModule.notesText as any)([general]);
+    for (const want of ['General thought', 'Bike: (none chosen)', `Content: ${HASH}`]) expect(text).toContain(want);
+    expect(text).not.toContain('Link:');
   });
 
-  it('numbers the notes and says how many and which content', () => {
-    const text = notesModule.notesText(content, [old, fresh, general]);
-    expect(text).toContain('Feedback notes (3)');
-    expect(text).toContain(HASH);
-    for (const n of ['#1', '#2', '#3']) expect(text).toContain(n);
-  });
-
-  it('says the screen once per note, with its unit id and title', () => {
-    const text = notesModule.notesText(content, [fresh]);
-    expect(text.match(/Screen:/g)).toHaveLength(1);
-    expect(text).toContain(`Screen: ${at.ctx.unit} · ${at.ctx.title}`);
-    // the rest of what the link says is still there
-    for (const want of [`Bike: ${at.bike}`, `Flow: ${at.ctx.flow}`, 'Cards on the way:', 'Facts:']) expect(text).toContain(want);
+  it('numbers the notes and says how many; the screen once per note', () => {
+    const text = (notesModule.notesText as any)([inFlow, general]);
+    expect(text).toContain('Feedback notes (2)');
+    for (const n of ['#1', '#2']) expect(text).toContain(n);
+    expect(text.match(/Screen:/g)).toHaveLength(2);
   });
 });
 
 describe('the line under a note in the Notes tab', () => {
-  const mk = (id: string, bike: string, date: string): Note => ({ id, date, text: 't', bike, unit: 'card:step:x', title: 'X', content_hash: HASH });
+  const mk = (id: string, bike: string, date: string) => ({ id, date, text: 't', bike, unit: 'card:step:x', title: 'X', lines: [], content_hash: HASH }) as Note;
 
   it('shows the date only, when the group header already has the screen and the bike is the same', () => {
     expect(notesModule.noteMeta).toBeTypeOf('function');

@@ -1509,6 +1509,13 @@ export class Journey {
 
 }
 
+/** Where a journey is, as a few lines for a feedback note: flow, cards on the way, facts. The note keeps the screen and the bike itself. */
+export function describeJourney(j: Journey): string[] {
+  const ctx = j.context();
+  const facts = Object.entries(ctx.facts).map(([k, v]) => `${k}=${v}`).join(', ');
+  return [`Flow: ${ctx.flow ?? '(none)'}`, `Cards on the way: ${ctx.path.join(' > ') || '(none yet)'}`, `Facts: ${facts || 'none'}`];
+}
+
 /**
  * Why an answer does not fit the screen it would be given on (a link made with other content), or null.
  * The engine ignores such a call; a replay must not, or it would go on from the wrong state.
