@@ -1,6 +1,6 @@
 # 3D stage: guide for agents
 
-3D stays parametric, built from the facts and from parts of real models (owner): no ready-made close-up scenes, no in-app 3D editor. The prototype `legacy/Bikefix-garage-guide v2.html` is the visual reference; keep its look. Each file's header says what it holds and the rules it implements. Read only what you need: `library.md` (library parts), `gaps.md` (what still looks generated), `tools/assets/CLAUDE.md` (parts commands).
+3D stays parametric, built from the facts and from parts of real models (owner): no ready-made close-up scenes, no in-app 3D editor. The first prototype is the visual reference; keep its look. It is no longer in the repo; read it with `git show c84ee64:"legacy/Bikefix-garage-guide v2.html"`. Each file's header says what it holds and the rules it implements. Read only what you need: `library.md` (library parts), `gaps.md` (what still looks generated), `tools/assets/CLAUDE.md` (parts commands).
 
 ## 3D names (home of every fact about them)
 

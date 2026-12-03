@@ -1,6 +1,6 @@
 # Writing content: guide for agents
 
-Read first: `docs/architecture/content-model.md` (the words, and how a flow runs). It and this guide win over anything in `legacy/`. A job's own rules from the owner are in its file's header comment. Every field is in `schema/`; the golden example (`diagnoses/gears-shift-badly.yaml`, `jobs/adjust-rear-shifting.yaml`) shows how they are used. Copy its patterns, not its mechanics: they are unverified. How to change, check and read content: the `change-content` skill.
+Read first: `docs/architecture/content-model.md` (the words, and how a flow runs). A job's own rules from the owner are in its file's header comment. Every field is in `schema/`; the golden example (`diagnoses/gears-shift-badly.yaml`, `jobs/adjust-rear-shifting.yaml`) shows how they are used. Copy its patterns, not its mechanics: they are unverified. How to change, check and read content: the `change-content` skill.
 
 ## Texts
 

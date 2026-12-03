@@ -1,7 +1,7 @@
 # Adjust the rear gears (mechanical rear derailleur).
 # Golden example for the content format: the header, the flow, then the job's own cards.
 # Mechanics are unverified drafts: see content/review/adjust-rear-shifting.md.
-# Raw material for the cards: the prototype in legacy/Bikefix-garage-guide v2.html, rewritten to the writing rules.
+# Raw material for the cards: the first prototype (see player/src/stage/CLAUDE.md), rewritten to the writing rules.
 #
 # Turning: clockwise or counterclockwise, as seen looking at the head of the screw. The barrel
 # adjuster is seen from the side where the cable goes in. Positions are "in line with", not "below",

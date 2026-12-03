@@ -1,4 +1,4 @@
-// Chain path math, ported from the prototype (legacy/Bikefix-garage-guide v2.html, buildPath).
+// Chain path math, ported from the first prototype (buildPath; see CLAUDE.md in this folder).
 // No three.js: plain numbers, so it can be tested in node.
 
 export interface Circle {
