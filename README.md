@@ -18,24 +18,25 @@ flowchart TB
     parts["Parts tools<br/>npm run parts*"]
   end
 
-  core["Flow logic<br/>core/"]
   bundle[("bundle.json<br/>all content, one file")]
   lib[("Parts library<br/>player/public/parts/")]
 
   subgraph app["Runs in the browser"]
     ui["Screens<br/>player/src/ui/"]
+    core["Flow logic<br/>core/"]
     engine["Garage<br/>player/src/engine/"]
     stage["3D view · three.js<br/>player/src/stage/"]
     ls[("localStorage")]
   end
 
   content & profiles & catalog --> check
-  check -->|tests every flow with| core
-  check -->|via Vite| bundle
+  check -. tests flows with .-> core
+  check --> bundle
   bundle -->|loaded at start| ui
   ui -->|taps · next screen| core
   ui --> engine --> ls
   ui -->|"what to show, pose"| stage
   catalog --> stage
   models --> parts --> lib -->|loaded at start| stage
+  classDef note fill:none,stroke:none,font-style:italic
 ```
