@@ -1,7 +1,7 @@
 // The content bundle as the player sees it: the shared index plus small lookups for display.
 // Every text shown to the user comes from here. The player holds no repair text of its own.
 
-import { fillText, UNKNOWN, type Value } from './conditions.js';
+import { fillText, substNames, UNKNOWN, type Value } from './conditions.js';
 import { factOf, indexBundle, posify, type BundleData, type Index } from './resolve.js';
 
 export interface Bundle extends BundleData {
@@ -9,6 +9,15 @@ export interface Bundle extends BundleData {
   content_hash: string;
   notice: string;
   unverified: boolean;
+}
+
+/**
+ * What the set state labels change in the 3D view: `pose` how the bike is held (one of POSES in catalog/3d.ts, the
+ * check's rule unknown-pose; none: on its wheels), `hides` the 3D nodes that are off the bike.
+ */
+export interface Scene {
+  pose?: string;
+  hides: string[];
 }
 
 export class Content {
@@ -82,6 +91,30 @@ export class Content {
   /** The state label definition for a session label such as wheel_out.front. */
   stateLabel(label: string): any | undefined {
     return this.ix.states.get(label) ?? this.ix.states.get(label.replace(/\.(front|rear)$/, '.<pos>'));
+  }
+
+  /**
+   * What a set of session labels changes in the 3D view (each label's `scene`, content/states.yaml): the last pose a
+   * label sets, and every node a label hides, with a positional label's position filled in (wheel_out.front hides
+   * front_wheel). A label without a scene changes nothing.
+   */
+  scene(labels: Iterable<string>): Scene {
+    const out: Scene = { hides: [] };
+    for (const l of labels) {
+      const sc = this.stateLabel(l)?.scene;
+      if (!sc) continue;
+      const pos = l.match(/\.(front|rear)$/)?.[1];
+      if (sc.pose) out.pose = sc.pose;
+      out.hides.push(...substNames<string[]>(sc.hides ?? [], pos ? { pos } : {}));
+    }
+    return out;
+  }
+
+  /** The part texts the 3D view shows when a part is tagged or tapped (content/nodes.yaml; English), by node id. */
+  nodeTexts(): Record<string, { label: string; name: string; aliases: string; about: string }> {
+    const out: ReturnType<Content['nodeTexts']> = {};
+    for (const n of this.bundle.nodes ?? []) out[n.id] = { label: this.t(n.label), name: this.t(n.name), aliases: this.t(n.aliases), about: this.t(n.about) };
+    return out;
   }
 
   inspection(id: string): any | undefined {

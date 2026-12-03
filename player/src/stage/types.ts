@@ -1,6 +1,6 @@
 // What the app tells a 3D stage to show (StageView) and what a stage offers (Stage). The 3D view
-// (three-stage.ts) implements it; the placeholder in ui/stage.ts is the stand-in. Types only (the only import is the type `Pose`).
-import type { Pose } from './registry.js';
+// (three-stage.ts) implements it; the placeholder in ui/stage.ts is the stand-in. Types only, no imports. Everything
+// here is plain data the screens hand over; the view never reads the content bundle.
 
 /** What the user reads about a part (English; the app has no German yet), from the bundle's `nodes` (content/nodes.yaml). */
 export interface NodeText {
@@ -14,19 +14,15 @@ export interface NodeText {
   about: string;
 }
 
-/** The texts the 3D view needs from content, by node id. Made from the bundle by `stageContent` (registry.ts). */
-/** What a state label changes in the scene while it is set (content/states.yaml `scene`). */
+/**
+ * What the set state labels change in the scene (content/states.yaml `scene`), looked up by core (`Content.scene`).
+ * The view never sees the labels themselves.
+ */
 export interface LabelScene {
-  /** how the bike is held */
-  pose?: Pose;
+  /** how the bike is held: one of POSES (catalog/3d.ts; the check's rule unknown-pose rejects any other); none: on its wheels */
+  pose?: string;
   /** 3D nodes that are off the bike (not drawn) */
   hides?: string[];
-}
-
-export interface StageContent {
-  nodes: Record<string, NodeText>;
-  /** by state label id; a label without an entry changes nothing */
-  scenes: Record<string, LabelScene>;
 }
 
 export interface StageView {
@@ -44,10 +40,10 @@ export interface StageView {
   view?: string;
   /** a generic motion on a node, or a named clip */
   animation?: any;
-  /** session state labels (what is apart or not ready to ride) after this card */
-  labels: string[];
-  /** the labels before this card; a step that sets or clears one shows the change */
-  labelsBefore?: string[];
+  /** what the set state labels change after this card; none: on its wheels, nothing off */
+  scene?: LabelScene;
+  /** the same before this card (none: as `scene`); a step that sets or clears a label shows the change */
+  sceneBefore?: LabelScene;
   /** facts of the bike, so the scene can pick parts */
   facts: Record<string, unknown>;
 }

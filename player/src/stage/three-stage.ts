@@ -2,9 +2,10 @@
 // It implements the Stage interface of stage/types.ts. Its element is created once and moved into
 // each card, so the canvas, camera and animation carry on while the text changes.
 //
-// What it shows comes only from the StageView: focus nodes, a named view, an animation, the
-// session state labels and the bike's facts. A name it does not know shows the whole bike
-// without highlight and logs a warning; it never throws into the card.
+// What it shows comes only from the StageView: focus nodes, a named view, an animation, the scene
+// before and after the card (how the bike is held, what is off) and the bike's facts; plus the part
+// texts it is made with. It never reads the content bundle. A name it does not know shows the whole
+// bike without highlight and logs a warning; it never throws into the card.
 //
 // The scene and what moves in it are a ViewScene (view.ts); this class holds the DOM, the card, explore, the
 // garage preview and the renderer.
@@ -12,7 +13,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { h, icon } from '../dom.js';
-import type { NodeText, Stage, StageContent, StageView } from './types.js';
+import type { NodeText, Stage, StageView } from './types.js';
 import { makeAnim, type Anim, type AnimCtx, type Frame } from './anim.js';
 import { bikeSpec, HP, type BikeSpec, type Part } from './bike.js';
 import { StageRenderer } from './renderer.js';
@@ -96,7 +97,7 @@ export class ThreeStage implements Stage {
   private disposed = false;
 
   // what the current card asks for
-  private view: StageView = { focus: [], labels: [], facts: {} };
+  private view: StageView = { focus: [], facts: {} };
   private cardKey = '';
   private cardView: ViewPose | undefined;
   private hotParts = new Set<string>();
@@ -134,14 +135,14 @@ export class ThreeStage implements Stage {
   private idleTimer = 0;
   private last = nowS();
   private first = true;
-  private readonly content: StageContent;
+  private readonly texts: Record<string, NodeText>;
 
   /**
    * A stage with its own renderer (the app), or one that shares `shared` with other stages, to show several 3D views
-   * on one page. `content` holds the part texts from the bundle (`stageContent`, registry.ts). Without WebGL it shows the written steps only.
+   * on one page. `texts`: the part texts by node id, handed over by the app (core's `Content.nodeTexts()`). Without WebGL it shows the written steps only.
    */
-  constructor(shared?: StageRenderer, content: StageContent = { nodes: {}, scenes: {} }) {
-    this.content = content;
+  constructor(shared?: StageRenderer, texts: Record<string, NodeText> = {}) {
+    this.texts = texts;
     this.canvas = h('canvas.gl', { 'aria-hidden': 'true' }) as HTMLCanvasElement;
     this.noglEl = h('div.nogl', { hidden: true });
     this.notReadyEl = h('div.notready', { hidden: true, 'data-test': 'stage-not-ready' }, '3D view not ready');
@@ -276,7 +277,7 @@ export class ThreeStage implements Stage {
       this.cardKey = '';
     }
     const pick = barrelPick(spec.bar, v.facts[BARREL_FACT]);
-    const key = JSON.stringify([v.id, v.focus, v.show, v.view, v.animation, v.labels, v.labelsBefore, pick]);
+    const key = JSON.stringify([v.id, v.focus, v.show, v.view, v.animation, v.scene, v.sceneBefore, pick]);
     const prevChosen = this.view.chosen;
     this.view = v;
     vs.bikeName = v.bike ?? '';
@@ -289,13 +290,12 @@ export class ThreeStage implements Stage {
     this.sol = null;
     vs.barrels = pick;
     const m = vs.model!;
-    const cs = cardScene(v, m, pick, this.content.scenes);
+    const cs = cardScene(v, m, pick);
     // Unknown names: whole bike, no highlight, a warning. A planned name (not built yet) is the same without the
     // warning, it is expected: the view says it is not ready. Never block the card.
     const fallback = cs.problems.length > 0 || cs.planned.length > 0;
     this.notReadyEl.hidden = cs.planned.length === 0;
     if (cs.problems.length) this.warnOnce(`${v.id}|${cs.problems.join()}`, `[stage] ${v.id ?? 'card'}: unknown ${cs.problems.join(', ')}. Showing the whole bike without highlight.`);
-    for (const l of cs.unknownLabels) this.warnOnce(`label|${l}`, `[stage] state label "${l}" has no scene; the bike is drawn as usual.`);
 
     vs.poseAfter = cs.poseAfter;
     vs.poseBefore = cs.poseBefore;
@@ -354,9 +354,9 @@ export class ThreeStage implements Stage {
     if (hadView && !this.exploring && this.v.model) this.v.goCam(this.stepAnim?.view ? this.vpose(this.stepAnim.view) : this.cardView, false);
   }
 
-  /** The texts of a node (from the bundle); a node without text shows its id, which the check's rule node-text prevents. */
+  /** The texts of a node (from content/nodes.yaml); a node without text shows its id, which the check's rule node-text prevents. */
   private text(id: string): NodeText {
-    return this.content.nodes[id] ?? { label: id, name: id, aliases: '', about: '' };
+    return this.texts[id] ?? { label: id, name: id, aliases: '', about: '' };
   }
 
   /** Without WebGL: the names of the parts in focus and the caption, as text. */
@@ -510,7 +510,7 @@ export class ThreeStage implements Stage {
    * (`show`) or `endPreview()` leaves the preview. Calling it again with other facts redraws.
    * There is one stage (one WebGL context), so for a list of bikes use `snapshot`. Without WebGL
    * the host shows a one-line note. `PlaceholderStage` (ui/stage.ts, the Stage type is in stage/types.ts) has no preview: callers check
-   * `'preview' in stage`. The tag shows the node's name (`content`) and `modelOf(node, facts)`, of the node
+   * `'preview' in stage`. The tag shows the node's name (`texts`) and `modelOf(node, facts)`, of the node
    * `previewNode` maps the tapped part to.
    */
   preview(facts: Record<string, unknown>, host: HTMLElement, opts: PreviewOptions = {}): void {
@@ -528,7 +528,7 @@ export class ThreeStage implements Stage {
     const spec = bikeSpec(facts);
     if (JSON.stringify(spec) !== vs.specKey) this.rebuild(spec);
     const m = vs.model!;
-    this.view = { focus: [], labels: [], facts, bike: opts.name };
+    this.view = { focus: [], facts, bike: opts.name };
     vs.bikeName = opts.name ?? '';
     this.cardKey = '';
     this.sol = null;

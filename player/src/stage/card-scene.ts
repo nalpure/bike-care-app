@@ -1,8 +1,8 @@
 // What a card asks the 3D view to show, worked out from its StageView: the names the stage does not know or has not built yet (planned), how the
 // bike is held before and after the step, what is off the bike, which parts are marked and which are drawn, the
-// named view, and where the derailleur rests. What a state label changes (pose, hidden nodes) comes from the scene table
-// it is given (content/states.yaml, `StageContent.scenes`). Also a clip's Frame.scene added to the card's. Pure: no three.js
-// objects are changed here; ThreeStage applies the result.
+// named view, and where the derailleur rests. How the bike is held and what is off comes on the view as two scenes,
+// before and after the card (`StageView.scene`, `sceneBefore`; core looks them up in content/states.yaml). Also a
+// clip's Frame.scene added to the card's. Pure: no three.js objects are changed here; ThreeStage applies the result.
 
 import type { LabelScene, StageView } from './types.js';
 import type { Frame } from './anim.js';
@@ -17,8 +17,6 @@ export interface CardScene {
   problems: string[];
   /** names that are planned (`PLANNED`, catalog/3d.ts) and not built yet, written like `problems`; the same fallback, but expected: no warning, the view says "3D view not ready" */
   planned: string[];
-  /** state labels without a scene (the bike is drawn as usual) */
-  unknownLabels: string[];
   /** the card's focus nodes, without 'bike' (none on a fallback) */
   focus: string[];
   /** the marked parts */
@@ -64,27 +62,17 @@ export function animProblems(a: any, planned: PlannedNames = PLANNED): NameProbl
   return out;
 }
 
-/** The pose and the hidden parts that a set of state labels gives. */
-function sceneOf(labels: string[], scenes: Record<string, LabelScene>, unknown: string[]): { pose: Pose; hides: Set<string> } {
-  let pose: Pose = 'ground';
-  const hides = new Set<string>();
-  for (const l of labels) {
-    const sc = scenes[l];
-    if (!sc) {
-      unknown.push(l);
-      continue;
-    }
-    if (sc.pose) pose = sc.pose;
-    for (const n of sc.hides ?? []) for (const p of partsOf(n)) hides.add(p);
-  }
-  return { pose, hides };
+/** The pose and the hidden parts of a scene; none: on its wheels, nothing off. */
+function sceneOf(sc: LabelScene | undefined): { pose: Pose; hides: Set<string> } {
+  // a pose of POSES: the check's rule unknown-pose rejects any other
+  return { pose: (sc?.pose as Pose | undefined) ?? 'ground', hides: new Set((sc?.hides ?? []).flatMap(partsOf)) };
 }
 
 /**
- * The scene of a card on this bike, with the barrel its facts pick and the scenes of the state labels (`StageContent.scenes`).
+ * The scene of a card on this bike, with the barrel its facts pick.
  * `planned`: the names content may use before they are built (the catalog's `PLANNED`; a test passes its own).
  */
-export function cardScene(v: StageView, m: BikeModel, pick: BarrelPick, scenes: Record<string, LabelScene>, plannedNames: PlannedNames = PLANNED): CardScene {
+export function cardScene(v: StageView, m: BikeModel, pick: BarrelPick, plannedNames: PlannedNames = PLANNED): CardScene {
   const has = (p: string) => m.has(p);
   // Unknown or planned names: whole bike, no highlight. Never block the card.
   const problems: string[] = [];
@@ -99,9 +87,8 @@ export function cardScene(v: StageView, m: BikeModel, pick: BarrelPick, scenes: 
   // How the bike is held, and what is off the bike. A step that sets or clears a label shows
   // the bike held during the step (in the stand while the clamp opens), and a part is hidden
   // only when it is off both before and after the step, so taking it off or putting it on shows.
-  const unknownLabels: string[] = [];
-  const after = sceneOf(v.labels, scenes, unknownLabels);
-  const before = sceneOf(v.labelsBefore ?? v.labels, scenes, unknownLabels);
+  const after = sceneOf(v.scene);
+  const before = sceneOf(v.sceneBefore ?? v.scene);
   const pose: Pose = after.pose !== 'ground' ? after.pose : before.pose;
   const hidden = new Set([...after.hides].filter((p) => before.hides.has(p)));
 
@@ -120,7 +107,7 @@ export function cardScene(v: StageView, m: BikeModel, pick: BarrelPick, scenes: 
     : null;
   const viewName = fallback ? 'whole_bike' : v.view ?? 'whole_bike';
   return {
-    problems, planned, unknownLabels, focus, hot, shown, hidden,
+    problems, planned, focus, hot, shown, hidden,
     poseBefore: before.pose, poseAfter: after.pose, pose, viewName,
     ctxAll: viewName === 'whole_bike' || hot.size === 0,
     // where the derailleur rests on this card

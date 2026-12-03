@@ -73,7 +73,7 @@ export default defineConfig({
   plugins: [contentBundle()],
   server: { fs: { allow: [repo] }, host: true },
   // three.js alone is about 600 kB minified (150 kB gzipped); one chunk is fine for a test build.
-  // stage-dev.html: the developer page with two 3D views side by side (src/stage/dev-views.ts); not linked from the app.
+  // stage-dev.html: the developer page with two 3D views side by side (src/dev-views.ts); not linked from the app.
   build: {
     outDir: resolve(repo, 'dist'), emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 900,
     rollupOptions: { input: { main: resolve(repo, 'player/index.html'), stageDev: resolve(repo, 'player/stage-dev.html') } },
