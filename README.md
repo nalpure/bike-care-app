@@ -40,3 +40,36 @@ flowchart TB
   models --> parts --> lib -->|loaded at start| stage
   classDef note fill:none,stroke:none,font-style:italic
 ```
+
+## What happens when a tester taps an answer
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant UI as Screens (ui/)
+  participant J as Journey (core/)
+  participant S as Store (engine/)
+  participant V as 3D view (stage/)
+  U->>UI: taps an answer
+  UI->>J: action (core records it)
+  UI->>J: screen()
+  J-->>UI: next card
+  opt not a replay
+    UI->>J: garage()
+    J-->>UI: what the garage should hold
+    opt changed since the last write
+      UI->>S: apply(garage)
+      S->>S: write to localStorage
+    end
+  end
+  UI->>V: show(card's 3D view)
+  UI-->>U: next card
+
+  opt any time on a screen: tester leaves a note
+    U->>UI: saves a note
+    UI->>J: describeJourney(), recording()
+    J-->>UI: the steps so far, and what a link needs
+    UI->>S: addNote(text, link, steps)
+    S->>S: write to localStorage
+  end
+```
