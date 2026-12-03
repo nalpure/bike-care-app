@@ -53,6 +53,20 @@ describe('profile journeys in the player', () => {
     expect(screensOf(stop.d).filter((s) => s === 'card derailleur-alignment')).toHaveLength(1);
   });
 
+  it('a card tells the 3D view how the bike is held before and after it (content/states.yaml scene)', () => {
+    const p = cases.find((c) => c.p.id === 'road-bike-stand' && c.j.id === 'chain-falls-off-on-test-ride')!;
+    const cards = new Map<string, any>();
+    walkProfile(content, p.p, p.j, (journey) => {
+      const s = journey.screen();
+      if (s.kind === 'card') cards.set(s.card.id, s.card.stage);
+    });
+    const ground = { hides: [] };
+    const stand = { pose: 'stand', hides: [] };
+    expect(cards.get('clamp-in-stand')).toMatchObject({ sceneBefore: ground, scene: stand });
+    expect(cards.get('check-cable-tension')).toMatchObject({ sceneBefore: stand, scene: stand });
+    expect(cards.get('unclamp-from-stand')).toMatchObject({ sceneBefore: stand, scene: ground });
+  });
+
   it('an unsafe exit with the bike in the stand jumps ahead to putting it back', () => {
     // No content reaches a stop while the bike is held any more (2026-11-26), so the test adds one to a copy.
     const box = new Sandbox();
@@ -75,6 +89,9 @@ describe('profile journeys in the player', () => {
       const d = walkProfile(new Content(JSON.parse(r.bundle!)), p, j);
       expect(d.missing).toBeUndefined();
       expect(d.ending).toBe('stop, jump ahead, bike put back, shop');
+      // the stop screen tells the 3D view how the bike is held now
+      const exit = d.steps.find((s) => s.screen.kind === 'exit')!.screen;
+      expect(exit.kind === 'exit' && exit.scene).toEqual({ pose: 'stand', hides: [] });
     } finally {
       box.dispose();
     }

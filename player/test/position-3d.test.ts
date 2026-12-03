@@ -18,6 +18,8 @@ function walkAt(pos: string): Card[] {
   step.show = ['<pos>_barrel'];
   step.animation = { target: '<pos>_wheel', motion: 'rotate', view: 'drive_side', caption: 'x' };
   step.buttons[0].solution = [{ target: '<pos>_wheel', motion: 'rotate', caption: 'x' }];
+  b.states.push({ id: 'wheel_out.<pos>', scene: { pose: 'stand', hides: ['<pos>_wheel'] } });
+  step.sets = ['wheel_out.<pos>'];
   const variant = {
     id: 'v', profile: 'p', name: 'Test bike', tools: ['bike-stand'], answers: {}, choices: { hold_bike: 'stand' }, params: { pos },
     facts: { 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.barrel_adjuster': 'derailleur' },
@@ -42,6 +44,8 @@ describe('a position in 3D names', () => {
       expect(tapped.stage.show).toEqual([`${pos}_barrel`]);
       expect(tapped.stage.animation).toMatchObject({ target: `${pos}_wheel` });
       expect(tapped.solution?.[0]).toMatchObject({ target: `${pos}_wheel` });
+      // a state label's scene too: wheel_out.<pos> hides <pos>_wheel
+      expect(tapped.stage.scene).toEqual({ pose: 'stand', hides: [`${pos}_wheel`] });
     });
   }
 });
