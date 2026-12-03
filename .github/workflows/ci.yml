@@ -1,0 +1,22 @@
+# The same three checks the repo asks for before a task is done: the content check, the types, the tests.
+# The browser tests (npm run test:e2e) are not run here: they need Chromium with WebGL and take minutes.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run typecheck
+      - run: npm test
