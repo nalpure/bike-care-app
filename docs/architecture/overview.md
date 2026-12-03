@@ -22,7 +22,7 @@ assets-src/ ─► npm run parts ─► player/public/parts/ ─► player/src/s
 | Publishing the test build | `dist/` | `docs/sharing.md` |
 
 - **Generated, never edited by hand:** `build/` (git-ignored), `player/public/parts/`, `player/src/stage/mounts.ts`, `player/src/stage/rd-rig.ts`.
-- `scratch/`: git-ignored, yours (`npm run clean` empties it). `legacy/`: the old prototype, reference only, never imported.
+- `scratch/`: git-ignored, yours (`npm run clean` empties it).
 
 ## Commands
 

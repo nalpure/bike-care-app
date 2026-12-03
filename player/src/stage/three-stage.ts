@@ -1,4 +1,4 @@
-// The 3D stage: a three.js port of the prototype's pinned view (legacy/Bikefix-garage-guide v2.html).
+// The 3D stage: a three.js port of the first prototype's pinned view (see CLAUDE.md in this folder).
 // It implements the Stage interface of stage/types.ts. Its element is created once and moved into
 // each card, so the canvas, camera and animation carry on while the text changes.
 //
