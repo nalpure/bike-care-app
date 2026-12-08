@@ -40,6 +40,23 @@ describe('the intro of a flow', () => {
     expect(s!.difficulty).toBeGreaterThan(0);
   });
 
+  it('ends the routine check with how many checks were looked at, as many as its cards', () => {
+    const j = new Journey(content, worldWith(bike), { check: 'routine-check' });
+    j.startFlow();
+    let cards = 0;
+    for (let guard = 0; guard < 40 && j.screen().kind === 'card'; guard++) {
+      const s = j.screen();
+      if (s.kind !== 'card') break;
+      cards++;
+      j.tap(s.card.buttons[0].id);
+      if (j.screen().kind === 'card') j.next();
+    }
+    const end = j.screen();
+    expect(end.kind).toBe('todo');
+    expect(cards).toBeGreaterThan(1);
+    expect(end.kind === 'todo' && end.looked).toBe(cards);
+  });
+
   it('hands a diagnosis over to its tutorial with the tutorial\'s own intro, from the diagnosis', () => {
     const j = new Journey(content, worldWith(bike), { diagnosis: 'gears-shift-badly' });
     j.startFlow();
