@@ -3,6 +3,7 @@
 
 import { UNKNOWN } from '../../../core/conditions.js';
 import type { Card, Journey, Peek, Screen, ShopSummary } from '../../../core/journey.js';
+import { roughMinutes } from '../../../core/journey.js';
 import type { StageView } from '../stage/types.js';
 import type { App } from './app.js';
 import { bikeTitle } from '../engine/bikes.js';
@@ -94,9 +95,10 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
         if (mark) app.toast('Nice work. Happy riding.');
       };
       const ask = !s.askFixed && s.job && !s.marked;
-      return screenWith(app, top(app, s.title, 'Done', { close: true }), [
+      return echoIntro(screenWith(app, top(app, s.title, 'Done', { close: true }), [
         h('h1.h1', 'Done'),
-        h('p.lead', `Nothing is left apart.${s.minutes ? ` That took about ${s.minutes} minutes of work.` : ''}`),
+        h('p.lead', 'Nothing is left apart.'),
+        s.minutes ? h('div.stats', stat(roughMinutes(s.minutes, s.minutes), 'of work')) : null,
         s.askFixed ? h('h2.h2', 'Did it fix it?') : ask ? h('h2.h2', 'Mark this job as done?') : null,
       ], s.askFixed
         ? [
@@ -111,12 +113,13 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
           : [h('button.btn.primary.wide', { 'data-test': 'done', onclick: () => {
             app.closeJourney();
             app.toast('Nice work. Happy riding.');
-          } }, 'Back to the start')]);
+          } }, 'Back to the start')]), j.kind);
     }
     case 'todo':
-      return screenWith(app, top(app, s.title, 'Result', { close: true }), [
-        h('h1.h1', s.items.length ? 'To do on this bike' : 'All looks fine'),
+      return echoIntro(screenWith(app, top(app, s.title, 'Result', { close: true }), [
+        h('h1.h1', s.items.length ? `${s.items.length} ${plural(s.items.length, 'thing')} to do` : 'All looks fine'),
         s.items.length ? h('p.lead', 'Each item opens what you can do about it.') : h('p.lead', 'The check found nothing to do.'),
+        s.looked ? h('div.stats', stat(String(s.looked), `${plural(s.looked, 'check')} looked at`), stat(String(s.items.length), 'to do')) : null,
         h('ul.list', s.items.map((f) => {
           const st = app.c.inspection(f.inspection)?.states.find((x: any) => x.id === f.state);
           return h('li', h('button.li', { 'data-test': `todo-${f.job}`, onclick: () => app.act((x) => x.openTodo(f), 'next') },
@@ -124,7 +127,7 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
             f.urgency === 'do_not_ride' ? h('span.badge.warn', 'Do not ride') : h('span.badge', 'Soon'),
           ));
         })),
-      ], [h('button.btn.primary.wide', { 'data-test': 'done', onclick: () => app.closeJourney() }, 'Done')]);
+      ], [h('button.btn.primary.wide', { 'data-test': 'done', onclick: () => app.closeJourney() }, 'Done')]), 'routine');
     case 'keep':
       return renderKeep(app, j, s);
     case 'closed':
@@ -140,11 +143,13 @@ const INTRO: Record<Card['flowKind'], { head: string; lead: (title: string) => s
   tutorial: { head: '', lead: () => 'Step by step, with 3D.', what: 'step' },
 };
 
-/** The start of a flow (owner, 2026-12-07): kind, title, what it takes; the end screen echoes it. */
+const plural = (n: number, w: string) => `${n === 1 ? w : `${w}s`}`;
+const stat = (v: string, l: string) => h('div.stat', h('b', v), h('span', l));
+const kindChip = (kind: Card['flowKind']) => h('span.kchip', icon(KIND[kind].icon), KIND[kind].name);
+
+/** The start of a flow (owner, 2026-12-07): kind, title, what it takes; its end screen echoes it (`echoIntro`). */
 function renderIntro(app: App, s: Extract<Screen, { kind: 'intro' }>): HTMLElement {
   const k = INTRO[s.flowKind];
-  const plural = (n: number, w: string) => `${n === 1 ? w : `${w}s`}`;
-  const stat = (v: string, l: string) => h('div.stat', h('b', v), h('span', l));
   return h('section.screen.intro', { 'data-test': `intro-${s.flowKind}` },
     h('div.wh',
       h('button.ib', { 'aria-label': 'Back', 'data-test': 'back', onclick: () => app.back() }, icon(ICON.back)),
@@ -155,7 +160,7 @@ function renderIntro(app: App, s: Extract<Screen, { kind: 'intro' }>): HTMLEleme
       h('div.introicon', icon(KIND[s.flowKind].icon)),
       h('div.chips',
         s.from ? h('span.kchip.from', { 'data-kind': s.from }, icon(KIND[s.from].icon), `From your ${KIND[s.from].name.toLowerCase()}`) : null,
-        h('span.kchip', icon(KIND[s.flowKind].icon), KIND[s.flowKind].name),
+        kindChip(s.flowKind),
       ),
       h('h1.h1', s.flowKind === 'tutorial' ? s.title : k.head),
       h('p.lead', k.lead(s.title)),
@@ -169,6 +174,13 @@ function renderIntro(app: App, s: Extract<Screen, { kind: 'intro' }>): HTMLEleme
     ),
     h('div.cta', h('button.btn.next', { 'data-test': 'intro-start', onclick: () => app.act((x) => x.startFlow(), 'next') }, 'Start')),
   );
+}
+
+/** The end of a flow in the look of its intro: the kind's symbol and chip above the body. */
+function echoIntro(screen: HTMLElement, kind: Card['flowKind'] | undefined): HTMLElement {
+  screen.classList.add('intro');
+  if (kind) screen.querySelector('.scroll')?.prepend(h('div.introicon', icon(KIND[kind].icon)), h('div.chips', kindChip(kind)));
+  return screen;
 }
 
 // ---------------------------------------------------------------- keep what the flow learned
@@ -757,8 +769,9 @@ function renderJob(app: App, s: Extract<Screen, { kind: 'job' }>): HTMLElement {
     s.urgency === 'do_not_ride' ? h('div.note.bad', 'Do not ride the bike until this is fixed.') : null,
     s.findings.length ? h('div.section', h('span.eyebrow', 'What was found'), h('ul.bul', s.findings.map((f) => h('li', f)))) : null,
     s.diy
-      ? h('button.card', { 'data-test': 'diy', onclick: () => app.act((x) => x.jobDiy(), 'next') },
-        h('div.top', h('b.t', 'Do it myself'), h('span.badge.ready', 'Guide')),
+      // in the colour and symbol of the tutorial it leads to (owner, 2026-12-07)
+      ? h('button.card.handover', { 'data-test': 'diy', 'data-kind': 'tutorial', onclick: () => app.act((x) => x.jobDiy(), 'next') },
+        h('div.top', h('b.t', 'Do it myself'), h('span.kchip', icon(KIND.tutorial.icon), KIND.tutorial.name)),
         h('span.s', `${s.diy.minutes ? `${s.diy.minutes} for this bike` : 'Time depends on your bike'}${s.diy.difficulty ? ` · difficulty ${s.diy.difficulty} of 3` : ''}`),
       )
       : h('div.note', 'There is no guide for this yet. A shop can do it.'),

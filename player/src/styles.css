@@ -362,6 +362,9 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .stat span { font-size: 13px; color: var(--ink2); }
 .bikeline { color: var(--ink2); }
 .intro .cta { border-top: 0; }
+.intro .list { margin-top: 6px; }
+/* a choice that hands over to another flow, in that flow's colour ([data-kind] on it) */
+.card.handover { text-align: left; border-color: color-mix(in srgb, var(--kind) 55%, transparent); background: color-mix(in srgb, var(--kind) 10%, var(--panel)); }
 .q .opt[aria-pressed="true"] { background: var(--kind); color: var(--on-kind); border-color: var(--kind); }
 .q .opt[disabled] { cursor: default; }
 /* A good answer: a moment in the flow's colour with a big check, then the next card (ui/flow.ts, OK) */

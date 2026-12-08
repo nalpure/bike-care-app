@@ -169,7 +169,7 @@ export type Screen =
   | { kind: 'shop'; summary: ShopSummary; canBack: boolean }
   /** job: the job the guide did, if any; marked: the user said it is done (`markDone`) */
   | { kind: 'done'; title: string; minutes: number; askFixed: boolean; job?: string; marked: boolean; canBack: boolean }
-  | { kind: 'todo'; items: Finding[]; title: string; canBack: boolean }
+  | { kind: 'todo'; items: Finding[]; title: string; looked: number; canBack: boolean }
   /** Offer to keep what this flow learned: on the garage bike in use, or as a new garage bike. */
   | { kind: 'keep'; learned: Array<[string, Value]>; bike: string | null; findings: number; canBack: boolean }
   | { kind: 'closed' };
@@ -203,13 +203,13 @@ interface TutState {
 
 type Stage =
   | { k: 'diag'; id: string; params: Record<string, string>; i: number; tap?: string; started: boolean }
-  | { k: 'routine'; id: string; i: number; tap?: string; made: number }
+  | { k: 'routine'; id: string; i: number; tap?: string; made: number; looked?: number }
   | { k: 'job'; job: string; urgency?: string; params: Record<string, string> }
   | { k: 'tut'; t: TutState }
   | { k: 'shop'; summary: ShopSummary }
   | { k: 'not-covered'; message: string; job?: string }
   | { k: 'done'; title: string; minutes: number; askFixed: boolean; job?: string; marked: boolean }
-  | { k: 'todo'; title: string }
+  | { k: 'todo'; title: string; looked: number }
   | { k: 'exit'; kind: ExitKind; message: string; job?: string }
   | { k: 'closed' };
 
@@ -702,7 +702,7 @@ export class Journey {
       case 'done':
         return { kind: 'done', title: s.title, minutes: s.minutes, askFixed: s.askFixed, job: s.job, marked: s.marked, canBack: this.canBack };
       case 'todo':
-        return { kind: 'todo', title: s.title, items: todos(this.bike), canBack: this.canBack };
+        return { kind: 'todo', title: s.title, items: todos(this.bike), looked: s.looked, canBack: this.canBack };
       case 'exit':
         return { kind: 'exit', exitKind: s.kind, message: s.message, canJump: false, putBack: [], labels: [], scene: { hides: [] }, canBack: this.canBack };
     }
@@ -992,7 +992,7 @@ export class Journey {
       s.i++;
     }
     if (s.i >= items.length) {
-      this.st.stage = { k: 'todo', title: this.c.ix.checks.get(s.id)?.title ?? 'Routine check' };
+      this.st.stage = { k: 'todo', title: this.c.ix.checks.get(s.id)?.title ?? 'Routine check', looked: s.looked ?? 0 };
       return this.screen();
     }
     const it = items[s.i];
@@ -1017,6 +1017,7 @@ export class Journey {
     this.recordFinding(it.inspect, s.tap, it.pos, lead, s.id);
     if (!it.pos) this.session.answers[it.key] = s.tap;
     if (lead) s.made++;
+    s.looked = (s.looked ?? 0) + 1;
     s.i++;
     s.tap = undefined;
   }
