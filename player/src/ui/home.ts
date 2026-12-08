@@ -5,7 +5,7 @@ import { noteLines, noteMeta, notesText } from '../engine/notes.js';
 import { todos, type Bike } from '../../../core/garage.js';
 import type { Note } from '../engine/store.js';
 import type { App } from './app.js';
-import { h, icon, ICON } from '../dom.js';
+import { h, icon, ICON, KIND } from '../dom.js';
 import { redBanner } from './bike.js';
 import { swipeRow } from './swipe.js';
 
@@ -54,40 +54,47 @@ export function renderHome(app: App): HTMLElement {
   const guides = c.tutorialJobs();
   const check = c.routineCheck();
 
+  // Three doors, one per kind of flow, in its colour (owner, 2026-12-07); symptoms and guides grouped by area.
   return h('section.screen',
     brand(app, 'Repair'),
     h('div.scroll',
       urgent ? todoBlock : null,
-      h('div.section',
-        h('h1.h1', 'What is wrong?'),
-        h('div.symptoms', c.diagnoses().map((d) =>
-          h('button.card.symptom', { 'data-test': `diagnosis-${d.id}`, onclick: () => app.start({ diagnosis: d.id }) },
-            h('b.t', d.symptom),
-            h('span.s', 'A few checks to find the cause'),
-          ))),
-        h('p.lead', 'Not sure? Ask the assistant with the sparkle button.'),
-      ),
       check
-        ? h('div.section',
-          h('span.eyebrow', 'Check the whole bike'),
-          h('button.card', { 'data-test': 'routine', onclick: () => app.start({ check: check.id }) },
+        ? door('routine', 'Check my bike', [
+          h('button.card.symptom', { 'data-test': 'routine', onclick: () => app.start({ check: check.id }) },
             h('b.t', check.title),
             h('span.s', 'Look over the bike. Anything that needs work lands on its to-do list.'),
           ),
-        )
+        ])
         : null,
+      door('diagnosis', 'Something is wrong', [
+        ...areas(c.byArea(c.diagnoses()), (list) => h('div.symptoms', list.map((d) =>
+          h('button.card.symptom', { 'data-test': `diagnosis-${d.id}`, onclick: () => app.start({ diagnosis: d.id }) },
+            h('b.t', d.symptom),
+            h('span.s', 'A few checks to find the cause'),
+          )))),
+        h('p.lead', 'Not sure? Ask the assistant with the sparkle button.'),
+      ]),
       urgent ? null : todoBlock,
       guides.length
-        ? h('details.guides', { 'data-test': 'guides' },
-          h('summary', h('span', 'All guides'), h('span.badge', String(guides.length))),
-          h('ul.list', guides.map((j) => {
-            const t = c.ix.tutorials.get(j.tutorial);
-            return row(j.title, t?.difficulty ? `Difficulty ${t.difficulty} of 3` : '', () => app.start({ tutorial: j.tutorial }), null, `tutorial-${j.tutorial}`);
-          })),
-        )
+        ? door('tutorial', 'Fix something', areas(c.byArea(guides), (list) => h('ul.list.guides', { 'data-test': 'guides' }, list.map((j) => {
+          const t = c.ix.tutorials.get(j.tutorial);
+          return row(j.title, t?.difficulty ? `Difficulty ${t.difficulty} of 3` : '', () => app.start({ tutorial: j.tutorial }), null, `tutorial-${j.tutorial}`);
+        }))))
         : null,
     ),
   );
+}
+
+/** A door of the repair menu: the kind's symbol and colour, a heading, then its choices. */
+function door(kind: keyof typeof KIND, title: string, body: HTMLElement[]): HTMLElement {
+  return h('div.section.door', { 'data-kind': kind, 'data-test': `door-${kind}` }, h('h2.doorhead', icon(KIND[kind].icon), title), body);
+}
+
+/** Groups of a door, each under its area's name; without a name while there is only one area. */
+function areas(groups: Array<{ area: string; items: any[] }>, list: (items: any[]) => HTMLElement): HTMLElement[] {
+  if (groups.length === 1) return [list(groups[0].items)];
+  return groups.flatMap((g) => [h('span.eyebrow', g.area), list(g.items)]);
 }
 
 // ---------------------------------------------------------------- garage
@@ -211,7 +218,7 @@ export function renderNotes(app: App): HTMLElement {
   return h('section.screen',
     brand(app, 'Notes'),
     h('div.scroll',
-      h('p.lead', 'Your feedback on this test build. Tap "Note" on any step to add one. Send them to the team when you are done.'),
+      h('p.lead', 'Your feedback on this test build. On any step, tap Help, then "Tell us", to add one. Send them to the team when you are done.'),
       notes.length ? noteGroups(app, notes) : h('div.note', 'No notes yet.'),
       notes.length ? h('div.field',
         h('span.lbl', 'Text to send'),

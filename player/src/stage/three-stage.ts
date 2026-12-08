@@ -75,8 +75,6 @@ export class ThreeStage implements Stage {
   private capEl: HTMLElement;
   private noteEl: HTMLElement;
   private noglEl: HTMLElement;
-  /** "3D view not ready", shown on a card that names a planned 3D name (not built yet); its own element, `noteEl` is overwritten by picking */
-  private notReadyEl: HTMLElement;
   private pname: HTMLElement;
   private palias: HTMLElement;
   private pdesc: HTMLElement;
@@ -145,7 +143,6 @@ export class ThreeStage implements Stage {
     this.texts = texts;
     this.canvas = h('canvas.gl', { 'aria-hidden': 'true' }) as HTMLCanvasElement;
     this.noglEl = h('div.nogl', { hidden: true });
-    this.notReadyEl = h('div.notready', { hidden: true, 'data-test': 'stage-not-ready' }, '3D view not ready');
     this.tagsEl = h('div.tags3d', { 'aria-hidden': 'true' });
     this.capEl = h('div.cap', { 'aria-live': 'polite', 'data-test': 'stage-caption' });
     this.noteEl = h('div.stnote');
@@ -157,7 +154,7 @@ export class ThreeStage implements Stage {
     this.ptag = h('div.ptag', { 'aria-live': 'polite', 'data-test': 'preview-tag' });
     this.pfull = h('button.fab', { 'data-test': 'preview-full', onclick: () => this.setFull(!this.el.classList.contains('full')) }) as HTMLButtonElement;
     this.el = h('section.stage.stage3d', { 'aria-label': '3D view of the bike', 'data-test': 'stage' },
-      this.canvas, this.noglEl, this.notReadyEl, this.tagsEl, this.ptag, this.capEl, this.noteEl,
+      this.canvas, this.noglEl, this.tagsEl, this.ptag, this.capEl, this.noteEl,
       h('div.pfabs', this.pfull),
       h('div.fabs',
         h('button.fab', { 'aria-label': 'Replay animation', 'data-test': 'replay', onclick: () => this.replay() }, icon(ICON_REPLAY)),
@@ -208,8 +205,8 @@ export class ThreeStage implements Stage {
     const themeObs = new MutationObserver(() => this.readColors());
     const sizeObs = new ResizeObserver(() => this.resize());
     this.stops.push(() => off.abort(), () => themeObs.disconnect(), () => sizeObs.disconnect(), () => controls.dispose());
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.readColors(), { signal: off.signal });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    // the highlight takes the open flow's colour (data-kind on <html>, palette.css)
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-kind'] });
     document.fonts?.ready.then(() => this.v.model?.redrawDecal());
     sizeObs.observe(this.el);
     document.addEventListener('keydown', (e) => {
@@ -245,7 +242,7 @@ export class ThreeStage implements Stage {
 
   private readColors(): void {
     const cs = getComputedStyle(document.documentElement);
-    this.v.setColours((n, d) => cs.getPropertyValue(n).trim() || d);
+    this.v.setColours((n) => cs.getPropertyValue(n).trim());
   }
 
   private rebuild(spec: BikeSpec): void {
@@ -291,11 +288,9 @@ export class ThreeStage implements Stage {
     vs.barrels = pick;
     const m = vs.model!;
     const cs = cardScene(v, m, pick);
-    // Unknown names: whole bike, no highlight, a warning. A planned name (not built yet) is the same without the
-    // warning, it is expected: the view says it is not ready. Never block the card.
-    const fallback = cs.problems.length > 0 || cs.planned.length > 0;
-    this.notReadyEl.hidden = cs.planned.length === 0;
-    if (cs.problems.length) this.warnOnce(`${v.id}|${cs.problems.join()}`, `[stage] ${v.id ?? 'card'}: unknown ${cs.problems.join(', ')}. Showing the whole bike without highlight.`);
+    // Unknown names (content the check has not passed): whole bike, no highlight, a warning. Never block the card.
+    const fallback = cs.problems.length > 0;
+    if (fallback) this.warnOnce(`${v.id}|${cs.problems.join()}`, `[stage] ${v.id ?? 'card'}: unknown ${cs.problems.join(', ')}. Showing the whole bike without highlight.`);
 
     vs.poseAfter = cs.poseAfter;
     vs.poseBefore = cs.poseBefore;
@@ -330,9 +325,8 @@ export class ThreeStage implements Stage {
     if (!this.gl || !this.v.model) return;
     const list: Playing[] = [];
     for (const a of anims ?? []) {
-      const p = animProblems(a);
-      const bad = p.unknown.length > 0 || p.planned.length > 0;
-      if (p.unknown.length) this.warnOnce(`sol|${JSON.stringify(a)}`, `[stage] solution ${JSON.stringify(a)} names something the stage does not have; showing its caption only.`);
+      const bad = animProblems(a).length > 0;
+      if (bad) this.warnOnce(`sol|${JSON.stringify(a)}`, `[stage] solution ${JSON.stringify(a)} names something the stage does not have; showing its caption only.`);
       list.push({ anim: bad ? undefined : makeAnim(a, this.animCtx()), caption: a.caption ?? '', view: bad ? undefined : a.view });
     }
     if (!list.length) return;

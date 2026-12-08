@@ -7,13 +7,13 @@ Read first: `docs/architecture/content-model.md` (the words). Every rule the che
 1. Load and schema (`lib/content.ts`, `jobfile.ts`, `schema.ts`, `yamlfile.ts`).
 2. References and static rules (`lib/refs.ts`).
 3. Expand, simulate, coverage, profile journeys (`lib/expand.ts`, `core/resolve.ts`, `lib/flows.ts`, `lib/journey-file.ts`).
-4. Output (`lib/todo3d.ts`, `output.ts`, `render.ts`, `bundle.ts`).
+4. Output (`output.ts`, `render.ts`, `bundle.ts`).
 
 - **An error in stage 2 stops the walks**, so a test of a profile rule needs content whose references are sound.
 - **Job files are expanded at load time** (`lib/jobfile.ts`), so everything after stage 1 sees the old shapes: a tutorial, its cases (one per way, named after it) and steps. The tutorial and cases are views of the job file (`YamlFile.toDoc` maps their paths into it): always get lines through `lineAt(file, path)`, never from `file.doc` with their paths. The header's `choices` become the tutorial's `choices` (ids) and `offers` (the options a job limits a choice to); every enumeration of a tutorial passes `t.def.offers` to `enumerate` (`lib/expand.ts`), which drops the options not offered.
 - **Core is shared with the player:** change it only with the player in mind (`core/CLAUDE.md`). The check writes no journey files; a change to core shows in a `tools/journey-digest.ts` diff (`--diff`, before and after), not in a committed file. `npm test` does not fail on its own when a journey changes, only when an ending in `test/check.test.ts` does.
 - **Flow variants** (`lib/variants.ts`: every test bike x each holding option x each position, walked with default taps) are not run by the check; `journey-digest.ts` and `player/test/phases.test.ts` run them.
-- **3D to-dos** (`lib/todo3d.ts`, rule and meaning: `player/src/stage/CLAUDE.md`): `unknown3d` (`lib/refs.ts`) treats a planned name as known. A test declares its own names with `RunOptions.catalog` (`sandbox.run(false, { planned: { nodes: new Set(['x']) } })`).
+- **3D names:** only built names (`catalog/3d.ts`) pass `unknown3d` (`lib/refs.ts`). A test declares its own built names with `RunOptions.catalog` (`sandbox.run(false, { nodes: new Set(['x']) })`).
 - **Speed:** `test/speed.test.ts` runs the check on made-up brake-sized content (sizes as constants at its top) and fails when the CPU time passes `CPU_LIMIT_MS` or the path count differs from `EXPECTED_PATHS`; set both anew on purpose when you change the resolver or the sizes.
 - **A new rule:** add it to `lib/rules.ts` with a one-line meaning, report it through `lib/issues.ts`, and add a test in `test/rules.test.ts` (rules broken on purpose; `test/check.test.ts` holds the real content and job files; `test/helpers.ts` copies the content to a temp folder so a test can break it).
 - **A schema change touches:** `schema/*.schema.json`, the content, `render.ts` and `flow-file.ts` (so `npm run walk` and `npm run read` show the new field), the bundle, and the player if it reads the field. Say any bundle change in your final message.

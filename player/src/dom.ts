@@ -65,4 +65,18 @@ export const ICON = {
   ask: 'M4 5h16v11H9l-5 4z|M9 10h.01M12 10h.01M15 10h.01',
   // two sparkles: the usual sign of an AI helper
   ai: 'M10 3.5l1.9 5.6 5.6 1.9-5.6 1.9L10 18.5l-1.9-5.6L2.5 11l5.6-1.9z|M18.5 3l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z|M18 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z',
+  help: 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0|M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7|M12 17h.01',
+  up: 'M5 15l7-7 7 7',
+  send: 'M4 12l16-8-6 16-2.5-6.5z|M11.5 13.5L20 4',
+  /** the three kinds of flow (owner, 2026-12-07: each its own symbol) */
+  routine: 'M8 4h8v3H8z|M8 5.5H5.5V21h13V5.5H16|M8.5 13.5l2.5 2.5 4.5-5',
+  diagnosis: 'M10.5 10.5m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0|M15 15l5 5',
+  tutorial: 'M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17l3 3 5.5-5.5a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z',
+};
+
+/** The name and symbol of each kind of flow, for chips and doors. */
+export const KIND: Record<'routine' | 'diagnosis' | 'tutorial', { name: string; icon: string }> = {
+  routine: { name: 'Routine check', icon: ICON.routine },
+  diagnosis: { name: 'Diagnosis', icon: ICON.diagnosis },
+  tutorial: { name: 'Tutorial', icon: ICON.tutorial },
 };

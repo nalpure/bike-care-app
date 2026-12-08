@@ -1,42 +1,10 @@
-/* Look and feel taken from the first prototype (see player/src/stage/CLAUDE.md). */
+/* Colours: palette.css (always dark). Layout and type here. */
 :root {
-  --bg: #E9EDF0;
-  --panel: #F7F9FA;
-  --ink: #14202A;
-  --ink2: #4F5E6A;
-  --line: #C9D2D8;
-  --accent: #F2B600;
-  --accent-ink: #1A1500;
-  --accent-text: #7A5800;
-  --good: #1E9E5A;
-  --bad: #D6453D;
-  --bad-text: #B3261E; /* red text on a panel or a --bad tint */
-  --stage: #DCE3E8;
-  --stage2: #C9D4DB;
-  --part: #5C6D7B;
-  --contour: #1F5FBF; /* 3D view: the rest outline a clip draws; neither the highlight nor --bad */
   --f-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
   --f-body: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --gutter: max(16px, env(safe-area-inset-left, 0px));
   --gutter-r: max(16px, env(safe-area-inset-right, 0px));
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0E151B; --panel: #151E26; --ink: #E8EEF2; --ink2: #9AA9B5; --line: #28343E;
-    --accent: #FFC71F; --accent-ink: #1A1500; --accent-text: #FFC71F;
-    --good: #34C77B; --bad: #FF6B5E; --bad-text: #FF8A80;
-    --stage: #0A1015; --stage2: #18232C; --part: #8998A5; --contour: #6FC3FF;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0E151B; --panel: #151E26; --ink: #E8EEF2; --ink2: #9AA9B5; --line: #28343E;
-  --accent: #FFC71F; --accent-ink: #1A1500; --accent-text: #FFC71F;
-  --good: #34C77B; --bad: #FF6B5E; --bad-text: #FF8A80;
-  --stage: #0A1015; --stage2: #18232C; --part: #8998A5; --contour: #6FC3FF;
-  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -49,7 +17,7 @@ body {
 }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--kind); outline-offset: 2px; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 
@@ -72,7 +40,7 @@ ul { list-style: none; }
 .tabbar button { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; font: 600 12px/1 var(--f-body); color: var(--ink2); position: relative; }
 .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabbar button[aria-current="page"] { color: var(--ink); }
-.tabbar button[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+.tabbar button[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--kind); }
 
 .wh { display: flex; align-items: center; gap: 6px; padding-block: 6px 2px; flex: none; margin-left: -8px; }
 .wh .t { flex: 1; min-width: 0; }
@@ -84,7 +52,7 @@ ul { list-style: none; }
 .cta { flex: none; padding-block: 10px calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); }
 .cta small { color: var(--ink2); font-size: 13px; text-align: center; }
 .btn { min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; font-size: 16px; }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary { background: var(--kind); color: var(--on-kind); border-color: var(--kind); }
 .btn.wide { width: 100%; }
 .btn[disabled] { opacity: .45; cursor: default; }
 .link { background: none; border: 0; padding: 8px 0; text-decoration: underline; color: var(--ink2); font-size: 14px; text-align: left; }
@@ -96,7 +64,7 @@ ul { list-style: none; }
 .li .tx b { display: block; font-size: 17px; line-height: 1.25; }
 .li .tx span { display: block; font-size: 14px; color: var(--ink2); }
 .badge { flex: none; font: 500 10px/1 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; padding: 5px 7px; border-radius: 6px; background: var(--stage2); color: var(--ink2); }
-.badge.ready { background: var(--accent); color: var(--accent-ink); }
+.badge.ready { background: var(--kind); color: var(--on-kind); }
 .badge.warn { background: color-mix(in srgb, var(--bad) 22%, var(--panel)); color: var(--ink); }
 
 .card { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -105,7 +73,7 @@ button.card { width: 100%; text-align: left; }
 .card b.t { font-family: var(--f-display); font-size: 22px; line-height: 1.05; }
 .card .s { font-size: 14px; color: var(--ink2); }
 .bikes { display: flex; flex-direction: column; gap: 10px; }
-.note { border-radius: 10px; padding: 10px 12px; font-size: 14px; background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.note { border-radius: 10px; padding: 10px 12px; font-size: 14px; background: color-mix(in srgb, var(--kind) 16%, var(--panel)); border: 1px solid color-mix(in srgb, var(--kind) 45%, var(--line)); }
 .note.bad { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
 .section { display: flex; flex-direction: column; gap: 8px; }
 
@@ -113,7 +81,7 @@ button.card { width: 100%; text-align: left; }
 .field > label, .field > .lbl { font-weight: 600; font-size: 15px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .cb { min-height: 44px; padding: 6px 14px; text-align: left; line-height: 1.25; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; font-size: 15px; }
-.cb[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.cb[aria-pressed="true"] { background: var(--kind); color: var(--on-kind); border-color: var(--kind); }
 .text { min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); padding: 0 14px; width: 100%; }
 textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .row2 { display: flex; gap: 8px; }
@@ -121,8 +89,8 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 
 .tick { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 2px; border: 0; background: none; text-align: left; min-height: 58px; }
 .tick .box { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--ink2); display: grid; place-items: center; }
-.tick .box svg { width: 16px; height: 16px; stroke: var(--accent-ink); fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
-.tick[aria-checked="true"] .box { background: var(--accent); border-color: var(--accent); }
+.tick .box svg { width: 16px; height: 16px; stroke: var(--on-kind); fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.tick[aria-checked="true"] .box { background: var(--kind); border-color: var(--kind); }
 .tick[aria-checked="true"] .box svg { opacity: 1; }
 .tick .tx { flex: 1; min-width: 0; }
 .tick .tx b { display: block; font-size: 16px; line-height: 1.25; }
@@ -131,10 +99,10 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .group > * { border-bottom: 1px solid var(--line); }
 
 .progress { height: 4px; border-radius: 2px; background: var(--line); flex: none; overflow: hidden; }
-.progress i { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width .25s; }
+.progress i { display: block; height: 100%; border-radius: 2px; background: var(--kind); transition: width .25s; }
 .qopts { display: flex; flex-direction: column; gap: 10px; }
 .opt { min-height: 52px; text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; font-size: 16px; line-height: 1.3; display: flex; align-items: center; gap: 12px; }
-.opt[aria-pressed="true"] { border-color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-text); }
+.opt[aria-pressed="true"] { border-color: var(--kind); box-shadow: inset 0 0 0 1px var(--kind); }
 .opt .pic { flex: none; width: 52px; height: 52px; border-radius: 10px; background: var(--stage2); display: grid; place-items: center; color: var(--ink2); font: 500 9px/1.1 var(--f-mono); text-transform: uppercase; text-align: center; }
 .opt .ol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .opt .ol small { font-weight: 400; font-size: 14px; color: var(--ink2); }
@@ -143,11 +111,8 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .h2q { font-family: var(--f-display); font-weight: 700; font-size: 30px; line-height: 1.05; text-wrap: balance; }
 
 /* ---------- guide (card screen) ---------- */
-.gtop { flex: none; display: flex; align-items: center; gap: 6px; padding-block: 4px; margin-left: -8px; }
-.gtop .t { flex: 1; min-width: 0; font: 500 11px/1.25 var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .toggle { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; font-weight: 600; }
 .linkfield { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 95; padding: 8px; font-size: 12px; }
-.toggle[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
 .app { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 .stage {
@@ -155,9 +120,13 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
   background: radial-gradient(ellipse at 50% 35%, var(--stage2), var(--stage));
   border: 1px solid var(--line);
 }
+/* In a flow, a very soft light in the flow's colour behind the bike (owner, 2026-12-07). CSS only: costs nothing per frame. */
+[data-kind] .stage {
+  background: radial-gradient(ellipse 55% 50% at 50% 48%, color-mix(in srgb, var(--kind) 10%, transparent), transparent 75%), radial-gradient(ellipse at 50% 35%, var(--stage2), var(--stage));
+}
 .stage .ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center; color: var(--ink2); }
 .stage .ph .tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.tag { background: var(--accent); color: var(--accent-ink); font: 500 10px/1 var(--f-mono); letter-spacing: .03em; padding: 4px 6px; border-radius: 5px; white-space: nowrap; }
+.tag { background: var(--kind); color: var(--on-kind); font: 500 10px/1 var(--f-mono); letter-spacing: .03em; padding: 4px 6px; border-radius: 5px; white-space: nowrap; }
 .tag.off { background: var(--stage2); color: var(--ink2); text-decoration: line-through; }
 /* 3D stage (three.js), from the prototype */
 .stage3d .gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
@@ -171,9 +140,6 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .stage3d .cap.long { white-space: normal; text-transform: none; letter-spacing: 0; font: 500 13px/1.35 var(--f-body); width: calc(100% - 20px); text-wrap: pretty; }
 .stage3d .stnote { left: 12px; bottom: 14px; color: var(--ink2); max-width: calc(100% - 120px); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage3d .stnote.pick { color: var(--ink); background: var(--panel); border: 1px solid var(--line); padding: 6px 8px; border-radius: 8px; left: 10px; bottom: 12px; }
-/* a card that names a 3D part or view not built yet (PLANNED in catalog/3d.ts): the whole bike, and this */
-.stage3d .notready { position: absolute; left: 12px; top: 10px; font: 500 10px/1 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); background: var(--panel); border: 1px solid var(--line); padding: 6px 8px; border-radius: 8px; pointer-events: none; }
-.stage3d .notready[hidden] { display: none; }
 .stage3d .fabs { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 8px; }
 .stage3d .tags3d { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .stage3d .tags3d .tag { position: absolute; left: 0; top: 0; padding: 3px 5px; will-change: transform; opacity: 0; transition: opacity .5s; }
@@ -184,7 +150,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .stage3d .xbottom { bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 .stage3d .seg { display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); min-width: 0; }
 .stage3d .seg button { border: 0; background: none; min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.stage3d .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.stage3d .seg button[aria-pressed="true"] { background: var(--kind); color: var(--on-kind); }
 .stage3d .pcard { flex: 1; max-width: 520px; margin-inline: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; line-height: 1.35; }
 .stage3d .pcard strong { font-family: var(--f-display); font-size: 22px; line-height: 1.1; }
 .stage3d .pcard span { color: var(--ink2); }
@@ -200,20 +166,20 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .slot.lit { opacity: 1; }
 .slot + .slot { border-top: 1px dashed var(--line); }
 /* the next card while this one waits for an answer: its top shows, the box does not stop there */
-.slot.locked { min-height: 0; max-height: 42%; overflow: hidden; scroll-snap-align: none; opacity: .38; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+.slot.locked { min-height: 0; max-height: 42%; overflow: hidden; scroll-snap-align: none; opacity: .38; -webkit-mask-image: linear-gradient(black 40%, transparent); mask-image: linear-gradient(black 40%, transparent); }
 .lockhint { font: 500 11px/1.2 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); padding-block: 10px 4px; }
 .step { display: flex; flex-direction: column; gap: 9px; padding-block: 2px 12px; }
-.kicker { font: 500 11.5px/1.25 var(--f-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--accent-text); display: flex; align-items: center; gap: 8px; }
+.kicker { font: 500 11.5px/1.25 var(--f-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--kind); display: flex; align-items: center; gap: 8px; }
 .kicker .sp { flex: 1; }
 .step h2 { font-family: var(--f-display); font-weight: 700; font-size: clamp(24px, 6.6vw, 33px); line-height: 1.02; letter-spacing: .005em; text-wrap: balance; }
-.step h2 .tag { display: inline-block; vertical-align: .22em; margin-left: 10px; padding: 3px 7px 2px; border-radius: 6px; border: 1px solid var(--bad); background: color-mix(in srgb, var(--bad) 16%, var(--panel)); color: var(--bad-text); font: 600 11px/1.1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; }
+.step h2 .tag { display: inline-block; vertical-align: .22em; margin-left: 10px; padding: 3px 7px 2px; border-radius: 6px; border: 1px solid var(--bad); background: color-mix(in srgb, var(--bad) 16%, var(--panel)); color: var(--bad); font: 600 11px/1.1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; }
 .step p { font-size: 15.5px; line-height: 1.42; max-width: 62ch; }
 .step p.detail { font-size: 14.5px; color: var(--ink2); }
 .needs { font: 500 11.5px/1.35 var(--f-mono); color: var(--ink2); }
 .q { display: flex; flex-direction: column; gap: 7px; max-width: 62ch; }
 .q .opt { min-height: 46px; font-size: 15.5px; padding: 8px 14px; }
 .verdict { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 12px; font-size: 14.5px; line-height: 1.4; display: flex; flex-direction: column; gap: 6px; max-width: 62ch; }
-.verdict.good { border-color: var(--good); }
+.verdict.good { border-color: var(--kind); }
 .verdict.bad { border-color: var(--bad); }
 .verdict > b { font: 500 10.5px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; }
 .verdict strong { font-weight: 600; }
@@ -221,18 +187,14 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .actions .btn { min-height: 42px; }
 .solution { display: flex; flex-direction: column; gap: 4px; font: 500 12px/1.35 var(--f-mono); color: var(--ink2); }
 .standing { border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 600; background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--bad) 50%, var(--line)); }
-.jumpnote { font-size: 13.5px; color: var(--ink2); border-left: 3px solid var(--accent); padding-left: 8px; }
-.notebtn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; min-height: 30px; padding: 0 9px; font: 500 10.5px/1 var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink2); }
-.pager { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pager .btn { min-height: 46px; padding: 0 16px; }
-.pager .pos { font: 500 12px/1 var(--f-mono); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.jumpnote { font-size: 13.5px; color: var(--ink2); border-left: 3px solid var(--kind); padding-left: 8px; }
 .app.textonly .stage { display: none; }
 /* exit screen with the stage: the text scrolls under the bike, the buttons stay at the bottom */
 .exitapp { padding-bottom: 0; }
 .exitapp .scroll { padding-bottom: 12px; }
 
 .fab { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); padding: 0; }
-.assist { position: fixed; z-index: 60; left: auto; top: 70%; width: 52px; height: 52px; border-radius: 18px; border: 2px solid var(--ink); background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; padding: 0; box-shadow: 0 6px 18px rgba(0,0,0,.28); touch-action: none; transition: top .2s ease, left .2s ease; }
+.assist { position: fixed; z-index: 60; left: auto; top: 70%; width: 52px; height: 52px; border-radius: 18px; border: 2px solid var(--ink); background: var(--kind); color: var(--on-kind); display: grid; place-items: center; padding: 0; box-shadow: 0 6px 18px rgba(0,0,0,.28); touch-action: none; transition: top .2s ease, left .2s ease; }
 .assist.dragging { transition: none; box-shadow: 0 10px 26px rgba(0,0,0,.38); transform: scale(1.06); }
 .assist svg { width: 28px; height: 28px; stroke: currentColor; fill: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
 .assist .ai { position: absolute; right: -6px; top: -8px; background: var(--ink); color: var(--bg); font: 700 10px/1 var(--f-mono); letter-spacing: .04em; padding: 3px 5px; border-radius: 6px; }
@@ -241,13 +203,13 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .swipe { position: relative; border-radius: 14px; overflow: hidden; }
 .swipe .front { position: relative; z-index: 1; }
 .swipe .behind { position: absolute; inset: 0; display: flex; justify-content: flex-end; background: var(--bad); border-radius: 14px; }
-.swipe .del { width: 96px; border: 0; background: none; color: #fff; font-weight: 700; font-size: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.swipe .del { width: 96px; border: 0; background: none; color: var(--on-bad); font-weight: 700; font-size: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .swipe .del svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .swipe:not(.open):not(.dragging) .behind { visibility: hidden; }
-.btn.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
+.btn.danger { background: var(--bad); color: var(--on-bad); border-color: var(--bad); }
 
 .toast { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 90; background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 10px; font-size: 14px; max-width: calc(100% - 32px); text-align: center; }
-.modal { position: fixed; inset: 0; z-index: 80; background: rgba(8, 12, 16, .55); display: flex; align-items: flex-end; justify-content: center; padding: 16px var(--gutter-r) calc(16px + env(safe-area-inset-bottom, 0px)) var(--gutter); }
+.modal { position: fixed; inset: 0; z-index: 80; background: color-mix(in srgb, var(--bg) 72%, transparent); display: flex; align-items: flex-end; justify-content: center; padding: 16px var(--gutter-r) calc(16px + env(safe-area-inset-bottom, 0px)) var(--gutter); }
 .modal .card { width: 100%; max-width: 480px; max-height: calc(100% - 20px); overflow-y: auto; }
 .modal .card b.t { font-size: 24px; }
 .kv { font: 500 12px/1.45 var(--f-mono); color: var(--ink2); white-space: pre-wrap; word-break: break-word; background: var(--bg); border-radius: 8px; padding: 8px 10px; }
@@ -293,11 +255,11 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sw { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); font: 600 10px/1 var(--f-mono); color: var(--ink2); background: var(--panel); }
-.sw[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--accent); }
+.sw[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--kind); }
 .swatches input[type="color"] { width: 44px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .tabs2 { display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); }
 .tabs2 button { flex: 1; min-height: 44px; padding: 0 4px; border: 0; background: none; font-size: 14px; font-weight: 600; }
-.tabs2 button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.tabs2 button[aria-selected="true"] { background: var(--kind); color: var(--on-kind); }
 .frow { border-bottom: 1px solid var(--line); }
 .fline { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 2px; border: 0; background: none; text-align: left; font-size: 16px; }
 .fline .fl { font-weight: 600; }
@@ -321,28 +283,129 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .schematic { width: 100%; height: auto; max-height: 260px; display: block; }
 .schematic .sc-frame line { stroke: var(--ink2); stroke-width: 7; stroke-linecap: round; }
 .schematic .sc-wheel { stroke: var(--ink2); stroke-width: 6; opacity: .6; }
-.schematic .sc-m line, .schematic .sc-m path, .schematic .sc-m circle { stroke: var(--accent-text); stroke-width: 4; fill: none; opacity: .0; }
+.schematic .sc-m line, .schematic .sc-m path, .schematic .sc-m circle { stroke: var(--kind); stroke-width: 4; fill: none; opacity: .0; }
 .schematic .sc-m.on line, .schematic .sc-m.on path, .schematic .sc-m.on circle { opacity: 1; stroke-width: 14; stroke-linecap: round; }
 .schematic .sc-m.on.typical line, .schematic .sc-m.on.typical path, .schematic .sc-m.on.typical circle { opacity: .55; }
 .schematic .sc-t { font: 700 84px var(--f-body); fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 18px; }
 .dot { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--line); }
-.dot.green { background: var(--good); }
-.dot.yellow { background: var(--accent); }
+.dot.green { background: var(--c-routine); }
+.dot.yellow { background: none; box-shadow: inset 0 0 0 3px var(--c-routine); }
 .dot.red { background: var(--bad); }
 .inl { display: flex; gap: 8px; }
 .inl .text { flex: 1; min-width: 0; }
 
-/* Card: the progress bar runs down the left of the text; the text slides up for the next step. */
-.cardside { flex-direction: row; gap: 10px; }
-.cardside .progress { width: 4px; height: auto; align-self: stretch; margin-block: 2px 4px; }
-.cardside .progress i { width: 100%; transition: height .25s; }
+/*
+ * The card screen (owner, 2026-12-07): the 3D view edge to edge with close, the kind's chip and Help on it, "˄ Back"
+ * on the seam, the progress down the left of the text, Next only where the card needs it. No text inside the 3D view.
+ */
+/* Buttons on the 3D view: glass without blur (a blur would be redrawn over the moving 3D view every frame) */
+.glass {
+  color: var(--ink); border: 1px solid rgba(255,255,255,.18);
+  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), color-mix(in srgb, var(--bg) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 4px 14px rgba(0,0,0,.3);
+}
+.glass svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.glass.round { width: 42px; height: 42px; border-radius: 21px; display: grid; place-items: center; padding: 0; }
+.glass.pill { height: 38px; border-radius: 19px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px 0 11px; font-weight: 600; font-size: 15px; }
+.cardscreen { padding-inline: 0; position: relative; }
+.cardscreen .app { gap: 0; padding-bottom: 0; }
+.cardstage { position: relative; flex: 0 0 clamp(220px, 46%, 440px); min-height: 0; }
+.cardstage .stage { position: absolute; inset: 0; border: 0; border-radius: 0; flex: none; }
+.cardstage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+.app.textonly .cardstage { flex: none; }
+.app.textonly .cardstage::after { display: none; }
+.stagebar { position: absolute; z-index: 2; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: 10px var(--gutter-r) 0 var(--gutter); }
+.app.textonly .stagebar { position: static; padding-bottom: 6px; }
+.stagebar .sp { flex: 1; }
+.kchip { min-width: 0; height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 9px; border-radius: 16px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: color-mix(in srgb, var(--kind) 55%, var(--ink)); border: 1px solid color-mix(in srgb, var(--kind) 45%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--kind) 22%, transparent), color-mix(in srgb, var(--kind) 22%, transparent)), color-mix(in srgb, var(--bg) 85%, transparent); }
+.kchip svg { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.cardstage .stage3d .fabs { right: var(--gutter-r); bottom: 30px; }
+.cardstage .stage3d .fab { width: 42px; height: 42px; color: var(--ink); border: 1px solid rgba(255,255,255,.18);
+  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), color-mix(in srgb, var(--bg) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 4px 14px rgba(0,0,0,.3); }
+.cardside { position: relative; flex-direction: row; gap: 14px; padding: 30px var(--gutter-r) 0 var(--gutter); }
+.app.textonly .cardside { padding-top: 24px; }
+.backtab { position: absolute; z-index: 3; left: 50%; top: -18px; transform: translateX(-50%); height: 36px; display: inline-flex; align-items: center; gap: 4px; padding: 0 14px 0 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-body); font-size: 14px; font-weight: 600; }
+.backtab svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cardside .progress { width: 4px; height: auto; align-self: stretch; margin-block: 2px 12px; }
+.cardside .progress i { width: 100%; background: var(--kind); transition: height .25s; }
+.cardside .progress.segs { background: none; display: flex; flex-direction: column; gap: 4px; overflow: visible; }
+.progress.segs b { flex: 1; border-radius: 2px; background: var(--line); }
+.progress.segs b.done { background: var(--kind); }
+.progress.segs b.now { background: color-mix(in srgb, var(--kind) 40%, var(--line)); }
+.progress.segs b.bad { background: var(--bad); }
 .cardside .sidemain { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+/* Next: tinted glass in the flow's colour, quieter than a solid button (owner, 2026-12-07) */
+.pager { flex: none; padding-block: 8px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.btn.next { width: 100%; min-height: 52px; border-radius: 16px; color: var(--ink); font-size: 17px; font-weight: 700;
+  border: 1px solid color-mix(in srgb, var(--kind) 50%, transparent);
+  background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02)), color-mix(in srgb, var(--kind) 20%, var(--panel));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16); }
+/* The intro of a flow (ui/flow.ts, renderIntro): a soft wash of the flow's colour from the top, its chip, title and what it takes */
+.screen.intro { background: radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--kind) 26%, transparent), transparent 70%); }
+.introicon { width: 88px; height: 88px; border-radius: 28px; display: grid; place-items: center; margin-bottom: 18px; color: var(--kind);
+  border: 1px solid color-mix(in srgb, var(--kind) 45%, transparent); background: color-mix(in srgb, var(--kind) 14%, var(--panel)); }
+.introicon svg { width: 44px; height: 44px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.intro .scroll { display: flex; flex-direction: column; gap: 14px; padding-block: 12px 20px; }
+/* centred while it fits, from the top once it scrolls */
+.intro .scroll > :first-child { margin-top: auto; }
+.intro .scroll > :last-child { margin-bottom: auto; }
+@media (max-height: 560px) { .introicon { display: none; } }
+.intro .kchip.from { color: var(--ink2); }
+.intro .h1 { font-size: 36px; }
+.intro .lead { font-size: 17px; color: var(--ink-body); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 10px; margin-top: 6px; }
+.stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+.stat b { font-family: var(--f-display); font-size: 22px; line-height: 1.1; color: color-mix(in srgb, var(--kind) 55%, var(--ink)); }
+.stat span { font-size: 13px; color: var(--ink2); }
+.bikeline { color: var(--ink2); }
+.intro .cta { border-top: 0; }
+.intro .list { margin-top: 6px; }
+/* a choice that hands over to another flow, in that flow's colour ([data-kind] on it) */
+.card.handover { text-align: left; border-color: color-mix(in srgb, var(--kind) 55%, transparent); background: color-mix(in srgb, var(--kind) 10%, var(--panel)); }
+.q .opt[aria-pressed="true"] { background: var(--kind); color: var(--on-kind); border-color: var(--kind); }
+.q .opt[disabled] { cursor: default; }
+/* A good answer: a moment in the flow's colour with a big check, then the next card (ui/flow.ts, OK) */
+.okwash { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; background: color-mix(in srgb, var(--kind) 10%, transparent); animation: okwash .7s ease-out both; }
+.okmark { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; background: var(--kind); color: var(--on-kind); box-shadow: 0 0 0 14px color-mix(in srgb, var(--kind) 18%, transparent); animation: okmark .7s cubic-bezier(.2,.9,.3,1.3) both; }
+.okmark svg { width: 64px; height: 64px; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes okwash { from { opacity: 0; } 25% { opacity: 1; } 85% { opacity: 1; } to { opacity: 0; } }
+@keyframes okmark { from { transform: scale(.6); opacity: 0; } 30% { transform: scale(1); opacity: 1; } 85% { opacity: 1; } to { opacity: 0; } }
+/* The card's Help: a sheet with why and how, the assistant, feedback */
+.modal .card.sheet { gap: 14px; }
+.sheet .top .ib { margin-right: -10px; }
+.sheet .section p { font-size: 15.5px; line-height: 1.45; color: var(--ink-body); }
+.askcard { border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  border: 1px solid color-mix(in srgb, var(--kind) 55%, transparent); background: color-mix(in srgb, var(--kind) 10%, var(--panel)); }
+.askhead { display: flex; align-items: center; gap: 10px; }
+.askhead svg { width: 26px; height: 26px; flex: none; stroke: var(--kind); fill: var(--kind); stroke-width: 1.2; }
+.askhead b { display: block; font-family: var(--f-display); font-size: 22px; line-height: 1.05; }
+.askhead small { display: block; color: var(--ink2); font-size: 14px; }
+.btn.send { width: 46px; padding: 0; display: grid; place-items: center; }
+.btn.send svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linejoin: round; }
+.fbrow { min-height: 52px; border-top: 1px solid var(--line); }
+/* No text boxes in the 3D view (owner, 2026-12-07): no captions, part tags or notes; the part card of "Explore" stays */
+.stage3d .cap, .stage3d .stnote, .stage3d .tags3d { display: none !important; }
+/* The assistant is in Help on the card screen */
+.root:has(.cardscreen) .assist { display: none; }
+@media (prefers-reduced-motion: reduce) { .okwash, .okmark { animation: none; } }
+@media (max-height: 740px) { .cardstage { flex-basis: clamp(180px, 40%, 340px); } }
+/* Landscape phones and wide screens: the 3D view left, the text right; Back at the top of the text. */
+@media (min-width: 560px) and (orientation: landscape), (min-width: 860px) {
+  .cardscreen .app { gap: 0; }
+  .cardstage { flex: 1.15 1 0; }
+  .cardstage::after { display: none; }
+  .cardside { padding-top: 58px; }
+  .backtab { top: 12px; left: calc(var(--gutter) + 18px); transform: none; }
+}
 
 /* Help behind a "?" on a question. */
 .qhead { display: flex; align-items: flex-start; gap: 10px; }
 .qhead .h2q { flex: 1; }
-.helpbtn { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--accent-text); background: var(--panel); color: var(--accent-text); font: 700 20px/1 var(--f-display); }
-.helpbtn[aria-expanded="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.helpbtn { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--kind); background: var(--panel); color: var(--kind); font: 700 20px/1 var(--f-display); }
+.helpbtn[aria-expanded="true"] { background: var(--kind); color: var(--on-kind); border-color: var(--kind); }
 .helpbox { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
 .helpbox .s { color: var(--ink2); font-size: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
 
@@ -353,21 +416,18 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .tier > .s { font-size: 14px; color: var(--ink2); }
 .tier .group { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding-inline: 10px; }
 .tier .group > :last-child { border-bottom: 0; }
-.tier.needed .group { border-color: var(--accent-text); }
+.tier.needed .group { border-color: var(--kind); }
 .tier.helpful .tierhead b { font-size: 19px; color: var(--ink2); }
 
-/* Repair menu: symptoms big, the check as one card, guides collapsed. */
+/* Repair menu: three doors (check, symptoms, guides), each in its kind's colour (ui/home.ts, door). */
 .symptoms { display: flex; flex-direction: column; gap: 10px; }
-.card.symptom { padding: 18px 16px; border-width: 2px; border-color: var(--accent-text); }
-.card.symptom b.t { font-size: 28px; }
+.card.symptom { text-align: left; padding: 18px 16px; border-width: 1.5px; border-color: color-mix(in srgb, var(--kind) 60%, transparent); background: color-mix(in srgb, var(--kind) 9%, var(--panel)); }
+.card.symptom b.t { font-size: 26px; }
 .card.symptom .s { font-size: 15px; }
 .section { display: flex; flex-direction: column; gap: 10px; }
-.guides { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 0 12px; }
-.guides summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 600; font-size: 16px; list-style: none; }
-.guides summary::-webkit-details-marker { display: none; }
-.guides summary::after { content: "▾"; margin-left: 10px; color: var(--ink2); }
-.guides[open] summary::after { content: "▴"; }
-.guides summary .badge { margin-left: auto; }
+.door { padding-top: 6px; }
+.doorhead { display: flex; align-items: center; gap: 10px; font-family: var(--f-display); font-size: 24px; line-height: 1.1; }
+.doorhead svg { width: 22px; height: 22px; flex: none; color: var(--kind); stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .guides .li { min-height: 48px; }
 .guides .li .tx b { font-size: 16px; }
 

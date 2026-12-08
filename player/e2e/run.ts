@@ -5,7 +5,7 @@
 //   start-up                  the built app opens, bundle.json loads, the home screen shows, and the
 //                             page logs no console error and no page error
 //   extras/navigation         menu, swipe up/down between cards, back by edge swipe and browser back,
-//                             the assistant button (touch, scrolling and layout: no other test sees them)
+//                             the assistant button, the card screen (help, close, an answer that moves on)
 //   road-bike-stand/chain-falls-off-on-test-ride
 //                             one profile journey with the 3D view, portrait and landscape; it must end
 //                             where the check (run in memory, nothing read from build/) says it ends
@@ -65,11 +65,6 @@ async function viewAfter(page: Page, from: string, ms = 3000): Promise<string> {
 }
 
 async function click(page: Page, test: string): Promise<void> {
-  // The guides sit in a collapsed list on the repair menu.
-  if (test.startsWith('tutorial-')) {
-    const g = page.locator('details.guides');
-    if ((await g.count()) && !(await g.evaluate((d: HTMLDetailsElement) => d.open))) await g.locator('summary').click();
-  }
   await page.locator(`[data-test="${test}"]`).first().click();
 }
 
@@ -101,7 +96,9 @@ async function walk(page: Page, p: any, j: any, shotDir: string): Promise<{ endi
     const v = await view(page);
     const [, kind, id] = v.split(':');
     await shot(`${kind}${id ? `-${id}` : ''}`);
-    if (kind === 'keep') {
+    if (kind === 'intro') {
+      await click(page, 'intro-start');
+    } else if (kind === 'keep') {
       await click(page, 'keep-skip');
     } else if (kind === 'question') {
       const ans = p.answers?.[id];
@@ -192,9 +189,11 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     const expect = (ok: boolean, what: string) => ok || errors.push(what);
     const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
 
-    // The repair menu: symptoms first, the check as a card, the guides collapsed.
-    expect(await page.locator('details.guides[open]').count() === 0, 'the guides are open by default');
+    // The repair menu (owner, 2026-12-07): three doors, the check, the symptoms, the guides, each in its kind's colour.
+    const doors = await page.evaluate(() => [...document.querySelectorAll('.door')].map((d) => (d as HTMLElement).dataset.kind).join(','));
+    expect(doors === 'routine,diagnosis,tutorial', `the repair menu's doors are not check, symptoms, guides (${doors})`);
     expect(await page.locator('.symptoms [data-test^="diagnosis-"]').count() > 0, 'no symptoms on the repair menu');
+    expect(await page.locator('[data-test^="tutorial-"]').first().isVisible(), 'the guides are not shown on the repair menu');
     await shot('01-menu');
 
     // The assistant button: drag it to the left edge; it stays there on every screen.
@@ -219,12 +218,41 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     await page.locator('.tabbar button', { hasText: 'Repair' }).click();
     await click(page, 'diagnosis-gears-shift-badly');
     await click(page, 'pick-road-bike-stand');
-    expect((await view(page)).startsWith('journey:card'), `no card after choosing the bike (${await view(page)})`);
+    // Every flow opens with its intro (owner, 2026-12-07), in the flow's colour.
+    expect((await view(page)).startsWith('journey:intro'), `no intro after choosing the bike (${await view(page)})`);
+    expect(await page.evaluate(() => document.documentElement.dataset.kind) === 'diagnosis', 'the intro does not carry its kind');
+    await shot('03b-intro');
+    await click(page, 'intro-start');
+    expect((await view(page)).startsWith('journey:card'), `no card after the intro (${await view(page)})`);
     const first = await view(page);
     const slots = () => page.evaluate(() => [...document.querySelectorAll('.guide > .slot')].map((s) => s.className.replace('slot ', '').replace(' lit', '')).join(','));
-    expect(!(await slots()).includes('prev'), `the first card has a card above it (${await slots()})`);
+    // Above the first card only the intro's heading, as Back leads there.
+    const above = () => page.evaluate(() => document.querySelector('.guide > .slot.prev')?.getAttribute('data-key') ?? '');
+    expect((await above()).startsWith('screen:intro'), `the first card has a card above it (${await above()})`);
+    // The card screen (owner, 2026-12-07): the flow's colour, no floating assistant button (Help has it), no
+    // Next on a question waiting for its answer, Help with the card's why and how, the assistant and feedback.
+    expect(await page.evaluate(() => document.documentElement.dataset.kind) === 'diagnosis', 'the card screen does not carry its kind');
+    expect(!(await page.locator('[data-test="assistant"]').isVisible()), 'the floating assistant button shows on a card');
+    expect(!(await page.locator('[data-test="next"]').isVisible()), 'Next shows on a question that waits for its answer');
+    await click(page, 'help');
+    for (const t of ['help-why', 'help-how', 'help-ask', 'help-feedback']) expect(await page.locator(`.modal [data-test="${t}"]`).count() === 1, `the help sheet has no ${t}`);
+    await shot('03-help-sheet');
+    await click(page, 'help-close');
+    expect(await page.locator('.modal').count() === 0, 'the help sheet did not close');
+    // Close asks first.
+    await click(page, 'close');
+    expect(await page.locator('.modal [data-test="confirm-cancel"]').count() === 1, 'closing a flow does not ask first');
+    await click(page, 'confirm-cancel');
+    expect(await view(page) === first, `cancelling the close left the card (${await view(page)})`);
+    // A good answer moves on by itself (at once with reduced motion); Back returns to it, answer kept, with Next.
     await page.locator('[data-test^="btn-"]').first().click();
-    expect((await slots()) === 'cur,next', `after the answer the next card is not drawn below (${await slots()})`);
+    const answered = await viewAfter(page, first);
+    expect(answered !== first && answered.startsWith('journey:card'), `a good answer did not move on (${answered})`);
+    await click(page, 'back');
+    expect(await viewAfter(page, answered) === first, `Back did not return to the answered card (${await view(page)})`);
+    expect(await page.locator('[data-test="verdict"]').count() === 1, 'the answered card lost its answer');
+    expect(await page.locator('[data-test="next"]').isVisible(), 'an answered card has no Next');
+    expect((await slots()) === 'prev,cur,next', `after the answer the next card is not drawn below (${await slots()})`);
     expect(await page.locator('.guide > .slot.next [data-test]').count() === 0, 'the next card carries test ids (taps would reach it)');
     const guide = (await page.locator('.guide').boundingBox())!;
     const mid = guide.x + guide.width / 2;
@@ -260,18 +288,9 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect(await stageCard() === nextCard, `after the move the 3D view shows another card (${await stageCard()})`);
     expect(second !== first && second.startsWith('journey:card'), `a swipe up did not go to the next step (${first} -> ${second})`);
     expect((await slots()).startsWith('prev,cur'), `the previous card is not drawn above (${await slots()})`);
-    // The assistant button keeps clear of Back and Next.
-    const clear = await page.evaluate(() => {
-      const a = document.querySelector('.assist')!.getBoundingClientRect();
-      return [...document.querySelectorAll('.pager .btn')].every((b) => {
-        const r = b.getBoundingClientRect();
-        return a.right <= r.left || a.left >= r.right || a.bottom <= r.top || a.top >= r.bottom;
-      });
-    });
-    expect(clear, 'the assistant button covers Back or Next');
     await shot('03-card-after-swipe');
     // A card waiting for an answer: the next card shows only its top ("locked") or not at all, and a swipe up stays.
-    expect(await page.locator('[data-test="next"]').isDisabled(), 'Next is enabled before the second card is answered');
+    expect(!(await page.locator('[data-test="next"]').isVisible()), 'Next shows before the second card is answered');
     expect(!(await slots()).split(',').includes('next'), `the next card is open before the answer (${await slots()})`);
     await swipe(page, [mid, guide.y + guide.height - 30], [mid, guide.y + 20]);
     await page.waitForTimeout(900);
@@ -306,10 +325,14 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     await page.waitForTimeout(800); // the app ignores a browser back right after its own edge swipe
     await page.goBack().catch(() => undefined);
     await page.waitForTimeout(150);
-    // On a card, Back first undoes the tap, as the arrow does.
+    // On a card, Back undoes the tap and goes to the screen before, as the arrow does: from the first card, the intro.
+    expect((await view(page)).startsWith('journey:intro'), `the browser back on the first card did not go back to the intro (${await view(page)})`);
+    await click(page, 'intro-start');
     expect(await page.locator('[data-test="verdict"]').count() === 0, 'the browser back did not undo the tap on the card');
     await swipe(page, [4, 400], [280, 410]);
-    expect(await view(page) === 'pick:list', `the edge swipe on the first card did not leave it (${await view(page)})`);
+    expect((await view(page)).startsWith('journey:intro'), `the edge swipe on the first card did not go back to the intro (${await view(page)})`);
+    await swipe(page, [4, 400], [280, 410]);
+    expect(await view(page) === 'pick:list', `the edge swipe on the intro did not leave it (${await view(page)})`);
     await swipe(page, [4, 400], [280, 410]);
     expect(await view(page) === 'home', `the edge swipe on the bike choice did not lead home (${await view(page)})`);
     // No edge swipe on a main tab: nothing to go back to.
@@ -435,8 +458,9 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
     expect(await view(page) === want, `the pasted link did not open its card (${await view(page)})`);
     expect(await stored() === garage, 'opening a link changed localStorage');
 
-    // 3. closing the replayed flow loads the page without the link
+    // 3. closing the replayed flow (after its question) loads the page without the link
     await click(page, 'close');
+    await click(page, 'confirm-ok');
     await page.waitForFunction(() => !location.hash && !!(window as any).__app);
     expect(await view(page) === 'home', `closing the flow did not end on home (${await view(page)})`);
     expect(await page.evaluate(() => (window as any).__app.replay) === false, 'the app is still in replay mode after closing');

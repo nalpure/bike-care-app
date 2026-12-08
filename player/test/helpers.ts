@@ -1,7 +1,7 @@
 // Small helpers of the player tests: a world with one bike, and a profile journey walked by core's walker.
 
 import type { Content } from '../../core/content.js';
-import { Session, type Journey, type World } from '../../core/journey.js';
+import { Journey, Session, type Start, type World } from '../../core/journey.js';
 import type { Bike } from '../../core/garage.js';
 import { fromProfile, walk, WALK_DATE, worldOf as variantWorld, type Walk } from '../../core/walk.js';
 
@@ -17,6 +17,20 @@ export function worldWith(bike: Partial<Bike> | null, over: Partial<World> = {})
     date: DATE,
     ...over,
   };
+}
+
+/**
+ * A journey past its intro (every flow opens with one; `intro.test.ts` tests it), for tests of what follows. A flow
+ * the journey hands over to later (a tutorial after a diagnosis) opens with its own: call `begun(j)` there again.
+ */
+export function journey(c: Content, world: World, start: Start): Journey {
+  return begun(new Journey(c, world, start));
+}
+
+/** Passes the intro on screen, if there is one. */
+export function begun(j: Journey): Journey {
+  if (j.screen().kind === 'intro') j.startFlow();
+  return j;
 }
 
 /** The world of a profile (plain JSON from profiles/*.yaml): its bike with its facts and tools. */

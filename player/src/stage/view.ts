@@ -23,27 +23,61 @@ export const fovFor = (aspect: number) => (2 * Math.atan(BASE_TAN * Math.max(1, 
 /**
  * Adds the stage's lights to a scene. The prototype ran on three r128 without colour management and with legacy
  * light units; light intensities are scaled by pi to keep that look (the renderer turns colour management off).
- * Less even light than the prototype's, so faces turned different ways differ in shade: a key light from above
- * and the front-left, a weaker fill from behind on the right.
+ * Lit like a product shot (owner, 2026-12-07): a warm key light from above and the front-left, a cool light
+ * from behind on the right that draws the edges, little flat light, so faces turned different ways differ.
  */
 export function addLights(sc: T.Scene): void {
-  sc.add(new T.AmbientLight(0xffffff, 0.24 * Math.PI));
-  sc.add(new T.HemisphereLight(0xffffff, 0x3e4a55, 0.62 * Math.PI));
-  const sun = new T.DirectionalLight(0xffffff, 1.05 * Math.PI);
+  sc.add(new T.AmbientLight(0xffffff, 0.2 * Math.PI));
+  sc.add(new T.HemisphereLight(0xffffff, 0x1a1d22, 0.45 * Math.PI));
+  const sun = new T.DirectionalLight(0xfff6ee, 1.35 * Math.PI);
   sun.position.set(-2, 4, 5);
   sc.add(sun);
-  const fill = new T.DirectionalLight(0xdfe8f0, 0.32 * Math.PI);
-  fill.position.set(3, 1.5, -4);
-  sc.add(fill);
+  const rim = new T.DirectionalLight(0xa9c4ff, 0.9 * Math.PI);
+  rim.position.set(2.5, 2.5, -4);
+  sc.add(rim);
 }
 
-/** The colours a view draws with, read from the page's CSS by the stage (defaults: the light theme). */
+/**
+ * The colours a view draws with, read from player/src/palette.css by the stage: the highlight is the open
+ * flow's colour (`focus` and `good` alike), a problem is red, and the rest is material, not colour.
+ */
 export interface Colours {
-  part: T.Color;
-  accent: T.Color;
-  good: T.Color;
+  /** the flow's colour: a part to look at, and a part that is fine */
+  kind: T.Color;
   bad: T.Color;
   contour: T.Color;
+  paint: T.Color;
+  metal: T.Color;
+  rubber: T.Color;
+}
+
+/** Parts drawn as metal (silver), by part id. */
+const METAL = /chain|ring|cassette|cog|sprocket|pulley|cage|hub|rotor|crank|spoke|bolt|hanger|post|stem|bar|derailleur|knuckle|axle|caliper|pad|quick|screw|barrel|cable/;
+/** How much a part the card is not about steps back while another one is highlighted. */
+const DIM = 0.25;
+/** How much a highlighted part glows in its colour. */
+export const GLOW = 0.22;
+
+/**
+ * A material's colour at rest: rubber, metal, the frame's own paint (or grey paint), grey paint for the rest.
+ * Sets roughness and metalness once per material. The shade `userData.k` keeps pieces of one part apart.
+ */
+export function restColour(partId: string, mat: T.MeshStandardMaterial, C: Colours, frameCol: T.Color | null, out: T.Color): T.Color {
+  const u = mat.userData;
+  if (!u.look) {
+    u.look = u.dark || (/wheel|tyre|tire/.test(partId) && u.k < 0.6) ? 'rubber'
+      : u.tint === 'frame' ? 'frame'
+        : METAL.test(partId) || u.tint === 'rims' ? 'metal' : 'paint';
+    const [rough, metal] = u.look === 'rubber' ? [0.88, 0] : u.look === 'metal' ? [0.32, 0.15] : u.look === 'frame' ? [0.3, 0.1] : [0.5, 0.1];
+    mat.roughness = rough;
+    mat.metalness = metal;
+  }
+  switch (u.look) {
+    case 'rubber': return out.copy(C.rubber);
+    case 'frame': return out.copy(frameCol ?? C.paint);
+    case 'metal': return out.copy(C.metal).multiplyScalar(Math.min(1.15, 0.75 + 0.25 * u.k));
+    default: return out.copy(C.paint).multiplyScalar(0.8 + 0.3 * u.k);
+  }
 }
 
 export class ViewScene {
@@ -59,8 +93,9 @@ export class ViewScene {
   model: BikeModel | null = null;
   specKey = '';
 
+  /** grey until the stage reads the palette (`setColours`) */
   readonly COL: Colours = {
-    part: new T.Color('#5C6D7B'), accent: new T.Color('#F2B600'), good: new T.Color('#1E9E5A'), bad: new T.Color('#D6453D'), contour: new T.Color('#1F5FBF'),
+    kind: new T.Color(0xaaaaaa), bad: new T.Color(0xcc4444), contour: new T.Color(0xcccccc), paint: new T.Color(0x666666), metal: new T.Color(0xdddddd), rubber: new T.Color(0x181818),
   };
   private tmpCol = new T.Color();
   private hotTmp = new T.Color();
@@ -136,18 +171,23 @@ export class ViewScene {
     this.camera.position.set(-1.6, 1.3, 5.2);
   }
 
-  /** Sets the colours (from the page's CSS); the grid, stand and wall follow. */
-  setColours(get: (name: string, fallback: string) => string): void {
+  /** Sets the colours from the page's CSS (palette.css; '' keeps a colour as it is); the grid, stand and wall follow. */
+  setColours(get: (name: string) => string): void {
     const C = this.COL;
-    C.part.set(get('--part', '#5C6D7B'));
-    C.accent.set(get('--accent', '#F2B600'));
-    C.good.set(get('--good', '#1E9E5A'));
-    C.bad.set(get('--bad', '#D6453D'));
-    C.contour.set(get('--contour', '#1F5FBF'));
-    (this.grid.material as T.LineBasicMaterial).color.copy(C.part);
-    this.standMat.color.copy(C.part).multiplyScalar(0.7);
-    // the lights are strong (the prototype's look): a darker shade of the stage's second colour reads as a plain wall
-    this.wallMat.color.set(get('--stage2', '#C9D4DB')).multiplyScalar(0.72);
+    const set = (c: T.Color, name: string) => {
+      const v = get(name);
+      if (v) c.set(v);
+    };
+    set(C.kind, '--kind');
+    set(C.bad, '--bad');
+    set(C.contour, '--contour');
+    set(C.paint, '--m-paint');
+    set(C.metal, '--m-metal');
+    set(C.rubber, '--m-rubber');
+    (this.grid.material as T.LineBasicMaterial).color.copy(C.paint);
+    this.standMat.color.copy(C.paint).multiplyScalar(0.7);
+    // a lighter shade of the paint reads as a plain wall
+    this.wallMat.color.copy(C.paint).multiplyScalar(0.9);
   }
 
   /** Builds the bike for these dimensions, in place of the one before. */
@@ -258,7 +298,7 @@ export class ViewScene {
   /** The turn arrow's pulse at time `now` (s). */
   pulseArrow(now: number): void {
     if (!this.arrow.visible) return;
-    this.arrowMat.color.copy(this.COL.accent);
+    this.arrowMat.color.copy(this.COL.kind);
     this.arrowMat.opacity = 0.7 + 0.3 * Math.sin(now * 4);
   }
 
@@ -428,13 +468,16 @@ export class ViewScene {
     const COL = this.COL;
     const frameCol = m.spec.colour ? this.frameCol.set(m.spec.colour) : null;
     const coloured = exploring ? undefined : colouredParts(fr, this.barrels);
+    // while a part is highlighted, the others step back a little
+    let anyHot = 0;
+    for (const p of m.parts.values()) anyHot = Math.max(anyHot, p.hot);
     for (const p of m.parts.values()) {
       let hotT = p.hotT;
-      let hotCol = COL.accent;
+      let hotCol = COL.kind;
       const c = coloured?.get(p.id);
       if (c) {
         hotT = 1;
-        hotCol = c === 'good' ? COL.good : c === 'bad' ? COL.bad : COL.accent;
+        hotCol = c === 'bad' ? COL.bad : COL.kind;
       }
       p.vis += (p.visT - p.vis) * f;
       p.hot += (hotT - p.hot) * f;
@@ -443,25 +486,26 @@ export class ViewScene {
       for (const mat of p.mats) {
         mat.opacity = op;
         mat.depthWrite = op > 0.98;
+        restColour(p.id, mat, COL, frameCol, this.tmpCol);
         if (mat.userData.dark) {
-          mat.color.copy(COL.part).multiplyScalar(0.22);
+          // tyres and housings never light up
+          mat.color.copy(this.tmpCol);
           continue;
         }
-        if (frameCol && mat.userData.tint === 'frame') this.tmpCol.copy(frameCol);
-        else this.tmpCol.copy(COL.part).multiplyScalar(mat.userData.k);
+        this.tmpCol.multiplyScalar(1 - DIM * anyHot * (1 - p.hot));
         // highlighted: the highlight colour, but each piece keeps its own lighter or darker shade
         const hk = 0.62 + 0.38 * Math.min(1, mat.userData.k / 1.2);
         mat.color.copy(this.tmpCol).lerp(this.hotTmp.copy(hotCol).multiplyScalar(hk), p.hot);
-        mat.emissive.copy(hotCol).multiplyScalar(p.hot * 0.06);
+        mat.emissive.copy(hotCol).multiplyScalar(p.hot * GLOW);
       }
       for (const lm of p.lines) {
         lm.opacity = op * 0.85;
         lm.visible = op > 0.05;
-        lm.color.copy(COL.part).multiplyScalar(0.32).lerp(this.hotTmp.copy(hotCol).multiplyScalar(0.38), p.hot);
+        lm.color.copy(COL.paint).multiplyScalar(0.45).lerp(this.hotTmp.copy(hotCol).multiplyScalar(0.38), p.hot);
       }
     }
     const frame = m.parts.get('frame');
-    m.drawDecal(this.bikeName, frameCol ?? COL.part, frame ? frame.vis : 1);
+    m.drawDecal(this.bikeName, frameCol ?? COL.paint, frame ? frame.vis : 1);
   }
 
   // ------------------------------------------------------------------ arrow and ghost
@@ -539,7 +583,7 @@ export class ViewScene {
     const m = this.model!;
     this.ghost.visible = !!g && !!m.cage;
     if (!this.ghost.visible || !g) return;
-    this.ghostMat.color.copy(this.COL.accent);
+    this.ghostMat.color.copy(this.COL.kind);
     if (g.kind === 'align') {
       const L = m.layout(g.z, GAP_OK);
       this.ghostRing.visible = this.plumb.visible = true;

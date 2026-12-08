@@ -48,7 +48,7 @@ export interface Track {
   fade?: Keys<number>;
   /** turn in degrees of a part that turns about its own axis (a screw, the barrel adjuster); times the card's direction */
   turn?: Keys<number>;
-  /** drawn good (green), bad (red) or focus (the yellow highlight) during these windows, and drawn then in any case */
+  /** drawn good or focus (both in the open flow's colour) or bad (red) during these windows, and drawn then in any case */
   colour?: Array<[number, number, Colour]>;
   /** a turning arrow on the first node during these windows, turning the card's way */
   arrow?: Window[];

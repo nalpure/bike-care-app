@@ -109,6 +109,7 @@ function addBrakeContent(box: Sandbox): void {
       id: JOB_ID,
       title: 'Made-up brake job (speed test)',
       difficulty: 2,
+      area: 'Brakes',
       params: { pos: { values: POSITIONS, from: 'entry' } },
       choices: [{ hold_bike: HOLD_OPTIONS }],
       covers: {
@@ -148,6 +149,7 @@ function addBrakeContent(box: Sandbox): void {
     diagnosis: {
       id: DIAGNOSIS_ID,
       symptom: 'Made-up brake symptom (speed test)',
+      area: 'Brakes',
       params: { pos: { values: POSITIONS, from: 'entry' } },
       covers_like: JOB_ID,
       questions: [FACT(0)],

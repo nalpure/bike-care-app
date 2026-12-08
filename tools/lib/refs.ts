@@ -24,12 +24,12 @@ const sub = (loc: Loc, ...p: YPath): Loc => ({ ...loc, path: [...loc.path, ...p]
 const locOf = (e: Entry, kind: string): Loc => ({ file: e.file, path: e.path, id: `${kind} ${e.def.id ?? e.def.key}` });
 
 /**
- * A 3D name that is neither built nor planned (`catalog.<kind>` and `catalog.planned.<kind>`), quoted for a message,
+ * A 3D name that is not built (`catalog.<kind>`; owner, 2026-12-07: content names only what the 3D view has built), quoted for a message,
  * or '' when it is known. A name with `<pos>` stands for one name per position (`<pos>_wheel`: front_wheel and
  * rear_wheel; core fills it in for the 3D view), and is known only when every one of them is.
  */
 function unknown3d(c: Content, kind: 'nodes' | 'views' | 'clips', name: string): string {
-  const known = (n: string) => c.catalog[kind].has(n) || c.catalog.planned[kind].has(n);
+  const known = (n: string) => c.catalog[kind].has(n);
   const missing = (name.includes('<pos>') ? c.catalog.positions.map((p) => name.replaceAll('<pos>', p)) : [name]).filter((n) => !known(n));
   if (!missing.length) return '';
   return missing.map((n) => `"${n}"`).join(' and ') + (missing[0] === name ? '' : ` (from "${name}")`);
@@ -732,7 +732,7 @@ export function checkStatic(c: Content, issues: Issues): void {
     if (!groupsUsed.has(e.def.id)) err(x, locOf(e, 'fact group'), 'fact-group', `Fact group "${e.def.id}" has no facts. Remove it.`);
   // The tap card's texts: one entry in content/nodes.yaml per node of the 3D catalog.
   for (const e of c.nodeTexts.values())
-    if (!c.catalog.nodes.has(e.def.id) && !c.catalog.planned.nodes.has(e.def.id)) err(x, locOf(e, 'node'), 'node-text', `Node "${e.def.id}" is not in the 3D catalog (${c.catalog.source}). Remove the entry, or add the node there.`);
+    if (!c.catalog.nodes.has(e.def.id)) err(x, locOf(e, 'node'), 'node-text', `Node "${e.def.id}" is not in the 3D catalog (${c.catalog.source}). Remove the entry, or add the node there.`);
   const nodesFile = c.files.find((f) => f.rel === 'content/nodes.yaml');
   if (nodesFile)
     for (const n of c.catalog.nodes)

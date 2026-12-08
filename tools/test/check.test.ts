@@ -156,7 +156,7 @@ describe('the real content', () => {
 describe('job files', () => {
   /** A second job with a flow of one way, written as a file in the sandbox. */
   const second = (b: Sandbox, name: string, body: string) =>
-    writeFileSync(join(b.root, `content/jobs/${name}.yaml`), `job:\n  id: ${name}\n  title: "Test job"\n  difficulty: 1\n  shop: { tell: "Test.", price_eur: "<range>", price_source: "<source, date>" }\n${body}`);
+    writeFileSync(join(b.root, `content/jobs/${name}.yaml`), `job:\n  id: ${name}\n  title: "Test job"\n  difficulty: 1\n  area: "Test area"\n  shop: { tell: "Test.", price_eur: "<range>", price_source: "<source, date>" }\n${body}`);
 
   it('expands each way into its case and points issues in a branch at the line of the item', () => {
     const r = sandbox()
@@ -209,6 +209,15 @@ describe('job files', () => {
     const r = b.run();
     expect(errorsOf(r, 'missing-key').some((e) => e.file === 'content/jobs/no-level.yaml' && e.message.includes('difficulty')), show(r)).toBe(true);
     expect(errorsOf(r, 'job-file-name')[0]?.file).toBe('content/jobs/wrong-name.yaml');
+  });
+
+  it('a flow and a diagnosis name their area, the group of the repair menu (owner, 2026-12-07)', () => {
+    const r = sandbox()
+      .edit(JOB, (d) => delete d.job.area)
+      .edit('content/diagnoses/gears-shift-badly.yaml', (d) => delete d.diagnosis.area)
+      .run();
+    const missing = errorsOf(r, 'missing-key').filter((e) => e.message.includes('area'));
+    expect(missing.map((e) => e.file).sort(), show(r)).toEqual(['content/diagnoses/gears-shift-badly.yaml', JOB]);
   });
 
   it('card ids are unique across cards, inspections and procedures', () => {

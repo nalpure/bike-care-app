@@ -1,5 +1,5 @@
 // The phases of every flow (docs/architecture/content-model.md, "How a flow runs"): position, facts, the save
-// offer, tools and parts, holding, then the main phase; no intro screens (owner, 2026-11-30); the holding
+// offer, tools and parts, holding, then the main phase; each flow opens with its intro (owner, 2026-12-07); the holding
 // question only where the flow branches on it and more than one option is left, skipped with a work stand.
 
 import { describe, expect, it } from 'vitest';
@@ -9,7 +9,7 @@ import { Journey, type Screen } from '../../core/journey.js';
 import { Content } from '../../core/content.js';
 import type { Walk } from '../../core/walk.js';
 import { check, content } from './bundle.js';
-import { walkProfile, worldOf } from './helpers.js';
+import { journey, walkProfile, worldOf } from './helpers.js';
 
 const profile = (id: string) => check.content!.profiles.get(id)!.def;
 const journeyOf = (p: any, id: string) => p.journeys.find((x: any) => x.id === id);
@@ -24,6 +24,7 @@ const names = (w: Walk) => w.steps.map((s) => nameOf(s.screen));
 /** The rank of a screen's phase; an ending (rank 7) closes the flow, so the next flow starts again at 0. */
 function rank(s: Screen): number {
   switch (s.kind as string) {
+    case 'intro': return -1;
     case 'position': return 0;
     case 'question': return 2;
     case 'keep': return 3;
@@ -78,16 +79,23 @@ describe('the phases of every flow', () => {
     }
   });
 
-  it('no flow shows an intro screen: it costs a tap (owner, 2026-11-30)', () => {
-    for (const { id, w } of walks) expect(`${id}: ${names(w).filter((n) => n === 'intro').length} intros`).toBe(`${id}: 0 intros`);
+  it('every flow opens with its intro, once: the first screen, and the first after a hand-over (owner, 2026-12-07)', () => {
+    for (const { id, w } of walks) {
+      const n = names(w);
+      if (n[0] === 'not-covered') continue;
+      expect(`${id}: starts with ${n[0]}`).toBe(`${id}: starts with intro`);
+      n.forEach((x, i) => {
+        if (x === 'intro' && i > 0) expect(`${id}: intro after ${n[i - 1]}`).toBe(`${id}: intro after job`);
+      });
+    }
   });
 
   it('a diagnosis goes from its questions to its checks; the tutorial from it asks its own facts and shows its tools', () => {
     const p = profile('city-derailleur-no-stand');
     const w = walkProfile(content, p, journeyOf(p, 'slow-shifting-upside-down'));
-    expect(names(w).slice(0, 10)).toEqual([
-      'question', 'keep', 'card derailleur-alignment', 'card chain-condition', 'card shift-test-ride',
-      'job', 'question', 'tools', 'choice', 'card turn-upside-down',
+    expect(names(w).slice(0, 12)).toEqual([
+      'intro', 'question', 'keep', 'card derailleur-alignment', 'card chain-condition', 'card shift-test-ride',
+      'job', 'intro', 'question', 'tools', 'choice', 'card turn-upside-down',
     ]);
     const asked = w.steps.filter((s) => s.screen.kind === 'question').map((s) => (s.screen as any).key);
     expect(asked).toEqual(['drive.shifting', 'drive.barrel_adjuster']);
@@ -96,9 +104,9 @@ describe('the phases of every flow', () => {
   it('with a work stand ticked the holding question is skipped; the stand shows under Helpful with its warning, never the hook', () => {
     const p = profile('road-bike-stand');
     const w = walkProfile(content, p, journeyOf(p, 'chain-falls-off-on-test-ride'));
-    expect(names(w).slice(0, 8)).toEqual([
-      'card derailleur-alignment', 'card chain-condition', 'card shift-test-ride',
-      'job', 'question', 'keep', 'tools', 'card clamp-in-stand',
+    expect(names(w).slice(0, 10)).toEqual([
+      'intro', 'card derailleur-alignment', 'card chain-condition', 'card shift-test-ride',
+      'job', 'intro', 'question', 'keep', 'tools', 'card clamp-in-stand',
     ]);
     const tools = w.steps.find((s) => s.screen.kind === 'tools')!.screen as any;
     const stand = content.ix.choices.get('hold_bike').options.find((o: any) => o.id === 'stand');
@@ -132,7 +140,7 @@ describe('the phases of every flow', () => {
 
   it('Back goes from the first card to the holding question, and from there to the tools', () => {
     const p = profile('city-derailleur-no-stand');
-    const j = new Journey(content, worldOf(p), { tutorial: 'adjust-rear-shifting' });
+    const j = journey(content, worldOf(p), { tutorial: 'adjust-rear-shifting' });
     const at = () => nameOf(j.screen());
     j.answerFact('drive.shifting', 'mechanical');
     j.answerFact('drive.barrel_adjuster', 'shifter');

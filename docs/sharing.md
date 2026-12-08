@@ -19,7 +19,7 @@ Anyone with the link can open the site and read the whole content bundle. The bu
 ## How testers send feedback
 
 1. On first start the app says that this is a test build and that no mechanic has checked the steps.
-2. On any step or check, testers tap **Note** and write what is unclear, wrong or missing. Notes stay on the phone.
+2. On any step or check, testers tap **Help**, then **Tell us**, and write what is unclear, wrong or missing. Notes stay on the phone.
 3. When they are done: **Notes** tab → **Copy all** (or **Share**) → paste into a message or email to you.
 
 A note written in a step or check carries its text, the bike, the screen's title and unit id (for example `card:step:check-high-limit`), the content hash and **the link to that exact screen**. The export prints, for each note, the screen, the bike, the content hash the note was written with, where the flow was when the note was saved (flow, the cards on the way, the bike's facts) and the link itself. The screen line has the card's unit id, so an agent finds the card in `content/` by searching for it. Opening the link shows that screen on any phone, read-only, without changing the garage there (a link made with other content warns that the screen may differ). A note written outside a flow has no link.

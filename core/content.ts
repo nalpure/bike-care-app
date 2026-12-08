@@ -135,6 +135,19 @@ export class Content {
     return [...this.ix.diagnoses.values()];
   }
 
+  /**
+   * Diagnoses or tutorial jobs grouped by their `area` (a diagnosis's own, a job's from its tutorial), in the order
+   * the areas first appear: the groups of the repair menu.
+   */
+  byArea(items: any[]): Array<{ area: string; items: any[] }> {
+    const groups = new Map<string, any[]>();
+    for (const x of items) {
+      const area = this.t(x.area ?? this.ix.tutorials.get(x.tutorial)?.area) || '';
+      groups.set(area, [...(groups.get(area) ?? []), x]);
+    }
+    return [...groups].map(([area, list]) => ({ area, items: list }));
+  }
+
   routineCheck(): any | undefined {
     return this.ix.checks.values().next().value;
   }

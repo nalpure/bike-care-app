@@ -31,10 +31,13 @@ export type View =
 type Overlay =
   | null
   | { k: 'notice' }
-  | { k: 'assistant' }
+  /** `question`: what the user typed in Help, if anything */
+  | { k: 'assistant'; question?: string }
   | { k: 'feedback' }
-  /** a warning before something that cannot be undone */
-  | { k: 'confirm'; title: string; text: string; ok: string; run: () => void };
+  /** the card's Help: why and how, the assistant, feedback (owner, 2026-12-07) */
+  | { k: 'help' }
+  /** a warning before something that cannot be undone; `plain`: the ok button is not red (stopping, not deleting) */
+  | { k: 'confirm'; title: string; text: string; ok: string; cancel?: string; plain?: boolean; run: () => void };
 
 export class App {
   view: View = { k: 'home' };
@@ -297,6 +300,7 @@ export class App {
     this.toastTimer = window.setTimeout(() => (t!.hidden = true), ms);
   }
 
+  /** No button calls this (owner, 2026-12-07: users need no text-only switch); tests and probes do. */
   setTextOnly(on: boolean): void {
     this.store.data.textOnly = on;
     this.store.save();
@@ -329,6 +333,10 @@ export class App {
   // ------------------------------------------------------------ render
 
   render(): void {
+    // The open flow's colour (palette.css): on <html>, so overlays and the 3D view take it too.
+    const kind = this.view.k === 'journey' ? this.journey?.kind : undefined;
+    if (kind) document.documentElement.dataset.kind = kind;
+    else delete document.documentElement.dataset.kind;
     // From card to card the screen is updated in place, so the text box (and a touchpad gesture on it) lives on.
     if (this.view.k === 'journey' && !this.overlay && patchCard(this)) {
       this.root.dataset.view = this.viewKey();
@@ -411,6 +419,30 @@ export class App {
     this.render();
   };
 
+  /**
+   * The card's Help (owner, 2026-12-07): why the card matters and how to tell or do it (the content's help texts),
+   * the assistant ("Stuck? Ask.", a premium feature later), and for testers a way to leave feedback on this screen.
+   */
+  private helpSheet(): HTMLElement {
+    const s = this.journey?.screen();
+    const card = s?.kind === 'card' ? s.card : null;
+    const q = h('input.text', { placeholder: 'Type your question…', 'aria-label': 'Your question for the assistant', enterkeyhint: 'send' }) as HTMLInputElement;
+    const ask = () => this.openOverlay({ k: 'assistant', question: q.value.trim() || undefined });
+    q.addEventListener('keydown', (e) => e.key === 'Enter' && ask());
+    return h('div.card.sheet', { role: 'dialog', 'aria-label': 'Help' },
+      h('div.top', h('b.t', card?.title ?? 'Help'), h('button.ib', { 'aria-label': 'Close', 'data-test': 'help-close', onclick: this.closeOverlay }, icon(ICON.close))),
+      card?.help.why ? h('div.section', h('span.eyebrow', 'Why this matters'), h('p', { 'data-test': 'help-why' }, card.help.why)) : null,
+      card?.help.how ? h('div.section', h('span.eyebrow', card.itemKind === 'inspect' || card.buttons.length ? 'How to tell' : 'How to do it'), h('p', { 'data-test': 'help-how' }, card.help.how)) : null,
+      h('div.askcard', { 'data-test': 'help-ask' },
+        h('div.askhead', icon(ICON.ai), h('span', h('b', 'Stuck? Ask.'), h('small', 'Knows your bike and this step'))),
+        h('div.inl', q, h('button.btn.primary.send', { 'aria-label': 'Ask', onclick: ask }, icon(ICON.send))),
+      ),
+      h('button.li.fbrow', { 'data-test': 'help-feedback', onclick: () => this.openOverlay({ k: 'feedback' }) },
+        h('span.tx', h('b', 'Something wrong on this screen?'), h('span', 'Tell us')),
+      ),
+    );
+  }
+
   private renderOverlay(): HTMLElement {
     const o = this.overlay!;
     const modal = (card: HTMLElement) => h('div.modal', { onclick: (e: Event) => e.target === e.currentTarget && o.k !== 'notice' && this.closeOverlay() }, card);
@@ -420,7 +452,7 @@ export class App {
         h('b.t', 'Please read this first'),
         h('p', this.c.notice),
         h('p.s', 'Do not rely on these steps for brakes, wheels or anything else that keeps you safe. When in doubt, ask a bike shop.'),
-        h('p.s', 'Spotted something odd? Tap "Note" on any step to leave feedback. You find all notes in the Notes tab.'),
+        h('p.s', 'Spotted something odd? On any step, tap Help, then "Tell us". You find all notes in the Notes tab.'),
         // The licence of the 3D parts (CC BY 4.0) requires this credit while library parts are in use; never drop it.
         h('p.s', { 'data-test': 'credits' },
           '3D parts based on "Rigid Bike [Touring Bike]" (',
@@ -440,8 +472,8 @@ export class App {
         h('b.t', o.title),
         h('p', o.text),
         h('div.row2',
-          h('button.btn', { 'data-test': 'confirm-cancel', onclick: this.closeOverlay }, 'Cancel'),
-          h('button.btn.danger', { 'data-test': 'confirm-ok', onclick: () => {
+          h('button.btn', { 'data-test': 'confirm-cancel', onclick: this.closeOverlay }, o.cancel ?? 'Cancel'),
+          h(o.plain ? 'button.btn.primary' : 'button.btn.danger', { 'data-test': 'confirm-ok', onclick: () => {
             this.overlay = null;
             o.run();
             this.render();
@@ -464,10 +496,11 @@ export class App {
         h('span.eyebrow', 'Assistant'),
         h('b.t', 'Not connected yet'),
         h('p.s', 'In the real app the assistant answers questions about the step you are on. It would receive this:'),
-        h('div.kv', lines.join('\n')),
+        h('div.kv', [o.question ? `Question: ${o.question}` : '', ...lines].filter(Boolean).join('\n')),
         h('button.btn.wide', { onclick: this.closeOverlay }, 'Close'),
       ));
     }
+    if (o.k === 'help') return modal(this.helpSheet());
     // feedback
     const ctx = this.journey?.context() ?? { facts: {}, state: [], path: [] };
     const ta = h('textarea.text', { placeholder: 'What is unclear, wrong or missing here?', 'aria-label': 'Your note', 'data-test': 'note-text' }) as HTMLTextAreaElement;

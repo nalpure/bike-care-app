@@ -2,7 +2,7 @@
 
 import { existsSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { CLIPS, MOTIONS, NODES, PLANNED, POSES, POSITIONS, VIEWS } from '../../catalog/3d.js';
+import { CLIPS, MOTIONS, NODES, POSES, POSITIONS, VIEWS } from '../../catalog/3d.js';
 import type { Issues } from './issues.js';
 import { SchemaValidator, type SchemaName } from './schema.js';
 import { expandJobFile } from './jobfile.js';
@@ -27,15 +27,13 @@ export interface Catalog3d {
   clips: Set<string>;
   motions: Set<string>;
   poses: Set<string>;
-  /** names content may use before the 3D view has built them (`PLANNED` in catalog/3d.ts); never also in the sets above */
-  planned: { nodes: Set<string>; views: Set<string>; clips: Set<string> };
   /** what `<pos>` in a 3D name stands for */
   positions: readonly string[];
   source: string;
 }
 
-/** What a test may change in the catalog the check reads (`RunOptions.catalog`): built names, planned names. */
-export type CatalogOverride = Partial<Omit<Catalog3d, 'planned'>> & { planned?: Partial<Catalog3d['planned']> };
+/** What a test may change in the catalog the check reads (`RunOptions.catalog`): built names. */
+export type CatalogOverride = Partial<Catalog3d>;
 
 export interface Content {
   root: string;
@@ -73,7 +71,7 @@ export function loadContent(root: string, issues: Issues, catalog?: CatalogOverr
     facts: new Map(), factGroups: new Map(), choices: new Map(), states: new Map(), tools: new Map(), toolSets: new Map(), parts: new Map(), nodeTexts: new Map(),
     inspections: new Map(), jobs: new Map(), steps: new Map(), procedures: new Map(),
     tutorials: new Map(), diagnoses: new Map(), checks: new Map(), profiles: new Map(),
-    catalog: { nodes: new Set(), views: new Set(), clips: new Set(), motions: new Set(), poses: new Set(), planned: { nodes: new Set(), views: new Set(), clips: new Set() }, positions: [], source: '' },
+    catalog: { nodes: new Set(), views: new Set(), clips: new Set(), motions: new Set(), poses: new Set(), positions: [], source: '' },
   };
   let ok = true;
 
@@ -205,11 +203,10 @@ export function loadContent(root: string, issues: Issues, catalog?: CatalogOverr
   // 3D names: catalog/3d.ts, plain data, imported directly (nothing to export).
   c.catalog = {
     nodes: new Set(Object.keys(NODES)), views: new Set<string>(VIEWS), clips: new Set<string>(CLIPS), motions: new Set<string>(MOTIONS), poses: new Set<string>(POSES),
-    planned: { nodes: new Set(PLANNED.nodes), views: new Set(PLANNED.views), clips: new Set(PLANNED.clips) },
     positions: POSITIONS, source: 'catalog/3d.ts',
   };
-  // Only tests pass an override (RunOptions.catalog), to declare planned or built names of their own.
-  if (catalog) c.catalog = { ...c.catalog, ...catalog, planned: { ...c.catalog.planned, ...catalog.planned } };
+  // Only tests pass an override (RunOptions.catalog), to declare built names of their own.
+  if (catalog) c.catalog = { ...c.catalog, ...catalog };
 
   // Files in content/ that no loader reads
   const known = new Set(c.files.map((f) => f.rel));

@@ -190,7 +190,7 @@ function tutorialLines(c: Content, flow: TutorialFlow): string[] {
   L.push('## Before the first step', '');
   L.push(questionsLine(def.questions));
   if (silent.size) L.push(`- Read from the bike's data, never asked: ${[...silent].map((k) => `\`${k}\``).join(', ')}`);
-  L.push(`- Run choices: ${(def.choices ?? []).map((k: string) => `\`${k}\``).join(', ') || 'none'}`, `- Difficulty ${def.difficulty}`, '');
+  L.push(`- Run choices: ${(def.choices ?? []).map((k: string) => `\`${k}\``).join(', ') || 'none'}`, `- Difficulty ${def.difficulty}`, `- Area: ${def.area}`, '');
   L.push(...askedLines(c, def));
 
   L.push(...coverageLines(c, def.job));
@@ -311,7 +311,7 @@ function tutorialLines(c: Content, flow: TutorialFlow): string[] {
 // ---------------------------------------------------------------- diagnosis and routine check
 
 function diagnosisLines(c: Content, d: any): string[] {
-  const L = [`Symptom: "${d.symptom}"`, '', questionsLine(d.questions), '', ...askedLines(c, d)];
+  const L = [`Symptom: "${d.symptom}"`, `Area: ${d.area}`, '', questionsLine(d.questions), '', ...askedLines(c, d)];
   if (d.covers_like) L.push(...coverageLines(c, d.covers_like, 'The same bikes as the job (covers_like).'));
   L.push('## Checks', '', 'In order. The first state that leads to a job ends the diagnosis.', '');
   d.checks.forEach((ch: any, i: number) => {

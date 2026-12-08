@@ -3,11 +3,12 @@
 
 import { UNKNOWN } from '../../../core/conditions.js';
 import type { Card, Journey, Peek, Screen, ShopSummary } from '../../../core/journey.js';
+import { roughMinutes } from '../../../core/journey.js';
 import type { StageView } from '../stage/types.js';
 import type { App } from './app.js';
 import { bikeTitle } from '../engine/bikes.js';
 import { copyLinkButton } from './dev.js';
-import { h, icon, ICON } from '../dom.js';
+import { h, icon, ICON, KIND } from '../dom.js';
 
 const EXIT_TITLE: Record<string, string> = {
   unsafe: 'Do not ride',
@@ -33,6 +34,8 @@ function screenWith(app: App, head: HTMLElement, body: (HTMLElement | null)[], c
 export function renderJourney(app: App, j: Journey): HTMLElement {
   const s = j.screen();
   switch (s.kind) {
+    case 'intro':
+      return renderIntro(app, s);
     case 'position':
       return screenWith(app, top(app, app.bikeName, 'Before you start'), [
         h('h1.h2q', 'Which one?'),
@@ -92,9 +95,10 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
         if (mark) app.toast('Nice work. Happy riding.');
       };
       const ask = !s.askFixed && s.job && !s.marked;
-      return screenWith(app, top(app, s.title, 'Done', { close: true }), [
+      return echoIntro(screenWith(app, top(app, s.title, 'Done', { close: true }), [
         h('h1.h1', 'Done'),
-        h('p.lead', `Nothing is left apart.${s.minutes ? ` That took about ${s.minutes} minutes of work.` : ''}`),
+        h('p.lead', 'Nothing is left apart.'),
+        s.minutes ? h('div.stats', stat(roughMinutes(s.minutes, s.minutes), 'of work')) : null,
         s.askFixed ? h('h2.h2', 'Did it fix it?') : ask ? h('h2.h2', 'Mark this job as done?') : null,
       ], s.askFixed
         ? [
@@ -109,12 +113,13 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
           : [h('button.btn.primary.wide', { 'data-test': 'done', onclick: () => {
             app.closeJourney();
             app.toast('Nice work. Happy riding.');
-          } }, 'Back to the start')]);
+          } }, 'Back to the start')]), j.kind);
     }
     case 'todo':
-      return screenWith(app, top(app, s.title, 'Result', { close: true }), [
-        h('h1.h1', s.items.length ? 'To do on this bike' : 'All looks fine'),
+      return echoIntro(screenWith(app, top(app, s.title, 'Result', { close: true }), [
+        h('h1.h1', s.items.length ? `${s.items.length} ${plural(s.items.length, 'thing')} to do` : 'All looks fine'),
         s.items.length ? h('p.lead', 'Each item opens what you can do about it.') : h('p.lead', 'The check found nothing to do.'),
+        s.looked ? h('div.stats', stat(String(s.looked), `${plural(s.looked, 'check')} looked at`), stat(String(s.items.length), 'to do')) : null,
         h('ul.list', s.items.map((f) => {
           const st = app.c.inspection(f.inspection)?.states.find((x: any) => x.id === f.state);
           return h('li', h('button.li', { 'data-test': `todo-${f.job}`, onclick: () => app.act((x) => x.openTodo(f), 'next') },
@@ -122,12 +127,60 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
             f.urgency === 'do_not_ride' ? h('span.badge.warn', 'Do not ride') : h('span.badge', 'Soon'),
           ));
         })),
-      ], [h('button.btn.primary.wide', { 'data-test': 'done', onclick: () => app.closeJourney() }, 'Done')]);
+      ], [h('button.btn.primary.wide', { 'data-test': 'done', onclick: () => app.closeJourney() }, 'Done')]), 'routine');
     case 'keep':
       return renderKeep(app, j, s);
     case 'closed':
       return h('section.screen');
   }
+}
+
+// ---------------------------------------------------------------- intro
+
+const INTRO: Record<Card['flowKind'], { head: string; lead: (title: string) => string; what: string }> = {
+  routine: { head: 'Let\'s look over your bike', lead: () => 'Anything that needs work goes on its to-do list.', what: 'check' },
+  diagnosis: { head: 'Let\'s find the cause', lead: (t) => t, what: 'check' },
+  tutorial: { head: '', lead: () => 'Step by step, with 3D.', what: 'step' },
+};
+
+const plural = (n: number, w: string) => `${n === 1 ? w : `${w}s`}`;
+const stat = (v: string, l: string) => h('div.stat', h('b', v), h('span', l));
+const kindChip = (kind: Card['flowKind']) => h('span.kchip', icon(KIND[kind].icon), KIND[kind].name);
+
+/** The start of a flow (owner, 2026-12-07): kind, title, what it takes; its end screen echoes it (`echoIntro`). */
+function renderIntro(app: App, s: Extract<Screen, { kind: 'intro' }>): HTMLElement {
+  const k = INTRO[s.flowKind];
+  return h('section.screen.intro', { 'data-test': `intro-${s.flowKind}` },
+    h('div.wh',
+      h('button.ib', { 'aria-label': 'Back', 'data-test': 'back', onclick: () => app.back() }, icon(ICON.back)),
+      h('span.sp'),
+      copyLinkButton(app),
+    ),
+    h('div.scroll',
+      h('div.introicon', icon(KIND[s.flowKind].icon)),
+      h('div.chips',
+        s.from ? h('span.kchip.from', { 'data-kind': s.from }, icon(KIND[s.from].icon), `From your ${KIND[s.from].name.toLowerCase()}`) : null,
+        kindChip(s.flowKind),
+      ),
+      h('h1.h1', s.flowKind === 'tutorial' ? s.title : k.head),
+      h('p.lead', k.lead(s.title)),
+      h('div.stats',
+        s.minutes ? stat(s.minutes, 'time') : null,
+        s.count ? stat(String(s.count), plural(s.count, k.what)) : null,
+        s.rides ? stat(String(s.rides), plural(s.rides, 'test ride')) : null,
+        s.difficulty ? stat(`${s.difficulty} of 3`, 'difficulty') : null,
+      ),
+      h('p.s.bikeline', app.bikeName),
+    ),
+    h('div.cta', h('button.btn.next', { 'data-test': 'intro-start', onclick: () => app.act((x) => x.startFlow(), 'next') }, 'Start')),
+  );
+}
+
+/** The end of a flow in the look of its intro: the kind's symbol and chip above the body. */
+function echoIntro(screen: HTMLElement, kind: Card['flowKind'] | undefined): HTMLElement {
+  screen.classList.add('intro');
+  if (kind) screen.querySelector('.scroll')?.prepend(h('div.introicon', icon(KIND[kind].icon)), h('div.chips', kindChip(kind)));
+  return screen;
 }
 
 // ---------------------------------------------------------------- keep what the flow learned
@@ -488,10 +541,12 @@ function peekSlot(app: App, p: Peek, role: 'prev' | 'next', locked = false): HTM
  * A card's text: kicker, title, text, details, answers and the answer given. `live`: the actions
  * of the current card; null draws a neighbour (a div, so `article.step` is the current card only).
  */
-function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textOnly: boolean } | null): HTMLElement {
+function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textOnly: boolean; confirming?: boolean } | null): HTMLElement {
   const chosenBtn = card.buttons.find((b) => b.id === card.chosen);
   const textOnly = live?.textOnly ?? app.store.data.textOnly;
-  const verdict = card.chosen !== undefined
+  // Right after a good answer that moves on by itself, the answers stay, the tapped one filled.
+  const confirming = !!live?.confirming;
+  const verdict = card.chosen !== undefined && !confirming
     ? h(`div.verdict.${card.chosenTone === 'bad' ? 'bad' : card.chosenTone === 'good' ? 'good' : 'info'}`, { 'data-test': 'verdict' },
       h('b', card.chosenTone === 'bad' ? (card.nextEnabled && !card.nextAnswers ? 'Take note' : 'Fix this first') : 'Your answer'),
       h('strong', chosenBtn?.label ?? ''),
@@ -504,23 +559,57 @@ function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textO
       card.solution?.length && textOnly ? h('div.solution', card.solution.map((a: any) => h('span', `▶ ${a.caption ?? ''}`))) : null,
     )
     : null;
+  // The kind and the count are in the chip on the 3D view, feedback is in Help (owner, 2026-12-07).
   return h(live ? 'article.step' : 'div.step', { 'data-test': `card-${card.id}`, 'data-flow': card.flowKind },
-    h('div.kicker',
-      h('span', `${card.kindLabel}${card.position ? ` · ${card.position.n} of ${card.position.of}` : ''}`),
-      h('span.sp'),
-      h('button.notebtn', { 'data-test': 'note', onclick: live ? () => app.openOverlay({ k: 'feedback' }) : undefined }, 'Note'),
-    ),
     card.jumped ? h('p.jumpnote', 'You jumped ahead in this guide to put the bike back.') : null,
     card.warnings.map((w) => h('div.standing', w)),
     h('h2', card.title, card.safety ? h('span.tag', { 'data-test': 'safety-tag' }, 'Safety') : null),
     card.needs.length ? h('div.needs', `Needs: ${card.needs.join(', ')}`) : null,
     h('p', card.text),
     card.details.map((d) => h('p.detail', d)),
-    card.buttons.length && card.chosen === undefined
-      ? h('div.q', h('div.kicker', card.question ?? 'What do you see?'), card.buttons.map((b) => h('button.opt', { 'data-test': `btn-${b.id}`, onclick: live ? () => live.tap(b.id) : undefined }, b.label)))
+    card.buttons.length && (card.chosen === undefined || confirming)
+      ? h('div.q', h('div.kicker', card.question ?? 'What do you see?'), card.buttons.map((b) => h('button.opt', {
+        'data-test': `btn-${b.id}`, 'aria-pressed': confirming ? String(b.id === card.chosen) : undefined, disabled: confirming || undefined,
+        onclick: live ? () => live.tap(b.id) : undefined,
+      }, b.label)))
       : null,
     verdict,
   );
+}
+
+/** A question card of a diagnosis or the routine check: a good answer moves on by itself (owner, 2026-12-07). */
+const answerMoves = (card: Card) => card.flowKind !== 'tutorial' && card.itemKind === 'inspect';
+
+/**
+ * Next is on every card of a tutorial (owner: a tutorial never waits for a tap), on a card without answers, and on an
+ * answered card (a problem's explanation to read, or a card come back to). A question of a diagnosis or the routine
+ * check waiting for its answer has none: the answer moves on.
+ */
+const showsNext = (card: Card) => card.flowKind === 'tutorial' || !card.buttons.length || card.chosen !== undefined;
+
+/** The card that is confirming its good answer (the screen washes in the flow's colour, a big check), and its timer. */
+const OK = { key: '', timer: 0 };
+
+function chipText(card: Card): string {
+  const p = card.position;
+  if (!p) return KIND[card.flowKind].name;
+  const count = card.flowKind === 'tutorial' ? `Step ${p.n} of ${p.of}` : card.flowKind === 'diagnosis' ? `${card.kindLabel} ${p.n} of ${p.of}` : `${p.n} of ${p.of}`;
+  return `${KIND[card.flowKind].name} · ${count}`;
+}
+
+/**
+ * The progress beside the text. A diagnosis or routine check counts its checks, one segment each (the current one
+ * filled once answered: the flow's colour when fine, red for a problem); a tutorial fills one bar.
+ */
+function rail(card: Card): HTMLElement {
+  const attrs = { role: 'progressbar', 'aria-orientation': 'vertical', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(card.progress * 100) };
+  const p = card.position;
+  if (card.flowKind === 'tutorial' || !p || p.of > 12) return h('div.progress', attrs, h('i', { style: `height:${Math.round(card.progress * 100)}%` }));
+  return h('div.progress.segs', attrs, Array.from({ length: p.of }, (_, i) => {
+    const now = i === p.n - 1;
+    const state = i < p.n - 1 ? 'done' : !now ? '' : card.chosen === undefined ? 'now' : card.chosenTone === 'bad' ? 'bad' : 'done';
+    return h(`b${state ? `.${state}` : ''}`);
+  }));
 }
 
 /** Shows the card on the stage, fills the column, and builds the parts around it that change per card. */
@@ -532,8 +621,14 @@ function stageView(app: App, card: Card, facts: Record<string, unknown>): StageV
   };
 }
 
-function cardParts(app: App, j: Journey, card: Card): { gtop: HTMLElement; progress: HTMLElement; pager: HTMLElement } {
+function cardParts(app: App, j: Journey, card: Card): { bar: HTMLElement; progress: HTMLElement; pager: HTMLElement; backtab: HTMLElement; ok: HTMLElement | null } {
   const textOnly = app.store.data.textOnly;
+  const key = cardKey(card);
+  if (OK.key && OK.key !== key) {
+    clearTimeout(OK.timer);
+    OK.key = '';
+  }
+  const confirming = OK.key === key && card.chosen !== undefined;
   const prev = j.peekBack();
   const next = j.peekNext();
   const viewOf = (p: Peek | null) => (p?.screen.kind === 'card' ? stageView(app, p.screen.card, p.facts) : undefined);
@@ -545,31 +640,67 @@ function cardParts(app: App, j: Journey, card: Card): { gtop: HTMLElement; progr
   const tap = (id: string) => {
     app.act((x) => x.tap(id));
     const s = app.journey?.screen();
-    if (!textOnly && s?.kind === 'card' && s.card.nextAnswers && s.card.solution?.length) app.stage.playSolution(s.card.solution);
+    if (s?.kind !== 'card') return;
+    // A good answer to a check of a diagnosis or the routine check moves on by itself: a moment in the flow's
+    // colour with a big check, then the next card (at once with reduced motion). A problem stays to be read.
+    if (answerMoves(s.card) && s.card.chosenTone === 'good') {
+      const k = cardKey(s.card);
+      const go = () => {
+        if (OK.key !== k) return;
+        OK.key = '';
+        const now = app.journey?.screen();
+        if (now?.kind === 'card' && cardKey(now.card) === k && now.card.chosen !== undefined) app.advance((x) => x.next(), 'next');
+      };
+      clearTimeout(OK.timer);
+      OK.key = k;
+      if (reduceMotion()) go();
+      else {
+        app.render();
+        OK.timer = window.setTimeout(go, 700);
+      }
+      return;
+    }
+    if (!textOnly && s.card.nextAnswers && s.card.solution?.length) app.stage.playSolution(s.card.solution);
   };
 
   const list = [
     prev ? peekSlot(app, prev, 'prev') : null,
-    slot(cardKey(card), 'cur', [cardBody(app, card, { tap, textOnly })]),
+    slot(key, 'cur', [cardBody(app, card, { tap, textOnly, confirming })]),
     next ? peekSlot(app, next, 'next', !next.open) : null,
   ].filter((x): x is HTMLElement => !!x);
   COL.next = () => app.act((x) => x.next(), 'next');
   COL.back = () => app.act((x) => x.backCard(), 'back');
-  fillColumn(guideEl(), list, cardKey(card), app.instant);
+  fillColumn(guideEl(), list, key, app.instant);
 
-  const flowTitle = card.flowKind === 'tutorial' ? app.c.jobTitle(app.c.ix.tutorials.get(card.flow)?.job ?? card.flow) : card.flowKind === 'diagnosis' ? app.c.ix.diagnoses.get(card.flow)?.symptom ?? card.flow : app.c.ix.checks.get(card.flow)?.title ?? card.flow;
+  // Closing asks first (owner, 2026-12-07); what stays, and what is still apart, comes with it.
+  const kindName = KIND[card.flowKind].name.toLowerCase();
+  const close = () => app.openOverlay({
+    k: 'confirm',
+    title: `Stop the ${kindName}?`,
+    text: [
+      ...card.warnings,
+      card.flowKind === 'tutorial' ? 'Next time the tutorial starts from the beginning.' : app.flowBike ? 'What you found so far stays on the bike\'s to-do list.' : 'What you found so far is not kept.',
+    ].join(' '),
+    ok: 'Stop',
+    cancel: 'Keep going',
+    plain: true,
+    run: () => app.closeJourney(),
+  });
   return {
-    gtop: h('div.gtop',
-      h('button.ib', { 'aria-label': 'Close', 'data-test': 'close', onclick: () => app.closeJourney() }, icon(ICON.close)),
-      h('div.t', `${app.bikeName} · ${flowTitle}`),
+    bar: h('div.stagebar',
+      h('button.glass.round', { 'aria-label': 'Close', 'data-test': 'close', onclick: close }, icon(ICON.close)),
+      h('span.kchip', { 'data-test': 'kind-chip' }, icon(KIND[card.flowKind].icon), chipText(card)),
+      h('span.sp'),
       copyLinkButton(app),
-      h('button.toggle', { 'aria-pressed': String(textOnly), 'data-test': 'text-only', onclick: () => app.setTextOnly(!textOnly) }, textOnly ? '3D view' : 'Text only'),
+      h('button.glass.pill', { 'data-test': 'help', 'aria-haspopup': 'dialog', onclick: () => app.openOverlay({ k: 'help' }) }, icon(ICON.help), 'Help'),
     ),
-    progress: h('div.progress', { role: 'progressbar', 'aria-orientation': 'vertical', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(card.progress * 100) }, h('i', { style: `height:${Math.round(card.progress * 100)}%` })),
-    pager: h('div.pager',
-      h('button.btn', { 'data-test': 'back', onclick: () => app.back() }, 'Back'),
-      h('button.btn.primary', { 'data-test': 'next', disabled: !card.nextEnabled, onclick: () => app.advance((x) => x.next(), 'next') }, card.nextLabel),
+    progress: rail(card),
+    pager: h('div.pager', { hidden: !showsNext(card) || confirming },
+      h('button.btn.next', { 'data-test': 'next', disabled: !card.nextEnabled, onclick: () => app.advance((x) => x.next(), 'next') }, card.nextLabel),
     ),
+    // "˄ Back" on the seam between the 3D view and the text (owner, 2026-12-07)
+    backtab: h('button.backtab', { 'data-test': 'back', 'aria-label': 'Previous card', onclick: () => app.back() }, icon(ICON.up), 'Back'),
+    ok: confirming ? h('div.okwash', { 'aria-hidden': 'true', 'data-test': 'answer-ok' }, h('span.okmark', icon(ICON.check))) : null,
   };
 }
 
@@ -577,11 +708,11 @@ function renderCard(app: App, j: Journey, card: Card): HTMLElement {
   const textOnly = app.store.data.textOnly;
   const p = cardParts(app, j, card);
   return h('section.screen.cardscreen', { 'data-textonly': String(textOnly) },
-    p.gtop,
     h(`main.app${textOnly ? '.textonly' : ''}`,
-      textOnly ? null : app.stage.el,
-      h('section.side.cardside', p.progress, h('div.sidemain', guideEl(), p.pager)),
+      h('div.cardstage', textOnly ? null : app.stage.el, p.bar),
+      h('section.side.cardside', p.backtab, p.progress, h('div.sidemain', guideEl(), p.pager)),
     ),
+    p.ok,
   );
 }
 
@@ -596,9 +727,12 @@ export function patchCard(app: App): boolean {
   const old = app.root.querySelector<HTMLElement>(':scope > section.cardscreen');
   if (!old || app.root.querySelector(':scope > .modal') || old.dataset.textonly !== String(app.store.data.textOnly) || !COL.guide?.isConnected) return false;
   const p = cardParts(app, app.journey, s.card);
-  old.querySelector('.gtop')?.replaceWith(p.gtop);
+  old.querySelector('.cardstage > .stagebar')?.replaceWith(p.bar);
   old.querySelector('.cardside > .progress')?.replaceWith(p.progress);
+  old.querySelector('.cardside > .backtab')?.replaceWith(p.backtab);
   old.querySelector('.sidemain > .pager')?.replaceWith(p.pager);
+  old.querySelector(':scope > .okwash')?.remove();
+  if (p.ok) old.append(p.ok);
   return true;
 }
 
@@ -635,9 +769,10 @@ function renderJob(app: App, s: Extract<Screen, { kind: 'job' }>): HTMLElement {
     s.urgency === 'do_not_ride' ? h('div.note.bad', 'Do not ride the bike until this is fixed.') : null,
     s.findings.length ? h('div.section', h('span.eyebrow', 'What was found'), h('ul.bul', s.findings.map((f) => h('li', f)))) : null,
     s.diy
-      ? h('button.card', { 'data-test': 'diy', onclick: () => app.act((x) => x.jobDiy(), 'next') },
-        h('div.top', h('b.t', 'Do it myself'), h('span.badge.ready', 'Guide')),
-        h('span.s', `${s.diy.minutes ? `About ${s.diy.minutes} for this bike` : 'Time depends on your bike'}${s.diy.difficulty ? ` · difficulty ${s.diy.difficulty} of 3` : ''}`),
+      // in the colour and symbol of the tutorial it leads to (owner, 2026-12-07)
+      ? h('button.card.handover', { 'data-test': 'diy', 'data-kind': 'tutorial', onclick: () => app.act((x) => x.jobDiy(), 'next') },
+        h('div.top', h('b.t', 'Do it myself'), h('span.kchip', icon(KIND.tutorial.icon), KIND.tutorial.name)),
+        h('span.s', `${s.diy.minutes ? `${s.diy.minutes} for this bike` : 'Time depends on your bike'}${s.diy.difficulty ? ` · difficulty ${s.diy.difficulty} of 3` : ''}`),
       )
       : h('div.note', 'There is no guide for this yet. A shop can do it.'),
     h('button.card', { 'data-test': 'shop', onclick: () => app.act((x) => x.jobShop(), 'next') },

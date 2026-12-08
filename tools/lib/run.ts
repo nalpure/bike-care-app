@@ -10,12 +10,11 @@ import { Content as CoreContent } from '../../core/content.js';
 import { runProfile, type JourneyResult } from './journey-file.js';
 import { bundleObject, bundleText, pathCount, renderReport, writeOutputs } from './output.js';
 import { checkStatic } from './refs.js';
-import { todo3d } from './todo3d.js';
 
 export interface RunOptions {
   /** write build/ (the bundle only when there are no errors) */
   write: boolean;
-  /** only for tests: names added to or replaced in the 3D catalog the check reads, e.g. `planned: { nodes: new Set(['x']) }` */
+  /** only for tests: names added to or replaced in the 3D catalog the check reads, e.g. `nodes: new Set(['x'])` */
   catalog?: CatalogOverride;
 }
 
@@ -50,8 +49,7 @@ export function runCheck(root: string, opts: RunOptions): RunResult {
   const core = new CoreContent(bundle);
   for (const p of content.profiles.values()) result.profiles.set(p.def.id, runProfile(content, core, p, issues));
 
-  const todos = todo3d(content, flows);
-  result.report = renderReport(content, flows, result.profiles, issues, todos);
+  result.report = renderReport(content, flows, result.profiles, issues);
   result.bundle = issues.errors.length ? null : bundleText(bundle);
   if (opts.write) writeOutputs(root, result.report, result.bundle);
 
@@ -59,9 +57,6 @@ export function runCheck(root: string, opts: RunOptions): RunResult {
   for (const t of flows.tutorials) result.summary.push(`  tutorial ${t.id}: ${t.paths.length} paths, ${t.exits.length} exits before the first step`);
   for (const d of flows.diagnoses) result.summary.push(`  diagnosis ${d.id}: ${d.paths.length} paths, ${d.exits.length} not-covered exits`);
   for (const [id, p] of result.profiles) for (const r of p.results) result.summary.push(`  profile ${id} / ${r.journey}: ${r.ending}, ${r.minutes} min`);
-  const planned = new Set(todos.flatMap((t) => t.names.map((n) => `${n.kind} ${n.name}`)));
-  const planFlows = todos.filter((t) => t.names.length).length;
-  if (planned.size) result.summary.push(`3D to-do: ${planned.size} planned name${planned.size === 1 ? '' : 's'} in ${planFlows} flow${planFlows === 1 ? '' : 's'}, see build/report.md`);
   if (opts.write) result.summary.push(`Wrote build/report.md${result.bundle ? ', build/bundle.json' : ''}.`);
   return result;
 }
