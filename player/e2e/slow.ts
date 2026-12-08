@@ -117,8 +117,6 @@ try {
           app.store.save();
         }, { id: bike.garage, facts: bike.facts });
       }
-      // the guides sit in a collapsed list on the repair menu
-      await page.locator('details.guides summary').click();
       await page.click('[data-test="tutorial-adjust-rear-shifting"]');
       if (bike.garage === 'unknown') {
         await page.click('[data-test="pick-unknown"]');
@@ -189,7 +187,7 @@ try {
           const hold = page.locator(`[data-test="choice-${bike.hold}"]`);
           const ans = kind === 'question' && bike.answers?.[id] ? page.locator(`[data-test="answer-${bike.answers[id]}"]`)
             : kind === 'keep' ? page.locator('[data-test="keep-skip"]') : null;
-          await (await hold.count() ? hold : ans ?? page.locator('.qopts .opt, [data-test="start"], .cta .btn.primary').first()).click();
+          await (await hold.count() ? hold : ans ?? page.locator('.qopts .opt, [data-test="start"], [data-test="intro-start"], .cta .btn.primary').first()).click();
           await left(v);
           continue;
         }

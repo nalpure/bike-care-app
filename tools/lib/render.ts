@@ -281,7 +281,7 @@ export function renderTutorialPath(c: Content, flow: TutorialFlow, p: TutorialPa
   L.push(
     ...header([
       ['Path', `\`${p.id}\``],
-      ['Tutorial', `\`${t.id}\` · case \`${p.run.caseLabel}\` · difficulty ${t.difficulty}`],
+      ['Tutorial', `\`${t.id}\` · case \`${p.run.caseLabel}\` · difficulty ${t.difficulty} · area ${t.area}`],
       ['Bike', factsCell(c, p.combo)],
       ['Run choices', choicesCell(c, p.combo)],
       ['Ends', endingText(p, all)],
@@ -373,6 +373,7 @@ export function renderDiagnosisPath(c: Content, flow: DiagnosisFlow, p: Diagnosi
   L.push(
     ...header([
       ['Path', `\`${p.id}\``],
+      ['Area', d.area],
       ['Bike', factsCell(c, p.combo)],
       ['Ends', `Job \`${p.path.job}\`${p.path.urgency ? ` (${p.path.urgency})` : ''}`],
       ['Time', `${p.minutes} min`],

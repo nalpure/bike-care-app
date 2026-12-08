@@ -65,11 +65,6 @@ async function viewAfter(page: Page, from: string, ms = 3000): Promise<string> {
 }
 
 async function click(page: Page, test: string): Promise<void> {
-  // The guides sit in a collapsed list on the repair menu.
-  if (test.startsWith('tutorial-')) {
-    const g = page.locator('details.guides');
-    if ((await g.count()) && !(await g.evaluate((d: HTMLDetailsElement) => d.open))) await g.locator('summary').click();
-  }
   await page.locator(`[data-test="${test}"]`).first().click();
 }
 
@@ -194,9 +189,11 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     const expect = (ok: boolean, what: string) => ok || errors.push(what);
     const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
 
-    // The repair menu: symptoms first, the check as a card, the guides collapsed.
-    expect(await page.locator('details.guides[open]').count() === 0, 'the guides are open by default');
+    // The repair menu (owner, 2026-12-07): three doors, the check, the symptoms, the guides, each in its kind's colour.
+    const doors = await page.evaluate(() => [...document.querySelectorAll('.door')].map((d) => (d as HTMLElement).dataset.kind).join(','));
+    expect(doors === 'routine,diagnosis,tutorial', `the repair menu's doors are not check, symptoms, guides (${doors})`);
     expect(await page.locator('.symptoms [data-test^="diagnosis-"]').count() > 0, 'no symptoms on the repair menu');
+    expect(await page.locator('[data-test^="tutorial-"]').first().isVisible(), 'the guides are not shown on the repair menu');
     await shot('01-menu');
 
     // The assistant button: drag it to the left edge; it stays there on every screen.

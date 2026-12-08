@@ -9,6 +9,7 @@
       "properties": {
         "id": { "$ref": "common.schema.json#/$defs/id" },
         "symptom": { "$ref": "common.schema.json#/$defs/text" },
+        "area": { "description": "The group of the repair menu the symptom is listed under, such as \"Gears and chain\" (owner, 2026-12-07). Spell an area the same way in every file; the app groups by the exact text.", "$ref": "common.schema.json#/$defs/text" },
         "params": { "$ref": "common.schema.json#/$defs/params" },
         "covers_like": {
           "description": "A job whose covers this diagnosis uses: it runs only for the bikes that job covers, and ends with the job's not_covered texts for the others.",
@@ -40,7 +41,7 @@
           "additionalProperties": false
         }
       },
-      "required": ["id", "symptom", "checks", "all_fine"],
+      "required": ["id", "symptom", "area", "checks", "all_fine"],
       "additionalProperties": false
     }
   },

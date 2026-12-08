@@ -156,7 +156,7 @@ describe('the real content', () => {
 describe('job files', () => {
   /** A second job with a flow of one way, written as a file in the sandbox. */
   const second = (b: Sandbox, name: string, body: string) =>
-    writeFileSync(join(b.root, `content/jobs/${name}.yaml`), `job:\n  id: ${name}\n  title: "Test job"\n  difficulty: 1\n  shop: { tell: "Test.", price_eur: "<range>", price_source: "<source, date>" }\n${body}`);
+    writeFileSync(join(b.root, `content/jobs/${name}.yaml`), `job:\n  id: ${name}\n  title: "Test job"\n  difficulty: 1\n  area: "Test area"\n  shop: { tell: "Test.", price_eur: "<range>", price_source: "<source, date>" }\n${body}`);
 
   it('expands each way into its case and points issues in a branch at the line of the item', () => {
     const r = sandbox()

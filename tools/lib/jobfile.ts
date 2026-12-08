@@ -13,7 +13,7 @@ import type { Issues } from './issues.js';
 import { lineAt, type YamlFile, type YPath } from './yamlfile.js';
 
 /** Header keys that belong to the tutorial, not to the job entry. */
-const TUTORIAL_KEYS = ['params', 'difficulty', 'choices', 'parts'];
+const TUTORIAL_KEYS = ['params', 'difficulty', 'area', 'choices', 'parts'];
 /** The name of the only way of a flow without ways. */
 export const ONE_WAY = 'main';
 
