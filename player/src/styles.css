@@ -147,7 +147,6 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .gtop .t { flex: 1; min-width: 0; font: 500 11px/1.25 var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .toggle { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; font-weight: 600; }
 .linkfield { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 95; padding: 8px; font-size: 12px; }
-.toggle[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
 .app { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 .stage {

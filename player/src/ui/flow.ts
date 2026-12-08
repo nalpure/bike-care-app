@@ -563,7 +563,6 @@ function cardParts(app: App, j: Journey, card: Card): { gtop: HTMLElement; progr
       h('button.ib', { 'aria-label': 'Close', 'data-test': 'close', onclick: () => app.closeJourney() }, icon(ICON.close)),
       h('div.t', `${app.bikeName} · ${flowTitle}`),
       copyLinkButton(app),
-      h('button.toggle', { 'aria-pressed': String(textOnly), 'data-test': 'text-only', onclick: () => app.setTextOnly(!textOnly) }, textOnly ? '3D view' : 'Text only'),
     ),
     progress: h('div.progress', { role: 'progressbar', 'aria-orientation': 'vertical', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(card.progress * 100) }, h('i', { style: `height:${Math.round(card.progress * 100)}%` })),
     pager: h('div.pager',

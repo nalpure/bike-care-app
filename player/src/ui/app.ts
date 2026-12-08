@@ -297,6 +297,7 @@ export class App {
     this.toastTimer = window.setTimeout(() => (t!.hidden = true), ms);
   }
 
+  /** No button calls this (owner, 2026-12-07: users need no text-only switch); tests and probes do. */
   setTextOnly(on: boolean): void {
     this.store.data.textOnly = on;
     this.store.save();
