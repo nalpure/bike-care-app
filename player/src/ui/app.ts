@@ -330,6 +330,10 @@ export class App {
   // ------------------------------------------------------------ render
 
   render(): void {
+    // The open flow's colour (palette.css): on <html>, so overlays and the 3D view take it too.
+    const kind = this.view.k === 'journey' ? this.journey?.kind : undefined;
+    if (kind) document.documentElement.dataset.kind = kind;
+    else delete document.documentElement.dataset.kind;
     // From card to card the screen is updated in place, so the text box (and a touchpad gesture on it) lives on.
     if (this.view.k === 'journey' && !this.overlay && patchCard(this)) {
       this.root.dataset.view = this.viewKey();

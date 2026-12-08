@@ -201,7 +201,7 @@ function clipDigest(file: string): void {
   const dt = 1 / 60;
   for (const { name, facts } of clipBikes) {
     const vs = new ViewScene();
-    vs.setColours((_, d) => d);
+    vs.setColours(() => '');
     vs.rebuild(bikeSpec(facts));
     vs.barrels = barrelPick(vs.model!.spec.bar, facts['drive.barrel_adjuster']);
     const per: Record<string, string> = {};

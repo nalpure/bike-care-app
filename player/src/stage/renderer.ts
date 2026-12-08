@@ -10,7 +10,7 @@
 import * as T from 'three';
 import { BikeModel, bikeSpec } from './bike.js';
 import { previewPose } from './views.js';
-import { addLights, fovFor, type Colours } from './view.js';
+import { addLights, fovFor, restColour, type Colours } from './view.js';
 
 export class StageRenderer {
   readonly gl: T.WebGLRenderer;
@@ -85,12 +85,10 @@ export class StageRenderer {
         for (const mat of p.mats) {
           mat.opacity = 1;
           mat.depthWrite = true;
-          if (mat.userData.dark) mat.color.copy(COL.part).multiplyScalar(0.22);
-          else if (frameCol && mat.userData.tint === 'frame') mat.color.copy(frameCol);
-          else mat.color.copy(COL.part).multiplyScalar(mat.userData.k);
+          restColour(p.id, mat, COL, frameCol, mat.color);
         }
       }
-      m.drawDecal(name ?? '', frameCol ?? COL.part, 1);
+      m.drawDecal(name ?? '', frameCol ?? COL.paint, 1);
       this.snapScene.add(m.bike);
       const vp = previewPose(m.spec);
       const cam = new T.PerspectiveCamera(35, W / H, 0.05, 60);

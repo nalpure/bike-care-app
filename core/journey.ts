@@ -200,6 +200,8 @@ interface State {
   /** labels of findings made in this journey, for the shop summary */
   found: string[];
   minutes: number;
+  /** the kind of the flow open now, or of the last one (a screen between flows keeps it); see `Journey.kind` */
+  kind?: Card['flowKind'];
 }
 
 interface Snapshot {
@@ -644,9 +646,20 @@ export class Journey {
     return s;
   }
 
+  /**
+   * The kind of the flow open now (each kind has its own colour in the app). A screen between flows (what now?,
+   * the shop, a stop, the end) keeps the kind of the flow it came from; undefined before any flow (a job opened
+   * from a to-do).
+   */
+  get kind(): Card['flowKind'] | undefined {
+    return this.st.kind;
+  }
+
   private flowScreen(): Screen {
     this.ensureDiagStarted();
     const s = this.st.stage;
+    const kind = s.k === 'diag' ? 'diagnosis' : s.k === 'routine' || s.k === 'todo' ? 'routine' : s.k === 'tut' ? 'tutorial' : undefined;
+    if (kind) this.st.kind = kind;
     switch (s.k) {
       case 'closed':
         return { kind: 'closed' };

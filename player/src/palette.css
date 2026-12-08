@@ -1,0 +1,47 @@
+/*
+ * Every colour of the app and the 3D view, defined once (owner, 2026-12-07: always dark, a limited
+ * palette). Change a value here and screens and 3D follow; player/test/palette.test.ts fails when a
+ * colour value appears in any other file, and checks that text reads on its background (4.5 : 1).
+ * Tints are mixed from these with color-mix(); black or white with alpha only for shadows and sheen.
+ */
+:root {
+  /* ---- the palette: ten colours */
+  --c-bg: #0F1216;        /* background of every screen and the 3D view */
+  --c-surface: #181C21;   /* cards, sheets, buttons */
+  --c-line: #2A3038;      /* borders, separators, empty progress */
+  --c-quiet: #98A2AE;     /* secondary text, captions */
+  --c-body: #C9D1D9;      /* running text; outlines in 3D */
+  --c-strong: #E9EDF1;    /* titles and labels; the main button outside a flow */
+  --c-routine: #4FD1BC;   /* the routine check */
+  --c-diagnosis: #A897FF; /* a diagnosis */
+  --c-tutorial: #79AEFF;  /* a tutorial */
+  --c-danger: #FF7A6E;    /* a problem, do not ride, delete */
+
+  /* ---- 3D materials (the bike, never a screen) */
+  --m-paint: #59616C;     /* a frame without its own colour, plastic and painted parts */
+  --m-metal: #D4DBE2;     /* chain, sprockets, derailleur, bolts, rims */
+  --m-rubber: #15171A;    /* tyres, grips, cable housing */
+
+  /* ---- roles: what screens use */
+  --bg: var(--c-bg);
+  --panel: var(--c-surface);
+  --line: var(--c-line);
+  --ink: var(--c-strong);
+  --ink-body: var(--c-body);
+  --ink2: var(--c-quiet);
+  /* the flow's colour ([data-kind] below); outside a flow the main button is light grey */
+  --kind: var(--c-strong);
+  --on-kind: var(--c-bg);
+  --bad: var(--c-danger);
+  --on-bad: var(--c-bg);
+  /* 3D view: background, outlines a clip draws */
+  --stage: var(--c-bg);
+  --stage2: var(--c-surface);
+  --contour: var(--c-body);
+  color-scheme: dark;
+}
+
+/* The open flow's kind is on <html> (ui/app.ts), so overlays and the 3D view follow it. */
+[data-kind="routine"] { --kind: var(--c-routine); }
+[data-kind="diagnosis"] { --kind: var(--c-diagnosis); }
+[data-kind="tutorial"] { --kind: var(--c-tutorial); }

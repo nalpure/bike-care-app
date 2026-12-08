@@ -208,8 +208,8 @@ export class ThreeStage implements Stage {
     const themeObs = new MutationObserver(() => this.readColors());
     const sizeObs = new ResizeObserver(() => this.resize());
     this.stops.push(() => off.abort(), () => themeObs.disconnect(), () => sizeObs.disconnect(), () => controls.dispose());
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.readColors(), { signal: off.signal });
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    // the highlight takes the open flow's colour (data-kind on <html>, palette.css)
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-kind'] });
     document.fonts?.ready.then(() => this.v.model?.redrawDecal());
     sizeObs.observe(this.el);
     document.addEventListener('keydown', (e) => {
@@ -245,7 +245,7 @@ export class ThreeStage implements Stage {
 
   private readColors(): void {
     const cs = getComputedStyle(document.documentElement);
-    this.v.setColours((n, d) => cs.getPropertyValue(n).trim() || d);
+    this.v.setColours((n) => cs.getPropertyValue(n).trim());
   }
 
   private rebuild(spec: BikeSpec): void {
