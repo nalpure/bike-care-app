@@ -211,6 +211,15 @@ describe('job files', () => {
     expect(errorsOf(r, 'job-file-name')[0]?.file).toBe('content/jobs/wrong-name.yaml');
   });
 
+  it('a flow and a diagnosis name their area, the group of the repair menu (owner, 2026-12-07)', () => {
+    const r = sandbox()
+      .edit(JOB, (d) => delete d.job.area)
+      .edit('content/diagnoses/gears-shift-badly.yaml', (d) => delete d.diagnosis.area)
+      .run();
+    const missing = errorsOf(r, 'missing-key').filter((e) => e.message.includes('area'));
+    expect(missing.map((e) => e.file).sort(), show(r)).toEqual(['content/diagnoses/gears-shift-badly.yaml', JOB]);
+  });
+
   it('card ids are unique across cards, inspections and procedures', () => {
     const r = sandbox()
       .edit(JOB, (d) => {
