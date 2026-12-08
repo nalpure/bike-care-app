@@ -111,8 +111,6 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .h2q { font-family: var(--f-display); font-weight: 700; font-size: 30px; line-height: 1.05; text-wrap: balance; }
 
 /* ---------- guide (card screen) ---------- */
-.gtop { flex: none; display: flex; align-items: center; gap: 6px; padding-block: 4px; margin-left: -8px; }
-.gtop .t { flex: 1; min-width: 0; font: 500 11px/1.25 var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .toggle { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; font-weight: 600; }
 .linkfield { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 95; padding: 8px; font-size: 12px; }
 
@@ -190,10 +188,6 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .solution { display: flex; flex-direction: column; gap: 4px; font: 500 12px/1.35 var(--f-mono); color: var(--ink2); }
 .standing { border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 600; background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--bad) 50%, var(--line)); }
 .jumpnote { font-size: 13.5px; color: var(--ink2); border-left: 3px solid var(--kind); padding-left: 8px; }
-.notebtn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; min-height: 30px; padding: 0 9px; font: 500 10.5px/1 var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink2); }
-.pager { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pager .btn { min-height: 46px; padding: 0 16px; }
-.pager .pos { font: 500 12px/1 var(--f-mono); color: var(--ink2); font-variant-numeric: tabular-nums; }
 .app.textonly .stage { display: none; }
 /* exit screen with the stage: the text scrolls under the bike, the buttons stay at the bottom */
 .exitapp { padding-bottom: 0; }
@@ -300,11 +294,90 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .inl { display: flex; gap: 8px; }
 .inl .text { flex: 1; min-width: 0; }
 
-/* Card: the progress bar runs down the left of the text; the text slides up for the next step. */
-.cardside { flex-direction: row; gap: 10px; }
-.cardside .progress { width: 4px; height: auto; align-self: stretch; margin-block: 2px 4px; }
-.cardside .progress i { width: 100%; transition: height .25s; }
+/*
+ * The card screen (owner, 2026-12-07): the 3D view edge to edge with close, the kind's chip and Help on it, "˄ Back"
+ * on the seam, the progress down the left of the text, Next only where the card needs it. No text inside the 3D view.
+ */
+/* Buttons on the 3D view: glass without blur (a blur would be redrawn over the moving 3D view every frame) */
+.glass {
+  color: var(--ink); border: 1px solid rgba(255,255,255,.18);
+  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), color-mix(in srgb, var(--bg) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 4px 14px rgba(0,0,0,.3);
+}
+.glass svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.glass.round { width: 42px; height: 42px; border-radius: 21px; display: grid; place-items: center; padding: 0; }
+.glass.pill { height: 38px; border-radius: 19px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px 0 11px; font-weight: 600; font-size: 15px; }
+.cardscreen { padding-inline: 0; position: relative; }
+.cardscreen .app { gap: 0; padding-bottom: 0; }
+.cardstage { position: relative; flex: 0 0 clamp(220px, 46%, 440px); min-height: 0; }
+.cardstage .stage { position: absolute; inset: 0; border: 0; border-radius: 0; flex: none; }
+.cardstage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+.app.textonly .cardstage { flex: none; }
+.app.textonly .cardstage::after { display: none; }
+.stagebar { position: absolute; z-index: 2; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: 10px var(--gutter-r) 0 var(--gutter); }
+.app.textonly .stagebar { position: static; padding-bottom: 6px; }
+.stagebar .sp { flex: 1; }
+.kchip { min-width: 0; height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 9px; border-radius: 16px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: color-mix(in srgb, var(--kind) 55%, var(--ink)); border: 1px solid color-mix(in srgb, var(--kind) 45%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--kind) 22%, transparent), color-mix(in srgb, var(--kind) 22%, transparent)), color-mix(in srgb, var(--bg) 85%, transparent); }
+.kchip svg { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.cardstage .stage3d .fabs { right: var(--gutter-r); bottom: 30px; }
+.cardstage .stage3d .fab { width: 42px; height: 42px; color: var(--ink); border: 1px solid rgba(255,255,255,.18);
+  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), color-mix(in srgb, var(--bg) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 4px 14px rgba(0,0,0,.3); }
+.cardside { position: relative; flex-direction: row; gap: 14px; padding: 30px var(--gutter-r) 0 var(--gutter); }
+.app.textonly .cardside { padding-top: 24px; }
+.backtab { position: absolute; z-index: 3; left: 50%; top: -18px; transform: translateX(-50%); height: 36px; display: inline-flex; align-items: center; gap: 4px; padding: 0 14px 0 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-body); font-size: 14px; font-weight: 600; }
+.backtab svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cardside .progress { width: 4px; height: auto; align-self: stretch; margin-block: 2px 12px; }
+.cardside .progress i { width: 100%; background: var(--kind); transition: height .25s; }
+.cardside .progress.segs { background: none; display: flex; flex-direction: column; gap: 4px; overflow: visible; }
+.progress.segs b { flex: 1; border-radius: 2px; background: var(--line); }
+.progress.segs b.done { background: var(--kind); }
+.progress.segs b.now { background: color-mix(in srgb, var(--kind) 40%, var(--line)); }
+.progress.segs b.bad { background: var(--bad); }
 .cardside .sidemain { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+/* Next: tinted glass in the flow's colour, quieter than a solid button (owner, 2026-12-07) */
+.pager { flex: none; padding-block: 8px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.btn.next { width: 100%; min-height: 52px; border-radius: 16px; color: var(--ink); font-size: 17px; font-weight: 700;
+  border: 1px solid color-mix(in srgb, var(--kind) 50%, transparent);
+  background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02)), color-mix(in srgb, var(--kind) 20%, var(--panel));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16); }
+.q .opt[aria-pressed="true"] { background: var(--kind); color: var(--on-kind); border-color: var(--kind); }
+.q .opt[disabled] { cursor: default; }
+/* A good answer: a moment in the flow's colour with a big check, then the next card (ui/flow.ts, OK) */
+.okwash { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; background: color-mix(in srgb, var(--kind) 10%, transparent); animation: okwash .7s ease-out both; }
+.okmark { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; background: var(--kind); color: var(--on-kind); box-shadow: 0 0 0 14px color-mix(in srgb, var(--kind) 18%, transparent); animation: okmark .7s cubic-bezier(.2,.9,.3,1.3) both; }
+.okmark svg { width: 64px; height: 64px; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes okwash { from { opacity: 0; } 25% { opacity: 1; } 85% { opacity: 1; } to { opacity: 0; } }
+@keyframes okmark { from { transform: scale(.6); opacity: 0; } 30% { transform: scale(1); opacity: 1; } 85% { opacity: 1; } to { opacity: 0; } }
+/* The card's Help: a sheet with why and how, the assistant, feedback */
+.modal .card.sheet { gap: 14px; }
+.sheet .top .ib { margin-right: -10px; }
+.sheet .section p { font-size: 15.5px; line-height: 1.45; color: var(--ink-body); }
+.askcard { border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  border: 1px solid color-mix(in srgb, var(--kind) 55%, transparent); background: color-mix(in srgb, var(--kind) 10%, var(--panel)); }
+.askhead { display: flex; align-items: center; gap: 10px; }
+.askhead svg { width: 26px; height: 26px; flex: none; stroke: var(--kind); fill: var(--kind); stroke-width: 1.2; }
+.askhead b { display: block; font-family: var(--f-display); font-size: 22px; line-height: 1.05; }
+.askhead small { display: block; color: var(--ink2); font-size: 14px; }
+.btn.send { width: 46px; padding: 0; display: grid; place-items: center; }
+.btn.send svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linejoin: round; }
+.fbrow { min-height: 52px; border-top: 1px solid var(--line); }
+/* No text boxes in the 3D view (owner, 2026-12-07): no captions, part tags or notes; the part card of "Explore" stays */
+.stage3d .cap, .stage3d .stnote, .stage3d .tags3d { display: none !important; }
+/* The assistant is in Help on the card screen */
+.root:has(.cardscreen) .assist { display: none; }
+@media (prefers-reduced-motion: reduce) { .okwash, .okmark { animation: none; } }
+@media (max-height: 740px) { .cardstage { flex-basis: clamp(180px, 40%, 340px); } }
+/* Landscape phones and wide screens: the 3D view left, the text right; Back at the top of the text. */
+@media (min-width: 560px) and (orientation: landscape), (min-width: 860px) {
+  .cardscreen .app { gap: 0; }
+  .cardstage { flex: 1.15 1 0; }
+  .cardstage::after { display: none; }
+  .cardside { padding-top: 58px; }
+  .backtab { top: 12px; left: calc(var(--gutter) + 18px); transform: none; }
+}
 
 /* Help behind a "?" on a question. */
 .qhead { display: flex; align-items: flex-start; gap: 10px; }

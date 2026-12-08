@@ -29,7 +29,7 @@ export const fovFor = (aspect: number) => (2 * Math.atan(BASE_TAN * Math.max(1, 
 export function addLights(sc: T.Scene): void {
   sc.add(new T.AmbientLight(0xffffff, 0.2 * Math.PI));
   sc.add(new T.HemisphereLight(0xffffff, 0x1a1d22, 0.45 * Math.PI));
-  const sun = new T.DirectionalLight(0xfff1e0, 1.5 * Math.PI);
+  const sun = new T.DirectionalLight(0xfff6ee, 1.35 * Math.PI);
   sun.position.set(-2, 4, 5);
   sc.add(sun);
   const rim = new T.DirectionalLight(0xa9c4ff, 0.9 * Math.PI);

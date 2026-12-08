@@ -448,8 +448,9 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
     expect(await view(page) === want, `the pasted link did not open its card (${await view(page)})`);
     expect(await stored() === garage, 'opening a link changed localStorage');
 
-    // 3. closing the replayed flow loads the page without the link
+    // 3. closing the replayed flow (after its question) loads the page without the link
     await click(page, 'close');
+    await click(page, 'confirm-ok');
     await page.waitForFunction(() => !location.hash && !!(window as any).__app);
     expect(await view(page) === 'home', `closing the flow did not end on home (${await view(page)})`);
     expect(await page.evaluate(() => (window as any).__app.replay) === false, 'the app is still in replay mode after closing');

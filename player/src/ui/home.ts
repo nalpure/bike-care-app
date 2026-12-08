@@ -211,7 +211,7 @@ export function renderNotes(app: App): HTMLElement {
   return h('section.screen',
     brand(app, 'Notes'),
     h('div.scroll',
-      h('p.lead', 'Your feedback on this test build. Tap "Note" on any step to add one. Send them to the team when you are done.'),
+      h('p.lead', 'Your feedback on this test build. On any step, tap Help, then "Tell us", to add one. Send them to the team when you are done.'),
       notes.length ? noteGroups(app, notes) : h('div.note', 'No notes yet.'),
       notes.length ? h('div.field',
         h('span.lbl', 'Text to send'),
