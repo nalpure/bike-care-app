@@ -79,6 +79,8 @@ export interface Card {
   title: string;
   text: string;
   details: string[];
+  /** the step's or check's help texts (why it is done, how to tell or do it), for the card's Help */
+  help: { why: string; how: string };
   needs: string[];
   question?: string;
   buttons: CardButton[];
@@ -722,6 +724,7 @@ export class Journey {
       title: insp.title,
       text: this.c.fill(insp.text, this.known, params),
       details: this.c.details(insp, this.known, params),
+      help: { why: this.c.fill(insp.why, this.known, params), how: this.c.fill(insp.how, this.known, params) },
       needs: (insp.tools?.required ?? []).map((x: any) => this.c.toolName(typeof x === 'string' ? x : x.id)),
       question: 'What do you see on your bike?',
       buttons: insp.states.map((x: any) => ({ id: x.id, label: x.label })),
@@ -1149,6 +1152,7 @@ export class Journey {
       title: it.def.title,
       text: this.c.fill(it.generic ? it.def.generic_text : it.def.text, this.known, t.params),
       details: this.c.details(it.def, this.known, t.params),
+      help: { why: this.c.fill(it.def.why, this.known, t.params), how: this.c.fill(it.def.how, this.known, t.params) },
       needs: [...it.tools.required.map((x) => this.c.toolName(x)), ...it.tools.one_of.map((u) => u.options.map((x) => this.c.toolName(x)).join(' or '))],
       question: it.def.question ?? (it.kind === 'inspect' || it.buttons.length ? 'What do you see on your bike?' : undefined),
       buttons: it.kind === 'inspect'
