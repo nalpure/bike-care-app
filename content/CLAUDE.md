@@ -33,10 +33,10 @@ Read first: `docs/architecture/content-model.md` (the words, and how a flow runs
 
 ## 3D view
 
-3D names, their texts, `PLANNED` and clips: `player/src/stage/CLAUDE.md`.
+3D names, their texts and clips: `player/src/stage/CLAUDE.md`.
 
 - `focus` lists the small parts the step marks in colour; `show` lists the parts drawn plain; the 3D view hides every other part completely (no grey). A node goes in one list only (the check rejects both). `show: [bike]` draws the whole bike (not the work stand clamp); `drivetrain` and `rear_end` are groups. A step without `show` keeps the old 3D look until it gets one.
-- A name neither built nor planned is an error. Never invent a name just to use it: ask for it to be planned (`PLANNED`, stage guide).
+- Use only names the 3D view has built (owner, 2026-12-07: no planned names, no "3D view not ready"); any other name is an error. A card that needs a part not built yet waits until it is built: name it in `docs/requests.md`.
 - A state label's `scene` (`states.yaml`): `pose` (`stand`, `hung`, `upside_down`) and `hides` (nodes not drawn); rules `unknown-pose`, `unknown-node`.
 - **Front and rear** (owner, 2026-12-01): in a flow with a position, write a 3D name once with `<pos>` (`<pos>_wheel`, also in `view`, an animation, a solution or a state label's `hides`); the app fills in the run's position. The check wants the name for every position of `POSITIONS`.
 

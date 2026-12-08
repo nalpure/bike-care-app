@@ -42,7 +42,7 @@ export class Sandbox {
     return this;
   }
 
-  /** Run the check; `catalog` declares built or planned 3D names of the test's own (`RunOptions.catalog`). */
+  /** Run the check; `catalog` declares built 3D names of the test's own (`RunOptions.catalog`). */
   run(write = false, catalog?: CatalogOverride): RunResult {
     return runCheck(this.root, { write, catalog });
   }

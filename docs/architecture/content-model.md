@@ -13,7 +13,6 @@ The words content, the build tool and the app share, and how a flow runs. Every 
 | state label | anything to undo before riding: what is apart, or a bike in a stand, hung or upside down (`sets`, `clears`, `forbidden_while`); its optional `scene` is its 3D look | `content/states.yaml` |
 | job | one fix: covers, shop route, service, and maybe a tutorial | `content/jobs/<job>.yaml` |
 | flow | a diagnosis, the routine check, or a tutorial (a job's `flow`) | `content/diagnoses/`, `content/checks/`, `content/jobs/` |
-| 3D to-do | a planned 3D name a flow shows ("3D view not ready" on that card); listed per flow in `build/report.md` | `player/src/stage/CLAUDE.md` |
 | test bike | a profile: a bike, its journeys and the answers its owner gives | `profiles/` |
 | finding | the dated state a check reported on a bike | the garage |
 | the garage | the user's saved bikes (facts, findings, finished jobs) and owned tools | `player/src/engine/store.ts` |

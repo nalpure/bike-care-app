@@ -142,43 +142,26 @@ describe('3D registry', () => {
     expect(cardScene(view(gone, ground), m, pick).hidden.size).toBe(0);
   });
 
-  describe('a name planned ahead of the 3D view (PLANNED in catalog/3d.ts)', () => {
+  describe('a name the 3D view does not have (content the check has not passed)', () => {
     const m = new BikeModel(bikeSpec({ 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.rear_speeds': 11 }), mat);
     const pick = barrelPick(m.spec.bar, undefined);
-    const planned = { nodes: ['brake_pad'], views: ['brake_close'], clips: ['brake-squeeze'] };
     const view = (more: object) => ({ focus: ['chain'], show: ['drivetrain'], facts: {}, ...more });
 
-    it.each([
-      ['focus', { focus: ['brake_pad'] }, 'node "brake_pad"'],
-      ['show', { show: ['brake_pad'] }, 'node "brake_pad"'],
-      ['view', { view: 'brake_close' }, 'view "brake_close"'],
-      ['clip', { animation: { clip: 'brake-squeeze', caption: 'x' } }, 'clip "brake-squeeze"'],
-      ['animation target', { animation: { target: 'brake_pad', motion: 'push', caption: 'x' } }, 'node "brake_pad"'],
-    ])('a card whose %s is planned falls back to the whole bike and reports it, not as unknown', (_what, more, reported) => {
-      const cs = cardScene(view(more), m, pick, planned);
-      expect(cs.planned).toEqual([reported]);
-      expect(cs.problems).toEqual([]);
-      expect(cs.focus).toEqual([]);
-      expect(cs.hot.size).toBe(0);
-      expect(cs.shown).toBeNull();
-      expect(cs.viewName).toBe('whole_bike');
-    });
-
-    it('a card with only built names reports nothing planned, and a name neither built nor planned is still unknown', () => {
-      const ok = cardScene(view({ view: 'drive_side', animation: { clip: 'shift-through-gears', caption: 'x' } }), m, pick, planned);
-      expect(ok.planned).toEqual([]);
+    it('falls back to the whole bike without highlight and reports the name', () => {
+      const ok = cardScene(view({ view: 'drive_side', animation: { clip: 'shift-through-gears', caption: 'x' } }), m, pick);
       expect(ok.problems).toEqual([]);
       expect(ok.focus).toEqual(['chain']);
-      const bad = cardScene(view({ focus: ['no_such_part', 'brake_pad'] }), m, pick, planned);
+      const bad = cardScene(view({ focus: ['no_such_part'] }), m, pick);
       expect(bad.problems).toEqual(['node "no_such_part"']);
-      expect(bad.planned).toEqual(['node "brake_pad"']);
+      expect(bad.hot.size).toBe(0);
+      expect(bad.shown).toBeNull();
+      expect(bad.viewName).toBe('whole_bike');
     });
 
-    it('a solution on a planned node, view or clip is not played, and is not reported as unknown', () => {
-      for (const a of [{ target: 'brake_pad', motion: 'push' }, { clip: 'brake-squeeze' }, { clip: 'shift-through-gears', view: 'brake_close' }])
-        expect(animProblems(a, planned), JSON.stringify(a)).toEqual({ unknown: [], planned: [expect.any(String)] });
-      expect(animProblems({ target: 'barrel_adjuster', motion: 'rotate', view: 'barrel_adjuster_close' }, planned)).toEqual({ unknown: [], planned: [] });
-      expect(animProblems({ clip: 'no-such-clip' }, planned)).toEqual({ unknown: ['clip "no-such-clip"'], planned: [] });
+    it('a solution naming one is not played', () => {
+      expect(animProblems({ target: 'barrel_adjuster', motion: 'rotate', view: 'barrel_adjuster_close' })).toEqual([]);
+      expect(animProblems({ clip: 'no-such-clip' })).toEqual(['clip "no-such-clip"']);
+      expect(animProblems({ clip: 'shift-through-gears', view: 'no_view' })).toEqual(['view "no_view"']);
     });
   });
 });
