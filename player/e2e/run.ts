@@ -5,7 +5,7 @@
 //   start-up                  the built app opens, bundle.json loads, the home screen shows, and the
 //                             page logs no console error and no page error
 //   extras/navigation         menu, swipe up/down between cards, back by edge swipe and browser back,
-//                             the assistant button (touch, scrolling and layout: no other test sees them)
+//                             the assistant button, the card screen (help, close, an answer that moves on)
 //   road-bike-stand/chain-falls-off-on-test-ride
 //                             one profile journey with the 3D view, portrait and landscape; it must end
 //                             where the check (run in memory, nothing read from build/) says it ends
@@ -223,7 +223,29 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     const first = await view(page);
     const slots = () => page.evaluate(() => [...document.querySelectorAll('.guide > .slot')].map((s) => s.className.replace('slot ', '').replace(' lit', '')).join(','));
     expect(!(await slots()).includes('prev'), `the first card has a card above it (${await slots()})`);
+    // The card screen (owner, 2026-12-07): the flow's colour, no floating assistant button (Help has it), no
+    // Next on a question waiting for its answer, Help with the card's why and how, the assistant and feedback.
+    expect(await page.evaluate(() => document.documentElement.dataset.kind) === 'diagnosis', 'the card screen does not carry its kind');
+    expect(!(await page.locator('[data-test="assistant"]').isVisible()), 'the floating assistant button shows on a card');
+    expect(!(await page.locator('[data-test="next"]').isVisible()), 'Next shows on a question that waits for its answer');
+    await click(page, 'help');
+    for (const t of ['help-why', 'help-how', 'help-ask', 'help-feedback']) expect(await page.locator(`.modal [data-test="${t}"]`).count() === 1, `the help sheet has no ${t}`);
+    await shot('03-help-sheet');
+    await click(page, 'help-close');
+    expect(await page.locator('.modal').count() === 0, 'the help sheet did not close');
+    // Close asks first.
+    await click(page, 'close');
+    expect(await page.locator('.modal [data-test="confirm-cancel"]').count() === 1, 'closing a flow does not ask first');
+    await click(page, 'confirm-cancel');
+    expect(await view(page) === first, `cancelling the close left the card (${await view(page)})`);
+    // A good answer moves on by itself (at once with reduced motion); Back returns to it, answer kept, with Next.
     await page.locator('[data-test^="btn-"]').first().click();
+    const answered = await viewAfter(page, first);
+    expect(answered !== first && answered.startsWith('journey:card'), `a good answer did not move on (${answered})`);
+    await click(page, 'back');
+    expect(await viewAfter(page, answered) === first, `Back did not return to the answered card (${await view(page)})`);
+    expect(await page.locator('[data-test="verdict"]').count() === 1, 'the answered card lost its answer');
+    expect(await page.locator('[data-test="next"]').isVisible(), 'an answered card has no Next');
     expect((await slots()) === 'cur,next', `after the answer the next card is not drawn below (${await slots()})`);
     expect(await page.locator('.guide > .slot.next [data-test]').count() === 0, 'the next card carries test ids (taps would reach it)');
     const guide = (await page.locator('.guide').boundingBox())!;
@@ -260,18 +282,9 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect(await stageCard() === nextCard, `after the move the 3D view shows another card (${await stageCard()})`);
     expect(second !== first && second.startsWith('journey:card'), `a swipe up did not go to the next step (${first} -> ${second})`);
     expect((await slots()).startsWith('prev,cur'), `the previous card is not drawn above (${await slots()})`);
-    // The assistant button keeps clear of Back and Next.
-    const clear = await page.evaluate(() => {
-      const a = document.querySelector('.assist')!.getBoundingClientRect();
-      return [...document.querySelectorAll('.pager .btn')].every((b) => {
-        const r = b.getBoundingClientRect();
-        return a.right <= r.left || a.left >= r.right || a.bottom <= r.top || a.top >= r.bottom;
-      });
-    });
-    expect(clear, 'the assistant button covers Back or Next');
     await shot('03-card-after-swipe');
     // A card waiting for an answer: the next card shows only its top ("locked") or not at all, and a swipe up stays.
-    expect(await page.locator('[data-test="next"]').isDisabled(), 'Next is enabled before the second card is answered');
+    expect(!(await page.locator('[data-test="next"]').isVisible()), 'Next shows before the second card is answered');
     expect(!(await slots()).split(',').includes('next'), `the next card is open before the answer (${await slots()})`);
     await swipe(page, [mid, guide.y + guide.height - 30], [mid, guide.y + 20]);
     await page.waitForTimeout(900);
