@@ -7,7 +7,7 @@ import { Journey, roughMinutes, type Screen } from '../../core/journey.js';
 import { content } from './bundle.js';
 import { worldWith } from './helpers.js';
 
-const bike = { facts: { 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.shifting': 'indexed', 'drive.rear_speeds': 11 } };
+const bike = { facts: { 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.rear_speeds': 11 } };
 const intro = (s: Screen) => (s.kind === 'intro' ? s : null);
 
 describe('the intro of a flow', () => {

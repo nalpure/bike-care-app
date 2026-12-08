@@ -8,7 +8,7 @@ import { kmSince, serviceItems } from '../src/engine/service.js';
 import { Journey } from '../../core/journey.js';
 import { memoryKV, Store } from '../src/engine/store.js';
 import { content } from './bundle.js';
-import { worldWith } from './helpers.js';
+import { journey, worldWith } from './helpers.js';
 
 const c = content;
 const demos = c.bundle.demo_bikes;
@@ -114,7 +114,7 @@ describe('keeping what a flow learned', () => {
   it('a garage bike gets the answers only when the user saves them', () => {
     const store = new Store(memoryKV());
     const b = store.addBike('Blue');
-    const j = new Journey(c, worldWith(b), shifting);
+    const j = journey(c, worldWith(b), shifting);
     answerShifting(j);
     write(store, j, b);
     expect(b.facts).toEqual({});
@@ -132,7 +132,7 @@ describe('keeping what a flow learned', () => {
   it('skipping keeps the garage bike as it was, and the offer comes once', () => {
     const store = new Store(memoryKV());
     const b = store.addBike('Blue');
-    const j = new Journey(c, worldWith(b), shifting);
+    const j = journey(c, worldWith(b), shifting);
     answerShifting(j);
     j.keepSkip();
     expect(j.screen().kind).toBe('tools');
@@ -144,7 +144,7 @@ describe('keeping what a flow learned', () => {
 
   it('an unknown bike becomes a garage bike with a name, keeping facts and findings', () => {
     const store = new Store(memoryKV());
-    const j = new Journey(c, worldWith(null), shifting);
+    const j = journey(c, worldWith(null), shifting);
     answerShifting(j);
     const s = j.screen();
     expect(s.kind === 'keep' && s.bike).toBeNull();
@@ -163,7 +163,7 @@ describe('keeping what a flow learned', () => {
   it('"I\'ll check later" is never stored', () => {
     const store = new Store(memoryKV());
     const b = store.addBike('Blue');
-    const j = new Journey(c, worldWith(b), shifting);
+    const j = journey(c, worldWith(b), shifting);
     j.answerFact('drive.gear_type', 'derailleur');
     j.answerFact('drive.shifting', UNKNOWN);
     const s = j.screen();
@@ -177,7 +177,7 @@ describe('keeping what a flow learned', () => {
 
   it('facts from the complete-bike form count as learned', () => {
     const road = demos.find((d) => d.id === 'road-bike-stand')!;
-    const j = new Journey(c, worldWith(null, { preset: road.facts }), shifting);
+    const j = journey(c, worldWith(null, { preset: road.facts }), shifting);
     // the road bike's data does not say where its barrel adjuster is: that is asked first
     expect(j.screen().kind === 'question').toBe(true);
     j.answerFact('drive.barrel_adjuster', 'derailleur');
@@ -190,7 +190,7 @@ describe('keeping what a flow learned', () => {
     const p = { facts: { 'bike.category': 'trekking_city', 'bike.ebike': false, 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical' } };
     const store = new Store(memoryKV());
     const b = store.addBike('Blue', p.facts);
-    const j = new Journey(c, worldWith(b), { check: c.routineCheck().id });
+    const j = journey(c, worldWith(b), { check: c.routineCheck().id });
     for (let i = 0; i < 30; i++) {
       const s = j.screen();
       if (s.kind !== 'card') break;

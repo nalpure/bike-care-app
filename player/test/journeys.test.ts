@@ -9,7 +9,7 @@ import { memoryKV, Store, today } from '../src/engine/store.js';
 import { Content } from '../../core/content.js';
 import { todos } from '../../core/garage.js';
 import { check, content } from './bundle.js';
-import { screensOf, walkProfile } from './helpers.js';
+import { begun, journey as begin, screensOf, walkProfile } from './helpers.js';
 
 describe('profile journeys in the player', () => {
   const cases = [...check.content!.profiles.values()].flatMap((p) => (p.def.journeys as any[]).map((j) => ({ p: p.def, j })));
@@ -105,7 +105,7 @@ describe('profile journeys in the player', () => {
     const session = new Session();
     // As the app does: the world comes from the store, and each journey's garage result is written back.
     const world = () => ({ bike: store.bike(bike.id)!, tools: store.data.tools, session, date: today() });
-    const routine = new Journey(content, world(), { check: j.start.check });
+    const routine = begin(content, world(), { check: j.start.check });
     for (let i = 0; i < 20 && routine.screen().kind === 'card'; i++) {
       const s = routine.screen();
       if (s.kind !== 'card') break;
@@ -120,9 +120,10 @@ describe('profile journeys in the player', () => {
     const item = todos(bike).find((f) => f.job === 'adjust-rear-shifting')!;
     expect(item).toBeDefined();
     // Opened later from the home screen: the job screen, then the tutorial's first pre-step.
-    const todo = new Journey(content, world(), { job: item.job!, urgency: item.urgency });
+    const todo = begin(content, world(), { job: item.job!, urgency: item.urgency });
     expect(todo.screen().kind).toBe('job');
     todo.jobDiy();
+    begun(todo);
     const first = todo.screen();
     expect(first.kind).toBe('tools');
   });

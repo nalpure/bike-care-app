@@ -167,6 +167,9 @@ export function walk(
     step = { screen: s, actions: [] };
     out.steps.push(step);
     switch (s.kind) {
+      case 'intro':
+        act('startFlow');
+        break;
       case 'position': {
         const value = v.params?.[s.param];
         if (!value) return fail('params', s.param, `no params.${s.param}`);

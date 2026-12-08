@@ -101,7 +101,9 @@ async function walk(page: Page, p: any, j: any, shotDir: string): Promise<{ endi
     const v = await view(page);
     const [, kind, id] = v.split(':');
     await shot(`${kind}${id ? `-${id}` : ''}`);
-    if (kind === 'keep') {
+    if (kind === 'intro') {
+      await click(page, 'intro-start');
+    } else if (kind === 'keep') {
       await click(page, 'keep-skip');
     } else if (kind === 'question') {
       const ans = p.answers?.[id];
@@ -219,10 +221,17 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     await page.locator('.tabbar button', { hasText: 'Repair' }).click();
     await click(page, 'diagnosis-gears-shift-badly');
     await click(page, 'pick-road-bike-stand');
-    expect((await view(page)).startsWith('journey:card'), `no card after choosing the bike (${await view(page)})`);
+    // Every flow opens with its intro (owner, 2026-12-07), in the flow's colour.
+    expect((await view(page)).startsWith('journey:intro'), `no intro after choosing the bike (${await view(page)})`);
+    expect(await page.evaluate(() => document.documentElement.dataset.kind) === 'diagnosis', 'the intro does not carry its kind');
+    await shot('03b-intro');
+    await click(page, 'intro-start');
+    expect((await view(page)).startsWith('journey:card'), `no card after the intro (${await view(page)})`);
     const first = await view(page);
     const slots = () => page.evaluate(() => [...document.querySelectorAll('.guide > .slot')].map((s) => s.className.replace('slot ', '').replace(' lit', '')).join(','));
-    expect(!(await slots()).includes('prev'), `the first card has a card above it (${await slots()})`);
+    // Above the first card only the intro's heading, as Back leads there.
+    const above = () => page.evaluate(() => document.querySelector('.guide > .slot.prev')?.getAttribute('data-key') ?? '');
+    expect((await above()).startsWith('screen:intro'), `the first card has a card above it (${await above()})`);
     // The card screen (owner, 2026-12-07): the flow's colour, no floating assistant button (Help has it), no
     // Next on a question waiting for its answer, Help with the card's why and how, the assistant and feedback.
     expect(await page.evaluate(() => document.documentElement.dataset.kind) === 'diagnosis', 'the card screen does not carry its kind');
@@ -246,7 +255,7 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect(await viewAfter(page, answered) === first, `Back did not return to the answered card (${await view(page)})`);
     expect(await page.locator('[data-test="verdict"]').count() === 1, 'the answered card lost its answer');
     expect(await page.locator('[data-test="next"]').isVisible(), 'an answered card has no Next');
-    expect((await slots()) === 'cur,next', `after the answer the next card is not drawn below (${await slots()})`);
+    expect((await slots()) === 'prev,cur,next', `after the answer the next card is not drawn below (${await slots()})`);
     expect(await page.locator('.guide > .slot.next [data-test]').count() === 0, 'the next card carries test ids (taps would reach it)');
     const guide = (await page.locator('.guide').boundingBox())!;
     const mid = guide.x + guide.width / 2;
@@ -319,10 +328,14 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     await page.waitForTimeout(800); // the app ignores a browser back right after its own edge swipe
     await page.goBack().catch(() => undefined);
     await page.waitForTimeout(150);
-    // On a card, Back first undoes the tap, as the arrow does.
+    // On a card, Back undoes the tap and goes to the screen before, as the arrow does: from the first card, the intro.
+    expect((await view(page)).startsWith('journey:intro'), `the browser back on the first card did not go back to the intro (${await view(page)})`);
+    await click(page, 'intro-start');
     expect(await page.locator('[data-test="verdict"]').count() === 0, 'the browser back did not undo the tap on the card');
     await swipe(page, [4, 400], [280, 410]);
-    expect(await view(page) === 'pick:list', `the edge swipe on the first card did not leave it (${await view(page)})`);
+    expect((await view(page)).startsWith('journey:intro'), `the edge swipe on the first card did not go back to the intro (${await view(page)})`);
+    await swipe(page, [4, 400], [280, 410]);
+    expect(await view(page) === 'pick:list', `the edge swipe on the intro did not leave it (${await view(page)})`);
     await swipe(page, [4, 400], [280, 410]);
     expect(await view(page) === 'home', `the edge swipe on the bike choice did not lead home (${await view(page)})`);
     // No edge swipe on a main tab: nothing to go back to.

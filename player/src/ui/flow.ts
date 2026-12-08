@@ -33,6 +33,8 @@ function screenWith(app: App, head: HTMLElement, body: (HTMLElement | null)[], c
 export function renderJourney(app: App, j: Journey): HTMLElement {
   const s = j.screen();
   switch (s.kind) {
+    case 'intro':
+      return renderIntro(app, s);
     case 'position':
       return screenWith(app, top(app, app.bikeName, 'Before you start'), [
         h('h1.h2q', 'Which one?'),
@@ -128,6 +130,45 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
     case 'closed':
       return h('section.screen');
   }
+}
+
+// ---------------------------------------------------------------- intro
+
+const INTRO: Record<Card['flowKind'], { head: string; lead: (title: string) => string; what: string }> = {
+  routine: { head: 'Let\'s look over your bike', lead: () => 'Anything that needs work goes on its to-do list.', what: 'check' },
+  diagnosis: { head: 'Let\'s find the cause', lead: (t) => t, what: 'check' },
+  tutorial: { head: '', lead: () => 'Step by step, with 3D.', what: 'step' },
+};
+
+/** The start of a flow (owner, 2026-12-07): kind, title, what it takes; the end screen echoes it. */
+function renderIntro(app: App, s: Extract<Screen, { kind: 'intro' }>): HTMLElement {
+  const k = INTRO[s.flowKind];
+  const plural = (n: number, w: string) => `${n === 1 ? w : `${w}s`}`;
+  const stat = (v: string, l: string) => h('div.stat', h('b', v), h('span', l));
+  return h('section.screen.intro', { 'data-test': `intro-${s.flowKind}` },
+    h('div.wh',
+      h('button.ib', { 'aria-label': 'Back', 'data-test': 'back', onclick: () => app.back() }, icon(ICON.back)),
+      h('span.sp'),
+      copyLinkButton(app),
+    ),
+    h('div.scroll',
+      h('div.introicon', icon(KIND[s.flowKind].icon)),
+      h('div.chips',
+        s.from ? h('span.kchip.from', { 'data-kind': s.from }, icon(KIND[s.from].icon), `From your ${KIND[s.from].name.toLowerCase()}`) : null,
+        h('span.kchip', icon(KIND[s.flowKind].icon), KIND[s.flowKind].name),
+      ),
+      h('h1.h1', s.flowKind === 'tutorial' ? s.title : k.head),
+      h('p.lead', k.lead(s.title)),
+      h('div.stats',
+        s.minutes ? stat(s.minutes, 'time') : null,
+        s.count ? stat(String(s.count), plural(s.count, k.what)) : null,
+        s.rides ? stat(String(s.rides), plural(s.rides, 'test ride')) : null,
+        s.difficulty ? stat(`${s.difficulty} of 3`, 'difficulty') : null,
+      ),
+      h('p.s.bikeline', app.bikeName),
+    ),
+    h('div.cta', h('button.btn.next', { 'data-test': 'intro-start', onclick: () => app.act((x) => x.startFlow(), 'next') }, 'Start')),
+  );
 }
 
 // ---------------------------------------------------------------- keep what the flow learned
@@ -718,7 +759,7 @@ function renderJob(app: App, s: Extract<Screen, { kind: 'job' }>): HTMLElement {
     s.diy
       ? h('button.card', { 'data-test': 'diy', onclick: () => app.act((x) => x.jobDiy(), 'next') },
         h('div.top', h('b.t', 'Do it myself'), h('span.badge.ready', 'Guide')),
-        h('span.s', `${s.diy.minutes ? `About ${s.diy.minutes} for this bike` : 'Time depends on your bike'}${s.diy.difficulty ? ` · difficulty ${s.diy.difficulty} of 3` : ''}`),
+        h('span.s', `${s.diy.minutes ? `${s.diy.minutes} for this bike` : 'Time depends on your bike'}${s.diy.difficulty ? ` · difficulty ${s.diy.difficulty} of 3` : ''}`),
       )
       : h('div.note', 'There is no guide for this yet. A shop can do it.'),
     h('button.card', { 'data-test': 'shop', onclick: () => app.act((x) => x.jobShop(), 'next') },

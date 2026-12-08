@@ -10,7 +10,7 @@ import type { Finding } from '../../core/garage.js';
 import { memoryKV, Store } from '../src/engine/store.js';
 import { check, content } from './bundle.js';
 import { fromProfile } from '../../core/walk.js';
-import { DATE, walkProfile, worldWith } from './helpers.js';
+import { DATE, journey as begin, walkProfile, worldWith } from './helpers.js';
 
 const cases = [...check.content!.profiles.values()].flatMap((p) => (p.def.journeys as any[]).map((j) => ({ id: `${p.def.id}/${j.id}`, p: p.def, j })));
 
@@ -106,7 +106,7 @@ describe('Back and the garage result', () => {
     needGarage();
     const p = check.content!.profiles.get('city-derailleur-no-stand')!.def;
     const j = p.journeys.find((x: any) => x.id === 'routine-check-slow-shifting');
-    const journey = new Journey(content, worldWith({ facts: { ...p.facts, ...p.answers } }), fromProfile(p, j).start);
+    const journey = begin(content, worldWith({ facts: { ...p.facts, ...p.answers } }), fromProfile(p, j).start);
     const s = journey.screen();
     expect(s.kind).toBe('card');
     if (s.kind !== 'card') return;
@@ -120,7 +120,7 @@ describe('Back and the garage result', () => {
   it('a fact saved on the keep screen stays saved after Back', () => {
     needGarage();
     const LEARNED = { 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.barrel_adjuster': 'derailleur' };
-    const journey = new Journey(content, worldWith({ name: 'Blue' }), { tutorial: 'adjust-rear-shifting' });
+    const journey = begin(content, worldWith({ name: 'Blue' }), { tutorial: 'adjust-rear-shifting' });
     for (const [k, v] of Object.entries(LEARNED)) journey.answerFact(k, v);
     expect(journey.screen().kind).toBe('keep');
     expect(journey.garage().bike!.facts).toEqual({});
@@ -136,7 +136,7 @@ describe('Back and the garage result', () => {
   it('tools ticked for a guide are part of the journey: Back past the tools screen takes them out again', () => {
     needGarage();
     const KNOWN = { 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.barrel_adjuster': 'derailleur' };
-    const journey = new Journey(content, worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
+    const journey = begin(content, worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
     const s = journey.screen();
     expect(s.kind).toBe('tools');
     if (s.kind !== 'tools') return;

@@ -5,14 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { bundleText as raw } from './bundle.js';
 import { Content } from '../../core/content.js';
 import { Journey, type Screen } from '../../core/journey.js';
-import { startWork, worldWith } from './helpers.js';
+import { journey, startWork, worldWith } from './helpers.js';
 
 
 function setup(change: (b: any) => void): Journey {
   const b = JSON.parse(raw);
   change(b);
   const c = new Content(b);
-  const j = new Journey(c, worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
+  const j = journey(c, worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
   startWork(j);
   return j;
 }
@@ -135,7 +135,7 @@ describe('engine', () => {
     for (const cs of b.tutorials.find((t: any) => t.id === 'adjust-rear-shifting').cases) {
       cs.case.sequence.unshift({ inspect: 'derailleur-alignment', outcomes: { straight: 'continue', crooked: { exit: { kind: 'unsafe', text: 'Do not ride.' } } } });
     }
-    const j = new Journey(new Content(b), worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
+    const j = journey(new Content(b), worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
     startWork(j);
     const card = j.screen();
     expect(card.kind === 'card' && card.card.id).toBe('derailleur-alignment');
@@ -163,7 +163,7 @@ describe('the barrel adjuster: a fact with 3D, asked last in the facts phase (ow
   function start(facts: Record<string, string> | null, change: (b: any) => void = () => {}, flow: { tutorial: string } | { diagnosis: string } = { tutorial: 'adjust-rear-shifting' }) {
     const b = JSON.parse(raw);
     change(b);
-    return { j: new Journey(new Content(b), worldWith(facts && { facts }), flow) };
+    return { j: journey(new Content(b), worldWith(facts && { facts }), flow) };
   }
   /** Answers each question from `answers` until another screen comes; returns the keys asked, in order. */
   function answer(j: Journey, answers: Record<string, any>): string[] {
@@ -258,7 +258,7 @@ describe('a tutorial started on a bike it does not fit', () => {
     const b = JSON.parse(raw);
     change(b);
     const c = new Content(b);
-    return { j: new Journey(c, worldWith(facts && { facts }), { tutorial: 'adjust-rear-shifting' }), c };
+    return { j: journey(c, worldWith(facts && { facts }), { tutorial: 'adjust-rear-shifting' }), c };
   };
   const hubText = (c: Content) => c.job('adjust-rear-shifting').covers.not_covered.find((n: any) => n.when['drive.gear_type']?.[0] === 'hub_gear').text;
 
@@ -330,7 +330,7 @@ describe('a check leads where the flow that runs it says (leads_to on the flow i
   };
 
   it('the routine check: a state its item gives no lead reads good and leaves no to-do', () => {
-    const j = new Journey(without('checks'), worldWith({ facts: BIKE }), { check: 'routine-check' });
+    const j = journey(without('checks'), worldWith({ facts: BIKE }), { check: 'routine-check' });
     through(j, { 'derailleur-alignment': 'straight', 'chain-condition': 'dirty' });
     const f = j.garage().bike!.findings.find((x) => x.inspection === 'chain-condition');
     expect(f?.state).toBe('dirty');
@@ -338,7 +338,7 @@ describe('a check leads where the flow that runs it says (leads_to on the flow i
   });
 
   it('a diagnosis: a state its item gives no lead goes on to the next check', () => {
-    const j = new Journey(without('diagnoses'), worldWith({ facts: BIKE }), { diagnosis: 'gears-shift-badly' });
+    const j = journey(without('diagnoses'), worldWith({ facts: BIKE }), { diagnosis: 'gears-shift-badly' });
     const s = through(j, { 'derailleur-alignment': 'straight', 'chain-condition': 'dirty' });
     expect(s.kind === 'card' && s.card.id).toBe('shift-test-ride');
   });

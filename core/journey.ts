@@ -48,7 +48,19 @@ export interface World {
 export const ACTIONS = [
   'answerPosition', 'answerFact', 'answerTool', 'choose', 'toggleTool', 'startTutorial', 'tap', 'untap', 'next', 'back',
   'backCard', 'exitShowHow', 'exitFindShop', 'jobDiy', 'jobShop', 'notFixed', 'markDone', 'openTodo', 'keepSave', 'keepSkip', 'close',
+  'startFlow',
 ] as const;
+
+/**
+ * A time as the app says it (owner, 2026-12-07): rough, never under 5 minutes, in steps of 5; one value as "~20 min",
+ * a range as "20–30 min" (the shortest rounded down, the longest up), never "at most".
+ */
+export function roughMinutes(lo: number, hi: number): string {
+  if (lo === hi) return `~${Math.max(5, Math.round(lo / 5) * 5)} min`;
+  const a = Math.max(5, Math.floor(lo / 5) * 5);
+  const b = Math.max(5, Math.ceil(hi / 5) * 5);
+  return a === b ? `~${a} min` : `${a}–${b} min`;
+}
 
 /** A journey as a link holds it: where it started and the actions since, `[name, ...args]` as plain JSON. */
 export interface Recording {
@@ -140,6 +152,12 @@ export type Screen =
    * uses (never the tools a holding option needs), plus `holdBy` (the work stand) under helpful.
    */
   | { kind: 'tools'; required: string[]; oneOf: ToolSetUse[]; helpful: string[]; ticked: string[]; parts: any[]; holdBy: HoldBy[]; canBack: boolean }
+  /**
+   * The start of a flow (owner, 2026-12-07), before its questions: its kind and title, a rough time, how many checks
+   * (diagnosis, routine check: the most it can show) or steps (tutorial: the most on this bike's ways), how many of
+   * them are test rides, a tutorial's difficulty, and `from`: the kind of the flow that handed over to it.
+   */
+  | { kind: 'intro'; flowKind: Card['flowKind']; flow: string; title: string; minutes: string | null; count: number; rides: number; difficulty?: number; from?: Card['flowKind']; canBack: boolean }
   | { kind: 'card'; card: Card }
   | { kind: 'exit'; exitKind: ExitKind; message: string; canJump: boolean; putBack: string[]; /** state labels still set, and what they change in 3D: the stage shows the bike as it is held */ labels: string[]; scene: Scene; canBack: boolean }
   /**
@@ -204,6 +222,8 @@ interface State {
   minutes: number;
   /** the kind of the flow open now, or of the last one (a screen between flows keeps it); see `Journey.kind` */
   kind?: Card['flowKind'];
+  /** the flows whose intro the user has passed (`startFlow`), as `diag:<id>`, `routine:<id>`, `tut:<id>` */
+  intro?: string[];
 }
 
 interface Snapshot {
@@ -217,7 +237,7 @@ interface Snapshot {
 
 /** How a screen without a card is named in notes. */
 const SCREEN_TITLE: Record<string, string> = {
-  tools: 'Tools and parts', exit: 'End of the guide', 'not-covered': 'Not covered yet', job: 'What now?',
+  intro: 'Intro', tools: 'Tools and parts', exit: 'End of the guide', 'not-covered': 'Not covered yet', job: 'What now?',
   shop: 'For the shop', done: 'Done', todo: 'To-do result', keep: 'Keep what was learned', position: 'Which one?', 'tool-question': 'Do you have this tool?',
 };
 
@@ -638,7 +658,7 @@ export class Journey {
 
   screen(): Screen {
     const s = this.flowScreen();
-    if (this.offer !== 'ask' || s.kind === 'closed' || s.kind === 'question' || s.kind === 'tool-question' || s.kind === 'position') return s;
+    if (this.offer !== 'ask' || s.kind === 'closed' || s.kind === 'intro' || s.kind === 'question' || s.kind === 'tool-question' || s.kind === 'position') return s;
     // Once per flow, on the screen after the questions; for an unknown bike also at the end when
     // the flow made findings (to-do items need a garage bike).
     const learned = this.learned();
@@ -658,10 +678,12 @@ export class Journey {
   }
 
   private flowScreen(): Screen {
-    this.ensureDiagStarted();
     const s = this.st.stage;
     const kind = s.k === 'diag' ? 'diagnosis' : s.k === 'routine' || s.k === 'todo' ? 'routine' : s.k === 'tut' ? 'tutorial' : undefined;
     if (kind) this.st.kind = kind;
+    const intro = this.introScreen();
+    if (intro) return intro;
+    this.ensureDiagStarted();
     switch (s.k) {
       case 'closed':
         return { kind: 'closed' };
@@ -704,6 +726,71 @@ export class Journey {
   get flowId(): string | undefined {
     const s = this.st.stage;
     return s.k === 'diag' || s.k === 'routine' ? s.id : s.k === 'tut' ? s.t.id : undefined;
+  }
+
+  // ------------------------------------------------------------ intro
+
+  /** The intro this stage still owes, by key (`State.intro`); undefined once its flow has begun. */
+  private introKey(): string | undefined {
+    const s = this.st.stage;
+    if (s.k === 'diag') return s.started ? undefined : `diag:${s.id}`;
+    if (s.k === 'routine') return `routine:${s.id}`;
+    if (s.k === 'tut') return s.t.started ? undefined : `tut:${s.t.id}`;
+    return undefined;
+  }
+
+  /** The flow's intro, or null when it was passed (or the flow cannot run: its own screen says why). */
+  private introScreen(): Extract<Screen, { kind: 'intro' }> | null {
+    const key = this.introKey();
+    if (!key || this.st.intro?.includes(key)) return null;
+    const s = this.st.stage;
+    const st = this.startedAs;
+    const startKind: Card['flowKind'] | undefined = 'diagnosis' in st ? 'diagnosis' : 'check' in st ? 'routine' : 'tutorial' in st ? 'tutorial' : undefined;
+    const base = { kind: 'intro' as const, canBack: this.canBack };
+    /** checks: what they take and how many are rides */
+    const ofChecks = (defs: any[]) => ({
+      count: defs.length,
+      rides: defs.filter((d) => d?.ride).length,
+      minutes: defs.length ? roughMinutes(defs.reduce((a, d) => a + (d?.minutes ?? 0), 0), defs.reduce((a, d) => a + (d?.minutes ?? 0), 0)) : null,
+    });
+    if (s.k === 'diag') {
+      const d = this.c.ix.diagnoses.get(s.id);
+      if (!d) return null;
+      // a bike the diagnosis does not cover hears so at once
+      const res = this.diagRun(s);
+      if ('ok' in res && res.ok.exit) return null;
+      const from = startKind === 'diagnosis' ? undefined : startKind;
+      return { ...base, flowKind: 'diagnosis', flow: s.id, title: d.symptom, from, ...ofChecks((d.checks ?? []).map((x: any) => this.c.inspection(x.inspect))) };
+    }
+    if (s.k === 'routine') {
+      const ch = this.c.ix.checks.get(s.id);
+      if (!ch) return null;
+      return { ...base, flowKind: 'routine', flow: s.id, title: ch.title, ...ofChecks(this.routineItems(s.id).map((x) => x.def)) };
+    }
+    if (s.k !== 'tut') return null;
+    const def = this.c.ix.tutorials.get(s.t.id);
+    if (!def || this.wrongBike(s.t, def)) return null;
+    // Every way this bike can still take: the most steps, the shortest and longest time.
+    const fixed: Record<string, Value> = { ...this.bike.facts };
+    for (const k of this.session.unknown) fixed[k] = UNKNOWN;
+    const ways = enumerate(this.c.ix, (r) => resolveTutorial(this.c.ix, def, r, s.t.params), fixed).filter((x) => !x.result.exit).map((x) => combined(x.result));
+    const mins = ways.map((w) => minutesOf(w));
+    return {
+      ...base, flowKind: 'tutorial', flow: s.t.id, title: this.c.jobTitle(def.job ?? def.id),
+      minutes: mins.length ? roughMinutes(Math.min(...mins), Math.max(...mins)) : null,
+      count: Math.max(0, ...ways.map((w) => w.length)),
+      rides: 0,
+      difficulty: def.difficulty,
+      from: startKind === 'tutorial' ? undefined : startKind,
+    };
+  }
+
+  /** Intro: begin the flow. */
+  startFlow(): void {
+    const key = this.introKey();
+    if (!key || this.st.intro?.includes(key)) return;
+    this.snapshot();
+    this.st.intro = [...(this.st.intro ?? []), key];
   }
 
   // ------------------------------------------------------------ cards
@@ -946,9 +1033,7 @@ export class Journey {
       .filter((x) => !x.result.exit)
       .map((x) => minutesOf(combined(x.result)));
     if (!mins.length) return null;
-    const lo = Math.min(...mins);
-    const hi = Math.max(...mins);
-    return lo === hi ? `${lo} min` : `${lo} to ${hi} min`;
+    return roughMinutes(Math.min(...mins), Math.max(...mins));
   }
 
   private findingLabels(job?: string): string[] {
@@ -1554,7 +1639,8 @@ function misfit(s: Screen, name: string, args: any[]): string | null {
   if (name === 'answerPosition' && !(s.kind === 'position' && s.param === id)) return `position ${id} is not asked here`;
   if (name === 'answerTool' && !(s.kind === 'tool-question' && s.tool === id)) return `tool ${id} is not asked here`;
   if (name === 'choose' && !(s.kind === 'choice' && s.choice.id === id)) return `choice ${id} is not asked here`;
-  if (name === 'markDone' && !(s.kind === 'done' && s.job)) return 'there is no job to mark done here';  return null;
+  if (name === 'markDone' && !(s.kind === 'done' && s.job)) return 'there is no job to mark done here';
+  if (name === 'startFlow' && s.kind !== 'intro') return 'there is no intro here';  return null;
 }
 
 function clone<T>(x: T): T {
