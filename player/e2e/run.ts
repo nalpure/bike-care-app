@@ -420,6 +420,7 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
     await page.waitForFunction(() => !!(window as any).__app);
     expect(await view(page) === want, `the link did not open its card (${await view(page)}, wanted ${want})`);
     expect(await page.locator('[data-test="copy-link"]').count() === 0, 'Copy link shows without ?dev');
+    expect(await page.locator('[data-test="text-only"]').count() === 0, 'a card shows the "Text only" button (owner: not needed; text-only stays a stored setting for tests)');
     expect(await page.evaluate(() => (window as any).__app.replay) === true, 'the app is not in replay mode');
     expect(await page.locator('.toast:not([hidden])').count() === 0, 'a link made with this content showed a warning');
     await page.screenshot({ path: join(dir, '01-card.png') });
