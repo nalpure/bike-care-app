@@ -589,14 +589,15 @@ const showsNext = (card: Card) => card.flowKind === 'tutorial' || !card.buttons.
 
 /**
  * A good answer's moment (owner, 2026-12-08): the whole screen darkens, a big check springs in and flies into the
- * answered check's segment of the progress bar; the next card comes in while it flies. `key` is the answered card
+ * answered check's segment of the progress bar; the next card comes once it has landed. `key` is the answered card
  * until the next one comes (`timer`), `el` the moment's layer (on <body>, so no screen update removes it mid-flight),
  * `land` the segment that lights up when the check lands.
  */
 const OK = { key: '', timer: 0, el: null as HTMLElement | null, land: null as { flow: string; i: number; until: number } | null };
-/** The next card comes in after OK_NEXT_MS; the whole moment lasts OK_MS (as long as .okwash and .okmark in styles.css). */
-const OK_NEXT_MS = 450;
-const OK_MS = 1300;
+/** The next card comes after OK_NEXT_MS, as the check lands; the whole moment lasts OK_MS (as long as .okwash and
+ * .okmark in styles.css). Timed like the design board R2OkCollect. */
+const OK_NEXT_MS = 1650;
+const OK_MS = 1700;
 
 function chipText(card: Card): string {
   const p = card.position;
@@ -637,17 +638,19 @@ function endOk(): void {
 function startOk(app: App, card: Card): void {
   OK.el?.remove();
   const mark = h('span.okmark', icon(ICON.check));
+  // Aimed before it is on the page: Safari fixes an animation's var() when it starts, and the check would only
+  // shrink in place. The check starts at the centre of the screen (.okwash is fixed over all of it).
+  const to = app.root.querySelector('.cardside .progress.segs b.now');
+  if (to && card.position) {
+    const t = to.getBoundingClientRect();
+    const { clientWidth: w, clientHeight: hh } = document.documentElement;
+    mark.style.setProperty('--fx', `${(t.left + t.right - w) / 2}px`);
+    mark.style.setProperty('--fy', `${(t.top + t.bottom - hh) / 2}px`);
+    OK.land = { flow: card.flow, i: card.position.n - 1, until: performance.now() + OK_MS + 500 };
+  }
   const el = h('div.okwash', { 'aria-hidden': 'true', 'data-test': 'answer-ok' }, mark);
   document.body.append(el);
   OK.el = el;
-  const to = app.root.querySelector('.cardside .progress.segs b.now');
-  if (to && card.position) {
-    const m = mark.getBoundingClientRect();
-    const t = to.getBoundingClientRect();
-    mark.style.setProperty('--fx', `${(t.left + t.right - m.left - m.right) / 2}px`);
-    mark.style.setProperty('--fy', `${(t.top + t.bottom - m.top - m.bottom) / 2}px`);
-    OK.land = { flow: card.flow, i: card.position.n - 1, until: performance.now() + OK_MS };
-  }
   window.setTimeout(() => {
     el.remove();
     if (OK.el === el) OK.el = null;
