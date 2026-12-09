@@ -142,6 +142,14 @@ describe('the routine check after a problem answer', () => {
     expect(s.kind === 'todo' && s.unchecked).toEqual([]);
   });
 
+  it('keeps marking a check answered with a problem on the later cards, until Back takes the answer back', () => {
+    const j = atProblem();
+    j.next();
+    expect(card(j.screen())?.position).toEqual({ n: 3, of: 3, bad: [2] });
+    j.backCard();
+    expect(card(j.screen())?.position).toEqual({ n: 2, of: 3, bad: [] });
+  });
+
   it('Back from ending early returns to the check, unanswered', () => {
     const j = atProblem();
     j.stopCheck();
