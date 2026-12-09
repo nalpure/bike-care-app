@@ -109,6 +109,18 @@ async function walk(page: Page, p: any, j: any, shotDir: string): Promise<{ endi
     } else if (kind === 'choice') {
       await click(page, `choice-${Object.values<any>(j.choices ?? {})[0]}`);
     } else if (kind === 'tools') {
+      // The tools screen (owner, 2026-12-08): needed tools are plain tiles that cannot be ticked, helpful ones can;
+      // the i in a tile's corner opens what the tool is.
+      const needed = await page.locator('[data-test^="need-"]').count();
+      if (!needed) return { ending: 'tools', error: 'the tools screen shows no needed tool tile (data-test need-<id>)' };
+      if (await page.locator('[data-test^="need-"][role="checkbox"]').count()) return { ending: 'tools', error: 'a needed tool can be ticked' };
+      const info = page.locator('[data-test^="info-"]').first();
+      if (!(await info.count())) return { ending: 'tools', error: 'a tool tile has no i button (data-test info-<id>)' };
+      await info.click();
+      if (!(await page.locator('[data-test="tool-info"]').count())) return { ending: 'tools', error: 'the i button opens no sheet (data-test tool-info)' };
+      await shot('tools-info');
+      await click(page, 'tool-info-close');
+      if (await page.locator('[data-test="tool-info"]').count()) return { ending: 'tools', error: 'the tool sheet did not close' };
       for (const el of await page.locator('[data-test^="tool-"]').all()) {
         const tool = (await el.getAttribute('data-test'))!.slice(5);
         const on = (await el.getAttribute('aria-checked')) === 'true';
