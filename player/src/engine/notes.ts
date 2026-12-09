@@ -19,14 +19,15 @@ export function noteLines(n: Note): string[] {
   return n.link ? [...n.lines, `Link: ${n.link}`] : n.lines;
 }
 
-/** The notes as one text to send, one block per note. */
-export function notesText(notes: Note[]): string {
-  const L = [`Feedback notes (${notes.length})`, ''];
+/** The notes as one text to send, one block per note; `appVersion` is the version of the app sending them. */
+export function notesText(notes: Note[], appVersion: string): string {
+  const L = [`Feedback notes (${notes.length}) · App version: ${appVersion}`, ''];
   notes.forEach((n, i) => {
     L.push(`#${i + 1} · ${n.date.slice(0, 16).replace('T', ' ')}`);
     L.push(`Screen: ${screenOf(n)}`);
     L.push(`Note: ${n.text}`);
     L.push(`Bike: ${n.bike}`, `Content: ${n.content_hash}`);
+    if (n.version) L.push(`Version: ${n.version}`);
     L.push(...noteLines(n), '');
   });
   return L.join('\n');

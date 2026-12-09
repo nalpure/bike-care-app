@@ -212,6 +212,11 @@ async function startUp(browser: import('playwright').Browser): Promise<Result> {
     await click(page, 'notice-ok');
     if ((await view(page)) !== 'home') errors.push(`the first screen is not home (${await view(page)})`);
     await page.screenshot({ path: join(dir, '01-home.png') });
+    // The Notes tab says which build this is (owner, 2026-12-09): commit, "+" for changes not committed, date.
+    await page.locator('.tabbar [data-tab="notes"]').click();
+    const version = (await page.locator('[data-test="app-version"]').innerText()).trim();
+    if (!/^Version [0-9a-f]{7,}\+? · \d{4}-\d\d-\d\d$/.test(version)) errors.push(`the Notes tab does not show the build's version (${version})`);
+    await page.screenshot({ path: join(dir, '02-notes.png') });
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);

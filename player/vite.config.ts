@@ -4,6 +4,7 @@
 // content/, profiles/ or schema/ change; `vite build` emits it next to index.html.
 // (This is a config file, not player/src, so it may import the build tool.)
 
+import { execSync } from 'node:child_process';
 import { relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { formatIssue } from '../tools/lib/issues.js';
@@ -67,10 +68,23 @@ function contentBundle(): Plugin {
   };
 }
 
+/** The app's version (`src/version.ts`): the commit, "+" when the build has changes not committed yet, and the date. */
+function appVersion(): string {
+  const git = (args: string) => execSync(`git ${args}`, { cwd: repo, encoding: 'utf8' }).trim();
+  let commit = 'unknown';
+  try {
+    commit = git('rev-parse --short HEAD') + (git('status --porcelain') ? '+' : '');
+  } catch {
+    /* not a git checkout */
+  }
+  return `${commit} · ${new Date().toISOString().slice(0, 10)}`;
+}
+
 export default defineConfig({
   root: resolve(repo, 'player'),
   base: './',
   plugins: [contentBundle()],
+  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   server: { fs: { allow: [repo] }, host: true },
   // three.js alone is about 600 kB minified (150 kB gzipped); one chunk is fine for a test build.
   // stage-dev.html: the developer page with two 3D views side by side (src/dev-views.ts); not linked from the app.

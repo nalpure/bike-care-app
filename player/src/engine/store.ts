@@ -18,6 +18,8 @@ export interface Note {
   lines: string[];
   bike: string;
   content_hash: string;
+  /** the app's version when the note was saved (`src/version.ts`); notes saved before 2026-12-09 have none */
+  version?: string;
 }
 
 export interface AppData {
