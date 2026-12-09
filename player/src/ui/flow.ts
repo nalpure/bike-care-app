@@ -638,8 +638,8 @@ function endOk(): void {
 function startOk(app: App, card: Card): void {
   OK.el?.remove();
   const mark = h('span.okmark', icon(ICON.check));
-  // Aimed before it is on the page: Safari fixes an animation's var() when it starts, and the check would only
-  // shrink in place. The check starts at the centre of the screen (.okwash is fixed over all of it).
+  // Aimed before it is on the page: the owner's Chrome fixed the animation's var() when it started, and the check only
+  // shrank in place. The check starts at the centre of the screen (.okwash is fixed over all of it).
   const to = app.root.querySelector('.cardside .progress.segs b.now');
   if (to && card.position) {
     const t = to.getBoundingClientRect();
