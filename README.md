@@ -7,13 +7,13 @@ A phone app that helps a beginner find out what is wrong with their bike and fix
 [![CI](https://github.com/nalpure/bike-care-app/actions/workflows/ci.yml/badge.svg)](https://github.com/nalpure/bike-care-app/actions/workflows/ci.yml)
 
 <p align="center">
-  <img src="docs/media/rear-derailleur.gif" width="320" alt="The first four steps of adjusting a rear derailleur: the bike clamped in the stand, shifting through the gears, and the outer limit, each with a 3D view that follows the step">
+  <img src="docs/media/quick-check.gif" width="320" alt="The quick check's three checks: the rear derailleur and the chain are answered as fine, and each time a check mark flies into the progress bar; then the test ride of the gears">
 </p>
 
 <p align="center">
-  <img src="docs/media/step-clamp-in-stand.png" width="250" alt="Step 1: the bike clamped in the stand, with the clamp and the seat post labelled">
-  <img src="docs/media/step-limit-screw.png" width="250" alt="Setting the outer limit: a close-up of the derailleur with the upper wheel labelled">
-  <img src="docs/media/step-cable-tension.png" width="250" alt="Setting the cable tension: the derailleur and the barrel adjuster to turn">
+  <img src="docs/media/intro-rear-gears.png" width="250" alt="The intro of the tutorial Adjust the rear gears: 20 to 30 minutes, 10 steps, difficulty 2 of 3, and a Start button">
+  <img src="docs/media/step-limit-screw.png" width="250" alt="Setting the outer limit: a close-up of the derailleur, with the upper wheel and the chain marked in colour">
+  <img src="docs/media/step-cable-tension.png" width="250" alt="Setting the cable tension: the chain marked in colour from the sprockets to the chainring">
 </p>
 
 ## What it does
