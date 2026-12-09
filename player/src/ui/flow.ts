@@ -559,7 +559,8 @@ function finishSnap(g: HTMLElement): void {
     return;
   }
   const a = ahead(g);
-  if (!a || Math.abs(a.rest - g.scrollTop) < 2) return;
+  // Already on a neighbour but not yet moved there (Safari has no scrollend, so the rest comes a moment later): move.
+  if (!a || (a.role === 'cur' && Math.abs(a.rest - g.scrollTop) < 2)) return;
   g.scrollTop = a.rest;
   settle(g);
 }
