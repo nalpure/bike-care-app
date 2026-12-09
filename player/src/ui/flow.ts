@@ -443,6 +443,18 @@ function guideEl(): HTMLElement {
     if (!HAS_SCROLLEND) restSoon(180);
   }, { passive: true });
   g.addEventListener('scrollend', () => settle(g));
+  const lift = () => {
+    touching = false;
+    restSoon(350);
+  };
+  // A finger first finishes a snap still on its way (`finishSnap`). That can replace the element the touch started
+  // on, and the touch's end then goes only to that element, so the end is heard there.
+  g.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    touching = true;
+    for (const ev of ['touchend', 'touchcancel']) e.target?.addEventListener(ev, lift, { once: true, passive: true });
+    finishSnap(g);
+  }, { passive: true });
   // The user's own gesture takes over from the column's scroll, and stops the teaching nudge.
   for (const ev of ['wheel', 'pointerdown', 'keydown']) {
     g.addEventListener(ev, () => {
@@ -450,17 +462,6 @@ function guideEl(): HTMLElement {
       g.classList.remove('nudging');
     }, { passive: true });
   }
-  g.addEventListener('touchstart', () => {
-    touching = true;
-    COL.moving = null;
-    g.classList.remove('nudging');
-  }, { passive: true });
-  const lift = () => {
-    touching = false;
-    restSoon(350);
-  };
-  g.addEventListener('touchend', lift, { passive: true });
-  g.addEventListener('touchcancel', lift, { passive: true });
   COL.guide = g;
   return g;
 }
@@ -487,10 +488,10 @@ type Role = 'prev' | 'cur' | 'next';
 /**
  * Where the scroll would come to rest if let go now: on the current card, or on a neighbour once
  * the view is nearer that one's resting place (the browser's snapping decides the same way). A
- * locked next card is never a resting place. `end`: the current card's last resting place (a card
- * taller than the box rests anywhere from its top to there).
+ * locked next card is never a resting place. `rest`: the scroll position it would rest at (a card
+ * taller than the box rests anywhere from its top to its last resting place).
  */
-function ahead(g: HTMLElement): { role: Role; cur: HTMLElement; end: number } | null {
+function ahead(g: HTMLElement): { role: Role; rest: number } | null {
   const cur = g.querySelector<HTMLElement>(':scope > .cur');
   if (!cur) return null;
   const top = g.scrollTop;
@@ -500,13 +501,13 @@ function ahead(g: HTMLElement): { role: Role; cur: HTMLElement; end: number } | 
   const next = cur.nextElementSibling as HTMLElement | null;
   if (top > end + 4) {
     const go = next && !next.classList.contains('locked') && top - end > next.offsetTop - top;
-    return { role: go ? 'next' : 'cur', cur, end };
+    return go ? { role: 'next', rest: next.offsetTop } : { role: 'cur', rest: end };
   }
   if (top < cur.offsetTop - 4) {
     const prevEnd = prev ? prev.offsetTop + Math.max(0, prev.offsetHeight - room) : 0;
-    return { role: prev && top - prevEnd < cur.offsetTop - top ? 'prev' : 'cur', cur, end };
+    return prev && top - prevEnd < cur.offsetTop - top ? { role: 'prev', rest: prevEnd } : { role: 'cur', rest: cur.offsetTop };
   }
-  return { role: 'cur', cur, end };
+  return { role: 'cur', rest: top };
 }
 
 /**
@@ -541,9 +542,26 @@ function settle(g: HTMLElement): void {
   if (!a) return;
   if (a.role === 'next') COL.next?.();
   else if (a.role === 'prev') COL.back?.();
-  else if (top > a.end + 4 || top < a.cur.offsetTop - 4) {
-    g.scrollTo({ top: top > a.end ? a.end : a.cur.offsetTop, behavior: reduceMotion() ? 'auto' : 'smooth' });
+  else if (a.rest !== top) g.scrollTo({ top: a.rest, behavior: reduceMotion() ? 'auto' : 'smooth' });
+}
+
+/**
+ * A finger touches the column while it is still on its way to a resting place (the browser's snap, or the column's
+ * own scroll): it gets there at once, and the journey moves if that is a neighbour, so this swipe already goes on
+ * to the card after (owner, 2026-12-09). Without this the swipe could not pass the neighbour it was heading for.
+ */
+function finishSnap(g: HTMLElement): void {
+  if (!g.isConnected) return;
+  if (COL.moving) {
+    g.scrollTop = COL.moving.to;
+    COL.moving = null;
+    noteView(g);
+    return;
   }
+  const a = ahead(g);
+  if (!a || Math.abs(a.rest - g.scrollTop) < 2) return;
+  g.scrollTop = a.rest;
+  settle(g);
 }
 
 /** Puts the slots in the box: the view stays where it was, then moves on to the current card (at once when `instant`). */
