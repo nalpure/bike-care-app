@@ -49,6 +49,37 @@ describe('Back in a diagnosis and the routine check', () => {
   });
 });
 
+describe('the end of a diagnosis', () => {
+  it('ends at the first answer that points to a cause, on the most likely cause: what it means and what the user saw', () => {
+    const j = journey(content, worldWith(bike), { diagnosis: 'gears-shift-badly' });
+    j.tap('straight');
+    j.next();
+    j.tap('dry-or-rusty');
+    j.next();
+    const s = j.screen();
+    expect(s.kind).toBe('job');
+    if (s.kind !== 'job') return;
+    expect(s.job.id).toBe('chain-care');
+    expect(s.cause).toEqual({
+      text: 'The chain needs cleaning and oil. If the gears still shift badly afterwards, check again.',
+      saw: 'Dry, rusty, or it squeaks',
+    });
+    // the test ride after it is not shown
+    expect(j.shownPath).toEqual(['derailleur-alignment', 'chain-condition']);
+  });
+
+  it('names no cause when no check found anything', () => {
+    const j = journey(content, worldWith(bike), { diagnosis: 'gears-shift-badly' });
+    for (const tap of ['straight', 'clean', 'fine']) {
+      j.tap(tap);
+      j.next();
+    }
+    const s = j.screen();
+    expect(s.kind).toBe('job');
+    expect(s.kind === 'job' && s.cause).toBeUndefined();
+  });
+});
+
 describe('the progress follows Back', () => {
   /** Goes on through `n` cards, answering each with its first answer that goes on; returns the progress of each. */
   function forward(j: Journey, n: number, pick: (c: NonNullable<ReturnType<typeof card>>) => string | undefined): number[] {
