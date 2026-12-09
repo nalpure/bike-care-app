@@ -165,7 +165,11 @@ export type Screen =
    * bike's facts; the UI offers to change the bike. message is the job's not_covered text, '' when none matches.
    */
   | { kind: 'not-covered'; message: string; wrongBike?: boolean; canBack: boolean }
-  | { kind: 'job'; job: any; urgency?: string; diy?: { minutes: string | null; difficulty?: number }; tell: string; findings: string[]; price: string; canBack: boolean }
+  /**
+   * What can be done about a job. `cause`: the end of a diagnosis at its first answer that points to a cause
+   * (owner, 2026-12-08): that answer's meaning and its label (what the user saw); absent after all fine or a to-do.
+   */
+  | { kind: 'job'; job: any; urgency?: string; cause?: { text: string; saw: string }; diy?: { minutes: string | null; difficulty?: number }; tell: string; findings: string[]; price: string; canBack: boolean }
   | { kind: 'shop'; summary: ShopSummary; canBack: boolean }
   /** job: the job the guide did, if any; marked: the user said it is done (`markDone`) */
   | { kind: 'done'; title: string; minutes: number; askFixed: boolean; job?: string; marked: boolean; canBack: boolean }
@@ -206,7 +210,8 @@ interface TutState {
 type Stage =
   | { k: 'diag'; id: string; params: Record<string, string>; i: number; tap?: string; started: boolean }
   | { k: 'routine'; id: string; i: number; tap?: string; made: number; looked?: number }
-  | { k: 'job'; job: string; urgency?: string; params: Record<string, string> }
+  /** hit: the check and state of a diagnosis that found the cause */
+  | { k: 'job'; job: string; urgency?: string; params: Record<string, string>; hit?: { inspection: string; state: string } }
   | { k: 'tut'; t: TutState }
   | { k: 'shop'; summary: ShopSummary }
   | { k: 'not-covered'; message: string; job?: string }
@@ -937,7 +942,7 @@ export class Journey {
     s.tap = undefined;
     if (hit) {
       this.st.diag = { id: s.id, params: s.params, next: s.i };
-      this.st.stage = { k: 'job', job: hit.job!, urgency: hit.urgency, params: s.params };
+      this.st.stage = { k: 'job', job: hit.job!, urgency: hit.urgency, params: s.params, hit: { inspection: ch.id, state } };
       return true;
     }
     return false;
@@ -1057,10 +1062,12 @@ export class Journey {
     const job = this.c.job(s.job);
     if (!job) return { kind: 'not-covered', message: 'This repair is not covered yet.', canBack: this.canBack };
     const t = this.c.tutorialForJob(s.job);
+    const st = s.hit && this.c.inspection(s.hit.inspection)?.states.find((x: any) => x.id === s.hit!.state);
     return {
       kind: 'job',
       job,
       urgency: s.urgency,
+      ...(st ? { cause: { text: this.c.fill(st.meaning, this.known, s.params), saw: this.c.fill(st.label, this.known, s.params) } } : {}),
       diy: t ? { minutes: this.tutorialTime(t.id, s.params), difficulty: t.difficulty } : undefined,
       tell: job.shop?.tell ?? '',
       findings: this.findingLabels(s.job),
