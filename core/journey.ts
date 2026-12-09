@@ -48,7 +48,7 @@ export interface World {
 export const ACTIONS = [
   'answerPosition', 'answerFact', 'answerTool', 'choose', 'toggleTool', 'startTutorial', 'tap', 'untap', 'next', 'back',
   'backCard', 'exitShowHow', 'exitFindShop', 'jobDiy', 'jobShop', 'notFixed', 'markDone', 'openTodo', 'keepSave', 'keepSkip', 'close',
-  'startFlow',
+  'startFlow', 'stopCheck', 'finishCheck',
 ] as const;
 
 /**
@@ -173,7 +173,8 @@ export type Screen =
   | { kind: 'shop'; summary: ShopSummary; canBack: boolean }
   /** job: the job the guide did, if any; marked: the user said it is done (`markDone`) */
   | { kind: 'done'; title: string; minutes: number; askFixed: boolean; job?: string; marked: boolean; canBack: boolean }
-  | { kind: 'todo'; items: Finding[]; title: string; looked: number; canBack: boolean }
+  /** The routine check's result. `unchecked`: the titles of the checks not looked at when it ended early (`stopCheck`); `finishCheck` goes on with them. */
+  | { kind: 'todo'; items: Finding[]; title: string; looked: number; unchecked: string[]; canBack: boolean }
   /** Offer to keep what this flow learned: on the garage bike in use, or as a new garage bike. */
   | { kind: 'keep'; learned: Array<[string, Value]>; bike: string | null; findings: number; canBack: boolean }
   | { kind: 'closed' };
@@ -216,7 +217,8 @@ type Stage =
   | { k: 'shop'; summary: ShopSummary }
   | { k: 'not-covered'; message: string; job?: string }
   | { k: 'done'; title: string; minutes: number; askFixed: boolean; job?: string; marked: boolean }
-  | { k: 'todo'; title: string; looked: number }
+  /** rest: the routine check as it was when it ended early, to finish it */
+  | { k: 'todo'; title: string; looked: number; rest?: Extract<Stage, { k: 'routine' }> }
   | { k: 'exit'; kind: ExitKind; message: string; job?: string }
   | { k: 'closed' };
 
@@ -713,7 +715,7 @@ export class Journey {
       case 'done':
         return { kind: 'done', title: s.title, minutes: s.minutes, askFixed: s.askFixed, job: s.job, marked: s.marked, canBack: this.canBack };
       case 'todo':
-        return { kind: 'todo', title: s.title, items: todos(this.bike), looked: s.looked, canBack: this.canBack };
+        return { kind: 'todo', title: s.title, items: todos(this.bike), looked: s.looked, unchecked: s.rest ? this.routineLeft(s.rest) : [], canBack: this.canBack };
       case 'exit':
         return { kind: 'exit', exitKind: s.kind, message: s.message, canJump: false, putBack: [], labels: [], scene: { hides: [] }, canBack: this.canBack };
     }
@@ -988,6 +990,20 @@ export class Journey {
     return out;
   }
 
+  /** Whether a check of the routine check applies to this bike (its `applies_when`), or the fact still needed to tell. */
+  private routineApplies(it: { pos?: string; def: any }): { ok: boolean } | { need: string } {
+    const params: Record<string, string> = it.pos ? { pos: it.pos } : {};
+    return this.tryResolve(() => !it.def.applies_when || evaluate(substCondition(it.def.applies_when, params), this.reader().ask));
+  }
+
+  /** The titles of the checks still ahead that apply to this bike (one whose answer needs a fact not known yet counts). */
+  private routineLeft(s: Extract<Stage, { k: 'routine' }>): string[] {
+    return this.routineItems(s.id).slice(s.i).filter((it) => {
+      const res = this.routineApplies(it);
+      return 'need' in res || res.ok;
+    }).map((it) => it.def.title);
+  }
+
   private routineScreen(s: Extract<Stage, { k: 'routine' }>): Screen {
     const items = this.routineItems(s.id);
     // The facts phase first, in the author's order; then skip what does not apply to this bike.
@@ -996,9 +1012,8 @@ export class Journey {
     if (q) return this.questionScreen(q);
     while (s.i < items.length) {
       const it = items[s.i];
-      const params: Record<string, string> = it.pos ? { pos: it.pos } : {};
-      const res = this.tryResolve(() => !it.def.applies_when || evaluate(substCondition(it.def.applies_when, params), this.reader().ask));
-      if ('need' in res) return this.questionScreen(res.need, params);
+      const res = this.routineApplies(it);
+      if ('need' in res) return this.questionScreen(res.need, it.pos ? { pos: it.pos } : {});
       if (res.ok) break;
       s.i++;
     }
@@ -1031,6 +1046,27 @@ export class Journey {
     s.looked = (s.looked ?? 0) + 1;
     s.i++;
     s.tap = undefined;
+  }
+
+  /**
+   * After a problem answer the routine check can end early (owner, 2026-12-08; Next, going on, is recommended):
+   * the answer counts as with Next, then the result shows what was found so far and what is left unchecked.
+   */
+  stopCheck(): void {
+    const s = this.st.stage;
+    if (s.k !== 'routine' || s.tap === undefined || !this.routineItems(s.id)[s.i]?.leads[s.tap]) return;
+    this.snapshot();
+    this.routineNext(s);
+    const title = this.c.ix.checks.get(s.id)?.title ?? 'Routine check';
+    this.st.stage = { k: 'todo', title, looked: s.looked ?? 0, ...(this.routineLeft(s).length ? { rest: s } : {}) };
+  }
+
+  /** The result of a routine check that ended early: go on with the checks left. */
+  finishCheck(): void {
+    const s = this.st.stage;
+    if (s.k !== 'todo' || !s.rest) return;
+    this.snapshot();
+    this.st.stage = s.rest;
   }
 
   // ------------------------------------------------------------ job screen
@@ -1654,7 +1690,10 @@ function misfit(s: Screen, name: string, args: any[]): string | null {
   if (name === 'answerTool' && !(s.kind === 'tool-question' && s.tool === id)) return `tool ${id} is not asked here`;
   if (name === 'choose' && !(s.kind === 'choice' && s.choice.id === id)) return `choice ${id} is not asked here`;
   if (name === 'markDone' && !(s.kind === 'done' && s.job)) return 'there is no job to mark done here';
-  if (name === 'startFlow' && s.kind !== 'intro') return 'there is no intro here';  return null;
+  if (name === 'startFlow' && s.kind !== 'intro') return 'there is no intro here';
+  if (name === 'stopCheck' && !(s.kind === 'card' && s.card.flowKind === 'routine' && s.card.chosenTone === 'bad')) return 'there is no problem answer of the routine check here';
+  if (name === 'finishCheck' && !(s.kind === 'todo' && s.unchecked.length)) return 'there is no routine check to finish here';
+  return null;
 }
 
 function clone<T>(x: T): T {
