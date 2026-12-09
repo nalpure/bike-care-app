@@ -80,6 +80,70 @@ describe('the end of a diagnosis', () => {
   });
 });
 
+describe('the routine check after a problem answer', () => {
+  /** The routine check on its chain card, the derailleur answered straight and the chain dry. */
+  function atProblem() {
+    const j = journey(content, worldWith(bike), { check: 'routine-check' });
+    j.tap('straight');
+    j.next();
+    j.tap('dry-or-rusty');
+    return j;
+  }
+
+  it('can end early: what was found so far, and what is left unchecked', () => {
+    const j = atProblem();
+    j.stopCheck();
+    const s = j.screen();
+    expect(s.kind).toBe('todo');
+    if (s.kind !== 'todo') return;
+    expect(s.items.map((f) => f.job)).toEqual(['chain-care']);
+    expect(s.looked).toBe(2);
+    expect(s.unchecked).toEqual(['Test ride the gears']);
+  });
+
+  it('can still be finished after ending early, on the next check', () => {
+    const j = atProblem();
+    j.stopCheck();
+    j.finishCheck();
+    expect(card(j.screen())?.id).toBe('shift-test-ride');
+    j.tap('fine');
+    j.next();
+    const s = j.screen();
+    expect(s.kind === 'todo' && { looked: s.looked, unchecked: s.unchecked, items: s.items.length }).toEqual({ looked: 3, unchecked: [], items: 1 });
+  });
+
+  it('continues by default: Next goes on to the next check', () => {
+    const j = atProblem();
+    j.next();
+    expect(card(j.screen())?.id).toBe('shift-test-ride');
+  });
+
+  it('ends early only after a problem answer', () => {
+    const j = journey(content, worldWith(bike), { check: 'routine-check' });
+    j.tap('straight');
+    j.stopCheck();
+    expect(card(j.screen())?.id).toBe('derailleur-alignment');
+  });
+
+  it('does not list a check that does not apply to the bike as unchecked', () => {
+    const j = journey(content, worldWith({ facts: { ...bike.facts, 'drive.gear_type': 'hub_gear' } }), { check: 'routine-check' });
+    expect(card(j.screen())?.id).toBe('chain-condition');
+    j.tap('dirty');
+    j.stopCheck();
+    const s = j.screen();
+    expect(s.kind === 'todo' && s.unchecked).toEqual([]);
+  });
+
+  it('Back from ending early returns to the check, unanswered', () => {
+    const j = atProblem();
+    j.stopCheck();
+    j.backCard();
+    const back = card(j.screen());
+    expect(back?.id).toBe('chain-condition');
+    expect(back?.chosen).toBeUndefined();
+  });
+});
+
 describe('the progress follows Back', () => {
   /** Goes on through `n` cards, answering each with its first answer that goes on; returns the progress of each. */
   function forward(j: Journey, n: number, pick: (c: NonNullable<ReturnType<typeof card>>) => string | undefined): number[] {
