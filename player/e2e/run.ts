@@ -12,6 +12,8 @@
 //   extras/two-views          two 3D views sharing one renderer (stage-dev.html)
 //   extras/link               a link to a card opens it read-only; a link made with other content warns
 //   extras/tutorial           a tutorial card with a mouse: the pager, the hint, the answers' sheet and the fix
+//   extras/full-screen        a card's 3D view: turned in place, the next card flies from there, full screen
+//                             covers the screen with its help and Focus / Bike, closing it resets the view
 //   extras/ends               a problem answer: a diagnosis's most likely cause, the routine check's two ways on
 //
 // Screenshots of every screen go to scratch/shots/e2e/ (npm run shots uses scratch/shots/slow/).
@@ -672,6 +674,130 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
  * opens the answers in a sheet, a picked answer's fix in place of the step text (its solution loops in 3D), "None of
  * these" undoing it, and the tutorial's one progress bar that glides (the same bar from card to card).
  */
+/**
+ * Opens, by a link, the profile journey's first tutorial card with problem answers, none picked yet (a tutorial
+ * never waits for a tap, so the next card is always one move away). Returns the card's view name.
+ */
+async function openTutorialCard(page: Page): Promise<string> {
+  const { Content } = await import('../../core/content.js');
+  const { walkProfile, worldOf } = await import('../test/helpers.js');
+  const { encodeLink } = await import('../../core/link.js');
+  const bundle = JSON.parse(CHECK.bundle!);
+  const c = new Content(bundle);
+  const p = YAML.parse(readFileSync(join(REPO, 'profiles/road-bike-stand.yaml'), 'utf8')).profile;
+  let rec: any;
+  let want = '';
+  walkProfile(c, p, p.journeys[0], (j) => {
+    const s = j.screen();
+    if (rec || s.kind !== 'card' || s.card.flowKind !== 'tutorial' || !s.card.buttons.length || s.card.chosen !== undefined) return;
+    rec = j.recording();
+    want = `journey:card:${s.card.id}`;
+  }, worldOf(p));
+  if (!rec) throw new Error('the profile journey has no tutorial card with problem answers');
+  await page.goto(URL);
+  await page.evaluate(() => localStorage.setItem('bike-app/v2', JSON.stringify({ version: 2, bikes: [], tools: [], notes: [], noticeSeen: true, textOnly: false })));
+  await page.goto('about:blank');
+  await page.goto(encodeLink(URL, rec, bundle.content_hash));
+  await page.waitForFunction(() => !!(window as any).__app);
+  return want;
+}
+
+/**
+ * A card's 3D view (owner, 2026-12-09): it turns in place before full screen, and the next card flies from where
+ * the user left the camera to its own view. Full screen covers the whole screen and has the help ("drag to turn")
+ * and Focus / Bike, Focus on; the help is not on the card. Closing full screen flies back to the card's view.
+ */
+async function fullScreen(browser: import('playwright').Browser): Promise<Result> {
+  const id = 'extras/full-screen';
+  const W = 390;
+  const H = 844;
+  const ctx = await browser.newContext({ viewport: { width: W, height: H } });
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const dir = join(SHOTS, 'phone', 'full-screen');
+  mkdirSync(dir, { recursive: true });
+  const expect = (ok: boolean, what: string) => ok || errors.push(what);
+  // how far the camera is from where the card's view puts it (bike units)
+  const offView = () => page.evaluate(() => {
+    const s = (window as any).__app.stage;
+    const d = s.v.camDest(s.v.camVp ?? s.cardView).p;
+    return s.v.camera.position.distanceTo(d) as number;
+  });
+  const camAt = () => page.evaluate(() => (window as any).__app.stage.v.camera.position.toArray() as number[]);
+  const settled = (what: string) => page.waitForFunction(() => {
+    const s = (window as any).__app.stage;
+    const d = s.v.camDest(s.v.camVp ?? s.cardView).p;
+    return s.v.camera.position.distanceTo(d) < 0.01;
+  }, null, { timeout: 20000 }).then(() => true, () => errors.push(what));
+  try {
+    const want = await openTutorialCard(page);
+    await page.waitForFunction(() => !!(window as any).__app.stage.v?.model, null, { timeout: 20000 });
+    await settled('the camera never came to rest on the card\'s view');
+    const help = page.locator('.stage3d .pcard');
+    expect(!(await help.isVisible()), 'the 3D help ("drag to turn") shows on the card, outside full screen');
+
+    // Turn the view on the card: the camera stays where the user leaves it.
+    const box = (await page.locator('.cardstage').boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(x + 14 * i, y + 3 * i);
+    await page.mouse.up();
+    await page.waitForTimeout(1500);
+    const turned = await offView();
+    expect(turned > 0.2, `the 3D view does not turn before full screen (the camera is ${turned.toFixed(3)} from the card's view)`);
+    const p = await camAt();
+    await page.waitForTimeout(800);
+    const p2 = await camAt();
+    expect(Math.hypot(p[0] - p2[0], p[1] - p2[1], p[2] - p2[2]) < 0.01, 'the turned view springs back by itself');
+    await page.screenshot({ path: join(dir, '01-turned.png') });
+
+    // The next card flies from there to its own view.
+    await page.keyboard.press('PageDown');
+    const next = await viewAfter(page, want);
+    expect(next !== want, 'Page Down did not go on to the next card');
+    const from = await page.evaluate(() => (window as any).__app.stage.v.tw?.p0?.toArray() as number[] | undefined);
+    expect(!!from && Math.hypot(from[0] - p[0], from[1] - p[1], from[2] - p[2]) < 0.05, `the next card's flight does not start where the user left the camera (${from?.map((n) => n.toFixed(2))} vs ${p.map((n) => n.toFixed(2))})`);
+    await settled('the camera did not fly to the next card\'s view');
+
+    // Full screen covers the whole screen; the help and Focus / Bike show there, Focus on.
+    await click(page, 'explore');
+    await page.waitForTimeout(400);
+    const cover = await page.evaluate(([w, hgt]) => {
+      const st = document.querySelector<HTMLElement>('.stage3d')!.getBoundingClientRect();
+      const corner = document.elementFromPoint(20, 20);
+      if (Math.round(st.left) !== 0 || Math.round(st.top) !== 0 || Math.round(st.width) !== w || Math.round(st.height) !== hgt) return `full screen is ${Math.round(st.width)}x${Math.round(st.height)} at ${Math.round(st.left)},${Math.round(st.top)}, not the whole ${w}x${hgt} screen`;
+      if (!corner?.closest('.stage3d')) return `full screen does not cover the card's buttons (top left is ${corner?.className})`;
+      return '';
+    }, [W, H]);
+    expect(!cover, cover);
+    expect(await help.isVisible(), 'no 3D help in full screen');
+    const hh = (await help.boundingBox())?.height ?? 0;
+    expect(hh > 0 && hh <= 48, `the 3D help is not small (${Math.round(hh)} px high)`);
+    const seg = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.stage3d .seg button')].map((b) => `${b.textContent?.trim()}:${b.getAttribute('aria-pressed')}`).join(','));
+    expect(seg === 'Focus:true,Bike:false', `full screen does not offer Focus (on) and Bike (${seg})`);
+    await page.screenshot({ path: join(dir, '02-full.png') });
+
+    // Turned in full screen, then closed: back to the card's view.
+    await page.mouse.move(W / 2, H / 2);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) await page.mouse.move(W / 2 - 14 * i, H / 2);
+    await page.mouse.up();
+    await page.waitForTimeout(800);
+    expect(await offView() > 0.2, 'the 3D view does not turn in full screen');
+    await click(page, 'explore-close');
+    await settled('closing full screen did not bring the camera back to the card\'s view');
+    await page.screenshot({ path: join(dir, '03-closed.png') });
+    return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
+  } catch (e: any) {
+    await shot_fail(page, dir);
+    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
+  } finally {
+    await ctx.close();
+  }
+}
+
 async function tutorial(browser: import('playwright').Browser): Promise<Result> {
   const id = 'extras/tutorial';
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 720 }, reducedMotion: 'reduce' });
@@ -682,27 +808,7 @@ async function tutorial(browser: import('playwright').Browser): Promise<Result> 
   mkdirSync(dir, { recursive: true });
   const expect = (ok: boolean, what: string) => ok || errors.push(what);
   try {
-    // The recording of a profile journey at its first tutorial card with problem answers, none picked yet.
-    const { Content } = await import('../../core/content.js');
-    const { walkProfile, worldOf } = await import('../test/helpers.js');
-    const { encodeLink } = await import('../../core/link.js');
-    const bundle = JSON.parse(CHECK.bundle!);
-    const c = new Content(bundle);
-    const p = YAML.parse(readFileSync(join(REPO, 'profiles/road-bike-stand.yaml'), 'utf8')).profile;
-    let rec: any;
-    let want = '';
-    walkProfile(c, p, p.journeys[0], (j) => {
-      const s = j.screen();
-      if (rec || s.kind !== 'card' || s.card.flowKind !== 'tutorial' || !s.card.buttons.length || s.card.chosen !== undefined) return;
-      rec = j.recording();
-      want = `journey:card:${s.card.id}`;
-    }, worldOf(p));
-    if (!rec) throw new Error('the profile journey has no tutorial card with problem answers');
-    await page.goto(URL);
-    await page.evaluate(() => localStorage.setItem('bike-app/v2', JSON.stringify({ version: 2, bikes: [], tools: [], notes: [], noticeSeen: true, textOnly: false })));
-    await page.goto('about:blank');
-    await page.goto(encodeLink(URL, rec, bundle.content_hash));
-    await page.waitForFunction(() => !!(window as any).__app);
+    const want = await openTutorialCard(page);
     expect(await view(page) === want, `the link did not open its card (${await view(page)}, wanted ${want})`);
     const card = await cardNow(page);
     const cur = page.locator('.guide > .slot.cur');
@@ -964,6 +1070,7 @@ async function main(): Promise<void> {
     if (wanted('extras/two-views')) results.push(await twoViews(browser));
     if (wanted('extras/link')) results.push(await link(browser));
     if (wanted('extras/tutorial')) results.push(await tutorial(browser));
+    if (wanted('extras/full-screen')) results.push(await fullScreen(browser));
     if (wanted('extras/ends')) results.push(await ends(browser));
   } finally {
     await browser.close();
