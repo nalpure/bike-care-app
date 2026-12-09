@@ -16,6 +16,7 @@ A phone app that helps a beginner diagnose and fix their bike step by step, with
 ## Working
 
 - One task per session. A large task: read, propose the plan and its parts in a few lines, and wait for the owner's okay.
+- **A task that spans several areas** (say content, core and player): before reading their files, tell the owner which areas it touches and suggest how to approach it (subagents per area, separate sessions, or all in this one), then wait for the okay.
 - **One home per fact.** In the same commit, update the one place that owns the fact: the area's guide (rules and traps, not descriptions of code), a skill (steps), a schema description or a code comment. Elsewhere at most a pointer of a few words. Touch `overview.md` only for a new area, folder, tool or skill. A trap you learnt goes into the area's guide as one line.
 - A behaviour change starts with a test in its own commit. Run it and read why it fails: the message must name the missing behaviour, not a typo, import or setup error. The implementation is the next commit.
 - Probes and pictures go in `scratch/` only (git-ignored). Edit files with the Edit tool, no patch scripts. Prefer a check that prints numbers to a picture.
