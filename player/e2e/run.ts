@@ -274,7 +274,7 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect(!backRow, `Back is not on the 3D view's bottom row next to replay: ${backRow}`);
     // A good answer moves on by itself (at once with reduced motion). With motion (owner, 2026-12-08) the whole
     // screen darkens, a check springs in and flies into the answered check's segment of the progress bar, and the
-    // next card comes in while it flies.
+    // next card comes once it has landed, timed like the design board (about 1.7 s).
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.locator('[data-test^="btn-"]').first().click();
     const moment = await page.evaluate(() => {
@@ -288,13 +288,13 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
       return '';
     });
     expect(!moment, moment);
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(1100);
     const flying = await view(page);
-    expect(flying !== first && (await page.locator('[data-test="answer-ok"]').count()) === 1, `the next card does not come in while the check flies (${flying})`);
+    expect(flying === first && (await page.locator('[data-test="answer-ok"]').count()) === 1, `the next card came before the check landed (${flying} at 1.1 s)`);
     const lands = await page.evaluate(() => {
       document.getAnimations().forEach((a) => a.finish());
       const m = document.querySelector('[data-test="answer-ok"] .okmark')?.getBoundingClientRect();
-      const seg = [...document.querySelectorAll('.cardside .progress.segs b.done')].at(-1)?.getBoundingClientRect();
+      const seg = document.querySelector('.cardside .progress.segs b.now')?.getBoundingClientRect();
       if (!m || !seg) return 'no check or no segment';
       const dx = (m.left + m.right) / 2 - (seg.left + seg.right) / 2, dy = (m.top + m.bottom) / 2 - (seg.top + seg.bottom) / 2;
       return Math.hypot(dx, dy) < 6 ? '' : `the check ends ${Math.round(dx)}, ${Math.round(dy)} px away from its segment`;
