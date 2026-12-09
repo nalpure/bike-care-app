@@ -12,7 +12,7 @@ import { h, icon, ICON } from '../dom.js';
 import { currentLink } from './dev.js';
 import { patchCard, renderJourney } from './flow.js';
 import { endPreview, renderBike } from './bike.js';
-import { renderGarage, renderHome, renderNotes, renderShopTab } from './home.js';
+import { renderDoor, renderGarage, renderHome, renderNotes, renderShopTab, type DoorKind } from './home.js';
 import { placeSoon, assistantButton } from './assistant.js';
 import { attachEdgeBack } from './edge.js';
 import { pickBack, renderPick, type PickStep } from './pick.js';
@@ -20,6 +20,8 @@ import type { Stage } from '../stage/types.js';
 
 export type View =
   | { k: 'home' }
+  /** behind a door on Care: the routine checks, the symptoms or the guides */
+  | { k: 'door'; kind: DoorKind }
   | { k: 'garage' }
   | { k: 'bike'; id: string }
   | { k: 'shop' }
@@ -94,6 +96,8 @@ export class App {
         return () => pickBack(this, this.view as Extract<View, { k: 'pick' }>);
       case 'bike':
         return () => this.go({ k: 'garage' });
+      case 'door':
+        return () => this.go({ k: 'home' });
       default:
         return null;
     }
@@ -366,6 +370,9 @@ export class App {
       case 'notes':
         screen = renderNotes(this);
         break;
+      case 'door':
+        screen = renderDoor(this, this.view.kind);
+        break;
       case 'pick':
         screen = renderPick(this, this.view);
         break;
@@ -374,7 +381,8 @@ export class App {
         break;
     }
     this.root.append(screen);
-    const inJourney = this.view.k === 'journey' || this.view.k === 'pick';
+    // A door's list, like the screens of a flow, has no tab bar (design board R2Checkups).
+    const inJourney = this.view.k === 'journey' || this.view.k === 'pick' || this.view.k === 'door';
     if (!inJourney) this.root.append(this.tabbar());
     this.root.append(assistantButton(this));
     if (this.overlay) this.root.append(this.renderOverlay());
@@ -395,14 +403,15 @@ export class App {
       return `journey:${s.kind}:${s.kind === 'card' ? s.card.id : s.kind === 'question' ? s.key : ''}`;
     }
     if (this.view.k === 'pick') return `pick:${this.view.step.k}`;
+    if (this.view.k === 'door') return `door:${this.view.kind}`;
     return this.view.k === 'bike' ? `bike:${this.view.id}` : this.view.k;
   }
 
   private tabbar(): HTMLElement {
     const tab = (k: View['k'], label: string, ic: string) =>
-      h('button', { 'aria-current': this.view.k === k || (k === 'garage' && this.view.k === 'bike') ? 'page' : 'false', onclick: () => this.go({ k } as View) }, icon(ic), label);
+      h('button', { 'data-tab': k, 'aria-current':this.view.k === k || (k === 'garage' && this.view.k === 'bike') ? 'page' : 'false', onclick: () => this.go({ k } as View) }, icon(ic), label);
     return h('nav.tabbar', { 'aria-label': 'Main' },
-      tab('home', 'Repair', ICON.repair),
+      tab('home', 'Care', ICON.care),
       tab('garage', 'Garage', ICON.garage),
       tab('shop', 'Shop', ICON.shop),
       tab('notes', 'Notes', ICON.notes),

@@ -32,7 +32,7 @@ const PORT = 4190;
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain', '.glb': 'model/gltf-binary' };
 
 interface Demo {
-  /** the tutorial's id (the data-test of its button on the repair menu is `tutorial-<id>`) */
+  /** the tutorial's id (the data-test of its button behind the "Fix something" door is `tutorial-<id>`) */
   tutorial: string;
   /** a demo bike of the garage; it keeps its own facts except `facts` */
   garage: string;
@@ -121,8 +121,8 @@ async function record(): Promise<Mark[]> {
     }, { id: D.garage, facts: D.facts });
     await page.waitForTimeout(800);
     mark('start');
-    // the guides sit in a collapsed list on the repair menu
-    await page.locator('details.guides summary').click();
+    // the guides sit behind the "Fix something" door on Care
+    await page.click('[data-test="door-tutorial"]');
     await page.click(`[data-test="tutorial-${D.tutorial}"]`);
     await page.click(`[data-test="pick-${D.garage}"]`);
 

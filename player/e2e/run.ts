@@ -426,10 +426,12 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     await swipe(page, [4, 400], [280, 410]);
     expect(await view(page) === 'pick:list', `the edge swipe on the intro did not leave it (${await view(page)})`);
     await swipe(page, [4, 400], [280, 410]);
-    expect(await view(page) === 'home', `the edge swipe on the bike choice did not lead home (${await view(page)})`);
+    expect(await view(page) === 'door:diagnosis', `the edge swipe on the bike choice did not lead to the door's list (${await view(page)})`);
+    await swipe(page, [4, 400], [280, 410]);
+    expect(await view(page) === 'home', `the edge swipe on the door's list did not lead home (${await view(page)})`);
     // No edge swipe on a main tab: nothing to go back to.
     await swipe(page, [4, 400], [280, 410]);
-    expect(await view(page) === 'home', 'an edge swipe on the repair menu changed the screen');
+    expect(await view(page) === 'home', 'an edge swipe on Care changed the screen');
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);

@@ -1,6 +1,7 @@
 // Home, garage, bike sheet, shop placeholder and feedback notes.
 
 import { UNKNOWN, type Value } from '../../../core/conditions.js';
+import { roughMinutes } from '../../../core/journey.js';
 import { noteLines, noteMeta, notesText } from '../engine/notes.js';
 import { todos, type Bike } from '../../../core/garage.js';
 import type { Note } from '../engine/store.js';
@@ -34,13 +35,29 @@ function urgencyBadge(u?: string): HTMLElement | null {
 
 // ---------------------------------------------------------------- home
 
+export type DoorKind = keyof typeof KIND;
+
+/** The three doors on Care, in this order (owner, 2026-12-07; rows leading to their lists: R2HomeNew, 2026-12-08). */
+const DOORS: Record<DoorKind, { title: string; sub: string; lead: string }> = {
+  routine: { title: 'Check my bike', sub: 'Stay ahead of problems', lead: 'Stay ahead of problems. Anything that needs work lands on the bike\'s to-do list.' },
+  diagnosis: { title: 'Something is wrong', sub: 'Find the cause', lead: 'Find the cause. Not sure? Ask the assistant with the sparkle button.' },
+  tutorial: { title: 'Fix something', sub: 'Step-by-step guides', lead: 'Step-by-step guides, with 3D.' },
+};
+
+/** Which doors have something behind them. */
+function doorsOpen(app: App): DoorKind[] {
+  const c = app.c;
+  return (['routine', 'diagnosis', 'tutorial'] as const).filter((k) =>
+    k === 'routine' ? !!c.routineCheck() : k === 'diagnosis' ? c.diagnoses().length > 0 : c.tutorialJobs().length > 0);
+}
+
 export function renderHome(app: App): HTMLElement {
   const c = app.c;
   const open = app.store.garage().flatMap((b) => todos(b).map((f) => ({ b, f })));
   const row = (title: string, sub: string, onclick: () => void, badge?: HTMLElement | null, test?: string) =>
     h('li', h('button.li', { onclick, 'data-test': test }, h('span.tx', h('b', title), sub ? h('span', sub) : null), badge ?? null));
 
-  // To-do items come after the repair choices, unless one says not to ride: that one comes first.
+  // The to-do list first, then the doors (design board R2Home, chosen 2026-12-08).
   const todoBlock = open.length
     ? h('div.section', { 'data-test': 'todo-block' },
       h('span.eyebrow', 'To do'),
@@ -50,45 +67,53 @@ export function renderHome(app: App): HTMLElement {
       })),
     )
     : null;
-  const urgent = open.some(({ f }) => f.urgency === 'do_not_ride');
-  const guides = c.tutorialJobs();
-  const check = c.routineCheck();
 
-  // Three doors, one per kind of flow, in its colour (owner, 2026-12-07); symptoms and guides grouped by area.
   return h('section.screen',
-    brand(app, 'Repair'),
+    brand(app, 'Care'),
     h('div.scroll',
-      urgent ? todoBlock : null,
-      check
-        ? door('routine', 'Check my bike', [
-          h('button.card.symptom', { 'data-test': 'routine', onclick: () => app.start({ check: check.id }) },
-            h('b.t', check.title),
-            h('span.s', 'Look over the bike. Anything that needs work lands on its to-do list.'),
-          ),
-        ])
-        : null,
-      door('diagnosis', 'Something is wrong', [
-        ...areas(c.byArea(c.diagnoses()), (list) => h('div.symptoms', list.map((d) =>
-          h('button.card.symptom', { 'data-test': `diagnosis-${d.id}`, onclick: () => app.start({ diagnosis: d.id }) },
-            h('b.t', d.symptom),
-            h('span.s', 'A few checks to find the cause'),
-          )))),
-        h('p.lead', 'Not sure? Ask the assistant with the sparkle button.'),
-      ]),
-      urgent ? null : todoBlock,
-      guides.length
-        ? door('tutorial', 'Fix something', areas(c.byArea(guides), (list) => h('ul.list.guides', { 'data-test': 'guides' }, list.map((j) => {
-          const t = c.ix.tutorials.get(j.tutorial);
-          return row(j.title, t?.difficulty ? `Difficulty ${t.difficulty} of 3` : '', () => app.start({ tutorial: j.tutorial }), null, `tutorial-${j.tutorial}`);
-        }))))
-        : null,
+      todoBlock,
+      h('h1.h1.ask', 'What do you need?'),
+      h('div.doors', doorsOpen(app).map((k) =>
+        h('button.door', { 'data-kind': k, 'data-test': `door-${k}`, onclick: () => app.go({ k: 'door', kind: k }) },
+          h('span.dicon', icon(KIND[k].icon)),
+          h('span.tx', h('b', DOORS[k].title), h('span', DOORS[k].sub)),
+          icon(ICON.chevron),
+        ))),
     ),
   );
 }
 
-/** A door of the repair menu: the kind's symbol and colour, a heading, then its choices. */
-function door(kind: keyof typeof KIND, title: string, body: HTMLElement[]): HTMLElement {
-  return h('div.section.door', { 'data-kind': kind, 'data-test': `door-${kind}` }, h('h2.doorhead', icon(KIND[kind].icon), title), body);
+/** Behind a door: the kind's chip and title, then its flows, symptoms and guides grouped by area (owner, 2026-12-07). */
+export function renderDoor(app: App, kind: DoorKind): HTMLElement {
+  const c = app.c;
+  const entry = (title: string, sub: string, onclick: () => void, test: string) =>
+    h('button.entry', { onclick, 'data-test': test }, h('span.tx', h('b', title), sub ? h('span', sub) : null), icon(ICON.chevron));
+  let body: HTMLElement[] = [];
+  if (kind === 'routine') {
+    const check = c.routineCheck();
+    const mins = (check?.inspections ?? []).reduce((a: number, x: any) => a + (c.inspection(x.inspect)?.minutes ?? 0), 0);
+    // The flow keeps its name "Routine check"; its entry here reads "Quick check" (owner, 2026-12-08).
+    if (check) body = [entry('Quick check', mins ? roughMinutes(mins, mins) : '', () => app.start({ check: check.id }), 'routine')];
+  } else if (kind === 'diagnosis') {
+    body = areas(c.byArea(c.diagnoses()), (list) => h('div.entries', list.map((d) =>
+      entry(d.symptom, 'A few checks to find the cause', () => app.start({ diagnosis: d.id }), `diagnosis-${d.id}`))));
+  } else {
+    body = areas(c.byArea(c.tutorialJobs()), (list) => h('div.entries', { 'data-test': 'guides' }, list.map((j) => {
+      const t = c.ix.tutorials.get(j.tutorial);
+      return entry(j.title, t?.difficulty ? `Difficulty ${t.difficulty} of 3` : '', () => app.start({ tutorial: j.tutorial }), `tutorial-${j.tutorial}`);
+    })));
+  }
+  return h('section.screen.doorlist', { 'data-kind': kind },
+    h('div.wh',
+      h('button.ib', { 'aria-label': 'Back', 'data-test': 'back', onclick: () => app.go({ k: 'home' }) }, icon(ICON.back)),
+      h('span.kchip', { 'data-test': 'kind-chip' }, icon(KIND[kind].icon), KIND[kind].name),
+    ),
+    h('div.scroll',
+      h('h1.h1', DOORS[kind].title),
+      h('p.lead', DOORS[kind].lead),
+      body,
+    ),
+  );
 }
 
 /** Groups of a door, each under its area's name; without a name while there is only one area. */
@@ -102,7 +127,8 @@ function areas(groups: Array<{ area: string; items: any[] }>, list: (items: any[
 /** Pictures drawn once per bike and its facts; drawing is cheap but a list redraws often. */
 const thumbs = new Map<string, string | null>();
 
-function thumb(app: App, b: Bike): HTMLElement | null {
+/** The bike's picture (garage and "Which bike is it?"), or null without the 3D stage. */
+export function thumb(app: App, b: Bike): HTMLElement | null {
   if (!app.stage.snapshot) return null;
   const key = JSON.stringify([b.id, b.name, b.facts]);
   if (!thumbs.has(key)) {

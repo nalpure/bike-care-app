@@ -117,6 +117,7 @@ try {
           app.store.save();
         }, { id: bike.garage, facts: bike.facts });
       }
+      await page.click('[data-test="door-tutorial"]');
       await page.click('[data-test="tutorial-adjust-rear-shifting"]');
       if (bike.garage === 'unknown') {
         await page.click('[data-test="pick-unknown"]');

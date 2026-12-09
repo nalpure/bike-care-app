@@ -452,17 +452,27 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .tier.needed .group { border-color: var(--kind); }
 .tier.helpful .tierhead b { font-size: 19px; color: var(--ink2); }
 
-/* Repair menu: three doors (check, symptoms, guides), each in its kind's colour (ui/home.ts, door). */
-.symptoms { display: flex; flex-direction: column; gap: 10px; }
-.card.symptom { text-align: left; padding: 18px 16px; border-width: 1.5px; border-color: color-mix(in srgb, var(--kind) 60%, transparent); background: color-mix(in srgb, var(--kind) 9%, var(--panel)); }
-.card.symptom b.t { font-size: 26px; }
-.card.symptom .s { font-size: 15px; }
+/* Care: the to-do list, then three door rows, each in its kind's colour, each opening its list (ui/home.ts; boards R2HomeNew, R2Checkups). */
 .section { display: flex; flex-direction: column; gap: 10px; }
-.door { padding-top: 6px; }
-.doorhead { display: flex; align-items: center; gap: 10px; font-family: var(--f-display); font-size: 24px; line-height: 1.1; }
-.doorhead svg { width: 22px; height: 22px; flex: none; color: var(--kind); stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.guides .li { min-height: 48px; }
-.guides .li .tx b { font-size: 16px; }
+.h1.ask { margin-top: 6px; font-size: 36px; line-height: 1; }
+.doors, .entries { display: flex; flex-direction: column; gap: 12px; }
+.door, .entry { width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+.door .tx, .entry .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.door .tx b { font-family: var(--f-display); font-weight: 700; font-size: 25px; line-height: 1.05; }
+.door .tx span, .entry .tx span { font-size: 14px; color: var(--kind); }
+.entry { border-radius: 16px; gap: 12px; }
+.entry .tx b { font-size: 18px; line-height: 1.25; }
+.dicon { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; color: var(--kind); background: color-mix(in srgb, var(--kind) 14%, var(--panel)); }
+.door svg, .entry svg { flex: none; width: 20px; height: 20px; stroke: var(--ink2); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.dicon svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 2; }
+.doorlist .wh .kchip { margin-left: 2px; }
+.pickbikes .thumb { flex: none; width: 96px; height: 60px; object-fit: contain; }
+
+/* The heart on the Care tab beats while Care is open (owner, 2026-12-08): lub-dub, then rest. */
+@keyframes heartbeat { from, 40%, to { transform: scale(1); } 12% { transform: scale(1.18); } 24% { transform: scale(1.04); } 32% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: no-preference) {
+  .tabbar [data-tab="home"][aria-current="page"] svg { animation: heartbeat 1.4s ease-in-out infinite; }
+}
 
 /* Notes grouped by screen. */
 .ngroups { display: flex; flex-direction: column; gap: 14px; }

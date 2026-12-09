@@ -56,7 +56,9 @@ export const ICON = {
   back: 'M15 5l-7 7 7 7',
   close: 'M6 6l12 12|M18 6L6 18',
   check: 'M5 12.5l4.5 4.5L19 7.5',
-  repair: 'M14.7 6.3a4 4 0 0 0-5.4 5.1L3.5 17.2a1.8 1.8 0 0 0 2.5 2.5l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.1-.6-.6-2.1z',
+  // a heart with a pulse: Care, the first tab (owner, 2026-12-08)
+  care: 'M20.4 8.8A4.9 4.9 0 0 0 12 5.6a4.9 4.9 0 0 0-8.4 3.2c0 5.2 8.4 11 8.4 11s8.4-5.8 8.4-11z|M4.5 12.5h4l1.6-2.6 2.6 5 1.6-2.4h5.2',
+  chevron: 'M9 5l7 7-7 7',
   // a bike from the side: two wheels, a diamond frame, saddle, fork and handlebar
   garage: 'M5.5 16m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0|M18.5 16m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0|M5.5 16L9.2 9.5H15.6L11.5 16Z|M11.5 16L8.7 7.5|M7.2 7.5h3|M18.5 16L15.4 7.2h2.3',
   trash: 'M4 7h16|M9 7V4.5h6V7|M6.5 7l1 13h9l1-13|M10 11v5.5M14 11v5.5',
