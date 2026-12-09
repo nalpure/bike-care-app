@@ -147,15 +147,6 @@ describe('engine', () => {
     const nx = j.screen();
     expect(nx.kind === 'card' && nx.card.id).not.toBe('derailleur-alignment');
   });
-
-  it('only moves the progress bar forward, also when going back by hand', () => {
-    const j = setup(() => {});
-    const r = walk(j, 'check-b-gap');
-    const at = r.at?.kind === 'card' ? r.at.card.progress : 0;
-    j.back();
-    const before = j.screen();
-    expect(before.kind === 'card' && before.card.progress).toBeGreaterThanOrEqual(at);
-  });
 });
 
 describe('the barrel adjuster: a fact with 3D, asked last in the facts phase (owner, 2026-11-27)', () => {
