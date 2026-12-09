@@ -150,10 +150,13 @@ async function record(): Promise<Mark[]> {
       mark(`card ${id}`);
       if (id === D.to) break;
       await page.waitForTimeout(DWELL_MS);
-      const next = page.locator('[data-test="next"]');
-      if (!(await next.count()) || (await next.isDisabled({ timeout: 1000 }))) throw new Error(`Next is not available on ${v}: add an answer for it, or end the walk before it`);
-      await next.click();
-      await left(v);
+      // no Next on cards (owner, 2026-12-09): the down key goes on, pressed again while a tall card has text below
+      if (!(await page.evaluate(() => !!(window as any).__app.journey?.screen().card?.nextEnabled))) throw new Error(`the card cannot go on at ${v}: add an answer for it, or end the walk before it`);
+      for (let i = 0; i < 6; i++) {
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await page.keyboard.press('ArrowDown');
+        if (await left(v)) break;
+      }
     }
     const video = page.video();
     await context.close(); // writes the video

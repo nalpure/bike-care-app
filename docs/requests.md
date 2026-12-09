@@ -54,3 +54,11 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Problem: a link carries the whole recording (bike, facts, tools, every tap) as base64 JSON: 1,200 to 1,700 characters on the road-bike journey, long to paste into chats and bug reports.
 - Meanwhile: long links; they work.
 - Proposal: compress the JSON before base64 (e.g. deflate with `CompressionStream`), roughly 3 to 4 times shorter; a new link version, old links still decode.
+
+## R-14 A tutorial question's "it is fine" answer and short problem labels
+- 2026-12-09, the agent of `player/swipe-card`. Schema change: yes. Importance: 1
+- Needed for: the sheet of a tutorial card's problem answers (design boards R2TutSheet, R2SimpleChip), e.g. `check-high-limit` in `adjust-rear-shifting`
+- Problem: the boards undo a picked answer with "It is in line" and show a short label on the chip ("Further out") and above the fix ("Fix: further out"). A step's `question` has no wording for its good answer, and a button has only its full `label`.
+- Meanwhile: the sheet says "None of these" for every question; the chip shows the button's full label and the fix is headed "Fix".
+- Proposal: an optional `fine` text next to a step's `question` ("It is in line"), and an optional `short` per button ("Further out"); the app falls back to today's wording without them.
+

@@ -11,6 +11,7 @@
 //                             where the check (run in memory, nothing read from build/) says it ends
 //   extras/two-views          two 3D views sharing one renderer (stage-dev.html)
 //   extras/link               a link to a card opens it read-only; a link made with other content warns
+//   extras/tutorial           a tutorial card with a mouse: the pager, the hint, the answers' sheet and the fix
 //
 // Screenshots of every screen go to scratch/shots/e2e/ (npm run shots uses scratch/shots/slow/).
 //
@@ -35,7 +36,8 @@ const REPO = resolve(import.meta.dirname, '../..');
 const CHECK = runCheck(REPO, { write: false });
 if (!CHECK.bundle) { console.error('The check found errors; run npm run check.'); process.exit(2); }
 const SHOTS = join(REPO, 'scratch/shots/e2e');
-const PORT = 4179;
+/** E2E_PORT: another port, when agents in other worktrees run their browser tests at the same time */
+const PORT = Number(process.env.E2E_PORT ?? 4179);
 const URL = `http://localhost:${PORT}/`;
 
 interface Result { id: string; ending: string; expected: string; error?: string }
@@ -66,6 +68,35 @@ async function viewAfter(page: Page, from: string, ms = 3000): Promise<string> {
 
 async function click(page: Page, test: string): Promise<void> {
   await page.locator(`[data-test="${test}"]`).first().click();
+}
+
+/** Taps an answer of the card: a tutorial card has its answers in the sheet its chip opens (owner, 2026-12-09). */
+async function answer(page: Page, id: string): Promise<void> {
+  if (!(await page.locator(`[data-test="btn-${id}"]`).count())) await click(page, 'ask-chip');
+  await click(page, `btn-${id}`);
+}
+
+/**
+ * The next card by the down key (no Next button on cards, owner 2026-12-09). The key first shows the rest of a
+ * card taller than the text box, so it is pressed until the screen changes. Returns the screen it ends on.
+ */
+async function nextCard(page: Page): Promise<string> {
+  const from = await view(page);
+  for (let i = 0; i < 6; i++) {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('ArrowDown');
+    const v = await viewAfter(page, from, 700);
+    if (v !== from) return v;
+  }
+  return from;
+}
+
+/** The current card as core gives it (`window.__app`), or null on another screen. */
+async function cardNow(page: Page): Promise<any> {
+  return page.evaluate(() => {
+    const s = (window as any).__app.journey?.screen();
+    return s?.kind === 'card' ? s.card : null;
+  });
 }
 
 /**
@@ -136,16 +167,14 @@ async function walk(page: Page, p: any, j: any, shotDir: string): Promise<{ endi
       const flow = await page.locator('article.step').getAttribute('data-flow');
       const sees = flow === 'tutorial' ? j.tutorial_sees ?? {} : j.sees ?? {};
       const want = sees[id];
-      const hasVerdict = (await page.locator('[data-test="verdict"]').count()) > 0;
-      if (!hasVerdict && want !== undefined) {
-        await click(page, `btn-${want}`);
+      if ((await cardNow(page))?.chosen === undefined && want !== undefined) {
+        await answer(page, want);
         await shot(`card-${id}-tapped`);
         // An exit, or a tap that moved on by itself (an inspection without a default).
         if ((await view(page)) !== v) continue;
       }
-      const next = page.locator('[data-test="next"]');
-      if (await next.isDisabled()) return { ending: 'incomplete profile', error: `blocked at ${id}` };
-      if ((await view(page)).startsWith('journey:card')) await next.click();
+      if (!(await cardNow(page))?.nextEnabled) return { ending: 'incomplete profile', error: `blocked at ${id}` };
+      if ((await nextCard(page)) === v) return { ending: `stuck at ${id}`, error: 'the down key did not go on to the next screen' };
     } else if (kind === 'exit') {
       const exitKind = await page.locator('h1.h2q').textContent();
       const kindId = ({ 'Do not ride': 'unsafe', 'Not supported yet': 'not_covered', 'Not needed': 'not_needed', 'A shop has to do this': 'shop_only' } as any)[exitKind ?? ''];
@@ -298,11 +327,36 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     // Above the first card only the intro's heading, as Back leads there.
     const above = () => page.evaluate(() => document.querySelector('.guide > .slot.prev')?.getAttribute('data-key') ?? '');
     expect((await above()).startsWith('screen:intro'), `the first card has a card above it (${await above()})`);
-    // The card screen (owner, 2026-12-07): the flow's colour, no floating assistant button (Help has it), no
-    // Next on a question waiting for its answer, Help with the card's why and how, the assistant and feedback.
+    // The card screen (owner, 2026-12-07): the flow's colour, no floating assistant button (Help has it), Help with
+    // the card's why and how, the assistant and feedback. Moving is by swiping only (owner, 2026-12-09): no Next or
+    // Back button, and the mouse's pager is hidden on touch.
     expect(await page.evaluate(() => document.documentElement.dataset.kind) === 'diagnosis', 'the card screen does not carry its kind');
     expect(!(await page.locator('[data-test="assistant"]').isVisible()), 'the floating assistant button shows on a card');
-    expect(!(await page.locator('[data-test="next"]').isVisible()), 'Next shows on a question that waits for its answer');
+    expect(await page.locator('[data-test="next"], [data-test="back"]').count() === 0, 'a Next or Back button on a card');
+    expect(!(await page.locator('[data-test="pg-next"]').isVisible()) && !(await page.locator('[data-test="pg-prev"]').isVisible()), 'the mouse\'s pager shows on a phone');
+    // A card waiting for an answer teaches no swipe: its next card is locked.
+    expect(!(await page.locator('[data-test="teach"]').isVisible()), 'the swipe hint shows on a card that waits for its answer');
+    // The card starts with a row: the flow's symbol and the count in its colour, Help as a bare "?" at its right end
+    // (owner, 2026-12-09). On the 3D view only Close at the top and Full screen at the bottom right.
+    const head = await page.evaluate(() => {
+      const row = document.querySelector('.guide > .slot.cur .cardhead');
+      const count = row?.querySelector<HTMLElement>('.count');
+      const help = row?.querySelector<HTMLElement>('[data-test="help"]');
+      if (!row || !count || !help) return 'no head row with the count and Help in the card';
+      if (row.lastElementChild !== help || (help.textContent ?? '').trim()) return 'Help is not a bare "?" at the end of the row';
+      if (!count.querySelector('svg') || !/1 of \d+$/.test(count.textContent ?? '')) return `the count is not the symbol and "1 of n" (${count.textContent})`;
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--kind)';
+      document.body.append(probe);
+      const kind = getComputedStyle(probe).color;
+      probe.remove();
+      return getComputedStyle(count).color === kind ? '' : `the count is not in the kind's colour (${getComputedStyle(count).color}, kind ${kind})`;
+    });
+    expect(!head, head);
+    const on3d = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.cardstage button')]
+      .filter((b) => b.getClientRects().length).map((b) => b.dataset.test).sort().join(','));
+    expect(on3d === 'close,explore', `the 3D view's buttons are not Close and Full screen (${on3d})`);
+    expect(await page.locator('.cardstage .kchip').count() === 0, 'the kind chip is still on the 3D view');
     await click(page, 'help');
     for (const t of ['help-why', 'help-how', 'help-ask', 'help-feedback']) expect(await page.locator(`.modal [data-test="${t}"]`).count() === 1, `the help sheet has no ${t}`);
     await shot('03-help-sheet');
@@ -313,14 +367,7 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect(await page.locator('.modal [data-test="confirm-cancel"]').count() === 1, 'closing a flow does not ask first');
     await click(page, 'confirm-cancel');
     expect(await view(page) === first, `cancelling the close left the card (${await view(page)})`);
-    // In portrait, Back sits on the 3D view's bottom row, left of replay and full screen (owner, 2026-12-08).
     // (no named functions inside page.evaluate: tsx would wrap them in a helper the page does not have)
-    const backRow = await page.evaluate(() => {
-      const [b, rp, st] = ['[data-test="back"]', '[data-test="replay"]', '.cardstage'].map((s) => document.querySelector(s)?.getBoundingClientRect());
-      if (!b || !rp || !st) return 'Back, replay or the 3D view missing';
-      return Math.abs(b.top + b.bottom - rp.top - rp.bottom) < 6 && b.top >= st.top && b.bottom <= st.bottom && b.right < rp.left ? '' : `Back ${b.top}-${b.bottom}, replay ${rp.top}-${rp.bottom}, 3D view ${st.top}-${st.bottom}`;
-    });
-    expect(!backRow, `Back is not on the 3D view's bottom row next to replay: ${backRow}`);
     // A good answer moves on by itself (at once with reduced motion). With motion (owner, 2026-12-08) the whole
     // screen darkens, a check springs in and flies into the answered check's segment of the progress bar, and the
     // next card comes once it has landed, timed like the design board (about 1.7 s).
@@ -345,6 +392,13 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
       for (let e = ok.parentElement; e && e !== document.body; e = e.parentElement) {
         if (getComputedStyle(e).overflow !== 'visible') return `the flying check is clipped by ${e.tagName}.${e.className}`;
       }
+      // The bar stays bright above the dark while the check flies into it (R2OkCollect; coordinator, 2026-12-09).
+      const [zWash, zBar, zFly] = ['.okwash', '.cardside .progress', '.okfly'].map((s) => {
+        const e = document.querySelector(s);
+        return e ? Number(getComputedStyle(e).zIndex) || 0 : -1;
+      });
+      if (!document.querySelector('.okfly .okmark')) return 'no flying check above the dark';
+      if (!(zBar > zWash && zFly > zBar)) return `the progress bar is not between the dark and the check (z ${zWash}, ${zBar}, ${zFly})`;
       return '';
     });
     expect(!moment, moment);
@@ -353,7 +407,7 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect(flying === first && (await page.locator('[data-test="answer-ok"]').count()) === 1, `the next card came before the check landed (${flying} at 1.1 s)`);
     const lands = await page.evaluate(() => {
       document.getAnimations().forEach((a) => a.finish());
-      const m = document.querySelector('[data-test="answer-ok"] .okmark')?.getBoundingClientRect();
+      const m = document.querySelector('.okfly .okmark')?.getBoundingClientRect();
       const seg = document.querySelector('.cardside .progress.segs b.now')?.getBoundingClientRect();
       if (!m || !seg) return 'no check or no segment';
       const dx = (m.left + m.right) / 2 - (seg.left + seg.right) / 2, dy = (m.top + m.bottom) / 2 - (seg.top + seg.bottom) / 2;
@@ -364,15 +418,15 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     await page.waitForTimeout(800); // the column's smooth scroll comes to rest
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(second !== first && second.startsWith('journey:card'), `a good answer did not move on (${second})`);
-    // Back returns to it with the answer undone (owner, 2026-12-08), so it waits for its answer again.
+    // Back (here the up key) returns to it with the answer undone (owner, 2026-12-08), so it waits for its answer again.
     const answer = async (from: string) => {
       await page.locator('[data-test^="btn-"]').first().click();
       return viewAfter(page, from);
     };
-    await click(page, 'back');
-    expect(await viewAfter(page, second) === first, `Back did not return to the answered card (${await view(page)})`);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('ArrowUp');
+    expect(await viewAfter(page, second) === first, `the up key did not return to the answered card (${await view(page)})`);
     expect(await page.locator('[data-test="verdict"]').count() === 0, 'Back did not undo the answer of the card it returned to');
-    expect(!(await page.locator('[data-test="next"]').isVisible()), 'Next shows on the card whose answer Back undid');
     expect(await answer(first) === second, `answering again did not move on (${await view(page)})`);
     expect((await slots()).startsWith('prev,cur'), `the previous card is not drawn above (${await slots()})`);
     expect(await page.locator('.guide > .slot.prev [data-test]').count() === 0, 'the previous card carries test ids (taps would reach it)');
@@ -384,7 +438,6 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect(await view(page) === second, 'a swipe on the 3D view moved the step');
     expect(await page.locator('.cardside .progress').count() === 1, 'no progress bar beside the text');
     // A card waiting for an answer: the next card shows only its top ("locked") or not at all, and a swipe up stays.
-    expect(!(await page.locator('[data-test="next"]').isVisible()), 'Next shows before the second card is answered');
     expect(!(await slots()).split(',').includes('next'), `the next card is open before the answer (${await slots()})`);
     await swipe(page, [mid, guide.y + guide.height - 30], [mid, guide.y + 20]);
     await page.waitForTimeout(900);
@@ -458,7 +511,7 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);
-    return { id, ending: 'crashed', expected: 'ok', error: String(e?.message ?? e).split('\n')[0] };
+    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
   } finally {
     await ctx.close();
   }
@@ -502,7 +555,7 @@ async function twoViews(browser: import('playwright').Browser): Promise<Result> 
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);
-    return { id, ending: 'crashed', expected: 'ok', error: String(e?.message ?? e).split('\n')[0] };
+    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
   } finally {
     await ctx.close();
   }
@@ -562,10 +615,13 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
     expect(await page.locator('[data-test="copy-link"]').count() === 0, 'Copy link shows without ?dev');
     expect(await page.evaluate(() => (window as any).__app.replay) === true, 'the app is not in replay mode');
     expect(await page.locator('.toast:not([hidden])').count() === 0, 'a link made with this content showed a warning');
+    // Swiping is taught once (owner, 2026-12-09): until the first move the card says how, on a phone with a swipe.
+    const teach = page.locator('[data-test="teach"]');
+    expect(await teach.isVisible() && /^Swipe up for the next step$/.test(((await teach.innerText()) ?? '').trim()), `no "Swipe up for the next step" before the first move (${await teach.count() ? await teach.innerText() : 'none'})`);
     await page.screenshot({ path: join(dir, '01-card.png') });
-    await click(page, 'next');
-    const after = await viewAfter(page, want);
-    expect(after !== want, 'Next did not go on in the replayed flow');
+    const after = await nextCard(page);
+    expect(after !== want, 'the down key did not go on in the replayed flow');
+    expect(!(await teach.isVisible()), 'the swipe hint still shows after the first move');
     expect(await stored() === garage, 'tapping on in a replayed flow changed localStorage');
 
     // 2. a link made with other content, pasted into the open tab (only the hash changes)
@@ -604,11 +660,124 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);
-    return { id, ending: 'crashed', expected: 'ok', error: String(e?.message ?? e).split('\n')[0] };
+    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
   } finally {
     await ctx.close();
   }
 }
+/**
+ * A tutorial card with problem answers, on a laptop with a mouse (owner, 2026-12-09): the pager at the bottom right
+ * with tooltips that name the keys, "Scroll for the next step" until the first move, no "Needs:" line, one chip that
+ * opens the answers in a sheet, a picked answer's fix in place of the step text (its solution loops in 3D), "None of
+ * these" undoing it, and the tutorial's one progress bar that glides (the same bar from card to card).
+ */
+async function tutorial(browser: import('playwright').Browser): Promise<Result> {
+  const id = 'extras/tutorial';
+  const ctx = await browser.newContext({ viewport: { width: 1100, height: 720 }, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const dir = join(SHOTS, 'laptop', 'tutorial');
+  mkdirSync(dir, { recursive: true });
+  const expect = (ok: boolean, what: string) => ok || errors.push(what);
+  try {
+    // The recording of a profile journey at its first tutorial card with problem answers, none picked yet.
+    const { Content } = await import('../../core/content.js');
+    const { walkProfile, worldOf } = await import('../test/helpers.js');
+    const { encodeLink } = await import('../../core/link.js');
+    const bundle = JSON.parse(CHECK.bundle!);
+    const c = new Content(bundle);
+    const p = YAML.parse(readFileSync(join(REPO, 'profiles/road-bike-stand.yaml'), 'utf8')).profile;
+    let rec: any;
+    let want = '';
+    walkProfile(c, p, p.journeys[0], (j) => {
+      const s = j.screen();
+      if (rec || s.kind !== 'card' || s.card.flowKind !== 'tutorial' || !s.card.buttons.length || s.card.chosen !== undefined) return;
+      rec = j.recording();
+      want = `journey:card:${s.card.id}`;
+    }, worldOf(p));
+    if (!rec) throw new Error('the profile journey has no tutorial card with problem answers');
+    await page.goto(URL);
+    await page.evaluate(() => localStorage.setItem('bike-app/v2', JSON.stringify({ version: 2, bikes: [], tools: [], notes: [], noticeSeen: true, textOnly: false })));
+    await page.goto('about:blank');
+    await page.goto(encodeLink(URL, rec, bundle.content_hash));
+    await page.waitForFunction(() => !!(window as any).__app);
+    expect(await view(page) === want, `the link did not open its card (${await view(page)}, wanted ${want})`);
+    const card = await cardNow(page);
+    const cur = page.locator('.guide > .slot.cur');
+
+    // With a mouse: the hint says scroll, the pager shows at the bottom right of the text, its tooltips name the keys.
+    const teach = page.locator('[data-test="teach"]');
+    expect(await teach.isVisible() && ((await teach.innerText()) ?? '').trim() === 'Scroll for the next step', `no "Scroll for the next step" before the first move (${await teach.count() ? await teach.innerText() : 'none'})`);
+    const pager = await page.evaluate(() => {
+      const [n, pr, side] = ['[data-test="pg-next"]', '[data-test="pg-prev"]', '.cardside'].map((s) => document.querySelector(s)?.getBoundingClientRect());
+      if (!n || !pr || !side || !n.width || !pr.width) return 'no pager with a mouse';
+      if (n.right < side.right - 80 || n.bottom < side.bottom - 120 || pr.bottom > n.top) return `the pager is not at the bottom right of the text (${Math.round(n.right)}, ${Math.round(n.bottom)} in ${Math.round(side.right)}, ${Math.round(side.bottom)})`;
+      return '';
+    });
+    expect(!pager, pager);
+    await page.hover('[data-test="pg-next"]');
+    await page.waitForTimeout(300);
+    const tips = await page.evaluate(() => ['pg-prev', 'pg-next'].map((t) => {
+      const tip = document.querySelector<HTMLElement>(`[data-test="${t}"] .tip`);
+      return `${tip?.innerText.replace(/\s+/g, ' ').trim()}|${tip ? getComputedStyle(tip).opacity : ''}`;
+    }));
+    expect(/↑/.test(tips[0]) && /↓/.test(tips[1]) && /Space/.test(tips[1]) && tips[1].endsWith('|1'), `the pager's tooltips do not name the keys or do not show on hover (${tips.join('; ')})`);
+
+    // No "Needs:" line; the answers wait behind one chip with the card's short question.
+    expect(await cur.locator('.needs').count() === 0, 'the card still has its "Needs:" line');
+    expect(await cur.locator('[data-test^="btn-"]').count() === 0, 'the answers are in the card');
+    const chip = cur.locator('[data-test="ask-chip"]');
+    expect((await chip.innerText()).trim() === card.question, `the chip does not ask the card's question (${await chip.innerText()}, want ${card.question})`);
+    await page.screenshot({ path: join(dir, '01-card.png') });
+    await chip.click();
+    const sheet = page.locator('.modal [role="dialog"]');
+    expect(await sheet.locator('[data-test^="btn-"]').count() === card.buttons.length && await sheet.locator('[data-test="answer-clear"]').count() === 1, 'the sheet does not hold every answer and "None of these"');
+    await page.screenshot({ path: join(dir, '02-sheet.png') });
+    const pick = card.buttons[0];
+    // a solution plays once the bike is drawn (software WebGL here takes a few seconds)
+    await page.waitForFunction(() => !!(window as any).__app.stage.v?.model, null, { timeout: 20000 });
+    await sheet.locator(`[data-test="btn-${pick.id}"]`).click();
+    const picked = await cardNow(page);
+    expect(await page.locator('.modal').count() === 0, 'picking an answer did not close the sheet');
+    const text = await cur.innerText();
+    expect(text.includes(picked.chosenText) && !text.includes(card.text), 'the fix does not replace the step text');
+    expect((await chip.innerText()).trim() === pick.label, `the chip does not show the picked answer (${await chip.innerText()})`);
+    expect(await page.evaluate(() => !!(window as any).__app.stage.sol), 'the picked answer\'s solution does not play in 3D');
+    await page.screenshot({ path: join(dir, '03-fixing.png') });
+    await chip.click();
+    await page.locator('.modal [data-test="answer-clear"]').click();
+    expect((await cardNow(page)).chosen === undefined && (await cur.innerText()).includes(card.text), '"None of these" did not bring the step text back');
+
+    // The pager moves; the hint is gone after the first move; the tutorial's bar is the same bar, at its new value.
+    await page.evaluate(() => ((window as any).__bar = document.querySelector('.cardside .progress i')));
+    const h0 = await page.evaluate(() => (document.querySelector('.cardside .progress i') as HTMLElement).style.height);
+    await click(page, 'pg-next');
+    const next = await viewAfter(page, want);
+    expect(next !== want, 'the pager\'s ⌄ did not go on');
+    expect(!(await teach.isVisible()), 'the hint still shows after the first move');
+    const bar = await page.evaluate(() => {
+      const i = document.querySelector<HTMLElement>('.cardside .progress i');
+      return i === (window as any).__bar ? i!.style.height : 'a new bar';
+    });
+    expect(bar !== 'a new bar' && bar !== h0, `the tutorial's bar does not glide: ${bar} (was ${h0})`);
+    await click(page, 'pg-prev');
+    expect(await viewAfter(page, next) === want, 'the pager\'s ⌃ did not go back');
+    return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
+  } catch (e: any) {
+    await shot_fail(page, dir);
+    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
+  } finally {
+    await ctx.close();
+  }
+}
+
+/** A crash's first line and where in this file it happened. */
+function crashed(e: any): string {
+  const at = String(e?.stack ?? '').split('\n').find((l) => /run\.ts:\d+/.test(l))?.match(/run\.ts:\d+/)?.[0];
+  return `${String(e?.message ?? e).split('\n')[0]}${at ? ` (${at})` : ''}`;
+}
+
 async function shot_fail(page: Page, dir: string): Promise<void> {
   await page.screenshot({ path: join(dir, 'failed.png') }).catch(() => undefined);
 }
@@ -676,6 +845,7 @@ async function main(): Promise<void> {
     if (wanted(`${JOURNEY.profile}/${JOURNEY.id}`)) results.push(...(await journey(browser, expectedEndings())));
     if (wanted('extras/two-views')) results.push(await twoViews(browser));
     if (wanted('extras/link')) results.push(await link(browser));
+    if (wanted('extras/tutorial')) results.push(await tutorial(browser));
   } finally {
     await browser.close();
     server.kill();

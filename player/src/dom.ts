@@ -72,6 +72,9 @@ export const ICON = {
   // a bare question mark, no circle (owner, 2026-12-08)
   help: 'M8.5 8.6a3.6 3.6 0 0 1 7 1.1c0 2.4-3.5 3.1-3.5 5.3|M12 19.5h.01',
   up: 'M5 15l7-7 7 7',
+  down: 'M6 9l6 6 6-6',
+  /** an arrow up: the swipe hint */
+  swipe: 'M12 19V5|M6 11l6-6 6 6',
   send: 'M4 12l16-8-6 16-2.5-6.5z|M11.5 13.5L20 4',
   /** the three kinds of flow (owner, 2026-12-07: each its own symbol) */
   routine: 'M8 4h8v3H8z|M8 5.5H5.5V21h13V5.5H16|M8.5 13.5l2.5 2.5 4.5-5',

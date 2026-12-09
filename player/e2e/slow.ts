@@ -21,7 +21,7 @@
 //
 // Which paths: each entry of BIKES below is a demo bike of the garage (or an unknown bike, answering the
 // bike questions from `answers`), with facts set on it first and a way of holding it. On a card it taps the
-// answer `tutorial` names (else Next, else the first answer that lets it go on); on a card in `solve` it
+// answer `tutorial` names (else goes on with the down key, else the first answer that lets it go on); on a card in `solve` it
 // also taps that problem answer and takes a picture of its solution once the camera has settled,
 // NN-<card id>-<answer>.png.
 
@@ -129,6 +129,21 @@ try {
       // A tap on "next" slides the card out first (170 ms) and only then renders the next one, so
       // wait for #root[data-view] to change; false if it stays (an answer that keeps the card).
       const left = (v: string) => page.waitForFunction((old) => document.getElementById('root')?.dataset.view !== old, v, { timeout: 1000 }).then(() => true, () => false);
+      // A tutorial card keeps its answers in the sheet its chip opens; a card has no Next (owner, 2026-12-09): the
+      // down key goes on (pressed again while a tall card still has text below).
+      const tapAnswer = async (id: string) => {
+        if (!(await page.locator(`[data-test="btn-${id}"]`).count())) await page.click('[data-test="ask-chip"]');
+        await page.click(`[data-test="btn-${id}"]`);
+      };
+      const canGo = () => page.evaluate(() => !!(window as any).__app.journey?.screen().card?.nextEnabled);
+      const goOn = async (v: string) => {
+        for (let i = 0; i < 6; i++) {
+          await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+          await page.keyboard.press('ArrowDown');
+          if (await left(v)) return true;
+        }
+        return false;
+      };
       const pct = (x: number) => (x < -0.99 ? '<-99' : `${Math.round(x * 100)}`.padStart(4));
       const box = (b: any) => `left${pct(b.left)}  right${pct(b.right)}  top${pct(b.top)}  bottom${pct(b.bottom)}${b.behind ? `  ${b.behind} corners behind the camera` : ''}`;
       // Software WebGL draws few pictures a second and the stage caps its time step, so the
@@ -207,7 +222,7 @@ try {
           const sol = bike.solve?.[id];
           if (sol) {
             // the problem answer plays its solution at once (its own view and clip); the card stays
-            await page.click(`[data-test="btn-${sol}"]`);
+            await tapAnswer(sol);
             const g = await measure(`${id} ${sol}`);
             await shot(`${id}-${sol}`);
             report(`${id} -> ${sol}`, g);
@@ -215,16 +230,14 @@ try {
         }
         const want = bike.tutorial?.[id];
         if (want) {
-          await page.click(`[data-test="btn-${want}"]`);
+          await tapAnswer(want);
           if (await left(v)) continue;
         }
-        const next = page.locator('[data-test="next"]');
-        const canGo = async () => (await next.count()) > 0 && !(await next.isDisabled({ timeout: 1000 }));
         if (!(await canGo())) {
           // tap the first answer that lets the user go on
           const ids: string[] = await page.evaluate(() => (window as any).__app.journey.screen().card?.buttons.map((b: any) => b.id) ?? []);
           for (const b of ids) {
-            await page.click(`[data-test="btn-${b}"]`);
+            await tapAnswer(b);
             if (await left(v)) break;
             if (await canGo()) break;
             if (await page.locator('[data-test="again"]').count()) await page.click('[data-test="again"]');
@@ -232,8 +245,7 @@ try {
         }
         if ((await view()) !== v) continue;
         if (await canGo()) {
-          await next.click();
-          if (!(await left(v))) {
+          if (!(await goOn(v))) {
             console.log(`stuck on ${v}`);
             break;
           }

@@ -28,6 +28,8 @@ export interface AppData {
   notes: Note[];
   noticeSeen: boolean;
   textOnly: boolean;
+  /** the user has moved between cards once, so the card no longer teaches swiping (ui/flow.ts, `taught`) */
+  swiped?: boolean;
   /** where the user put the assistant button: the screen edge it sticks to and its height (0 top, 1 bottom) */
   assistant?: { side: 'left' | 'right'; y: number };
 }
