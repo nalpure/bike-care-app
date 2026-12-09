@@ -66,8 +66,6 @@ export interface DerKeys {
 export interface DataClip {
   /** one loop, in s */
   duration: number;
-  /** plays once and stays on its last frame */
-  once?: boolean;
   der?: DerKeys;
   tracks: Track[];
   /** what differs when the card turns the other way (unscrews): these fields replace the clip's own */
@@ -109,7 +107,6 @@ export function playData(c0: DataClip, sign: 1 | -1, ctx: AnimCtx): Anim {
   const gearZ = (g: DerKeys['gear']) => ctx.zOf(g === 'smallest' ? 0 : g === 'largest' ? n - 1 : Math.floor(n / 2));
   return {
     duration: c.duration,
-    once: c.once,
     frame(t) {
       const fr: Frame = {};
       if (c.der) {
