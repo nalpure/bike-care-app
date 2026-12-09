@@ -69,13 +69,20 @@ describe('palette', () => {
     expect(html.match(/name="theme-color" content="([^"]+)"/)?.[1].toLowerCase()).toBe(vars().get('--bg')!.toLowerCase());
   });
 
+  it('Care is the app\'s own colour: outside a flow the main colour is Care', () => {
+    const v = vars();
+    expect(v.get('--care')).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(v.get('--kind')).toBe(v.get('--care'));
+    expect(new Set([v.get('--care'), ...kinds().values()]).size).toBe(4);
+  });
+
   it('each kind has its colour, and text reads on its background (4.5 : 1)', () => {
     const v = vars();
     const k = kinds();
     expect([...k.keys()].sort()).toEqual(['diagnosis', 'routine', 'tutorial']);
     const pairs: Array<[string, string, string]> = [];
     for (const bg of ['--bg', '--panel']) {
-      for (const fg of ['--ink', '--ink-body', '--ink2', '--bad']) pairs.push([`${fg} on ${bg}`, v.get(fg)!, v.get(bg)!]);
+      for (const fg of ['--ink', '--ink-body', '--ink2', '--bad', '--care']) pairs.push([`${fg} on ${bg}`, v.get(fg)!, v.get(bg)!]);
       for (const [name, c] of k) pairs.push([`${name} on ${bg}`, c, v.get(bg)!]);
     }
     for (const [name, c] of k) pairs.push([`--on-kind on ${name}`, v.get('--on-kind')!, c]);
