@@ -280,6 +280,17 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     const moment = await page.evaluate(() => {
       const ok = document.querySelector('[data-test="answer-ok"]');
       if (!ok) return 'no moment after a good answer';
+      // like the design board R2OkCollect (owner, 2026-12-09): the screen goes as dark as the board's scrim, and the
+      // tapped answer dips as it is pressed (the board's `sp`, the tiny ripple)
+      const wash = ok.getAnimations().find((a) => (a as CSSAnimation).animationName === 'okwash');
+      if (!wash) return 'the dark has no animation';
+      const at = wash.currentTime;
+      wash.currentTime = 700;
+      const dark = getComputedStyle(ok).backgroundColor;
+      wash.currentTime = at;
+      if (dark !== 'rgba(6, 8, 10, 0.8)') return `the screen goes to ${dark}, not the board's rgba(6, 8, 10, 0.8)`;
+      const pressed = document.querySelector('.q .opt[aria-pressed="true"]');
+      if (!pressed || getComputedStyle(pressed).animationName !== 'okpress') return `the tapped answer has no press dip (${pressed ? getComputedStyle(pressed).animationName : 'no tapped answer'})`;
       const w = ok.getBoundingClientRect();
       if (w.left > 1 || w.top > 1 || w.right < innerWidth - 1 || w.bottom < innerHeight - 1) return `the dark does not cover the screen (${w.left}, ${w.top} to ${w.right}, ${w.bottom})`;
       for (let e = ok.parentElement; e && e !== document.body; e = e.parentElement) {
