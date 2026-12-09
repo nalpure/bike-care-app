@@ -272,26 +272,34 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
       return Math.abs(b.top + b.bottom - rp.top - rp.bottom) < 6 && b.top >= st.top && b.bottom <= st.bottom && b.right < rp.left ? '' : `Back ${b.top}-${b.bottom}, replay ${rp.top}-${rp.bottom}, 3D view ${st.top}-${st.bottom}`;
     });
     expect(!backRow, `Back is not on the 3D view's bottom row next to replay: ${backRow}`);
-    // A good answer moves on by itself (at once with reduced motion). With motion (owner, 2026-12-08) the 3D view
-    // darkens and the check flies into the progress bar, ending on the answered check's segment.
+    // A good answer moves on by itself (at once with reduced motion). With motion (owner, 2026-12-09) the whole
+    // screen darkens, a check springs in and flies into the answered check's segment of the progress bar, and the
+    // next card comes in while it flies.
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.locator('[data-test^="btn-"]').first().click();
     const moment = await page.evaluate(() => {
       const ok = document.querySelector('[data-test="answer-ok"]');
-      const st = document.querySelector('.cardstage')?.getBoundingClientRect();
-      if (!ok || !st) return 'no moment after a good answer';
+      if (!ok) return 'no moment after a good answer';
       const w = ok.getBoundingClientRect();
-      // half a second in: dark over the 3D view
-      document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 500; });
-      if (Math.abs(w.top - st.top) > 1 || Math.abs(w.bottom - st.bottom) > 1 || getComputedStyle(ok).backgroundColor === 'rgba(0, 0, 0, 0)') return `the 3D view does not darken (${w.top}-${w.bottom}, view ${st.top}-${st.bottom})`;
+      if (w.left > 1 || w.top > 1 || w.right < innerWidth - 1 || w.bottom < innerHeight - 1) return `the dark does not cover the screen (${w.left}, ${w.top} to ${w.right}, ${w.bottom})`;
+      for (let e = ok.parentElement; e && e !== document.body; e = e.parentElement) {
+        if (getComputedStyle(e).overflow !== 'visible') return `the flying check is clipped by ${e.tagName}.${e.className}`;
+      }
+      return '';
+    });
+    expect(!moment, moment);
+    await page.waitForTimeout(800);
+    const flying = await view(page);
+    expect(flying !== first && (await page.locator('[data-test="answer-ok"]').count()) === 1, `the next card does not come in while the check flies (${flying})`);
+    const lands = await page.evaluate(() => {
       document.getAnimations().forEach((a) => a.finish());
-      const m = ok.querySelector('.okmark')?.getBoundingClientRect();
+      const m = document.querySelector('[data-test="answer-ok"] .okmark')?.getBoundingClientRect();
       const seg = [...document.querySelectorAll('.cardside .progress.segs b.done')].at(-1)?.getBoundingClientRect();
       if (!m || !seg) return 'no check or no segment';
       const dx = (m.left + m.right) / 2 - (seg.left + seg.right) / 2, dy = (m.top + m.bottom) / 2 - (seg.top + seg.bottom) / 2;
       return Math.hypot(dx, dy) < 6 ? '' : `the check ends ${Math.round(dx)}, ${Math.round(dy)} px away from its segment`;
     });
-    expect(!moment, moment);
+    expect(!lands, lands);
     const second = await viewAfter(page, first);
     await page.waitForTimeout(800); // the column's smooth scroll comes to rest
     await page.emulateMedia({ reducedMotion: 'reduce' });
