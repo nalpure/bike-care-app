@@ -5,17 +5,18 @@
  * Tints are mixed from these with color-mix(); black or white with alpha only for shadows and sheen.
  */
 :root {
-  /* ---- the palette: ten colours */
+  /* ---- the palette: eleven colours (flows, Care and danger: owner, 2026-12-08) */
   --c-bg: #0F1216;        /* background of every screen and the 3D view */
   --c-surface: #181C21;   /* cards, sheets, buttons */
   --c-line: #2A3038;      /* borders, separators, empty progress */
   --c-quiet: #98A2AE;     /* secondary text, captions */
   --c-body: #C9D1D9;      /* running text; outlines in 3D */
-  --c-strong: #E9EDF1;    /* titles and labels; the main button outside a flow */
-  --c-routine: #4FD1BC;   /* the routine check */
-  --c-diagnosis: #A897FF; /* a diagnosis */
-  --c-tutorial: #79AEFF;  /* a tutorial */
-  --c-danger: #FF7A6E;    /* a problem, do not ride, delete */
+  --c-strong: #E9EDF1;    /* titles and labels */
+  --c-care: #F5AC69;      /* Care, the app's own colour: home, the first tab, the assistant button */
+  --c-routine: #68DCC7;   /* the routine check */
+  --c-diagnosis: #DB93DE; /* a diagnosis */
+  --c-tutorial: #7ABDFF;  /* a tutorial */
+  --c-danger: #F75D59;    /* a problem, do not ride, delete */
 
   /* ---- 3D materials (the bike, never a screen) */
   --m-paint: #59616C;     /* a frame without its own colour, plastic and painted parts */
@@ -29,8 +30,10 @@
   --ink: var(--c-strong);
   --ink-body: var(--c-body);
   --ink2: var(--c-quiet);
-  /* the flow's colour ([data-kind] below); outside a flow the main button is light grey */
-  --kind: var(--c-strong);
+  /* Care: the app's own colour; a button in it is always tinted, never a solid fill (styles.css, "Care buttons") */
+  --care: var(--c-care);
+  /* the flow's colour ([data-kind] below); outside a flow it is Care */
+  --kind: var(--care);
   --on-kind: var(--c-bg);
   --bad: var(--c-danger);
   --on-bad: var(--c-bg);

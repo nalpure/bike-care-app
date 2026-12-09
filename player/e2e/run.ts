@@ -115,6 +115,8 @@ async function walk(page: Page, p: any, j: any, shotDir: string): Promise<{ endi
         if (on !== (p.tools ?? []).includes(tool)) await el.click();
       }
       await shot('tools-ticked');
+      // Every Next in a flow has one look (owner, 2026-12-08).
+      if (!(await page.locator('[data-test="tools-ok"].next').count())) return { ending: 'tools', error: 'Next on the tools screen is not the flow\'s Next' };
       await click(page, 'tools-ok');
     } else if (kind === 'card') {
       lastCard = id;
@@ -195,6 +197,22 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect(await page.locator('.symptoms [data-test^="diagnosis-"]').count() > 0, 'no symptoms on the repair menu');
     expect(await page.locator('[data-test^="tutorial-"]').first().isVisible(), 'the guides are not shown on the repair menu');
     await shot('01-menu');
+    // Care is the app's own colour (owner, 2026-12-08): its buttons are tinted, never a solid fill, with the label in Care.
+    const care = (sel: string) => page.evaluate((sel) => {
+      const el = document.querySelector<HTMLElement>(sel);
+      if (!el) return `${sel} missing`;
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--care)';
+      document.body.append(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      const s = getComputedStyle(el);
+      return s.color === c && (el.matches('.tabbar *') || (s.backgroundImage.includes('gradient') && s.backgroundColor !== c)) ? '' : `${sel}: ${s.color} on ${s.backgroundColor} ${s.backgroundImage} (Care ${c})`;
+    }, sel);
+    for (const sel of ['[data-test="assistant"]', '.tabbar button[aria-current="page"]']) {
+      const bad = await care(sel);
+      expect(!bad, `not a tinted button in the Care colour: ${bad}`);
+    }
 
     // The assistant button: drag it to the left edge; it stays there on every screen.
     const fab = page.locator('[data-test="assistant"]');
@@ -213,6 +231,8 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect((await fab.getAttribute('data-side')) === 'left', 'the assistant button moved to another side on the garage screen');
     // One element on every screen, so it does not slide in from its default place on a new screen.
     expect(await page.evaluate(() => document.querySelector('.assist') === (window as any).__fab), 'a new screen made a new assistant button');
+    const addBike = await care('[data-test="add-bike"]');
+    expect(!addBike, `not a tinted button in the Care colour: ${addBike}`);
 
     // A card: the text box is a column of cards (ui/flow.ts). Swipe up for the next step; the 3D view does not count.
     await page.locator('.tabbar button', { hasText: 'Repair' }).click();
@@ -244,14 +264,51 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect(await page.locator('.modal [data-test="confirm-cancel"]').count() === 1, 'closing a flow does not ask first');
     await click(page, 'confirm-cancel');
     expect(await view(page) === first, `cancelling the close left the card (${await view(page)})`);
-    // A good answer moves on by itself (at once with reduced motion); Back returns to it with the answer
-    // undone (owner, 2026-12-08), so it waits for its answer again.
+    // In portrait, Back sits on the 3D view's bottom row, left of replay and full screen (owner, 2026-12-08).
+    // (no named functions inside page.evaluate: tsx would wrap them in a helper the page does not have)
+    const backRow = await page.evaluate(() => {
+      const [b, rp, st] = ['[data-test="back"]', '[data-test="replay"]', '.cardstage'].map((s) => document.querySelector(s)?.getBoundingClientRect());
+      if (!b || !rp || !st) return 'Back, replay or the 3D view missing';
+      return Math.abs(b.top + b.bottom - rp.top - rp.bottom) < 6 && b.top >= st.top && b.bottom <= st.bottom && b.right < rp.left ? '' : `Back ${b.top}-${b.bottom}, replay ${rp.top}-${rp.bottom}, 3D view ${st.top}-${st.bottom}`;
+    });
+    expect(!backRow, `Back is not on the 3D view's bottom row next to replay: ${backRow}`);
+    // A good answer moves on by itself (at once with reduced motion). With motion (owner, 2026-12-08) the whole
+    // screen darkens, a check springs in and flies into the answered check's segment of the progress bar, and the
+    // next card comes in while it flies.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.locator('[data-test^="btn-"]').first().click();
+    const moment = await page.evaluate(() => {
+      const ok = document.querySelector('[data-test="answer-ok"]');
+      if (!ok) return 'no moment after a good answer';
+      const w = ok.getBoundingClientRect();
+      if (w.left > 1 || w.top > 1 || w.right < innerWidth - 1 || w.bottom < innerHeight - 1) return `the dark does not cover the screen (${w.left}, ${w.top} to ${w.right}, ${w.bottom})`;
+      for (let e = ok.parentElement; e && e !== document.body; e = e.parentElement) {
+        if (getComputedStyle(e).overflow !== 'visible') return `the flying check is clipped by ${e.tagName}.${e.className}`;
+      }
+      return '';
+    });
+    expect(!moment, moment);
+    await page.waitForTimeout(800);
+    const flying = await view(page);
+    expect(flying !== first && (await page.locator('[data-test="answer-ok"]').count()) === 1, `the next card does not come in while the check flies (${flying})`);
+    const lands = await page.evaluate(() => {
+      document.getAnimations().forEach((a) => a.finish());
+      const m = document.querySelector('[data-test="answer-ok"] .okmark')?.getBoundingClientRect();
+      const seg = [...document.querySelectorAll('.cardside .progress.segs b.done')].at(-1)?.getBoundingClientRect();
+      if (!m || !seg) return 'no check or no segment';
+      const dx = (m.left + m.right) / 2 - (seg.left + seg.right) / 2, dy = (m.top + m.bottom) / 2 - (seg.top + seg.bottom) / 2;
+      return Math.hypot(dx, dy) < 6 ? '' : `the check ends ${Math.round(dx)}, ${Math.round(dy)} px away from its segment`;
+    });
+    expect(!lands, lands);
+    const second = await viewAfter(page, first);
+    await page.waitForTimeout(800); // the column's smooth scroll comes to rest
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(second !== first && second.startsWith('journey:card'), `a good answer did not move on (${second})`);
+    // Back returns to it with the answer undone (owner, 2026-12-08), so it waits for its answer again.
     const answer = async (from: string) => {
       await page.locator('[data-test^="btn-"]').first().click();
       return viewAfter(page, from);
     };
-    const second = await answer(first);
-    expect(second !== first && second.startsWith('journey:card'), `a good answer did not move on (${second})`);
     await click(page, 'back');
     expect(await viewAfter(page, second) === first, `Back did not return to the answered card (${await view(page)})`);
     expect(await page.locator('[data-test="verdict"]').count() === 0, 'Back did not undo the answer of the card it returned to');
