@@ -77,6 +77,8 @@ export class ThreeStage implements Stage {
   private pname: HTMLElement;
   private palias: HTMLElement;
   private pdesc: HTMLElement;
+  /** full screen's help at the bottom: how to turn, or the tapped part */
+  private pcard: HTMLElement;
   private xall: HTMLElement;
   private xfocus: HTMLElement;
   private ptag: HTMLElement;
@@ -120,7 +122,10 @@ export class ThreeStage implements Stage {
   private tagTimer = 0;
   private noteTimer = 0;
   private exploring = false;
-  private showAll = true;
+  /** the user turned the card's camera outside full screen: it stays there until the next flight (`fly`) */
+  private turned = false;
+  /** full screen's "Bike" (everything) or "Focus" (the card's parts); each full screen starts on Focus */
+  private showAll = false;
   private selected: string | null = null;
   private lastCap: string | null = null;
   // garage preview
@@ -145,11 +150,12 @@ export class ThreeStage implements Stage {
     this.tagsEl = h('div.tags3d', { 'aria-hidden': 'true' });
     this.capEl = h('div.cap', { 'aria-live': 'polite', 'data-test': 'stage-caption' });
     this.noteEl = h('div.stnote');
-    this.pname = h('strong', 'Tap a part');
-    this.palias = h('span', 'Drag to turn, pinch to zoom.');
-    this.pdesc = h('span');
-    this.xfocus = h('button', { 'aria-pressed': 'false', onclick: () => this.setShowAll(false) }, 'Step focus');
-    this.xall = h('button', { 'aria-pressed': 'true', onclick: () => this.setShowAll(true) }, 'Show all');
+    this.pname = h('strong');
+    this.palias = h('span.alias');
+    this.pdesc = h('span.about');
+    this.pcard = h('div.pcard.glass', { 'aria-live': 'polite' }, this.pname, this.palias, this.pdesc);
+    this.xfocus = h('button', { 'aria-pressed': 'true', 'data-test': 'show-focus', onclick: () => this.setShowAll(false) }, 'Focus');
+    this.xall = h('button', { 'aria-pressed': 'false', 'data-test': 'show-bike', onclick: () => this.setShowAll(true) }, 'Bike');
     this.ptag = h('div.ptag', { 'aria-live': 'polite', 'data-test': 'preview-tag' });
     this.pfull = h('button.fab', { 'data-test': 'preview-full', onclick: () => this.setFull(!this.el.classList.contains('full')) }) as HTMLButtonElement;
     this.el = h('section.stage.stage3d', { 'aria-label': '3D view of the bike', 'data-test': 'stage' },
@@ -161,11 +167,12 @@ export class ThreeStage implements Stage {
       ),
       h('div.xui.xtop',
         h('button.fab', { 'aria-label': 'Close 3D explorer', 'data-test': 'explore-close', onclick: () => this.exitExplore() }, icon(ICON_CLOSE)),
-        h('div.seg', { role: 'group', 'aria-label': 'Which parts to show' }, this.xfocus, this.xall),
+        h('div.seg.glass', { role: 'group', 'aria-label': 'Which parts to show' }, this.xfocus, this.xall),
       ),
-      h('div.xui.xbottom', h('div.pcard', { 'aria-live': 'polite' }, this.pname, this.palias, this.pdesc)),
+      h('div.xui.xbottom', this.pcard),
     );
     this.setFull(false);
+    this.showInfo(null);
 
     try {
       this.r = shared ?? new StageRenderer(this.canvas);
@@ -183,9 +190,6 @@ export class ThreeStage implements Stage {
     const controls = new OrbitControls(this.v.camera, this.canvas);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 0.35;
-    controls.maxDistance = 9;
-    controls.enabled = false;
     controls.autoRotateSpeed = 0.7;
     // in the preview, the bike stops turning while the user drags it and starts again later
     controls.addEventListener('start', () => {
@@ -197,6 +201,7 @@ export class ThreeStage implements Stage {
       if (this.previewing && !reduceMotion()) this.idleTimer = window.setTimeout(() => (controls.autoRotate = this.previewing), 6000);
     });
     this.controls = controls;
+    this.setControls('card');
     if (!document.getElementById('stage-preview-css')) document.head.append(h('style', { id: 'stage-preview-css' }, PREVIEW_CSS));
 
     this.readColors();
@@ -208,6 +213,10 @@ export class ThreeStage implements Stage {
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-kind'] });
     document.fonts?.ready.then(() => this.v.model?.redrawDecal());
     sizeObs.observe(this.el);
+    // the browser's own full screen ended (Escape, its gesture): leave full screen here too
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && this.exploring) this.exitExplore();
+    }, { signal: off.signal });
     document.addEventListener('keydown', (e) => {
       if (this.previewing && this.el.classList.contains('full')) {
         e.stopPropagation();
@@ -237,6 +246,32 @@ export class ThreeStage implements Stage {
     this.v.dispose();
     if (this.r?.own) this.r.dispose();
     this.el.remove();
+  }
+
+  /**
+   * What the user's fingers do to the camera. On a card ('card'): turn only (no zoom or pan, so the card's framing
+   * stays and the wheel over the view does nothing), at any distance, so a close-up does not jump on the first touch.
+   * In full screen and the garage preview ('free'): turn, pinch to zoom and pan, within a sane distance.
+   */
+  private setControls(mode: 'card' | 'free'): void {
+    const c = this.controls;
+    if (!c) return;
+    const free = mode === 'free';
+    c.enabled = true;
+    c.enableZoom = free;
+    c.enablePan = free;
+    c.minDistance = free ? 0.35 : 0;
+    c.maxDistance = free ? 9 : Infinity;
+  }
+
+  /**
+   * Flies the camera to a view pose (a new card, a solution's view, back from full screen). It starts from where the
+   * camera is, so also from where the user turned it, and the user's turn ends there.
+   */
+  private fly(vp: ViewPose | undefined, instant: boolean): void {
+    if (!vp) return;
+    this.turned = false;
+    this.v.goCam(vp, instant);
   }
 
   private readColors(): void {
@@ -314,7 +349,7 @@ export class ThreeStage implements Stage {
     this.stepAnim = !fallback && a ? { anim: makeAnim(a, this.animCtx()), caption: a.caption ?? '', view: a.view } : null;
     this.t0 = nowS();
     this.cardView = this.poseFor(cs.viewName);
-    if (!this.exploring) vs.goCam(this.stepAnim?.view ? this.vpose(this.stepAnim.view) : this.cardView, this.first);
+    if (!this.exploring) this.fly(this.stepAnim?.view ? this.vpose(this.stepAnim.view) : this.cardView, this.first);
     this.buildTags(cs.focus);
     this.setNote();
     this.first = false;
@@ -332,7 +367,7 @@ export class ThreeStage implements Stage {
     this.sol = { list, i: 0, t0: nowS() };
     if (this.exploring) this.exitExplore();
     const vn = list[0].view;
-    if (vn) this.v.goCam(this.vpose(vn), false);
+    if (vn) this.fly(this.vpose(vn), false);
   }
 
   replay(): void {
@@ -344,7 +379,7 @@ export class ThreeStage implements Stage {
   private stopSolution(): void {
     const hadView = this.sol?.list.some((p) => p.view);
     this.sol = null;
-    if (hadView && !this.exploring && this.v.model) this.v.goCam(this.stepAnim?.view ? this.vpose(this.stepAnim.view) : this.cardView, false);
+    if (hadView && !this.exploring && this.v.model) this.fly(this.stepAnim?.view ? this.vpose(this.stepAnim.view) : this.cardView, false);
   }
 
   /** The texts of a node (from content/nodes.yaml); a node without text shows its id, which the check's rule node-text prevents. */
@@ -545,9 +580,9 @@ export class ThreeStage implements Stage {
     vs.camVp = null;
     const c = this.controls;
     c.target.copy(vs.look);
+    this.setControls('free');
     c.maxPolarAngle = HP * 1.02;
     c.minDistance = 1.2;
-    c.enabled = true;
     c.autoRotate = !reduceMotion();
     c.update();
     this.noteEl.classList.remove('pick');
@@ -575,11 +610,11 @@ export class ThreeStage implements Stage {
     this.el.classList.remove('preview');
     this.clearPick();
     if (this.controls) {
-      this.controls.enabled = false;
       this.controls.autoRotate = false;
       this.controls.maxPolarAngle = Math.PI;
-      this.controls.minDistance = 0.35;
+      this.setControls('card');
     }
+    this.turned = false;
     this.cardKey = '';
     this.noteEl.textContent = '';
     this.applyFocus();
@@ -641,17 +676,23 @@ export class ThreeStage implements Stage {
 
   // ------------------------------------------------------------------ explore and picking
 
+  /**
+   * Full screen on a card (owner, 2026-12-09): the 3D view over the whole screen (`.explore` in styles.css), and the
+   * browser's own full screen where it allows it (not Safari on iPhone). It starts from the camera as it is, also
+   * turned by the user, and on Focus; closing it flies back to the card's view.
+   */
   private enterExplore(): void {
     if (!this.gl || !this.controls) return;
     this.exploring = true;
     this.selected = null;
     this.v.tw = null;
     this.el.classList.add('explore');
+    if (document.fullscreenEnabled && !document.fullscreenElement) this.el.requestFullscreen?.().catch(() => {});
+    this.setControls('free');
     this.controls.target.copy(this.v.look);
-    this.controls.enabled = true;
     this.controls.update();
     this.showInfo(null);
-    this.applyFocus();
+    this.setShowAll(false);
     this.resize();
   }
 
@@ -660,10 +701,11 @@ export class ThreeStage implements Stage {
     this.exploring = false;
     this.selected = null;
     this.el.classList.remove('explore');
-    if (this.controls) this.controls.enabled = false;
+    if (document.fullscreenElement === this.el) document.exitFullscreen().catch(() => {});
+    this.setControls('card');
     this.applyFocus();
     this.resize();
-    if (this.v.model) this.v.goCam(this.v.camVp ?? this.cardView, false);
+    if (this.v.model) this.fly(this.v.camVp ?? this.cardView, false);
   }
 
   private setShowAll(all: boolean): void {
@@ -676,8 +718,10 @@ export class ThreeStage implements Stage {
   private showInfo(id: string | null): void {
     const key = id ? (NODES[id] ? id : NODES[previewNode(id)] ? previewNode(id) : null) : null;
     const n = key ? this.text(key) : null;
-    this.pname.textContent = n ? n.name : 'Tap a part';
-    this.palias.textContent = n ? n.aliases : 'Drag to turn, pinch to zoom.';
+    // nothing tapped: one small line on how to use the view; a tapped part: its name, other names and what it does
+    this.pcard.classList.toggle('idle', !n);
+    this.pname.textContent = n ? n.name : '';
+    this.palias.textContent = n ? n.aliases : 'Drag to turn · pinch to zoom · tap a part';
     this.pdesc.textContent = n ? n.about : '';
   }
 
@@ -686,6 +730,14 @@ export class ThreeStage implements Stage {
     const ndc = new T.Vector2();
     let down: { x: number; y: number } | null = null;
     this.canvas.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
+    this.canvas.addEventListener('pointercancel', () => (down = null));
+    // On a card, a drag past a tap turns the camera; it takes over from the card's flight where the camera is now.
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (!down || this.turned || this.exploring || this.previewing || !this.controls) return;
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 8) return;
+      this.turned = true;
+      this.controls.target.copy(this.v.look);
+    });
     this.canvas.addEventListener('pointerup', (e) => {
       if (!down || !this.v.model) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
@@ -731,7 +783,7 @@ export class ThreeStage implements Stage {
         s.i = (s.i + 1) % s.list.length;
         s.t0 = now;
         p = s.list[s.i];
-        if (s.list.length > 1 && p.view && this.v.model) this.v.goCam(this.vpose(p.view), false);
+        if (s.list.length > 1 && p.view && this.v.model) this.fly(this.vpose(p.view), false);
       }
       if (this.heldT !== null) return { play: p, t: Math.min(Math.max(0, this.heldT), dur) };
       return { play: p, t: now - s.t0 };
@@ -755,7 +807,7 @@ export class ThreeStage implements Stage {
     if (s && t !== null && s.i !== 0) {
       s.i = 0;
       const vn = s.list[0].view;
-      if (vn && this.v.model) this.v.goCam(this.vpose(vn), false);
+      if (vn && this.v.model) this.fly(this.vpose(vn), false);
     }
     if (s && t === null && this.heldT !== null) s.t0 = nowS();
     this.heldT = t;
@@ -802,7 +854,7 @@ export class ThreeStage implements Stage {
     }
 
     // camera
-    const user = (this.exploring || this.previewing) && this.controls ? this.controls : null;
+    const user = (this.exploring || this.previewing || this.turned) && this.controls ? this.controls : null;
     user?.update();
     vs.camStep(fr, dt, { held, user: user ? user.target : null });
 

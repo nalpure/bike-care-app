@@ -148,13 +148,21 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .stage3d .xui > * { pointer-events: auto; }
 .stage3d .xtop { top: 0; padding-top: calc(12px + env(safe-area-inset-top, 0px)); justify-content: space-between; align-items: center; }
 .stage3d .xbottom { bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
-.stage3d .seg { display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); min-width: 0; }
-.stage3d .seg button { border: 0; background: none; min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+/* Full screen's controls (owner, 2026-12-09): glass like the card's buttons (.glass), Focus / Bike as one pill, a small help */
+.stage3d .seg { display: flex; gap: 2px; padding: 3px; border-radius: 22px; min-width: 0; }
+.stage3d .seg button { border: 0; background: none; min-height: 38px; padding: 0 18px; border-radius: 19px; font-size: 14px; font-weight: 600; color: var(--ink2); white-space: nowrap; transition: background-color .2s, color .2s; }
 .stage3d .seg button[aria-pressed="true"] { background: var(--kind); color: var(--on-kind); }
-.stage3d .pcard { flex: 1; max-width: 520px; margin-inline: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; line-height: 1.35; }
-.stage3d .pcard strong { font-family: var(--f-display); font-size: 22px; line-height: 1.1; }
+.stage3d .pcard { flex: none; max-width: min(100%, 360px); margin-inline: auto; border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; line-height: 1.35; }
+.stage3d .pcard strong { font-family: var(--f-display); font-size: 19px; line-height: 1.1; }
 .stage3d .pcard span { color: var(--ink2); }
-.stage3d.explore { position: fixed; inset: 0; z-index: 75; border-radius: 0; border: 0; flex: none; }
+.stage3d .pcard .alias { font: 500 11px/1.3 var(--f-mono); letter-spacing: .04em; }
+/* nothing tapped: one line, how to use the view */
+.stage3d .pcard.idle { height: 34px; padding: 0 14px; border-radius: 17px; justify-content: center; }
+.stage3d .pcard.idle strong, .stage3d .pcard.idle .about { display: none; }
+.stage3d .pcard.idle .alias { font: 500 13px/1 var(--f-body); letter-spacing: 0; white-space: nowrap; }
+.stage3d.explore .xtop .fab { border-radius: 21px; }
+/* full screen covers the whole screen, also over the card screen's own placing of the view (.cardstage .stage) */
+.stage3d.explore, .cardstage .stage.explore { position: fixed; inset: 0; z-index: 75; border-radius: 0; border: 0; flex: none; }
 .stage3d.explore .fabs, .stage3d.explore .tags3d, .stage3d.explore .cap, .stage3d.explore .stnote { display: none; }
 .stage3d.explore .xui { display: flex; }
 .chip { position: absolute; left: 10px; top: 10px; background: var(--panel); border: 1px solid var(--line); padding: 6px 8px; border-radius: 8px; font: 500 10px/1 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; }
