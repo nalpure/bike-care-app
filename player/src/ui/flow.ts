@@ -868,8 +868,8 @@ function cardParts(app: App, j: Journey, card: Card): CardParts {
   // left before the next card came (Back, close): the moment ends
   if (OK.key && OK.key !== key) endOk();
   const confirming = OK.key === key && card.chosen !== undefined;
-  const prev = j.peekBack();
-  const next = j.peekNext();
+  const prev = j.peekBack()[0] ?? null;
+  const next = j.peekNext()[0] ?? null;
   const viewOf = (p: Peek | null) => (p?.screen.kind === 'card' ? stageView(app, p.screen.card, p.facts) : undefined);
   COL.views = textOnly ? {} : { prev: viewOf(prev), cur: stageView(app, card, j.bikeFacts), next: next?.open ? viewOf(next) : undefined };
   COL.shown = 'cur';

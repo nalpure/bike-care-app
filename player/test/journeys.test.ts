@@ -18,7 +18,7 @@ describe('profile journeys in the player', () => {
     const id = (s: Screen) => (s.kind === 'card' ? `card ${s.card.id}` : s.kind);
     let peeks = 0;
     for (const { p, j } of cases) {
-      let last: { from: string; next: ReturnType<Journey['peekNext']> } | null = null;
+      let last: { from: string; next: ReturnType<Journey['peekNext']>[number] | null } | null = null;
       const got = walkProfile(content, p, j, (journey) => {
         const s = journey.screen();
         // What the last card's peek promised is where the owner arrived.
@@ -30,7 +30,7 @@ describe('profile journeys in the player', () => {
         last = null;
         if (s.kind !== 'card') return;
         const before = JSON.stringify([s, journey.canBack, journey.context(), journey.minutes, journey.garage()]);
-        const next = journey.peekNext();
+        const next = journey.peekNext()[0] ?? null;
         journey.peekBack();
         expect(JSON.stringify([journey.screen(), journey.canBack, journey.context(), journey.minutes, journey.garage()])).toBe(before);
         if (next) peeks++;

@@ -151,7 +151,7 @@ describe('the phases of every flow', () => {
     const before = JSON.stringify([j.screen(), j.garage()]);
     j.choose('hold_bike', 'upside_down');
     expect(at()).toBe('card turn-upside-down');
-    expect(j.peekBack()?.screen.kind).toBe('choice');
+    expect(j.peekBack()[0]?.screen.kind).toBe('choice');
     j.backCard();
     expect(JSON.stringify([j.screen(), j.garage()])).toBe(before);
     j.back();
