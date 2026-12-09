@@ -12,6 +12,7 @@
 //   extras/two-views          two 3D views sharing one renderer (stage-dev.html)
 //   extras/link               a link to a card opens it read-only; a link made with other content warns
 //   extras/tutorial           a tutorial card with a mouse: the pager, the hint, the answers' sheet and the fix
+//   extras/quick-swipe        a swipe that starts before the column comes to rest goes on to the card after
 //   extras/full-screen        a card's 3D view: turned in place, the next card flies from there, full screen
 //                             covers the screen with its help and Focus / Bike, closing it resets the view
 //   extras/ends               a problem answer: a diagnosis's most likely cause, the routine check's two ways on
@@ -880,6 +881,48 @@ async function tutorial(browser: import('playwright').Browser): Promise<Result> 
 }
 
 /**
+ * Swiping on quickly (owner, 2026-12-09): a swipe that starts while the column is still on its way to the next card
+ * goes on to the card after it, without waiting for the column to come to rest.
+ */
+async function quickSwipe(browser: import('playwright').Browser): Promise<Result> {
+  const id = 'extras/quick-swipe';
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const dir = join(SHOTS, 'portrait', 'quick-swipe');
+  mkdirSync(dir, { recursive: true });
+  const expect = (ok: boolean, what: string) => ok || errors.push(what);
+  try {
+    const want = await openTutorialCard(page);
+    expect(await view(page) === want, `the link did not open its card (${await view(page)}, wanted ${want})`);
+    const n0 = (await cardNow(page)).position?.n ?? 0;
+    const g = (await page.locator('.guide').boundingBox())!;
+    const x = g.x + g.width / 2;
+    // Two swipes up, the second as soon as the first finger lifts (before the column comes to rest).
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: string, y?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x, y }] });
+    for (let k = 0; k < 2; k++) {
+      const [y0, y1] = [g.y + g.height - 20, g.y + 20];
+      await touch('touchStart', y0);
+      for (let i = 1; i <= 8; i++) await touch('touchMove', y0 + ((y1 - y0) * i) / 8);
+      await touch('touchEnd');
+    }
+    await cdp.detach();
+    await page.waitForTimeout(1200);
+    const n = (await cardNow(page))?.position?.n ?? 0;
+    expect(n === n0 + 2, `two quick swipes up did not go on two steps (step ${n0} -> ${n})`);
+    await page.screenshot({ path: join(dir, '01-after-two-swipes.png') });
+    return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
+  } catch (e: any) {
+    await shot_fail(page, dir);
+    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
+  } finally {
+    await ctx.close();
+  }
+}
+
+/**
  * The ends of a diagnosis and the routine check (owner, 2026-12-08 and 2026-12-09; boards R2DiagFound, R2Finding,
  * R2EndEarly): a problem answer in a diagnosis goes straight to its most likely cause, with Later; one in the routine
  * check stays with its to-do, "Continue the routine check" (recommended, the checks left; a swipe means it) and "See
@@ -1070,6 +1113,7 @@ async function main(): Promise<void> {
     if (wanted('extras/two-views')) results.push(await twoViews(browser));
     if (wanted('extras/link')) results.push(await link(browser));
     if (wanted('extras/tutorial')) results.push(await tutorial(browser));
+    if (wanted('extras/quick-swipe')) results.push(await quickSwipe(browser));
     if (wanted('extras/full-screen')) results.push(await fullScreen(browser));
     if (wanted('extras/ends')) results.push(await ends(browser));
   } finally {
