@@ -302,6 +302,8 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
 
     // The assistant button: drag it to the left edge; it stays there on every screen.
     const fab = page.locator('[data-test="assistant"]');
+    // It may still slide to its place (switching motion on above lets its transition run): grab it where it rests.
+    await page.waitForFunction(() => !document.querySelector('[data-test="assistant"]')?.getAnimations().length);
     const c0 = (await fab.boundingBox())!;
     await page.mouse.move(c0.x + c0.width / 2, c0.y + c0.height / 2);
     await page.mouse.down();
