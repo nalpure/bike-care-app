@@ -14,12 +14,14 @@ tools:
     name: "Strong hook or rope that can carry the bike"
     kind: tool
     description: "Something to hang the bike from, so a wheel is off the ground."
+    icon: ceiling-hook
     mentions: [hook or rope]
 
   - id: work-mat
     name: "Soft mat or old blanket"
     kind: tool
     description: "Something soft on the floor, so the saddle and handlebar are not scratched when the bike stands upside down."
+    icon: work-mat
     mentions: [mat, blanket]
     substitutes:
       - { name: "Flattened cardboard box" }

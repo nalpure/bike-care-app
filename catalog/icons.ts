@@ -52,4 +52,21 @@ export const TOOL_ICONS: Record<string, ToolIcon> = {
       '<circle cx="22" cy="29" r="3"/><path d="M22 29l-1.5 4.5"/><path d="M27 19.8v2.6M27 27.6V40M27 40l-10 5M27 40l10 5"/>',
     accent: '<rect x="24.5" y="14.8" width="5" height="5" rx="1.2"/>',
   },
+  // a rope from the ceiling, a wheel rim caught in the hook; accent: the hook
+  'ceiling-hook': {
+    width: 2,
+    lines:
+      '<path d="M12 4h24M24 4v3"/><circle cx="24" cy="9" r="2"/><path d="M24 11c-2 2.5 2 4.5 0 7s2 4.5 0 7"/>' +
+      '<path d="M8 45a11.4 11.4 0 0 1 22 0"/><path d="M10.5 45a9 9 0 0 1 17 0"/>',
+    accent: '<path d="M24 25v8a5 5 0 0 1-10 0v-2.5"/>',
+  },
+  // the bike upside down on its saddle and handlebar; accent: the mat
+  'work-mat': {
+    width: 2,
+    lines:
+      '<circle cx="10" cy="18" r="8"/><circle cx="38" cy="18" r="8"/>' +
+      '<path d="M10 18L22 15.5L19 27.5zM19 27.5h13M22 15.5L33 24.5M32 28.5L33 24.5L38 18M15.5 32.5h7M19 32.5V27.5M32 28.5V32.5l3.5 .5"/>' +
+      '<circle cx="22" cy="15.5" r="3"/><path d="M22 15.5l-1.5-4.5"/>',
+    accent: '<rect x="4" y="34.5" width="40" height="4.5" rx="2.25"/>',
+  },
 };
