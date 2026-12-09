@@ -95,14 +95,6 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .row2 { display: flex; gap: 8px; }
 .row2 > * { flex: 1; }
 
-.tick { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 2px; border: 0; background: none; text-align: left; min-height: 58px; }
-.tick .box { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--ink2); display: grid; place-items: center; }
-.tick .box svg { width: 16px; height: 16px; stroke: var(--on-kind); fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
-.tick[aria-checked="true"] .box { background: var(--kind); border-color: var(--kind); }
-.tick[aria-checked="true"] .box svg { opacity: 1; }
-.tick .tx { flex: 1; min-width: 0; }
-.tick .tx b { display: block; font-size: 16px; line-height: 1.25; }
-.tick .tx span { display: block; font-size: 13.5px; color: var(--ink2); }
 .group { border-top: 1px solid var(--line); }
 .group > * { border-bottom: 1px solid var(--line); }
 
@@ -442,15 +434,32 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .helpbox { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
 .helpbox .s { color: var(--ink2); font-size: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
 
-/* Tools: three tiers. */
+/* Tools (design board R2Tools, owner 2026-12-08): tiles in two columns; needed ones are plain, helpful ones can be ticked; the i sits in the top left corner */
 .tier { display: flex; flex-direction: column; gap: 6px; }
-.tierhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.tierhead b { font-family: var(--f-display); font-size: 22px; line-height: 1.1; }
+.tier > b { font-family: var(--f-display); font-size: 22px; line-height: 1.1; }
 .tier > .s { font-size: 14px; color: var(--ink2); }
-.tier .group { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding-inline: 10px; }
-.tier .group > :last-child { border-bottom: 0; }
-.tier.needed .group { border-color: var(--kind); }
-.tier.helpful .tierhead b { font-size: 19px; color: var(--ink2); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tiles.orrow { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.tiles .or { font: 600 11px/1 var(--f-mono, monospace); text-transform: uppercase; color: var(--ink2); }
+.toolwrap { position: relative; }
+.tooltile { position: relative; width: 100%; height: 164px; box-sizing: border-box; border-radius: 18px; border: 1.5px solid var(--line); background: var(--panel);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px 10px 12px; text-align: center; color: var(--ink); }
+.tooltile b { font-size: 15px; line-height: 1.2; }
+.tooltile.need { background: var(--bg); border-width: 1px; }
+.tooltile[aria-checked="true"] { border-color: var(--kind); background: color-mix(in srgb, var(--kind) 14%, var(--panel)); }
+.tooltile .box { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border-radius: 12px; box-sizing: border-box; border: 2px solid var(--ink2); display: grid; place-items: center; }
+.tooltile .box svg { width: 14px; height: 14px; stroke: var(--on-kind); fill: none; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.tooltile[aria-checked="true"] .box { background: var(--kind); border-color: var(--kind); }
+.tooltile[aria-checked="true"] .box svg { opacity: 1; }
+.toolinfo { position: absolute; top: 6px; left: 6px; z-index: 1; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 16px; background: none; color: var(--ink2); display: grid; place-items: center; }
+.toolinfo svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* a tool's drawing (catalog/icons.ts): lines in the running-text colour, the accent in the flow's */
+.toolicon { fill: none; stroke: var(--ink-body); stroke-linecap: round; stroke-linejoin: round; }
+.toolicon .acc { stroke: var(--kind); }
+/* what a tool is: the sheet opened by the i */
+.toolhead { display: flex; gap: 16px; align-items: center; }
+.toolbig { flex: none; width: 96px; height: 96px; border-radius: 20px; background: var(--bg); display: grid; place-items: center; }
+.toolhead p { margin: 4px 0 0; font-size: 15px; line-height: 1.4; color: var(--ink-body); }
 
 /* Repair menu: three doors (check, symptoms, guides), each in its kind's colour (ui/home.ts, door). */
 .symptoms { display: flex; flex-direction: column; gap: 10px; }

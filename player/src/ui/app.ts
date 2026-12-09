@@ -10,7 +10,7 @@ import type { Bike, Finding } from '../../../core/garage.js';
 import { today, type Store } from '../engine/store.js';
 import { h, icon, ICON } from '../dom.js';
 import { currentLink } from './dev.js';
-import { patchCard, renderJourney } from './flow.js';
+import { patchCard, renderJourney, toolSheet } from './flow.js';
 import { endPreview, renderBike } from './bike.js';
 import { renderGarage, renderHome, renderNotes, renderShopTab } from './home.js';
 import { placeSoon, assistantButton } from './assistant.js';
@@ -36,6 +36,8 @@ type Overlay =
   | { k: 'feedback' }
   /** the card's Help: why and how, the assistant, feedback (owner, 2026-12-07) */
   | { k: 'help' }
+  /** what a tool is and what else works: the i on a tile of the tools screen (owner, 2026-12-08) */
+  | { k: 'tool'; id: string }
   /** a warning before something that cannot be undone; `plain`: the ok button is not red (stopping, not deleting) */
   | { k: 'confirm'; title: string; text: string; ok: string; cancel?: string; plain?: boolean; run: () => void };
 
@@ -501,6 +503,7 @@ export class App {
       ));
     }
     if (o.k === 'help') return modal(this.helpSheet());
+    if (o.k === 'tool') return modal(toolSheet(this, o.id, this.closeOverlay));
     // feedback
     const ctx = this.journey?.context() ?? { facts: {}, state: [], path: [] };
     const ta = h('textarea.text', { placeholder: 'What is unclear, wrong or missing here?', 'aria-label': 'Your note', 'data-test': 'note-text' }) as HTMLTextAreaElement;
