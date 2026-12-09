@@ -6,16 +6,20 @@ tools:
   - id: bike-stand
     name: "Bike work stand"
     kind: tool
+    description: "Holds the bike off the ground so the pedals and wheels turn freely."
+    icon: work-stand
     mentions: [stand]
 
   - id: hook-or-rope
     name: "Strong hook or rope that can carry the bike"
     kind: tool
+    description: "Something to hang the bike from, so a wheel is off the ground."
     mentions: [hook or rope]
 
   - id: work-mat
     name: "Soft mat or old blanket"
     kind: tool
+    description: "Something soft on the floor, so the saddle and handlebar are not scratched when the bike stands upside down."
     mentions: [mat, blanket]
     substitutes:
       - { name: "Flattened cardboard box" }
@@ -23,6 +27,8 @@ tools:
   - id: small-cross-screwdriver
     name: "Small cross-head screwdriver"
     kind: tool
+    description: "A screwdriver with a cross-shaped tip."
+    icon: screwdriver-cross
     mentions: [screwdriver]
     substitutes:
       - { name: "Bike multi-tool with a small cross-head bit" }
@@ -30,6 +36,8 @@ tools:
   - id: small-hex-keys
     name: "Small hex keys"
     kind: tool
+    description: "L-shaped keys with a six-sided end, usually sold as a set."
+    icon: hex-key-set
     mentions: [hex key]
     substitutes:
       - { name: "Bike multi-tool with small hex keys" }

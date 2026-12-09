@@ -1,5 +1,6 @@
 // Static rules: every reference exists, and the per-file rules that need no path expansion.
 
+import { TOOL_ICONS } from '../../catalog/icons.js';
 import type { Content, Entry } from './content.js';
 import { conditionPairs, PLACEHOLDER, type Condition } from '../../core/conditions.js';
 import type { Issues } from './issues.js';
@@ -180,6 +181,14 @@ function checkToolUse(x: Ctx, tools: any, loc: Loc, def: any): void {
       err(x, sub(loc, 'tools', 'one_of', i), 'tool-not-mentioned', `Tool set "${id}" is listed, but the text names none of its tools (${opts.map((t: any) => `"${t.def.mentions?.[0] ?? t.def.name}"`).join(', ')}).`);
     }
   });
+}
+
+/** A tool's icon is drawn in catalog/icons.ts (plain data, imported directly). */
+function checkTool(x: Ctx, e: Entry): void {
+  const icon = e.def.icon;
+  if (icon !== undefined && !Object.hasOwn(TOOL_ICONS, icon)) {
+    err(x, sub(locOf(e, 'tool'), 'icon'), 'unknown-icon', `Icon "${icon}" is not drawn in catalog/icons.ts (${Object.keys(TOOL_ICONS).join(', ')}). Leave icon out until it is drawn.`);
+  }
 }
 
 /** Tool sets: the options exist, and their conditions read only facts the app never asks. */
@@ -667,6 +676,7 @@ function checkCards(x: Ctx): void {
 
 export function checkStatic(c: Content, issues: Issues): void {
   const x: Ctx = { c, issues };
+  for (const e of c.tools.values()) checkTool(x, e);
   for (const e of c.toolSets.values()) checkToolSet(x, e);
   for (const e of c.steps.values()) checkStep(x, e);
   for (const e of c.inspections.values()) checkInspection(x, e);
