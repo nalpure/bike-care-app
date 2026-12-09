@@ -348,7 +348,7 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     // A card waiting for an answer teaches no swipe: its next card is locked.
     expect(!(await page.locator('[data-test="teach"]').isVisible()), 'the swipe hint shows on a card that waits for its answer');
     // The card starts with a row: the flow's symbol and the count in its colour, Help as a bare "?" at its right end
-    // (owner, 2026-12-09). On the 3D view only Close at the top and Full screen at the bottom right.
+    // (owner, 2026-12-09). On the 3D view only Close and Full screen.
     const head = await page.evaluate(() => {
       const row = document.querySelector('.guide > .slot.cur .cardhead');
       const count = row?.querySelector<HTMLElement>('.count');
