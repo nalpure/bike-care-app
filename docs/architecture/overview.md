@@ -5,7 +5,7 @@ Where things are and which guide to load. How an area works is in that area's `C
 ```
 content/ profiles/ schema/ ─► the check (tools/lib/run.ts) ─► bundle (in memory) ─► player/
 catalog/3d.ts (3D names) ──► read directly by the check and the 3D view
-catalog/icons.ts (tool icons) ► read directly by the check; the tools screen later
+catalog/icons.ts (tool icons) ► read directly by the check and the tools screen
 core/ (flow logic) ─────────► run by the check's walks and by the app
 assets-src/ ─► npm run parts ─► player/public/parts/ ─► player/src/stage/
 ```

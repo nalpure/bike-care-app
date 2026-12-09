@@ -1,6 +1,6 @@
 // The tool icons: every icon a tool in content/tools.yaml may name (`icon`), as plain data.
 //
-// Read directly by `npm run check` (rule unknown-icon, tools/lib/refs.ts) and, later, by the app's tools screen.
+// Read directly by `npm run check` (rule unknown-icon, tools/lib/refs.ts) and by the app's tools screen (player/src/ui/flow.ts, toolIcon).
 // It imports nothing at all, and has no functions: tools/test/imports.test.ts enforces that, so any area may import it.
 // A tool without an icon is fine until one is drawn.
 //

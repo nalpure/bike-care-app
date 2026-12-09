@@ -65,6 +65,8 @@ export const ICON = {
   ask: 'M4 5h16v11H9l-5 4z|M9 10h.01M12 10h.01M15 10h.01',
   // two sparkles: the usual sign of an AI helper
   ai: 'M10 3.5l1.9 5.6 5.6 1.9-5.6 1.9L10 18.5l-1.9-5.6L2.5 11l5.6-1.9z|M18.5 3l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z|M18 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z',
+  // a circle with an i: "what is this?" on a tool tile (owner, 2026-12-08)
+  info: 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0|M12 11v5|M12 8h.01',
   // a bare question mark, no circle (owner, 2026-12-08)
   help: 'M8.5 8.6a3.6 3.6 0 0 1 7 1.1c0 2.4-3.5 3.1-3.5 5.3|M12 19.5h.01',
   up: 'M5 15l7-7 7 7',

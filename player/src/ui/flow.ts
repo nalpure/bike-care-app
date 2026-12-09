@@ -8,6 +8,7 @@ import type { StageView } from '../stage/types.js';
 import type { App } from './app.js';
 import { bikeTitle } from '../engine/bikes.js';
 import { copyLinkButton } from './dev.js';
+import { TOOL_ICONS } from '../../../catalog/icons.js';
 import { h, icon, ICON, KIND } from '../dom.js';
 
 const EXIT_TITLE: Record<string, string> = {
@@ -293,41 +294,75 @@ function renderChoice(app: App, s: Extract<Screen, { kind: 'choice' }>): HTMLEle
   ]);
 }
 
+/** A tool's drawing from catalog/icons.ts: lines in the running-text colour, the accent in the flow's; null while none is drawn. */
+function toolIcon(c: App['c'], id: string, px: number): SVGSVGElement | null {
+  const d = TOOL_ICONS[c.tool(id)?.icon ?? ''];
+  if (!d) return null;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 48 48');
+  svg.setAttribute('width', String(px));
+  svg.setAttribute('height', String(px));
+  svg.setAttribute('stroke-width', String(d.width));
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('toolicon');
+  svg.innerHTML = `${d.lines}<g class="acc">${d.accent}</g>`;
+  return svg;
+}
+
+/**
+ * The tools screen (owner, 2026-12-08; design board R2Tools): what the guide needs sits in a plain group that cannot
+ * be ticked, what is only helpful can be ticked. The i in the corner of every tile opens `toolSheet`.
+ */
 function renderTools(app: App, j: Journey, s: Extract<Screen, { kind: 'tools' }>): HTMLElement {
   const c = app.c;
-  const tick = (id: string) => {
-    const t = c.tool(id);
-    const on = s.ticked.includes(id);
-    return h('button.tick', { role: 'checkbox', 'aria-checked': String(on), 'data-test': `tool-${id}`, onclick: () => app.act((x) => x.toggleTool(id)) },
-      h('span.box', icon(ICON.check)),
-      h('span.tx', h('b', c.toolName(id)), t?.substitutes?.length ? h('span', `Or: ${t.substitutes.map((x: any) => x.name).join('; ')}`) : null),
-    );
-  };
+  const info = (id: string) => h('button.toolinfo', { 'aria-label': `What is this? ${c.toolName(id)}`, 'data-test': `info-${id}`, onclick: () => app.openOverlay({ k: 'tool', id }) }, icon(ICON.info));
+  const face = (id: string) => [toolIcon(c, id, 60), h('b', c.toolName(id))];
+  const needTile = (id: string) => h('div.toolwrap', info(id), h('div.tooltile.need', { 'data-test': `need-${id}` }, face(id)));
+  const helpTile = (id: string) => h('div.toolwrap', info(id),
+    h('button.tooltile', { role: 'checkbox', 'aria-checked': String(s.ticked.includes(id)), 'data-test': `tool-${id}`, onclick: () => app.act((x) => x.toggleTool(id)) },
+      h('span.box', icon(ICON.check)), face(id)),
+  );
   // A set the bike's data has decided is one tool that is simply needed.
   const needed = [...s.required, ...s.oneOf.filter((u) => u.decided).flatMap((u) => u.options)];
   const open = s.oneOf.filter((u) => !u.decided);
-  const count = (ids: string[]) => `${ids.filter((x) => s.ticked.includes(x)).length} of ${ids.length}`;
-  /** one tier: a heading with what it means, the tools, and how many are ticked */
-  const tier = (cls: string, title: string, sub: string | null, ids: string[]) => h(`section.tier.${cls}`, { 'data-test': `tier-${cls}` },
-    h('div.tierhead', h('b', title), h('span.badge', count(ids))),
-    sub ? h('p.s', sub) : null,
-    h('div.group', ids.map(tick)),
-  );
-  const missing = needed.filter((x) => !s.ticked.includes(x));
+  /** one tier: a heading with what it means, then the tiles */
+  const tier = (cls: string, title: string, sub: string | null, tiles: HTMLElement) => h(`section.tier.${cls}`, { 'data-test': `tier-${cls}` }, h('b', title), sub ? h('p.s', sub) : null, tiles);
   // A ticked tool that answers a run choice (the work stand): the option is taken, its warning still applies.
   const by = s.holdBy.filter((x) => s.ticked.includes(x.tool));
   return screenWith(app, top(app, 'Tools and parts', 'Before you start'), [
-    h('p.lead', 'Tick what you have. The guide uses this to pick its steps.'),
-    needed.length ? tier('needed', 'Needed', 'The guide cannot be done properly without these.', needed) : null,
-    ...open.map((u) => tier('oneof', 'One of these, depending on your bike', c.ix.tool_sets.get(u.set)?.tell_apart ?? 'Use the one that fits your bike.', u.options)),
-    s.helpful.length ? tier('helpful', 'Helpful', 'Not needed, but they make it easier.', s.helpful) : null,
+    needed.length ? tier('needed', 'Needed', 'The guide cannot be done properly without these.', h('div.tiles', needed.map(needTile))) : null,
+    ...open.map((u) => tier('oneof', 'You need one of these', c.ix.tool_sets.get(u.set)?.tell_apart ?? 'Use the one that fits your bike.',
+      h('div.tiles.orrow', u.options.flatMap((id, i) => [i ? h('span.or', 'or') : null, needTile(id)])))),
+    s.helpful.length ? tier('helpful', 'Helpful', 'Tap what you have. The guide then uses it.', h('div.tiles', s.helpful.map(helpTile))) : null,
     ...by.map((x) => h('div.note', { 'data-test': `hold-by-${x.tool}` }, h('span', 'How the bike is held: '), h('strong', x.label), h('span', '.'), x.warning ? h('span.warn', ` ${x.warning}`) : null)),
     s.parts.length ? h('section.tier', { 'data-test': 'parts' },
-      h('div.tierhead', h('b', 'Parts you need')),
+      h('b', 'Parts you need'),
       h('ul.list', s.parts.map((p) => h('li', h('div.li', h('span.tx', h('b', p.name ?? p.id), p.note ? h('span', p.note) : null))))),
     ) : null,
-    missing.length ? h('div.note', h('span', 'Not ticked yet: '), h('strong', missing.map((x) => c.toolName(x)).join('; ')), h('span', '. Some steps need it. You can still start and read along, or take the bike to a shop.')) : null,
   ], [h('button.btn.next', { 'data-test': 'tools-ok', onclick: () => app.act((x) => x.startTutorial(), 'next') }, 'Next')]);
+}
+
+/**
+ * What a tool is (its description) and what else works (its substitutes), from the i on a tile of the tools screen
+ * (`App.overlay` `tool`). A helpful tool not ticked yet also offers "I have one".
+ */
+export function toolSheet(app: App, id: string, close: () => void): HTMLElement {
+  const c = app.c;
+  const t = c.tool(id);
+  const s = app.journey?.screen();
+  const canTick = s?.kind === 'tools' && s.helpful.includes(id) && !s.ticked.includes(id);
+  const alt: string[] = (t?.substitutes ?? []).map((x: any) => x.name);
+  return h('div.card.sheet.toolsheet', { role: 'dialog', 'aria-label': c.toolName(id), 'data-test': 'tool-info' },
+    h('div.toolhead',
+      h('span.toolbig', toolIcon(c, id, 76)),
+      h('div', h('b.t', c.toolName(id)), t?.description ? h('p', t.description) : null),
+    ),
+    alt.length ? h('div.section', h('span.eyebrow', 'Also works'), ...alt.map((a) => h('p', a))) : null,
+    h('div.row2',
+      h('button.btn', { 'data-test': 'tool-info-close', onclick: close }, 'Close'),
+      canTick ? h('button.btn.primary', { 'data-test': 'tool-have', onclick: () => { app.overlay = null; app.act((x) => x.toggleTool(id)); } }, 'I have one') : null,
+    ),
+  );
 }
 
 // ---------------------------------------------------------------- card column
