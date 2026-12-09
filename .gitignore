@@ -10,3 +10,6 @@ assets-src/hardtail-by-fehe
 scratch/
 archive/
 prompts/
+
+# Worktrees for agents (made by .claude/hooks/worktree-create.sh)
+.claude/worktrees/
