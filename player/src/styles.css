@@ -334,7 +334,6 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .cardside .progress.segs { background: none; display: flex; flex-direction: column; gap: 4px; overflow: visible; }
 .progress.segs b { flex: 1; border-radius: 2px; background: var(--line); }
 .progress.segs b.done { background: var(--kind); }
-.progress.segs b.now { background: color-mix(in srgb, var(--kind) 40%, var(--line)); }
 .progress.segs b.bad { background: var(--bad); }
 .cardside .sidemain { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-bottom: env(safe-area-inset-bottom, 0px); }
 /* The card's head row (owner, 2026-12-09; R2SimpleChip): the flow's symbol and the count in its colour, Help as a "?" */

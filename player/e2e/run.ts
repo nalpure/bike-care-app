@@ -817,6 +817,18 @@ async function ends(browser: import('playwright').Browser): Promise<Result> {
     await answer(page, ans);
     return viewAfter(page, from, 1500);
   };
+  /** The progress segments, each by its colour's role: kind (done), bad (a problem answer), line (grey), else the colour. */
+  const segs = () => page.evaluate(() => {
+    // no named function in here: tsx wraps those with a helper the page does not have
+    const probe = document.createElement('i');
+    document.body.append(probe);
+    const roles = new Map(['kind', 'bad', 'line'].map((r) => {
+      probe.style.background = `var(--${r})`;
+      return [getComputedStyle(probe).backgroundColor, r];
+    }));
+    probe.remove();
+    return [...document.querySelectorAll('.cardside .progress.segs b')].map((b) => roles.get(getComputedStyle(b).backgroundColor) ?? getComputedStyle(b).backgroundColor).join(',');
+  });
   try {
     // A diagnosis: the derailleur is straight (good, on by itself), the chain dry: straight to the most likely cause.
     await open('diagnosis-gears-shift-badly');
@@ -838,7 +850,12 @@ async function ends(browser: import('playwright').Browser): Promise<Result> {
     // The routine check: the derailleur straight, the chain dry. The answer stays with its to-do and the two ways on.
     await open('routine');
     expect(await tapOn('straight') === 'journey:card:chain-condition', `the good answer did not move on to the chain (${await view(page)})`);
+    // The current check's segment stays grey; a problem answer's segment turns red and stays red (owner, 2026-12-09).
+    let bar = await segs();
+    expect(bar === 'kind,line,line', `the current check's segment is not grey (${bar})`);
     expect(await tapOn('dry-or-rusty') === 'journey:card:chain-condition', `the routine check's problem answer did not stay (${await view(page)})`);
+    bar = await segs();
+    expect(bar === 'kind,bad,line', `the problem answer's segment is not red (${bar})`);
     const cur = page.locator('.guide > .slot.cur');
     const job = await page.evaluate(() => (window as any).__app.c.jobTitle('chain-care'));
     expect((await textOf(cur.locator('[data-test="todo-lead"]'))).includes(job), `the answer does not name its to-do (${job})`);
@@ -850,6 +867,8 @@ async function ends(browser: import('playwright').Browser): Promise<Result> {
     await shot('02-routine-finding');
     // A swipe (here the down key) means "Continue".
     expect(await nextCard(page) === 'journey:card:shift-test-ride', `going on did not continue the routine check (${await view(page)})`);
+    bar = await segs();
+    expect(bar === 'kind,bad,line', `the problem answer's segment did not stay red on the next card (${bar})`);
     await page.keyboard.press('ArrowUp');
     expect(await viewAfter(page, 'journey:card:shift-test-ride') === 'journey:card:chain-condition', `the up key did not go back to the chain (${await view(page)})`);
     await tapOn('dry-or-rusty');
