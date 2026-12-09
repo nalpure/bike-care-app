@@ -9,6 +9,7 @@ import type { App } from './app.js';
 import { h, icon, ICON, KIND } from '../dom.js';
 import { redBanner } from './bike.js';
 import { swipeRow } from './swipe.js';
+import { APP_VERSION } from '../version.js';
 
 function header(app: App, title: string, small: string, onBack: () => void): HTMLElement {
   return h('div.wh', h('button.ib', { 'aria-label': 'Back', onclick: onBack }, icon(ICON.back)), h('div.t', h('small', small), h('b', title)));
@@ -223,7 +224,7 @@ function noteGroups(app: App, notes: Note[]): HTMLElement {
 
 export function renderNotes(app: App): HTMLElement {
   const notes = app.store.data.notes;
-  const text = notesText(notes);
+  const text = notesText(notes, APP_VERSION);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -260,6 +261,8 @@ export function renderNotes(app: App): HTMLElement {
           }
         } }, 'Delete all notes'),
       ) : null,
+      // which build this is, for testers and the owner (owner, 2026-12-09); the copied text says it too
+      h('p.version', { 'data-test': 'app-version' }, `Version ${APP_VERSION}`),
     ),
   );
 }

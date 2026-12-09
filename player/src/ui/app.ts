@@ -17,6 +17,7 @@ import { placeSoon, assistantButton } from './assistant.js';
 import { attachEdgeBack } from './edge.js';
 import { pickBack, renderPick, type PickStep } from './pick.js';
 import type { Stage } from '../stage/types.js';
+import { APP_VERSION } from '../version.js';
 
 export type View =
   | { k: 'home' }
@@ -537,6 +538,7 @@ export class App {
             lines: this.journey ? describeJourney(this.journey) : [],
             bike: this.journey?.bikeName ?? '(none chosen)',
             content_hash: this.c.bundle.content_hash,
+            version: APP_VERSION,
           });
           this.overlay = null;
           this.render();
