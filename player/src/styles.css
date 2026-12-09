@@ -39,8 +39,8 @@ ul { list-style: none; }
 .tabbar { flex: none; display: flex; padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); border-top: 1px solid var(--line); background: var(--panel); }
 .tabbar button { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; font: 600 12px/1 var(--f-body); color: var(--ink2); position: relative; }
 .tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.tabbar button[aria-current="page"] { color: var(--ink); }
-.tabbar button[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--kind); }
+.tabbar button[aria-current="page"] { color: var(--care); }
+.tabbar button[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--care); }
 
 .wh { display: flex; align-items: center; gap: 6px; padding-block: 6px 2px; flex: none; margin-left: -8px; }
 .wh .t { flex: 1; min-width: 0; }
@@ -53,6 +53,14 @@ ul { list-style: none; }
 .cta small { color: var(--ink2); font-size: 13px; text-align: center; }
 .btn { min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; font-size: 16px; }
 .btn.primary { background: var(--kind); color: var(--on-kind); border-color: var(--kind); }
+/*
+ * Care buttons (owner, 2026-12-08): a button in Care, the app's own colour, is never a solid fill: label and icon
+ * in Care, a faint gradient of Care on the surface, the border at half strength. Outside a flow --kind is Care.
+ */
+:root:not([data-kind]) :is(.btn.primary, .cb[aria-pressed="true"], .tabs2 button[aria-selected="true"], .stage3d .seg button[aria-pressed="true"]), .assist {
+  color: var(--care); border: 1px solid color-mix(in srgb, var(--care) 50%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--care) 14%, var(--panel)), color-mix(in srgb, var(--care) 8%, var(--panel)));
+}
 .btn.wide { width: 100%; }
 .btn[disabled] { opacity: .45; cursor: default; }
 .link { background: none; border: 0; padding: 8px 0; text-decoration: underline; color: var(--ink2); font-size: 14px; text-align: left; }
@@ -194,7 +202,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .exitapp .scroll { padding-bottom: 12px; }
 
 .fab { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); padding: 0; }
-.assist { position: fixed; z-index: 60; left: auto; top: 70%; width: 52px; height: 52px; border-radius: 18px; border: 2px solid var(--ink); background: var(--kind); color: var(--on-kind); display: grid; place-items: center; padding: 0; box-shadow: 0 6px 18px rgba(0,0,0,.28); touch-action: none; transition: top .2s ease, left .2s ease; }
+.assist { position: fixed; z-index: 60; left: auto; top: 70%; width: 52px; height: 52px; border-radius: 18px; display: grid; place-items: center; padding: 0; box-shadow: 0 6px 18px rgba(0,0,0,.28); touch-action: none; transition: top .2s ease, left .2s ease; }
 .assist.dragging { transition: none; box-shadow: 0 10px 26px rgba(0,0,0,.38); transform: scale(1.06); }
 .assist svg { width: 28px; height: 28px; stroke: currentColor; fill: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
 .assist .ai { position: absolute; right: -6px; top: -8px; background: var(--ink); color: var(--bg); font: 700 10px/1 var(--f-mono); letter-spacing: .04em; padding: 3px 5px; border-radius: 6px; }
@@ -311,7 +319,10 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .cardscreen .app { gap: 0; padding-bottom: 0; }
 .cardstage { position: relative; flex: 0 0 clamp(220px, 46%, 440px); min-height: 0; }
 .cardstage .stage { position: absolute; inset: 0; border: 0; border-radius: 0; flex: none; }
-.cardstage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+/* above the text, so the good answer's check can fly into the progress bar */
+.cardstage { z-index: 2; }
+/* the fade at the bottom of the 3D view, under Back, replay and full screen */
+.cardstage::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 110px; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 70%, transparent) 55%, var(--bg)); pointer-events: none; }
 .app.textonly .cardstage { flex: none; }
 .app.textonly .cardstage::after { display: none; }
 .stagebar { position: absolute; z-index: 2; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: 10px var(--gutter-r) 0 var(--gutter); }
@@ -321,14 +332,18 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
   color: color-mix(in srgb, var(--kind) 55%, var(--ink)); border: 1px solid color-mix(in srgb, var(--kind) 45%, transparent);
   background: linear-gradient(color-mix(in srgb, var(--kind) 22%, transparent), color-mix(in srgb, var(--kind) 22%, transparent)), color-mix(in srgb, var(--bg) 85%, transparent); }
 .kchip svg { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
-.cardstage .stage3d .fabs { right: var(--gutter-r); bottom: 30px; }
+.cardstage .stage3d .fabs { z-index: 2; right: var(--gutter-r); bottom: 12px; }
 .cardstage .stage3d .fab { width: 42px; height: 42px; color: var(--ink); border: 1px solid rgba(255,255,255,.18);
   background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), color-mix(in srgb, var(--bg) 82%, transparent);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 4px 14px rgba(0,0,0,.3); }
 .cardside { position: relative; flex-direction: row; gap: 14px; padding: 30px var(--gutter-r) 0 var(--gutter); }
 .app.textonly .cardside { padding-top: 24px; }
-.backtab { position: absolute; z-index: 3; left: 50%; top: -18px; transform: translateX(-50%); height: 36px; display: inline-flex; align-items: center; gap: 4px; padding: 0 14px 0 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-body); font-size: 14px; font-weight: 600; }
-.backtab svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* Back (owner, 2026-12-08): in portrait on the 3D view's bottom row, left of replay and full screen (12 px up, 42 px
+   high like them); without the 3D view on the seam; in landscape at the top of the text (media query below) */
+.backtab { position: absolute; z-index: 3; left: var(--gutter); top: -54px; }
+.glass.backtab { height: 42px; border-radius: 21px; }
+.glass.backtab svg { stroke-width: 2.4; }
+.app.textonly .backtab { left: 50%; top: -18px; transform: translateX(-50%); }
 .cardside .progress { width: 4px; height: auto; align-self: stretch; margin-block: 2px 12px; }
 .cardside .progress i { width: 100%; background: var(--kind); transition: height .25s; }
 .cardside .progress.segs { background: none; display: flex; flex-direction: column; gap: 4px; overflow: visible; }
@@ -367,12 +382,29 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .card.handover { text-align: left; border-color: color-mix(in srgb, var(--kind) 55%, transparent); background: color-mix(in srgb, var(--kind) 10%, var(--panel)); }
 .q .opt[aria-pressed="true"] { background: var(--kind); color: var(--on-kind); border-color: var(--kind); }
 .q .opt[disabled] { cursor: default; }
-/* A good answer: a moment in the flow's colour with a big check, then the next card (ui/flow.ts, OK) */
-.okwash { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; background: color-mix(in srgb, var(--kind) 10%, transparent); animation: okwash .7s ease-out both; }
-.okmark { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; background: var(--kind); color: var(--on-kind); box-shadow: 0 0 0 14px color-mix(in srgb, var(--kind) 18%, transparent); animation: okmark .7s cubic-bezier(.2,.9,.3,1.3) both; }
-.okmark svg { width: 64px; height: 64px; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-@keyframes okwash { from { opacity: 0; } 25% { opacity: 1; } 85% { opacity: 1; } to { opacity: 0; } }
-@keyframes okmark { from { transform: scale(.6); opacity: 0; } 30% { transform: scale(1); opacity: 1; } 85% { opacity: 1; } to { opacity: 0; } }
+/*
+ * A good answer (owner, 2026-12-08): the 3D view darkens (the whole screen without it), a big check springs in, draws
+ * itself and flies into the progress bar, whose segment lights up; then the next card. ui/flow.ts: OK_MS (as long as
+ * these animations) and aimOk (--fx, --fy: from the check to its segment).
+ */
+.okwash { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; background: rgba(0,0,0,.62); animation: okwash 1.3s ease-out both; }
+.okmark { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; background: var(--kind); color: var(--on-kind); animation: okmark 1.3s linear both; }
+.okmark svg { width: 64px; height: 64px; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; animation: okdraw 1.3s ease-out both; }
+.progress.segs b.got { animation: okgot 1.3s ease-out both; }
+@keyframes okwash { from { background-color: transparent; } 12%, 55% { background-color: rgba(0,0,0,.62); } 80%, to { background-color: transparent; } }
+@keyframes okmark {
+  from { opacity: 0; transform: scale(.3); animation-timing-function: cubic-bezier(.2,.9,.3,1.4); }
+  25% { opacity: 1; transform: none; }
+  50% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.5,0,.75,0); }
+  78% { opacity: 1; transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(.12); }
+  82%, to { opacity: 0; transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(.1); }
+}
+@keyframes okdraw { from, 10% { stroke-dashoffset: 22; } 30%, to { stroke-dashoffset: 0; } }
+@keyframes okgot {
+  from, 76% { background: color-mix(in srgb, var(--kind) 40%, var(--line)); }
+  80% { background: var(--kind); box-shadow: 0 0 0 4px color-mix(in srgb, var(--kind) 35%, transparent), 0 0 18px 4px color-mix(in srgb, var(--kind) 60%, transparent); }
+  to { background: var(--kind); box-shadow: none; }
+}
 /* The card's Help: a sheet with why and how, the assistant, feedback */
 .modal .card.sheet { gap: 14px; }
 .sheet .top .ib { margin-right: -10px; }
@@ -390,7 +422,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .stage3d .cap, .stage3d .stnote, .stage3d .tags3d { display: none !important; }
 /* The assistant is in Help on the card screen */
 .root:has(.cardscreen) .assist { display: none; }
-@media (prefers-reduced-motion: reduce) { .okwash, .okmark { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .okwash, .okmark, .okmark svg, .progress.segs b.got { animation: none; } }
 @media (max-height: 740px) { .cardstage { flex-basis: clamp(180px, 40%, 340px); } }
 /* Landscape phones and wide screens: the 3D view left, the text right; Back at the top of the text. */
 @media (min-width: 560px) and (orientation: landscape), (min-width: 860px) {
@@ -398,14 +430,16 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
   .cardstage { flex: 1.15 1 0; }
   .cardstage::after { display: none; }
   .cardside { padding-top: 58px; }
-  .backtab { top: 12px; left: calc(var(--gutter) + 18px); transform: none; }
+  .app .backtab, .app.textonly .backtab { top: 12px; left: calc(var(--gutter) + 18px); transform: none; }
 }
 
 /* Help behind a "?" on a question. */
 .qhead { display: flex; align-items: flex-start; gap: 10px; }
 .qhead .h2q { flex: 1; }
-.helpbtn { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--kind); background: var(--panel); color: var(--kind); font: 700 20px/1 var(--f-display); }
-.helpbtn[aria-expanded="true"] { background: var(--kind); color: var(--on-kind); border-color: var(--kind); }
+/* a bare question mark, no circle (owner, 2026-12-08) */
+.helpbtn { flex: none; width: 44px; height: 44px; margin: -4px -10px 0 0; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--kind); }
+.helpbtn svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.helpbtn[aria-expanded="true"] { color: var(--ink); }
 .helpbox { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
 .helpbox .s { color: var(--ink2); font-size: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
 

@@ -281,6 +281,8 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
       const st = document.querySelector('.cardstage')?.getBoundingClientRect();
       if (!ok || !st) return 'no moment after a good answer';
       const w = ok.getBoundingClientRect();
+      // half a second in: dark over the 3D view
+      document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 500; });
       if (Math.abs(w.top - st.top) > 1 || Math.abs(w.bottom - st.bottom) > 1 || getComputedStyle(ok).backgroundColor === 'rgba(0, 0, 0, 0)') return `the 3D view does not darken (${w.top}-${w.bottom}, view ${st.top}-${st.bottom})`;
       document.getAnimations().forEach((a) => a.finish());
       const m = ok.querySelector('.okmark')?.getBoundingClientRect();
@@ -291,6 +293,7 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     });
     expect(!moment, moment);
     const second = await viewAfter(page, first);
+    await page.waitForTimeout(800); // the column's smooth scroll comes to rest
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(second !== first && second.startsWith('journey:card'), `a good answer did not move on (${second})`);
     // Back returns to it with the answer undone (owner, 2026-12-08), so it waits for its answer again.

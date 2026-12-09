@@ -247,7 +247,7 @@ function renderQuestion(app: App, j: Journey, s: Extract<Screen, { kind: 'questi
       box.hidden = !box.hidden;
       hb.setAttribute('aria-expanded', String(!box.hidden));
     },
-  }, '?');
+  }, icon(ICON.help));
   const body: (HTMLElement | null)[] = [h('div.qhead', h('h1.h2q', q ? c.t(q) : s.key), helpText ? hb : null), helpText ? box : null];
   if (values.length) {
     body.push(h('div.qopts', values.map((v) =>
@@ -327,7 +327,7 @@ function renderTools(app: App, j: Journey, s: Extract<Screen, { kind: 'tools' }>
       h('ul.list', s.parts.map((p) => h('li', h('div.li', h('span.tx', h('b', p.name ?? p.id), p.note ? h('span', p.note) : null))))),
     ) : null,
     missing.length ? h('div.note', h('span', 'Not ticked yet: '), h('strong', missing.map((x) => c.toolName(x)).join('; ')), h('span', '. Some steps need it. You can still start and read along, or take the bike to a shop.')) : null,
-  ], [h('button.btn.primary.wide', { 'data-test': 'tools-ok', onclick: () => app.act((x) => x.startTutorial(), 'next') }, 'Next')]);
+  ], [h('button.btn.next', { 'data-test': 'tools-ok', onclick: () => app.act((x) => x.startTutorial(), 'next') }, 'Next')]);
 }
 
 // ---------------------------------------------------------------- card column
@@ -587,8 +587,10 @@ const answerMoves = (card: Card) => card.flowKind !== 'tutorial' && card.itemKin
  */
 const showsNext = (card: Card) => card.flowKind === 'tutorial' || !card.buttons.length || card.chosen !== undefined;
 
-/** The card that is confirming its good answer (the screen washes in the flow's colour, a big check), and its timer. */
+/** The card that is confirming its good answer (the 3D view darkens, a big check flies into the bar), and its timer. */
 const OK = { key: '', timer: 0 };
+/** How long that moment lasts; the animations in styles.css (.okwash) last as long. */
+const OK_MS = 1300;
 
 function chipText(card: Card): string {
   const p = card.position;
@@ -601,15 +603,26 @@ function chipText(card: Card): string {
  * The progress beside the text. A diagnosis or routine check counts its checks, one segment each (the current one
  * filled once answered: the flow's colour when fine, red for a problem); a tutorial fills one bar.
  */
-function rail(card: Card): HTMLElement {
+function rail(card: Card, confirming: boolean): HTMLElement {
   const attrs = { role: 'progressbar', 'aria-orientation': 'vertical', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(card.progress * 100) };
   const p = card.position;
   if (card.flowKind === 'tutorial' || !p || p.of > 12) return h('div.progress', attrs, h('i', { style: `height:${Math.round(card.progress * 100)}%` }));
   return h('div.progress.segs', attrs, Array.from({ length: p.of }, (_, i) => {
     const now = i === p.n - 1;
-    const state = i < p.n - 1 ? 'done' : !now ? '' : card.chosen === undefined ? 'now' : card.chosenTone === 'bad' ? 'bad' : 'done';
+    const state = i < p.n - 1 ? 'done' : !now ? '' : card.chosen === undefined ? 'now' : card.chosenTone === 'bad' ? 'bad' : confirming ? 'done.got' : 'done';
     return h(`b${state ? `.${state}` : ''}`);
   }));
+}
+
+/** Where the good answer's check flies to: the answered check's segment, or the end of a single bar (--fx, --fy). */
+function aimOk(root: HTMLElement): void {
+  const mark = root.querySelector<HTMLElement>('.okmark');
+  const to = root.querySelector('.cardside .progress b.got') ?? root.querySelector('.cardside .progress i');
+  if (!mark || !to) return;
+  const m = mark.getBoundingClientRect();
+  const t = to.getBoundingClientRect();
+  mark.style.setProperty('--fx', `${(t.left + t.right - m.left - m.right) / 2}px`);
+  mark.style.setProperty('--fy', `${(to.tagName === 'B' ? (t.top + t.bottom) / 2 : t.bottom) - (m.top + m.bottom) / 2}px`);
 }
 
 /** Shows the card on the stage, fills the column, and builds the parts around it that change per card. */
@@ -641,8 +654,9 @@ function cardParts(app: App, j: Journey, card: Card): { bar: HTMLElement; progre
     app.act((x) => x.tap(id));
     const s = app.journey?.screen();
     if (s?.kind !== 'card') return;
-    // A good answer to a check of a diagnosis or the routine check moves on by itself: a moment in the flow's
-    // colour with a big check, then the next card (at once with reduced motion). A problem stays to be read.
+    // A good answer to a check of a diagnosis or the routine check moves on by itself: the 3D view darkens, a big
+    // check springs in and flies into the progress bar (owner, 2026-12-08), then the next card (at once with reduced
+    // motion). A problem stays to be read.
     if (answerMoves(s.card) && s.card.chosenTone === 'good') {
       const k = cardKey(s.card);
       const go = () => {
@@ -656,7 +670,8 @@ function cardParts(app: App, j: Journey, card: Card): { bar: HTMLElement; progre
       if (reduceMotion()) go();
       else {
         app.render();
-        OK.timer = window.setTimeout(go, 700);
+        aimOk(app.root);
+        OK.timer = window.setTimeout(go, OK_MS);
       }
       return;
     }
@@ -694,12 +709,12 @@ function cardParts(app: App, j: Journey, card: Card): { bar: HTMLElement; progre
       copyLinkButton(app),
       h('button.glass.pill', { 'data-test': 'help', 'aria-haspopup': 'dialog', onclick: () => app.openOverlay({ k: 'help' }) }, icon(ICON.help), 'Help'),
     ),
-    progress: rail(card),
+    progress: rail(card, confirming),
     pager: h('div.pager', { hidden: !showsNext(card) || confirming },
       h('button.btn.next', { 'data-test': 'next', disabled: !card.nextEnabled, onclick: () => app.advance((x) => x.next(), 'next') }, card.nextLabel),
     ),
-    // "˄ Back" on the seam between the 3D view and the text (owner, 2026-12-07)
-    backtab: h('button.backtab', { 'data-test': 'back', 'aria-label': 'Previous card', onclick: () => app.back() }, icon(ICON.up), 'Back'),
+    // "˄ Back": in portrait on the 3D view's bottom row, in landscape at the top of the text (styles.css, .backtab)
+    backtab: h('button.backtab.glass.pill', { 'data-test': 'back', 'aria-label': 'Previous card', onclick: () => app.back() }, icon(ICON.up), 'Back'),
     ok: confirming ? h('div.okwash', { 'aria-hidden': 'true', 'data-test': 'answer-ok' }, h('span.okmark', icon(ICON.check))) : null,
   };
 }
@@ -709,10 +724,11 @@ function renderCard(app: App, j: Journey, card: Card): HTMLElement {
   const p = cardParts(app, j, card);
   return h('section.screen.cardscreen', { 'data-textonly': String(textOnly) },
     h(`main.app${textOnly ? '.textonly' : ''}`,
-      h('div.cardstage', textOnly ? null : app.stage.el, p.bar),
+      h('div.cardstage', textOnly ? null : app.stage.el, p.bar, textOnly ? null : p.ok),
       h('section.side.cardside', p.backtab, p.progress, h('div.sidemain', guideEl(), p.pager)),
     ),
-    p.ok,
+    // without the 3D view the good answer's moment covers the screen
+    textOnly ? p.ok : null,
   );
 }
 
@@ -731,8 +747,8 @@ export function patchCard(app: App): boolean {
   old.querySelector('.cardside > .progress')?.replaceWith(p.progress);
   old.querySelector('.cardside > .backtab')?.replaceWith(p.backtab);
   old.querySelector('.sidemain > .pager')?.replaceWith(p.pager);
-  old.querySelector(':scope > .okwash')?.remove();
-  if (p.ok) old.append(p.ok);
+  old.querySelector('.okwash')?.remove();
+  if (p.ok) (app.store.data.textOnly ? old : old.querySelector('.cardstage') ?? old).append(p.ok);
   return true;
 }
 
