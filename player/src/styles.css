@@ -383,7 +383,8 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 /*
  * A good answer (owner, 2026-12-08): the whole screen darkens, a big check springs in, draws itself and flies into
  * the answered check's segment (it leaves the centre at 1.16 s and lands at 1.63 s); the next card comes as it
- * lands, and the segment lights up. Timed like the design board R2OkCollect.
+ * lands, and the segment lights up. Timed, darkened (the board's scrim) and pressed (the answer dips) like the design
+ * board R2OkCollect; the board's expanding ring belongs to its variant B, not to the collect one this follows.
  * ui/flow.ts: startOk (the layer on <body>; --fx, --fy: from the centre to the segment, set before the layer is
  * on the page), OK_NEXT_MS, OK_MS (1.7 s, as long as these animations). b.got starts with the next card.
  */
@@ -391,7 +392,10 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .okmark { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; background: var(--kind); color: var(--on-kind); animation: okmark 1.7s linear both; }
 .okmark svg { width: 64px; height: 64px; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; animation: okdraw 1.7s ease-out both; }
 .progress.segs b.got { animation: okgot .6s ease-out both; }
-@keyframes okwash { from, 6% { background-color: transparent; } 24%, 76% { background-color: rgba(0,0,0,.62); } to { background-color: transparent; } }
+/* the tapped answer dips as it is pressed, the board's `sp` (the layer is on the page while the moment lasts) */
+body:has(.okwash) .q .opt[aria-pressed="true"] { animation: okpress .45s ease-out; }
+@keyframes okpress { from, to { transform: none; } 25% { transform: scale(.96); } }
+@keyframes okwash { from, 6% { background-color: transparent; } 24%, 76% { background-color: rgba(6,8,10,.8); } to { background-color: transparent; } }
 @keyframes okmark {
   from, 10% { opacity: 0; transform: scale(.3); animation-timing-function: cubic-bezier(.2,.9,.3,1.4); }
   32% { opacity: 1; transform: none; }
@@ -421,7 +425,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .stage3d .cap, .stage3d .stnote, .stage3d .tags3d { display: none !important; }
 /* The assistant is in Help on the card screen */
 .root:has(.cardscreen) .assist { display: none; }
-@media (prefers-reduced-motion: reduce) { .okwash, .okmark, .okmark svg, .progress.segs b.got { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .okwash, .okmark, .okmark svg, .progress.segs b.got, body:has(.okwash) .q .opt[aria-pressed="true"] { animation: none; } }
 @media (max-height: 740px) { .cardstage { flex-basis: clamp(180px, 40%, 340px); } }
 /* Landscape phones and wide screens: the 3D view left, the text right; Back at the top of the text. */
 @media (min-width: 560px) and (orientation: landscape), (min-width: 860px) {
