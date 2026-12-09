@@ -587,9 +587,15 @@ const answerMoves = (card: Card) => card.flowKind !== 'tutorial' && card.itemKin
  */
 const showsNext = (card: Card) => card.flowKind === 'tutorial' || !card.buttons.length || card.chosen !== undefined;
 
-/** The card that is confirming its good answer (the 3D view darkens, a big check flies into the bar), and its timer. */
-const OK = { key: '', timer: 0 };
-/** How long that moment lasts; the animations in styles.css (.okwash) last as long. */
+/**
+ * A good answer's moment (owner, 2026-12-09): the whole screen darkens, a big check springs in and flies into the
+ * answered check's segment of the progress bar; the next card comes in while it flies. `key` is the answered card
+ * until the next one comes (`timer`), `el` the moment's layer (on <body>, so no screen update removes it mid-flight),
+ * `land` the segment that lights up when the check lands.
+ */
+const OK = { key: '', timer: 0, el: null as HTMLElement | null, land: null as { flow: string; i: number; until: number } | null };
+/** The next card comes in after OK_NEXT_MS; the whole moment lasts OK_MS (as long as .okwash and .okmark in styles.css). */
+const OK_NEXT_MS = 450;
 const OK_MS = 1300;
 
 function chipText(card: Card): string {
@@ -607,22 +613,45 @@ function rail(card: Card, confirming: boolean): HTMLElement {
   const attrs = { role: 'progressbar', 'aria-orientation': 'vertical', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(card.progress * 100) };
   const p = card.position;
   if (card.flowKind === 'tutorial' || !p || p.of > 12) return h('div.progress', attrs, h('i', { style: `height:${Math.round(card.progress * 100)}%` }));
+  const land = OK.land && OK.land.flow === card.flow && performance.now() < OK.land.until ? OK.land.i : -1;
   return h('div.progress.segs', attrs, Array.from({ length: p.of }, (_, i) => {
     const now = i === p.n - 1;
-    const state = i < p.n - 1 ? 'done' : !now ? '' : card.chosen === undefined ? 'now' : card.chosenTone === 'bad' ? 'bad' : confirming ? 'done.got' : 'done';
+    // while the good answer's check is on its way, its segment waits for it (.got: lights up as it lands)
+    const state = i < p.n - 1 ? (i === land ? 'done.got' : 'done') : !now ? '' : card.chosen === undefined || confirming ? 'now' : card.chosenTone === 'bad' ? 'bad' : 'done';
     return h(`b${state ? `.${state}` : ''}`);
   }));
 }
 
-/** Where the good answer's check flies to: the answered check's segment, or the end of a single bar (--fx, --fy). */
-function aimOk(root: HTMLElement): void {
-  const mark = root.querySelector<HTMLElement>('.okmark');
-  const to = root.querySelector('.cardside .progress b.got') ?? root.querySelector('.cardside .progress i');
-  if (!mark || !to) return;
-  const m = mark.getBoundingClientRect();
-  const t = to.getBoundingClientRect();
-  mark.style.setProperty('--fx', `${(t.left + t.right - m.left - m.right) / 2}px`);
-  mark.style.setProperty('--fy', `${(to.tagName === 'B' ? (t.top + t.bottom) / 2 : t.bottom) - (m.top + m.bottom) / 2}px`);
+/** Ends a good answer's moment at once: its layer goes. */
+function endOk(): void {
+  clearTimeout(OK.timer);
+  OK.key = '';
+  OK.el?.remove();
+  OK.el = null;
+}
+
+/**
+ * Starts a good answer's moment on <body>: the dark and the check, aimed at the answered check's segment (the
+ * current one, --fx and --fy from the screen's centre). The layer removes itself when the moment is over.
+ */
+function startOk(app: App, card: Card): void {
+  OK.el?.remove();
+  const mark = h('span.okmark', icon(ICON.check));
+  const el = h('div.okwash', { 'aria-hidden': 'true', 'data-test': 'answer-ok' }, mark);
+  document.body.append(el);
+  OK.el = el;
+  const to = app.root.querySelector('.cardside .progress.segs b.now');
+  if (to && card.position) {
+    const m = mark.getBoundingClientRect();
+    const t = to.getBoundingClientRect();
+    mark.style.setProperty('--fx', `${(t.left + t.right - m.left - m.right) / 2}px`);
+    mark.style.setProperty('--fy', `${(t.top + t.bottom - m.top - m.bottom) / 2}px`);
+    OK.land = { flow: card.flow, i: card.position.n - 1, until: performance.now() + OK_MS };
+  }
+  window.setTimeout(() => {
+    el.remove();
+    if (OK.el === el) OK.el = null;
+  }, OK_MS);
 }
 
 /** Shows the card on the stage, fills the column, and builds the parts around it that change per card. */
@@ -634,13 +663,11 @@ function stageView(app: App, card: Card, facts: Record<string, unknown>): StageV
   };
 }
 
-function cardParts(app: App, j: Journey, card: Card): { bar: HTMLElement; progress: HTMLElement; pager: HTMLElement; backtab: HTMLElement; ok: HTMLElement | null } {
+function cardParts(app: App, j: Journey, card: Card): { bar: HTMLElement; progress: HTMLElement; pager: HTMLElement; backtab: HTMLElement } {
   const textOnly = app.store.data.textOnly;
   const key = cardKey(card);
-  if (OK.key && OK.key !== key) {
-    clearTimeout(OK.timer);
-    OK.key = '';
-  }
+  // left before the next card came (Back, close): the moment ends
+  if (OK.key && OK.key !== key) endOk();
   const confirming = OK.key === key && card.chosen !== undefined;
   const prev = j.peekBack();
   const next = j.peekNext();
@@ -654,9 +681,9 @@ function cardParts(app: App, j: Journey, card: Card): { bar: HTMLElement; progre
     app.act((x) => x.tap(id));
     const s = app.journey?.screen();
     if (s?.kind !== 'card') return;
-    // A good answer to a check of a diagnosis or the routine check moves on by itself: the 3D view darkens, a big
-    // check springs in and flies into the progress bar (owner, 2026-12-08), then the next card (at once with reduced
-    // motion). A problem stays to be read.
+    // A good answer to a check of a diagnosis or the routine check moves on by itself: its moment (OK), with the
+    // next card coming in while the check flies (at once, without the moment, with reduced motion). A problem
+    // stays to be read.
     if (answerMoves(s.card) && s.card.chosenTone === 'good') {
       const k = cardKey(s.card);
       const go = () => {
@@ -665,13 +692,13 @@ function cardParts(app: App, j: Journey, card: Card): { bar: HTMLElement; progre
         const now = app.journey?.screen();
         if (now?.kind === 'card' && cardKey(now.card) === k && now.card.chosen !== undefined) app.advance((x) => x.next(), 'next');
       };
-      clearTimeout(OK.timer);
+      endOk();
       OK.key = k;
       if (reduceMotion()) go();
       else {
         app.render();
-        aimOk(app.root);
-        OK.timer = window.setTimeout(go, OK_MS);
+        startOk(app, s.card);
+        OK.timer = window.setTimeout(go, OK_NEXT_MS);
       }
       return;
     }
@@ -715,7 +742,6 @@ function cardParts(app: App, j: Journey, card: Card): { bar: HTMLElement; progre
     ),
     // "˄ Back": in portrait on the 3D view's bottom row, in landscape at the top of the text (styles.css, .backtab)
     backtab: h('button.backtab.glass.pill', { 'data-test': 'back', 'aria-label': 'Previous card', onclick: () => app.back() }, icon(ICON.up), 'Back'),
-    ok: confirming ? h('div.okwash', { 'aria-hidden': 'true', 'data-test': 'answer-ok' }, h('span.okmark', icon(ICON.check))) : null,
   };
 }
 
@@ -724,11 +750,9 @@ function renderCard(app: App, j: Journey, card: Card): HTMLElement {
   const p = cardParts(app, j, card);
   return h('section.screen.cardscreen', { 'data-textonly': String(textOnly) },
     h(`main.app${textOnly ? '.textonly' : ''}`,
-      h('div.cardstage', textOnly ? null : app.stage.el, p.bar, textOnly ? null : p.ok),
+      h('div.cardstage', textOnly ? null : app.stage.el, p.bar),
       h('section.side.cardside', p.backtab, p.progress, h('div.sidemain', guideEl(), p.pager)),
     ),
-    // without the 3D view the good answer's moment covers the screen
-    textOnly ? p.ok : null,
   );
 }
 
@@ -747,8 +771,6 @@ export function patchCard(app: App): boolean {
   old.querySelector('.cardside > .progress')?.replaceWith(p.progress);
   old.querySelector('.cardside > .backtab')?.replaceWith(p.backtab);
   old.querySelector('.sidemain > .pager')?.replaceWith(p.pager);
-  old.querySelector('.okwash')?.remove();
-  if (p.ok) (app.store.data.textOnly ? old : old.querySelector('.cardstage') ?? old).append(p.ok);
   return true;
 }
 
