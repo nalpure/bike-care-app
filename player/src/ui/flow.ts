@@ -588,7 +588,7 @@ const answerMoves = (card: Card) => card.flowKind !== 'tutorial' && card.itemKin
 const showsNext = (card: Card) => card.flowKind === 'tutorial' || !card.buttons.length || card.chosen !== undefined;
 
 /**
- * A good answer's moment (owner, 2026-12-09): the whole screen darkens, a big check springs in and flies into the
+ * A good answer's moment (owner, 2026-12-08): the whole screen darkens, a big check springs in and flies into the
  * answered check's segment of the progress bar; the next card comes in while it flies. `key` is the answered card
  * until the next one comes (`timer`), `el` the moment's layer (on <body>, so no screen update removes it mid-flight),
  * `land` the segment that lights up when the check lands.

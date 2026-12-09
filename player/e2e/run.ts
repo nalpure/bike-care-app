@@ -272,7 +272,7 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
       return Math.abs(b.top + b.bottom - rp.top - rp.bottom) < 6 && b.top >= st.top && b.bottom <= st.bottom && b.right < rp.left ? '' : `Back ${b.top}-${b.bottom}, replay ${rp.top}-${rp.bottom}, 3D view ${st.top}-${st.bottom}`;
     });
     expect(!backRow, `Back is not on the 3D view's bottom row next to replay: ${backRow}`);
-    // A good answer moves on by itself (at once with reduced motion). With motion (owner, 2026-12-09) the whole
+    // A good answer moves on by itself (at once with reduced motion). With motion (owner, 2026-12-08) the whole
     // screen darkens, a check springs in and flies into the answered check's segment of the progress bar, and the
     // next card comes in while it flies.
     await page.emulateMedia({ reducedMotion: 'no-preference' });

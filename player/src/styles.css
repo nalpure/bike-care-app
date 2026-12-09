@@ -381,7 +381,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .q .opt[aria-pressed="true"] { background: var(--kind); color: var(--on-kind); border-color: var(--kind); }
 .q .opt[disabled] { cursor: default; }
 /*
- * A good answer (owner, 2026-12-09): the whole screen darkens, a big check springs in, draws itself and flies into
+ * A good answer (owner, 2026-12-08): the whole screen darkens, a big check springs in, draws itself and flies into
  * the answered check's segment, which lights up as it lands; the next card comes in under it at 0.45 s.
  * ui/flow.ts: startOk (the layer on <body>; --fx, --fy: from the centre to the segment), OK_NEXT_MS, OK_MS (1.3 s,
  * as long as these animations). b.got starts with the next card, so its flash at 62% meets the landing.
