@@ -642,10 +642,11 @@ const answerMoves = (card: Card) => card.flowKind !== 'tutorial' && card.itemKin
 /**
  * A good answer's moment (owner, 2026-12-08): the whole screen darkens, a big check springs in and flies into the
  * answered check's segment of the progress bar; the next card comes once it has landed. `key` is the answered card
- * until the next one comes (`timer`), `el` the moment's layer (on <body>, so no screen update removes it mid-flight),
- * `land` the segment that lights up when the check lands.
+ * until the next one comes (`timer`), `els` the moment's two layers (on <body>, so no screen update removes them
+ * mid-flight): the dark, and above it the check; `land` the segment that lights up when the check lands. While the
+ * moment runs, `body.okbar` lifts the progress bar between the two, so it stays bright above the dark (R2OkCollect).
  */
-const OK = { key: '', timer: 0, el: null as HTMLElement | null, land: null as { flow: string; i: number; until: number } | null };
+const OK = { key: '', timer: 0, els: [] as HTMLElement[], land: null as { flow: string; i: number; until: number } | null };
 /** The next card comes after OK_NEXT_MS, as the check lands; the whole moment lasts OK_MS (as long as .okwash and
  * .okmark in styles.css). Timed like the design board R2OkCollect. */
 const OK_NEXT_MS = 1650;
@@ -726,12 +727,18 @@ function rail(card: Card, confirming: boolean): HTMLElement {
   }));
 }
 
-/** Ends a good answer's moment at once: its layer goes. */
+/** Takes a good answer's layers off the page. */
+function dropOk(): void {
+  for (const e of OK.els) e.remove();
+  OK.els = [];
+  document.body.classList.remove('okbar');
+}
+
+/** Ends a good answer's moment at once: its layers go. */
 function endOk(): void {
   clearTimeout(OK.timer);
   OK.key = '';
-  OK.el?.remove();
-  OK.el = null;
+  dropOk();
 }
 
 /**
@@ -739,10 +746,10 @@ function endOk(): void {
  * current one, --fx and --fy from the screen's centre). The layer removes itself when the moment is over.
  */
 function startOk(app: App, card: Card): void {
-  OK.el?.remove();
+  dropOk();
   const mark = h('span.okmark', icon(ICON.check));
   // Aimed before it is on the page: Safari fixes an animation's var() when it starts, and the check would only
-  // shrink in place. The check starts at the centre of the screen (.okwash is fixed over all of it).
+  // shrink in place. The check starts at the centre of the screen (.okfly is fixed over all of it).
   const to = app.root.querySelector('.cardside .progress.segs b.now');
   if (to && card.position) {
     const t = to.getBoundingClientRect();
@@ -751,12 +758,12 @@ function startOk(app: App, card: Card): void {
     mark.style.setProperty('--fy', `${(t.top + t.bottom - hh) / 2}px`);
     OK.land = { flow: card.flow, i: card.position.n - 1, until: performance.now() + OK_MS + 500 };
   }
-  const el = h('div.okwash', { 'aria-hidden': 'true', 'data-test': 'answer-ok' }, mark);
-  document.body.append(el);
-  OK.el = el;
+  const els = [h('div.okwash', { 'aria-hidden': 'true', 'data-test': 'answer-ok' }), h('div.okfly', { 'aria-hidden': 'true' }, mark)];
+  document.body.append(...els);
+  document.body.classList.add('okbar');
+  OK.els = els;
   window.setTimeout(() => {
-    el.remove();
-    if (OK.el === el) OK.el = null;
+    if (OK.els === els) dropOk();
   }, OK_MS);
 }
 

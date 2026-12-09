@@ -418,10 +418,13 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
  * the answered check's segment (it leaves the centre at 1.16 s and lands at 1.63 s); the next card comes as it
  * lands, and the segment lights up. Timed, darkened (the board's scrim) and pressed (the answer dips) like the design
  * board R2OkCollect; the board's expanding ring belongs to its variant B, not to the collect one this follows.
- * ui/flow.ts: startOk (the layer on <body>; --fx, --fy: from the centre to the segment, set before the layer is
- * on the page), OK_NEXT_MS, OK_MS (1.7 s, as long as these animations). b.got starts with the next card.
+ * ui/flow.ts: startOk (two layers on <body>, the dark and the check; --fx, --fy: from the centre to the segment, set
+ * before the layer is on the page), OK_NEXT_MS, OK_MS (1.7 s, as long as these animations). b.got starts with the
+ * next card. The progress bar stays bright between the dark and the check (body.okbar).
  */
-.okwash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; pointer-events: none; animation: okwash 1.7s ease-out both; }
+.okwash { position: fixed; inset: 0; z-index: 50; pointer-events: none; animation: okwash 1.7s ease-out both; }
+.okfly { position: fixed; inset: 0; z-index: 52; display: grid; place-items: center; pointer-events: none; }
+body.okbar .cardside .progress { position: relative; z-index: 51; }
 .okmark { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; background: var(--kind); color: var(--on-kind); animation: okmark 1.7s linear both; }
 .okmark svg { width: 64px; height: 64px; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; animation: okdraw 1.7s ease-out both; }
 .progress.segs b.got { animation: okgot .6s ease-out both; }
