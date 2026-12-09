@@ -106,7 +106,7 @@ export interface Card {
   nextEnabled: boolean;
   nextLabel: string;
   canBack: boolean;
-  /** 0..1, only moves forward */
+  /** 0..1; going on never lowers it, Back takes it back to what that card showed */
   progress: number;
   /** "3 of 9" over the user's own path */
   position?: { n: number; of: number };
@@ -199,6 +199,8 @@ interface TutState {
   /** an exit screen is showing for the item at this index */
   exitAt?: number;
   ended?: boolean;
+  /** the progress reached by going on; part of the state, so Back takes it back (owner, 2026-12-08) */
+  progress?: number;
 }
 
 type Stage =
@@ -274,7 +276,6 @@ export class Journey {
   /** the tutorial this journey was started as (not one reached from a diagnosis or a job screen) */
   private readonly ownTutorial: string | undefined;
   private history: Snapshot[] = [];
-  private progressMax = 0;
   /** ids of the cards shown, in order, for feedback notes and the assistant */
   shownPath: string[] = [];
   /** the actions taken, `[name, ...args]` (see `ACTIONS`); with `world` and `start` it is the whole journey, to replay */
@@ -464,8 +465,9 @@ export class Journey {
   }
 
   /**
-   * Back as the user means it on a card (the Back button, a swipe down, the edge swipe): undoes the
-   * card's answer and goes on to the previous screen. On the flow's first card it only undoes the answer.
+   * Back as the user means it (the Back button, a swipe down, the edge swipe): undoes the card's answer and
+   * goes on to the previous screen. On the flow's first card it only undoes the answer. In a diagnosis or the
+   * routine check it also undoes the answer of the check it goes back to (owner, 2026-12-08).
    */
   backCard(): void {
     const id = () => {
@@ -475,6 +477,12 @@ export class Journey {
     const from = id();
     this.back();
     while (from !== null && this.canBack && id() === from) this.back();
+    const to = id();
+    const answered = () => {
+      const s = this.st.stage;
+      return (s.k === 'diag' || s.k === 'routine') && s.tap !== undefined;
+    };
+    while (to !== null && to !== from && this.canBack && answered() && id() === to) this.back();
   }
 
   // ------------------------------------------------------------ peeking
@@ -493,7 +501,6 @@ export class Journey {
       kept: JSON.stringify(this.kept),
       history: this.history.slice(),
       log: this.log.slice(),
-      progressMax: this.progressMax,
       shownPath: this.shownPath.slice(),
       session: JSON.stringify(this.session),
       tools: JSON.stringify(this.tools),
@@ -509,7 +516,6 @@ export class Journey {
       this.kept = JSON.parse(keep.kept);
       this.history = keep.history;
       this.log = keep.log;
-      this.progressMax = keep.progressMax;
       this.shownPath = keep.shownPath;
       this.session = JSON.parse(keep.session);
       this.tools = JSON.parse(keep.tools);
@@ -894,7 +900,7 @@ export class Journey {
     return {
       kind: 'card',
       card: this.inspectionCard('diagnosis', s.id, ch.def, ch.id, s.params, s.tap, ch.hits, {
-        progress: Math.max(this.progressMax, (n - 1) / visible.length),
+        progress: (n - 1) / visible.length,
         position: { n, of: visible.length },
       }),
     };
@@ -1000,7 +1006,7 @@ export class Journey {
     return {
       kind: 'card',
       card: this.inspectionCard('routine', s.id, it.def, it.key, (it.pos ? { pos: it.pos } : {}) as Record<string, string>, s.tap, it.leads, {
-        progress: Math.max(this.progressMax, s.i / shown),
+        progress: s.i / shown,
         position: { n: s.i + 1, of: shown },
       }),
     };
@@ -1229,7 +1235,7 @@ export class Journey {
     const nxt = this.nextIndex(t, all, run, idx);
     const remaining = this.countRemaining(t, all, run, idx);
     const n = t.path.length;
-    const progress = Math.max(this.progressMax, (n - 1) / (n + remaining));
+    const progress = Math.max(t.progress ?? 0, (n - 1) / (n + remaining));
     const card: Card = {
       flow: t.id, flowKind: 'tutorial', itemKind: it.kind, id: it.id,
       unit: `card:${it.kind === 'inspect' ? 'inspection' : 'step'}:${it.def.id}`,
@@ -1506,7 +1512,7 @@ export class Journey {
     const nx = this.nextIndex(t, all, run, idx);
     this.applyAuto(t, nx.auto);
     const n = t.path.length;
-    this.progressMax = Math.max(this.progressMax, n / (n + this.countRemaining(t, all, run, idx)));
+    t.progress = Math.max(t.progress ?? 0, n / (n + this.countRemaining(t, all, run, idx)));
     if (nx.idx === undefined) {
       this.finishTutorial(t, run);
       return;
@@ -1532,7 +1538,7 @@ export class Journey {
     t.jumped = true;
     t.exitAt = undefined;
     t.path.push(j);
-    this.progressMax = Math.max(this.progressMax, n / (n + 1 + this.countRemaining(t, all, res.ok, j)));
+    t.progress = Math.max(t.progress ?? 0, n / (n + 1 + this.countRemaining(t, all, res.ok, j)));
     this.onArrive(t, all, j);
   }
 
