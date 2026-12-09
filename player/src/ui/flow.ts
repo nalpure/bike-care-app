@@ -769,7 +769,8 @@ export function answerSheet(app: App): HTMLElement | null {
 
 /**
  * The progress beside the text. A diagnosis or routine check counts its checks, one segment each (the current one
- * filled once answered: the flow's colour when fine, red for a problem); a tutorial fills one bar.
+ * grey until answered, then the flow's colour when fine, red for a problem; a problem stays red on later cards,
+ * `position.bad`); a tutorial fills one bar.
  */
 function rail(card: Card, confirming: boolean): HTMLElement {
   const attrs = { role: 'progressbar', 'aria-orientation': 'vertical', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(card.progress * 100) };
@@ -779,7 +780,7 @@ function rail(card: Card, confirming: boolean): HTMLElement {
   return h('div.progress.segs', attrs, Array.from({ length: p.of }, (_, i) => {
     const now = i === p.n - 1;
     // while the good answer's check is on its way, its segment waits for it (.got: lights up as it lands)
-    const state = i < p.n - 1 ? (i === land ? 'done.got' : 'done') : !now ? '' : card.chosen === undefined || confirming ? 'now' : card.chosenTone === 'bad' ? 'bad' : 'done';
+    const state = i < p.n - 1 ? (p.bad?.includes(i + 1) ? 'bad' : i === land ? 'done.got' : 'done') : !now ? '' : card.chosen === undefined || confirming ? 'now' : card.chosenTone === 'bad' ? 'bad' : 'done';
     return h(`b${state ? `.${state}` : ''}`);
   }));
 }
