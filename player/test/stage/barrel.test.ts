@@ -174,21 +174,31 @@ describe('barrel adjusters (barrel.ts)', () => {
     }
   });
 
-  it('barrel-tour: plays once from close on the derailleur along the cable to close on the front barrel, both marked', () => {
+  it('barrel-tour: goes from close on the derailleur along the cable to close on the front barrel, both marked, holds there about 2 s and flies back to start again (owner, 2026-12-09)', () => {
     for (const { bar, facts } of BARS) {
       const m = new BikeModel(bikeSpec(facts), mat);
       const an = makeAnim({ clip: 'barrel-tour', caption: 'x' }, ctxFor(m))!;
-      expect(an.once).toBe(true);
-      expect(an.duration).toBe(TOUR.end);
+      // it repeats by itself: the whole loop is the clip's duration, there is no stopping on the last frame
+      expect(an.once).toBeUndefined();
+      expect(an.duration).toBeGreaterThan(TOUR.end + 2);
       const from = barrelClose(m.spec, 'rear_barrel');
       const to = barrelClose(m.spec, 'front_barrel');
       expect(an.frame(0).cam).toEqual({ p: from.p, t: from.t });
-      const last = an.frame(an.duration).cam!;
+      for (const t of [TOUR.end, TOUR.end + 1, TOUR.end + 1.9]) {
+        const last = an.frame(t).cam!;
+        for (let i = 0; i < 3; i++) {
+          expect(last.p[i], `${bar} held at ${t}`).toBeCloseTo(to.p[i], 6);
+          expect(last.t[i], `${bar} held at ${t}`).toBeCloseTo(to.t[i], 6);
+        }
+      }
+      // the end of the loop is the start of the next one
+      const wrap = an.frame(an.duration).cam!;
       for (let i = 0; i < 3; i++) {
-        expect(last.p[i]).toBeCloseTo(to.p[i], 6);
-        expect(last.t[i]).toBeCloseTo(to.t[i], 6);
+        expect(wrap.p[i], `${bar} loop end`).toBeCloseTo(from.p[i], 6);
+        expect(wrap.t[i], `${bar} loop end`).toBeCloseTo(from.t[i], 6);
       }
       expect(an.frame(1).colour).toEqual({ rear_barrel: 'focus', front_barrel: 'focus' });
+      expect(an.frame(an.duration).colour).toEqual({ rear_barrel: 'focus', front_barrel: 'focus' });
       // smooth: the camera never jumps, and half way it looks at the cable from the drive side
       let prev = an.frame(0).cam!;
       for (let t = 0.05; t <= an.duration; t += 0.05) {
