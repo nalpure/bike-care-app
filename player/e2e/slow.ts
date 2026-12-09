@@ -4,7 +4,8 @@
 //
 //   npm run build && npm run shots          portrait 390x844 and short landscape 667x375
 //   npm run shots -- --only road            only bikes whose id contains "road"
-//   npm run shots -- --card high,low        only cards whose id contains one of the words (faster)
+//   npm run shots -- --card high,low        only cards whose id contains one of the words (faster); a word that is
+//                                           a screen's kind (intro, tools) also takes that screen, NN-<kind>.png
 //   npm run shots -- --at 1.2,3.2           also one picture per card with the step's clip held at each time (s),
 //                                           NN-<card id>-at<time>.png (stage.holdClip)
 //
@@ -196,6 +197,12 @@ try {
             }
             break;
           }
+          if (cards.length && wantCard(kind)) {
+            // a screen before the cards (intro, tools ...) only when --card names its kind
+            n++;
+            await page.waitForTimeout(800);
+            await shot(kind);
+          }
           // pre-steps: the work stand ticked only to hold the bike in it (then holding is not asked), the chosen
           // way of holding the bike, the answer to a bike question, else the first answer or the main button
           const stand = page.locator('[data-test="tool-bike-stand"]');
@@ -203,7 +210,7 @@ try {
           const hold = page.locator(`[data-test="choice-${bike.hold}"]`);
           const ans = kind === 'question' && bike.answers?.[id] ? page.locator(`[data-test="answer-${bike.answers[id]}"]`)
             : kind === 'keep' ? page.locator('[data-test="keep-skip"]') : null;
-          await (await hold.count() ? hold : ans ?? page.locator('.qopts .opt, [data-test="start"], [data-test="intro-start"], .cta .btn.primary').first()).click();
+          await (await hold.count() ? hold : ans ?? page.locator('.qopts .opt, [data-test="start"], .cta .btn.next, .cta .btn.primary').first()).click();
           await left(v);
           continue;
         }

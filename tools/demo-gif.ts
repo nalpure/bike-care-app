@@ -1,21 +1,22 @@
-// Records the README demo: a phone-sized walk through the first steps of the rear-shifting tutorial on a road bike
-// (the bike in the stand, then the gears and the outer limit), then cuts a GIF from it with ffmpeg.
+// Records a phone-sized walk through a flow on a demo bike, then cuts a GIF from it with ffmpeg. The README's demo is
+// `quick-check` (the three checks of the quick check, two answered "good"); `rear-derailleur` walks steps 1 to 4 of
+// the rear-shifting tutorial.
 //
-//   npm run build && npm run demo:gif                 record, then cut from the demo's first card to its last (about 10 s)
+//   npm run build && npm run demo:gif                 record the README demo, then cut from its first card to its last (about 10 s)
 //   npm run demo:gif -- --from <card> --to <card>     cut between two cards (the timeline is printed after recording)
 //   npm run demo:gif -- --reuse --from a --to b       cut again from the last recording, no new recording
 //   options: --demo <name>  --out <file> (the demo's own, docs/media/<name>.gif)  --width 320  --fps 12  --colors 64  --pad 0.3 (s before --from)
 //   (a GIF has 256 colours at most; these settings are the least that still looks fine. More colours or fps grow it quickly.)
 //
-// The stills next to the GIF in docs/media/ are 2x screenshots of three cards of the same walk:
-//   npm run shots -- --only road-stand --card clamp-in-stand,check-high-limit,check-cable-tension
+// The stills next to the GIF in docs/media/ are 2x screenshots of the rear-shifting tutorial: its intro and two cards:
+//   npm run shots -- --only road-stand --card intro,check-high-limit,check-cable-tension
 //   then scratch/shots/slow/road-stand-390x844/*.png, scaled to 520 px wide (ffmpeg -vf scale=520:-1:flags=lanczos).
 //
 // Needs `dist/` (npm run build) and ffmpeg on the PATH. It opens a real (headed) Chrome window: headless WebGL is
 // drawn by the CPU and would be choppy on video. The recording and its timeline go to scratch/demo/ (git-ignored).
 // Taps are invisible in a video, so a small ripple is drawn at every tap (injected into the recorded page only).
 // The walk reuses the ideas of player/e2e/slow.ts (a data-test id per button). Another recording: add an entry to
-// DEMOS below and run `npm run demo:gif -- --demo <name>`; with no --demo it records `rear-derailleur`.
+// DEMOS below and run `npm run demo:gif -- --demo <name>`; with no --demo it records `quick-check`.
 
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -32,8 +33,8 @@ const PORT = 4190;
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain', '.glb': 'model/gltf-binary' };
 
 interface Demo {
-  /** the tutorial's id (the data-test of its button behind the "Fix something" door is `tutorial-<id>`) */
-  tutorial: string;
+  /** the data-test ids tapped on Care to start the flow: its door, then its entry (a tutorial's is `tutorial-<id>`) */
+  open: string[];
   /** a demo bike of the garage; it keeps its own facts except `facts` */
   garage: string;
   facts: Record<string, unknown>;
@@ -41,18 +42,34 @@ interface Demo {
   hold: string;
   /** bike questions: fact key -> answer value (else the first answer) */
   answers: Record<string, string>;
+  /** card id -> the answer tapped on it, after the dwell (else the card goes on with the down key) */
+  taps?: Record<string, string>;
   /** the first card of the GIF (unless --from says otherwise) */
   from: string;
   /** the card that ends the walk: the GIF stops just before it appears (unless --to says otherwise) */
   to: string;
+  /** the GIF shows the `to` card too, for as long as the others, then stops (mark `end`) */
+  showTo?: boolean;
   /** where the GIF goes unless --out says otherwise */
   out: string;
 }
 
 /** The demos. A new recording: add an entry (card ids and answers: `npm run walk` or player/e2e/slow.ts), run with --demo <name>. */
 const DEMOS: Record<string, Demo> = {
+  'quick-check': {
+    open: ['door-routine', 'routine'],
+    garage: 'road-bike-stand',
+    facts: { 'bike.category': 'road_gravel', 'bike.ebike': false, 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.rear_speeds': 11 },
+    hold: 'stand',
+    answers: {},
+    taps: { 'derailleur-alignment': 'straight', 'chain-condition': 'clean' }, // two good answers: the check flies twice
+    from: 'derailleur-alignment', // check 1 of 3
+    to: 'shift-test-ride', // check 3 of 3: it needs an answer to go on, so the GIF ends on it
+    showTo: true,
+    out: 'docs/media/quick-check.gif',
+  },
   'rear-derailleur': {
-    tutorial: 'adjust-rear-shifting',
+    open: ['door-tutorial', 'tutorial-adjust-rear-shifting'],
     garage: 'road-bike-stand',
     facts: { 'bike.category': 'road_gravel', 'bike.ebike': false, 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.rear_speeds': 11 },
     hold: 'stand',
@@ -62,7 +79,7 @@ const DEMOS: Record<string, Demo> = {
     out: 'docs/media/rear-derailleur.gif',
   },
 };
-const D = DEMOS[process.argv.includes('--demo') ? process.argv[process.argv.indexOf('--demo') + 1] : 'rear-derailleur'];
+const D = DEMOS[process.argv.includes('--demo') ? process.argv[process.argv.indexOf('--demo') + 1] : 'quick-check'];
 if (!D) throw new Error(`no such demo; the demos are: ${Object.keys(DEMOS).join(', ')}`);
 const VIEWPORT = { width: 390, height: 844 };
 const DWELL_MS = 2200; // how long a card stays on screen before the walk goes on
@@ -121,9 +138,7 @@ async function record(): Promise<Mark[]> {
     }, { id: D.garage, facts: D.facts });
     await page.waitForTimeout(800);
     mark('start');
-    // the guides sit behind the "Fix something" door on Care
-    await page.click('[data-test="door-tutorial"]');
-    await page.click(`[data-test="tutorial-${D.tutorial}"]`);
+    for (const t of D.open) await page.click(`[data-test="${t}"]`);
     await page.click(`[data-test="pick-${D.garage}"]`);
 
     const view = async () => (await page.locator('#root').getAttribute('data-view')) ?? '';
@@ -143,13 +158,25 @@ async function record(): Promise<Mark[]> {
         const hold = page.locator(`[data-test="choice-${D.hold}"]`);
         const ans = kind === 'question' && D.answers[id] ? page.locator(`[data-test="answer-${D.answers[id]}"]`)
           : kind === 'keep' ? page.locator('[data-test="keep-skip"]') : null;
-        await (await hold.count() ? hold : ans ?? page.locator('.qopts .opt, [data-test="start"], .cta .btn.primary').first()).click();
+        await (await hold.count() ? hold : ans ?? page.locator('.qopts .opt, [data-test="start"], .cta .btn.next, .cta .btn.primary').first()).click();
         await left(v);
         continue;
       }
       mark(`card ${id}`);
-      if (id === D.to) break;
+      if (id === D.to) {
+        if (D.showTo) {
+          await page.waitForTimeout(DWELL_MS);
+          mark('end');
+        }
+        break;
+      }
       await page.waitForTimeout(DWELL_MS);
+      const tap = D.taps?.[id];
+      if (tap) {
+        // a good answer moves on by itself after its check has flown (about 1.7 s)
+        await page.click(`[data-test="btn-${tap}"]`);
+        if (await page.waitForFunction((old) => document.getElementById('root')?.dataset.view !== old, v, { timeout: 4000 }).then(() => true, () => false)) continue;
+      }
       // no Next on cards (owner, 2026-12-09): the down key goes on, pressed again while a tall card has text below
       if (!(await page.evaluate(() => !!(window as any).__app.journey?.screen().card?.nextEnabled))) throw new Error(`the card cannot go on at ${v}: add an answer for it, or end the walk before it`);
       for (let i = 0; i < 6; i++) {
@@ -176,7 +203,7 @@ function encode(marks: Mark[]): void {
     return m.t;
   };
   const from = Math.max(0, find(arg('--from', D.from)) - Number(arg('--pad', '0.3')));
-  const to = find(arg('--to', D.to)) - END_BEFORE_S;
+  const to = D.showTo && !flag('--to') ? find('end') : find(arg('--to', D.to)) - END_BEFORE_S;
   const out = resolve(REPO, arg('--out', D.out));
   mkdirSync(join(out, '..'), { recursive: true });
   const fps = arg('--fps', '12');
