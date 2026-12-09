@@ -11,6 +11,7 @@
 // The stills next to the GIF in docs/media/ are 2x screenshots of the rear-shifting tutorial: its intro and two cards:
 //   npm run shots -- --only road-stand --card intro,check-high-limit,check-cable-tension
 //   then scratch/shots/slow/road-stand-390x844/*.png, scaled to 520 px wide (ffmpeg -vf scale=520:-1:flags=lanczos).
+//   A changed picture gets a new file name: under the old one, caches (GitHub's image proxy) keep showing the old picture.
 //
 // Needs `dist/` (npm run build) and ffmpeg on the PATH. It opens a real (headed) Chrome window: headless WebGL is
 // drawn by the CPU and would be choppy on video. The recording and its timeline go to scratch/demo/ (git-ignored).
