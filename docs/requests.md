@@ -54,3 +54,10 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Problem: a link carries the whole recording (bike, facts, tools, every tap) as base64 JSON: 1,200 to 1,700 characters on the road-bike journey, long to paste into chats and bug reports.
 - Meanwhile: long links; they work.
 - Proposal: compress the JSON before base64 (e.g. deflate with `CompressionStream`), roughly 3 to 4 times shorter; a new link version, old links still decode.
+
+## R-13 The push hook refuses a worktree branch when the session started in the main checkout
+- 2026-12-08, the agent of `core/back-and-ends` (a subagent working in `.claude/worktrees/back-and-ends`). Schema change: no. Importance: 2
+- Needed for: every agent that works in a worktree from a session started at the repo root
+- Problem: `.claude/hooks/no-push-main.sh` reads the branch of the session's `cwd` (the main checkout, on `main`), not of the folder the push runs in, so `git push origin core/back-and-ends` from the worktree is refused as "a push while on main". The agent cannot push or open its pull request.
+- Meanwhile: the agent commits on its branch and the owner (or a session started inside the worktree) pushes.
+- Proposal: in the hook, take the folder from a leading `cd <dir> &&` or `git -C <dir>` when there is one (the regex already matches `-C`), and refuse only a push whose target is `main` or whose folder is on `main`.
