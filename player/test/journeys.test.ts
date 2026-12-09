@@ -9,7 +9,7 @@ import { memoryKV, Store, today } from '../src/engine/store.js';
 import { Content } from '../../core/content.js';
 import { todos } from '../../core/garage.js';
 import { check, content } from './bundle.js';
-import { begun, journey as begin, screensOf, walkProfile } from './helpers.js';
+import { begun, journey as begin, screensOf, walkProfile, worldOf, worldWith } from './helpers.js';
 
 describe('profile journeys in the player', () => {
   const cases = [...check.content!.profiles.values()].flatMap((p) => (p.def.journeys as any[]).map((j) => ({ p: p.def, j })));
@@ -18,7 +18,7 @@ describe('profile journeys in the player', () => {
     const id = (s: Screen) => (s.kind === 'card' ? `card ${s.card.id}` : s.kind);
     let peeks = 0;
     for (const { p, j } of cases) {
-      let last: { from: string; next: ReturnType<Journey['peekNext']> } | null = null;
+      let last: { from: string; next: ReturnType<Journey['peekNext']>[number] | null } | null = null;
       const got = walkProfile(content, p, j, (journey) => {
         const s = journey.screen();
         // What the last card's peek promised is where the owner arrived.
@@ -30,7 +30,7 @@ describe('profile journeys in the player', () => {
         last = null;
         if (s.kind !== 'card') return;
         const before = JSON.stringify([s, journey.canBack, journey.context(), journey.minutes, journey.garage()]);
-        const next = journey.peekNext();
+        const next = journey.peekNext()[0] ?? null;
         journey.peekBack();
         expect(JSON.stringify([journey.screen(), journey.canBack, journey.context(), journey.minutes, journey.garage()])).toBe(before);
         if (next) peeks++;
@@ -42,6 +42,52 @@ describe('profile journeys in the player', () => {
       expect(got.missing).toBeUndefined();
     }
     expect(peeks).toBeGreaterThan(20);
+  });
+
+  it('peeking along the path: a tutorial\'s cards ahead and behind are the ones Next and Back lead to, one after another', () => {
+    const p = check.content!.profiles.get('city-derailleur-no-stand')!.def;
+    const j = begin(content, worldOf(p), { tutorial: 'adjust-rear-shifting' });
+    j.answerFact('drive.shifting', 'mechanical');
+    j.answerFact('drive.barrel_adjuster', 'shifter');
+    j.keepSkip();
+    j.startTutorial();
+    j.choose('hold_bike', 'upside_down');
+    const id = (s: Screen) => (s.kind === 'card' ? `card ${s.card.id}` : s.kind);
+    const state = () => JSON.stringify([j.screen(), j.canBack, j.context(), j.garage()]);
+    const before = state();
+    const ahead = j.peekNext(Infinity);
+    expect(state()).toBe(before);
+    expect(ahead.every((x) => x.open)).toBe(true);
+    expect(j.peekNext(2).map((x) => id(x.screen))).toEqual(ahead.slice(0, 2).map((x) => id(x.screen)));
+    // Next, one card after another, leads to the very screens the peek listed, up to the end of the work.
+    const went: string[] = [];
+    for (let s = j.screen(); s.kind === 'card' && s.card.nextEnabled; s = j.screen()) {
+      j.next();
+      went.push(id(j.screen()));
+    }
+    expect(ahead.map((x) => id(x.screen))).toEqual(went);
+    expect(went.length).toBeGreaterThan(3);
+    // From the last card, Back leads card by card to the first, and on to the screen before the work.
+    j.backCard();
+    const last = state();
+    const behind = j.peekBack(Infinity);
+    expect(state()).toBe(last);
+    const back: string[] = [];
+    while (j.screen().kind === 'card' && j.canBack) {
+      j.backCard();
+      back.push(id(j.screen()));
+    }
+    expect(behind.map((x) => id(x.screen))).toEqual(back);
+    expect(back.at(-1)).toBe('choice');
+  });
+
+  it('peeking along the path in a diagnosis stops at the card that waits for its answer', () => {
+    const facts = { 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.rear_speeds': 11 };
+    const j = begin(content, worldWith({ facts }), { diagnosis: 'gears-shift-badly' });
+    expect(j.screen().kind).toBe('card');
+    expect(j.peekNext(Infinity).length).toBeLessThanOrEqual(1);
+    j.tap('straight');
+    expect(j.peekNext(Infinity).map((x) => x.open)).toEqual([true]);
   });
 
   it('covers a block, an unsafe exit, and a check not repeated after the diagnosis', () => {

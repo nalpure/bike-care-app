@@ -517,7 +517,7 @@ export class Journey {
     };
     try {
       fn(this);
-      return { screen: this.screen(), title: this.context().title, facts: { ...this.bike.facts } };
+      return this.here();
     } finally {
       this.st = JSON.parse(keep.st);
       this.bike = JSON.parse(keep.bike);
@@ -532,24 +532,55 @@ export class Journey {
     }
   }
 
-  /** The screen Back leads to from this card, or null when there is none or it is this card again. */
-  peekBack(): Peek | null {
-    const s = this.screen();
-    if (s.kind !== 'card' || !this.canBack) return null;
-    const p = this.peek((j) => j.backCard());
-    return p.screen.kind === 'card' && p.screen.card.id === s.card.id ? null : p;
+  /** What is on screen now, as a peek gives it. */
+  private here(): Peek {
+    return { screen: this.screen(), title: this.context().title, facts: { ...this.bike.facts } };
   }
 
   /**
-   * The screen after this card. `open`: Next leads there now. A card that still waits for an answer
-   * gives the card the answers that go on lead to (`open` false), when they all lead to the same
-   * one; when they lead to different cards (a diagnosis) it gives null.
+   * Up to `n` screens Back leads to from this card, one after another, nearest first: the cards before it, and the
+   * screen before the first card. Empty when there is none or Back stays on this card.
    */
-  peekNext(): (Peek & { open: boolean }) | null {
+  peekBack(n = 1): Peek[] {
+    const out: Peek[] = [];
     const s = this.screen();
-    if (s.kind !== 'card') return null;
+    if (s.kind !== 'card') return out;
+    this.peek((j) => {
+      for (let id = s.card.id; out.length < n && j.canBack;) {
+        j.backCard();
+        const t = j.screen();
+        if (t.kind === 'card' && t.card.id === id) break;
+        out.push(j.here());
+        if (t.kind !== 'card') break;
+        id = t.card.id;
+      }
+    });
+    return out;
+  }
+
+  /**
+   * Up to `n` screens Next leads to from this card, one after another, nearest first. It stops after a screen that
+   * is no card or a card that waits for its answer. `open`: Next leads there now. A card that still waits for an
+   * answer gives only the card the answers that go on lead to (`open` false), when they all lead to the same one;
+   * when they lead to different cards (a diagnosis) it gives none.
+   */
+  peekNext(n = 1): (Peek & { open: boolean })[] {
+    const s = this.screen();
+    if (s.kind !== 'card') return [];
     const card = s.card;
-    if (card.nextEnabled) return { ...this.peek((j) => j.next()), open: true };
+    if (card.nextEnabled) {
+      const out: (Peek & { open: boolean })[] = [];
+      this.peek((j) => {
+        for (let t = j.screen(); out.length < n && t.kind === 'card' && t.card.nextEnabled;) {
+          j.next();
+          const to = j.screen();
+          if (to.kind === 'card' && to.card.id === t.card.id) break;
+          out.push({ ...j.here(), open: true });
+          t = to;
+        }
+      });
+      return out;
+    }
     const found = new Map<string, Peek>();
     for (const b of card.buttons) {
       const p = this.peek((j) => {
@@ -559,7 +590,7 @@ export class Journey {
       });
       if (p.screen.kind === 'card' && p.screen.card.id !== card.id) found.set(p.screen.card.id, p);
     }
-    return found.size === 1 ? { ...[...found.values()][0], open: false } : null;
+    return found.size === 1 ? [{ ...[...found.values()][0], open: false }] : [];
   }
 
   // ------------------------------------------------------------ facts and the reader

@@ -378,19 +378,23 @@ export function toolSheet(app: App, id: string, close: () => void): HTMLElement 
 // ---------------------------------------------------------------- card column
 
 /**
- * The card column. The text box (one element for the whole app, `COL.guide`) scrolls through up to
- * three slots: the previous card above, the current card, and the next card below, each at least
- * as tall as the box and dimmed while it is not in view. The browser's own scrolling, with snap
- * points, moves between them: touch, touchpad, mouse wheel and keys alike, one card per gesture
- * (`scroll-snap-stop`). When the scroll comes to rest on a neighbour, the journey moves there
- * (`next`, `backCard`) and the column is filled again around the new card at the same place on
- * screen, so nothing jumps. A move made another way (the pager, a key, Back, an answer that goes on) fills
- * the column with the view where it was and then scrolls to the new card, so it looks the same.
+ * The card column. The text box (one element for the whole app, `COL.guide`) scrolls through slots: the cards
+ * before the current one above it, the current card, and the cards after it below, each at least as tall as the box
+ * and dimmed while it is not in view. A tutorial's column holds its whole path as far as it is known without a tap
+ * (owner, 2026-12-09), so quick swipes in a row never reach its end; a diagnosis and the routine check hold one
+ * card each way (they move on by an answer). The browser's own scrolling, with snap points, moves between them:
+ * touch, touchpad, mouse wheel and keys alike, one card per gesture (`scroll-snap-stop`). When the scroll comes to
+ * rest on a card k slots away, the journey moves k times (`next`, `backCard`) and the column is filled again around
+ * the new card at the same place on screen, so nothing jumps. A move made another way (the pager, a key, Back, an
+ * answer that goes on) fills the column with the view where it was and then scrolls to the new card.
  *
- * The neighbours come from `Journey.peekNext` and `peekBack`, so they are the very screens the
- * moves lead to. A card that still waits for an answer shows the top of the next card, which the
- * box does not stop on ('locked'): scrolling there springs back. Where the answers lead to
- * different cards (a diagnosis), nothing is shown below until the answer is given.
+ * Nothing writes the scroll position or replaces the slots while a finger is down (iOS scrolls outside the page
+ * then and loses such writes): a fill asked for then waits until the finger lifts and the scroll rests.
+ *
+ * The slots come from `Journey.peekNext` and `peekBack`, so they are the very screens the moves lead to. A card
+ * that still waits for an answer shows the top of the next card, which the box does not stop on ('locked'):
+ * scrolling there springs back. Where the answers lead to different cards (a diagnosis), nothing is shown below
+ * until the answer is given.
  *
  * The box stays in the page from card to card (`patchCard`): a touchpad gesture belongs to the
  * element it started on, and Chrome drops the rest of a gesture whose element was removed.
@@ -399,8 +403,12 @@ const COL = {
   guide: null as HTMLElement | null,
   /** where the view is: the slot at the top of the box, and how far into it */
   anchor: null as { key: string; offset: number } | null,
-  next: null as (() => void) | null,
-  back: null as (() => void) | null,
+  /** moves the journey k cards on (k > 0) or back (k < 0) */
+  go: null as ((k: number) => void) | null,
+  /** a finger is on the column */
+  touching: false,
+  /** a fill asked for while a finger was down: done at the next rest */
+  pending: null as (() => void) | null,
   timer: 0,
   /**
    * The column is scrolling to the new card by itself (after the pager, a key, Back or an answer that goes on).
@@ -408,10 +416,13 @@ const COL = {
    * the view still shows the card it came from, which would read as scrolling back to it.
    */
   moving: null as { to: number; until: number } | null,
-  /** the 3D view of each card in the column (none in text-only mode or for a screen that is no card) */
-  views: {} as Partial<Record<'prev' | 'cur' | 'next', StageView>>,
+  /**
+   * The 3D view of each card in the column, by its distance from the current card (`data-d`: -1 the card before,
+   * 1 the card after); none in text-only mode or for a screen that is no card.
+   */
+  views: new Map<number, StageView>(),
   /** which of them the 3D view shows */
-  shown: 'cur' as 'prev' | 'cur' | 'next',
+  shown: 0,
   stage: null as { show(v: StageView): void; playSolution(anims: any[]): void } | null,
   /** the current card's looping solution (a tutorial's picked fix), and which card and answer it is for */
   solution: null as any[] | null,
@@ -426,12 +437,11 @@ function guideEl(): HTMLElement {
   const g = h('div.guide');
   let raf = 0;
   let lastScroll = 0;
-  let touching = false;
   // Rest is the scrollend event, or (older Safari, or a touch the browser did not snap) a moment without scrolling.
   const restSoon = (ms: number) => {
     clearTimeout(COL.timer);
     COL.timer = window.setTimeout(() => {
-      if (touching) return;
+      if (COL.touching) return;
       if (performance.now() - lastScroll < ms - 20) restSoon(ms);
       else settle(g);
     }, ms);
@@ -443,17 +453,15 @@ function guideEl(): HTMLElement {
     if (!HAS_SCROLLEND) restSoon(180);
   }, { passive: true });
   g.addEventListener('scrollend', () => settle(g));
-  const lift = () => {
-    touching = false;
-    restSoon(350);
+  const lift = (e: Event) => {
+    COL.touching = (e as TouchEvent).touches.length > 0;
+    if (!COL.touching) restSoon(350);
   };
-  // A finger first finishes a snap still on its way (`finishSnap`). That can replace the element the touch started
-  // on, and the touch's end then goes only to that element, so the end is heard there.
-  g.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'touch') return;
-    touching = true;
+  // A touch's end goes to the element it started on, also when a new screen has taken that out of the page since,
+  // so the end is heard there.
+  g.addEventListener('touchstart', (e) => {
+    COL.touching = true;
     for (const ev of ['touchend', 'touchcancel']) e.target?.addEventListener(ev, lift, { once: true, passive: true });
-    finishSnap(g);
   }, { passive: true });
   // The user's own gesture takes over from the column's scroll, and stops the teaching nudge.
   for (const ev of ['wheel', 'pointerdown', 'keydown']) {
@@ -483,55 +491,51 @@ function noteView(g: HTMLElement): void {
   if (!COL.moving) showAhead(g);
 }
 
-type Role = 'prev' | 'cur' | 'next';
-
 /**
- * Where the scroll would come to rest if let go now: on the current card, or on a neighbour once
- * the view is nearer that one's resting place (the browser's snapping decides the same way). A
- * locked next card is never a resting place. `rest`: the scroll position it would rest at (a card
+ * Where the scroll would come to rest if let go now: the slot whose resting places are nearest (the browser's
+ * snapping decides the same way), on a tie the one nearer the current card. A locked card is never a resting
+ * place. `d`: its distance from the current card (`data-d`); `rest`: the scroll position it would rest at (a card
  * taller than the box rests anywhere from its top to its last resting place).
  */
-function ahead(g: HTMLElement): { role: Role; rest: number } | null {
-  const cur = g.querySelector<HTMLElement>(':scope > .cur');
-  if (!cur) return null;
+function ahead(g: HTMLElement): { d: number; rest: number } | null {
   const top = g.scrollTop;
   const room = g.clientHeight;
-  const end = cur.offsetTop + Math.max(0, cur.offsetHeight - room);
-  const prev = cur.previousElementSibling as HTMLElement | null;
-  const next = cur.nextElementSibling as HTMLElement | null;
-  if (top > end + 4) {
-    const go = next && !next.classList.contains('locked') && top - end > next.offsetTop - top;
-    return go ? { role: 'next', rest: next.offsetTop } : { role: 'cur', rest: end };
+  let best: { d: number; rest: number; far: number } | null = null;
+  for (const s of slotsOf(g)) {
+    if (s.classList.contains('locked')) continue;
+    const d = Number(s.dataset.d);
+    const rest = Math.min(Math.max(top, s.offsetTop), s.offsetTop + Math.max(0, s.offsetHeight - room));
+    const far = Math.abs(rest - top);
+    if (!best || far < best.far || (far === best.far && Math.abs(d) < Math.abs(best.d))) best = { d, rest, far };
   }
-  if (top < cur.offsetTop - 4) {
-    const prevEnd = prev ? prev.offsetTop + Math.max(0, prev.offsetHeight - room) : 0;
-    return prev && top - prevEnd < cur.offsetTop - top ? { role: 'prev', rest: prevEnd } : { role: 'cur', rest: cur.offsetTop };
-  }
-  return { role: 'cur', rest: top };
+  return best;
 }
 
 /**
- * The 3D view follows the scroll: as soon as letting go would land on a neighbour card, it shows
- * that card (camera, focus, animation), before the scroll has come to rest; back on the current
- * card, it shows that one again. The move itself waits for the rest; it then shows the same view,
- * so nothing restarts. A neighbour that is not a card leaves the view as it is.
+ * The 3D view follows the scroll: as soon as letting go would land on another card, it shows that
+ * card (camera, focus, animation), before the scroll has come to rest; back on the current card, it
+ * shows that one again. The move itself waits for the rest; it then shows the same view, so nothing
+ * restarts. A slot that is not a card leaves the view as it is.
  */
 function showAhead(g: HTMLElement): void {
   const a = ahead(g);
-  if (!a || a.role === COL.shown || !COL.stage) return;
-  const v = COL.views[a.role];
+  if (!a || a.d === COL.shown || !COL.stage) return;
+  const v = COL.views.get(a.d);
   if (!v) return;
-  COL.shown = a.role;
+  COL.shown = a.d;
   COL.stage.show(v);
-  if (a.role === 'cur' && COL.solution) COL.stage.playSolution(COL.solution);
+  if (a.d === 0 && COL.solution) COL.stage.playSolution(COL.solution);
 }
 
 /**
- * The scroll came to rest. On a neighbour (the browser's snapping normally leaves it right on
- * one): the journey moves there. Between resting places: back onto the current card.
+ * The scroll came to rest, with no finger down. A fill that waited for this comes first. On another card (the
+ * browser's snapping normally leaves it right on one): the journey moves there. Between resting places: back
+ * onto the current card.
  */
 function settle(g: HTMLElement): void {
-  if (!g.isConnected) return;
+  if (!g.isConnected || COL.touching) return;
+  const fill = COL.pending;
+  if (fill) return fill();
   const top = g.scrollTop;
   if (COL.moving) {
     if (Math.abs(top - COL.moving.to) > 4 && performance.now() < COL.moving.until) return;
@@ -540,38 +544,29 @@ function settle(g: HTMLElement): void {
   noteView(g);
   const a = ahead(g);
   if (!a) return;
-  if (a.role === 'next') COL.next?.();
-  else if (a.role === 'prev') COL.back?.();
-  else if (a.rest !== top) g.scrollTo({ top: a.rest, behavior: reduceMotion() ? 'auto' : 'smooth' });
+  if (a.d !== 0) COL.go?.(a.d);
+  else if (Math.abs(a.rest - top) > 4) g.scrollTo({ top: a.rest, behavior: reduceMotion() ? 'auto' : 'smooth' });
 }
 
 /**
- * A finger touches the column while it is still on its way to a resting place (the browser's snap, or the column's
- * own scroll): it gets there at once, and the journey moves if that is a neighbour, so this swipe already goes on
- * to the card after (owner, 2026-12-09). Without this the swipe could not pass the neighbour it was heading for.
+ * Puts the slots in the box: the view stays where it was, then moves on to the current card (at once when
+ * `instant`). While a finger is down it waits for the next rest (`settle`).
  */
-function finishSnap(g: HTMLElement): void {
-  if (!g.isConnected) return;
-  if (COL.moving) {
-    g.scrollTop = COL.moving.to;
-    COL.moving = null;
-    noteView(g);
+function fillColumn(g: HTMLElement, list: HTMLElement[], views: Map<number, StageView>, instant: boolean): void {
+  if (COL.touching && g.isConnected) {
+    COL.pending = () => fillColumn(g, list, views, instant);
     return;
   }
-  const a = ahead(g);
-  // Already on a neighbour but not yet moved there (Safari has no scrollend, so the rest comes a moment later): move.
-  if (!a || (a.role === 'cur' && Math.abs(a.rest - g.scrollTop) < 2)) return;
-  g.scrollTop = a.rest;
-  settle(g);
-}
-
-/** Puts the slots in the box: the view stays where it was, then moves on to the current card (at once when `instant`). */
-function fillColumn(g: HTMLElement, list: HTMLElement[], curKey: string, instant: boolean): void {
+  COL.pending = null;
+  COL.views = views;
+  COL.shown = 0;
   const was = COL.anchor;
   g.replaceChildren(...list);
   const place = () => {
-    const cur = list.find((s) => s.dataset.key === curKey)!;
-    const from = was ? list.find((s) => s.dataset.key === was.key) : undefined;
+    const cur = list.find((s) => s.dataset.d === '0')!;
+    // A card that comes twice in the column is taken where it is nearest to the current card.
+    const dist = (s: HTMLElement) => Math.abs(Number(s.dataset.d));
+    const from = was ? list.filter((s) => s.dataset.key === was.key).sort((a, b) => dist(a) - dist(b))[0] : undefined;
     if (from && from !== cur && !instant && !from.classList.contains('locked')) {
       COL.moving = { to: cur.offsetTop, until: performance.now() + 1500 };
       g.scrollTop = from.offsetTop + was!.offset;
@@ -586,16 +581,18 @@ function fillColumn(g: HTMLElement, list: HTMLElement[], curKey: string, instant
   else queueMicrotask(place);
 }
 
-function slot(key: string, role: 'prev' | 'cur' | 'next', content: HTMLElement[], locked = false): HTMLElement {
-  return h(`div.slot.${role}${role === 'cur' ? '.lit' : ''}${locked ? '.locked' : ''}`, {
-    'data-key': key, inert: role !== 'cur', 'aria-hidden': role !== 'cur' ? 'true' : undefined,
+/** A slot of the column, `d` cards from the current one (negative: before it); its role names that for CSS and tests. */
+function slot(key: string, d: number, content: HTMLElement[], locked = false): HTMLElement {
+  const role = d < 0 ? 'prev' : d > 0 ? 'next' : 'cur';
+  return h(`div.slot.${role}${d === 0 ? '.lit' : ''}${locked ? '.locked' : ''}`, {
+    'data-key': key, 'data-d': String(d), inert: d !== 0, 'aria-hidden': d !== 0 ? 'true' : undefined,
   }, content);
 }
 
 const cardKey = (c: Card) => `card:${c.flow}:${c.id}`;
 
-/** A neighbour as it will look: a card, or the heading of the screen after it. No test ids, no actions. */
-function peekSlot(app: App, p: Peek, role: 'prev' | 'next', locked = false): HTMLElement {
+/** Another screen of the path as it will look: a card, or the heading of a screen that is no card. No test ids, no actions. */
+function peekSlot(app: App, p: Peek, d: number, locked = false): HTMLElement {
   const s = p.screen;
   let body: HTMLElement;
   let key: string;
@@ -608,7 +605,7 @@ function peekSlot(app: App, p: Peek, role: 'prev' | 'next', locked = false): HTM
     key = `screen:${s.kind}:${title}`;
   }
   for (const x of [body, ...body.querySelectorAll('[data-test]')]) x.removeAttribute('data-test');
-  return slot(key, role, locked ? [h('div.lockhint', 'Answer above to go on'), body] : [body], locked);
+  return slot(key, d, locked ? [h('div.lockhint', 'Answer above to go on'), body] : [body], locked);
 }
 
 /**
@@ -868,13 +865,19 @@ function cardParts(app: App, j: Journey, card: Card): CardParts {
   // left before the next card came (Back, close): the moment ends
   if (OK.key && OK.key !== key) endOk();
   const confirming = OK.key === key && card.chosen !== undefined;
-  const prev = j.peekBack();
-  const next = j.peekNext();
-  const viewOf = (p: Peek | null) => (p?.screen.kind === 'card' ? stageView(app, p.screen.card, p.facts) : undefined);
-  COL.views = textOnly ? {} : { prev: viewOf(prev), cur: stageView(app, card, j.bikeFacts), next: next?.open ? viewOf(next) : undefined };
-  COL.shown = 'cur';
+  // A tutorial's whole path, as far as it is known without a tap (owner, 2026-12-09); one card each way elsewhere.
+  const far = card.flowKind === 'tutorial' ? Infinity : 1;
+  const before = j.peekBack(far);
+  const after = j.peekNext(far);
+  const next = after[0];
+  const views = new Map<number, StageView>();
+  if (!textOnly) {
+    views.set(0, stageView(app, card, j.bikeFacts));
+    before.forEach((p, i) => p.screen.kind === 'card' && views.set(-1 - i, stageView(app, p.screen.card, p.facts)));
+    after.forEach((p, i) => p.open && p.screen.kind === 'card' && views.set(1 + i, stageView(app, p.screen.card, p.facts)));
+  }
   COL.stage = textOnly ? null : app.stage;
-  if (COL.views.cur) app.stage.show(COL.views.cur);
+  if (!textOnly) app.stage.show(views.get(0)!);
   // Solutions play by themselves (owner, 2026-12-09; R2TutFixing): a picked answer's solution loops in the 3D view
   // while the card shows it, from the pick on and again when the card is come back to; not restarted by a screen update.
   const sol = !textOnly && card.chosen !== undefined && card.solution?.length ? card.solution : null;
@@ -911,20 +914,22 @@ function cardParts(app: App, j: Journey, card: Card): CardParts {
   };
 
   const list = [
-    prev ? peekSlot(app, prev, 'prev') : null,
-    slot(key, 'cur', [cardBody(app, card, { tap, textOnly, confirming, left: checksLeft(j, card) })]),
-    next ? peekSlot(app, next, 'next', !next.open) : null,
-  ].filter((x): x is HTMLElement => !!x);
-  COL.next = () => {
+    ...before.map((p, i) => peekSlot(app, p, -1 - i)).reverse(),
+    slot(key, 0, [cardBody(app, card, { tap, textOnly, confirming, left: checksLeft(j, card) })]),
+    ...after.map((p, i) => peekSlot(app, p, 1 + i, !p.open)),
+  ];
+  // Resting k cards away moves the journey k times, as k swipes one by one would.
+  COL.go = (k) => {
     taught(app);
-    app.act((x) => x.next(), 'next');
-  };
-  COL.back = () => {
-    taught(app);
-    app.act((x) => x.backCard(), 'back');
+    app.act((x) => {
+      for (let i = 0; i < Math.abs(k) && x.screen().kind === 'card'; i++) {
+        if (k > 0) x.next();
+        else x.backCard();
+      }
+    }, k > 0 ? 'next' : 'back');
   };
   const g = guideEl();
-  fillColumn(g, list, key, app.instant);
+  fillColumn(g, list, views, app.instant);
   // Taught once (owner, 2026-12-09; R2SwipeTeach): until the first move on this device, on a card that can go on, the
   // card nudges up to show the top of the next one (.guide.nudging), with a touch dot and the hint; with a mouse the
   // hint says scroll and there is no dot (styles.css). A touch or the wheel stops the nudge (`guideEl`).
