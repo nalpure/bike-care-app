@@ -12,8 +12,8 @@ A phone app that helps a beginner find out what is wrong with their bike and fix
 
 <p align="center">
   <img src="docs/media/intro-rear-gears.png" width="250" alt="The intro of the tutorial Adjust the rear gears: 20 to 30 minutes, 10 steps, difficulty 2 of 3, and a Start button">
-  <img src="docs/media/step-limit-screw.png" width="250" alt="Setting the outer limit: a close-up of the derailleur, with the upper wheel and the chain marked in colour">
-  <img src="docs/media/step-cable-tension.png" width="250" alt="Setting the cable tension: the chain marked in colour from the sprockets to the chainring">
+  <img src="docs/media/card-limit-screw.png" width="250" alt="Setting the outer limit: a close-up of the derailleur, with the upper wheel and the chain marked in colour">
+  <img src="docs/media/card-cable-tension.png" width="250" alt="Setting the cable tension: the chain marked in colour from the sprockets to the chainring">
 </p>
 
 ## What it does
