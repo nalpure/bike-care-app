@@ -28,7 +28,6 @@ import { FIT_VIEWS, previewPose, viewPose, type ViewPose } from './views.js';
 import { reduceMotion, ViewScene } from './view.js';
 
 const nowS = () => performance.now() / 1000;
-const ICON_REPLAY = 'M3 12a9 9 0 1 0 3-6.7|M3 4v5h5';
 const ICON_EXPAND = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';
 const ICON_CLOSE = 'M6 6l12 12|M18 6L6 18';
 
@@ -156,8 +155,8 @@ export class ThreeStage implements Stage {
     this.el = h('section.stage.stage3d', { 'aria-label': '3D view of the bike', 'data-test': 'stage' },
       this.canvas, this.noglEl, this.tagsEl, this.ptag, this.capEl, this.noteEl,
       h('div.pfabs', this.pfull),
+      // only Full screen (owner, 2026-12-09: no replay button)
       h('div.fabs',
-        h('button.fab', { 'aria-label': 'Replay animation', 'data-test': 'replay', onclick: () => this.replay() }, icon(ICON_REPLAY)),
         h('button.fab', { 'aria-label': 'Explore in 3D', 'data-test': 'explore', onclick: () => this.enterExplore() }, icon(ICON_EXPAND)),
       ),
       h('div.xui.xtop',

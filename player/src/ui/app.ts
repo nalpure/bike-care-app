@@ -10,7 +10,7 @@ import type { Bike, Finding } from '../../../core/garage.js';
 import { today, type Store } from '../engine/store.js';
 import { h, icon, ICON } from '../dom.js';
 import { currentLink } from './dev.js';
-import { patchCard, renderJourney, toolSheet } from './flow.js';
+import { answerSheet, moveCard, patchCard, renderJourney, toolSheet } from './flow.js';
 import { endPreview, renderBike } from './bike.js';
 import { renderDoor, renderGarage, renderHome, renderNotes, renderShopTab, type DoorKind } from './home.js';
 import { placeSoon, assistantButton } from './assistant.js';
@@ -40,6 +40,8 @@ type Overlay =
   | { k: 'help' }
   /** what a tool is and what else works: the i on a tile of the tools screen (owner, 2026-12-08) */
   | { k: 'tool'; id: string }
+  /** a tutorial card's problem answers, opened by its chip (owner, 2026-12-09; `answerSheet` in flow.ts) */
+  | { k: 'answers' }
   /** a warning before something that cannot be undone; `plain`: the ok button is not red (stopping, not deleting) */
   | { k: 'confirm'; title: string; text: string; ok: string; cancel?: string; plain?: boolean; run: () => void };
 
@@ -120,7 +122,7 @@ export class App {
   /** set while a move should show the new card at once, without the card column's scroll */
   instant = false;
 
-  /** A card move (Next, Back, the arrow keys). The card column scrolls to the new card by itself (`ui/flow.ts`). */
+  /** A card move (the mouse's pager, the keys, Back). The card column scrolls to the new card by itself (`ui/flow.ts`). */
   advance(fn: (j: Journey) => void, dir: 'next' | 'back'): void {
     this.act(fn, dir);
   }
@@ -324,16 +326,15 @@ export class App {
     if (this.view.k !== 'journey' || !this.journey) return;
     const target = e.target as HTMLElement;
     if (target && /^(INPUT|TEXTAREA)$/.test(target.tagName)) return;
-    const s = this.journey.screen();
-    if (s.kind !== 'card') return;
-    if (e.key === 'ArrowRight' && s.card.nextEnabled) {
-      e.preventDefault();
-      this.advance((j) => j.next(), 'next');
-    }
-    if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      this.back();
-    }
+    if (this.journey.screen().kind !== 'card' || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Between cards (owner, 2026-12-09; the pager's tooltips name these keys): down, Space, Page Down and right go
+    // on, up, Page Up and left go back, one card per press (the rest of a tall card first). The app moves, not the
+    // browser's own scrolling, so a press never counts twice. Space on a button still presses it.
+    const on = ['ArrowDown', 'PageDown', 'ArrowRight'].includes(e.key) || (e.key === ' ' && !/^(BUTTON|A|SELECT)$/.test(target?.tagName ?? ''));
+    const back = ['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key);
+    if (!on && !back) return;
+    e.preventDefault();
+    if (!e.repeat) moveCard(this, on ? 1 : -1);
   }
 
   // ------------------------------------------------------------ render
@@ -513,6 +514,7 @@ export class App {
     }
     if (o.k === 'help') return modal(this.helpSheet());
     if (o.k === 'tool') return modal(toolSheet(this, o.id, this.closeOverlay));
+    if (o.k === 'answers') return modal(answerSheet(this) ?? h('div.card', h('button.btn', { onclick: this.closeOverlay }, 'Close')));
     // feedback
     const ctx = this.journey?.context() ?? { facts: {}, state: [], path: [] };
     const ta = h('textarea.text', { placeholder: 'What is unclear, wrong or missing here?', 'aria-label': 'Your note', 'data-test': 'note-text' }) as HTMLTextAreaElement;

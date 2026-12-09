@@ -504,7 +504,7 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);
-    return { id, ending: 'crashed', expected: 'ok', error: String(e?.message ?? e).split('\n')[0] };
+    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
   } finally {
     await ctx.close();
   }
@@ -548,7 +548,7 @@ async function twoViews(browser: import('playwright').Browser): Promise<Result> 
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);
-    return { id, ending: 'crashed', expected: 'ok', error: String(e?.message ?? e).split('\n')[0] };
+    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
   } finally {
     await ctx.close();
   }
@@ -653,7 +653,7 @@ async function link(browser: import('playwright').Browser): Promise<Result> {
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);
-    return { id, ending: 'crashed', expected: 'ok', error: String(e?.message ?? e).split('\n')[0] };
+    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
   } finally {
     await ctx.close();
   }
@@ -728,6 +728,8 @@ async function tutorial(browser: import('playwright').Browser): Promise<Result> 
     expect(await sheet.locator('[data-test^="btn-"]').count() === card.buttons.length && await sheet.locator('[data-test="answer-clear"]').count() === 1, 'the sheet does not hold every answer and "None of these"');
     await page.screenshot({ path: join(dir, '02-sheet.png') });
     const pick = card.buttons[0];
+    // a solution plays once the bike is drawn (software WebGL here takes a few seconds)
+    await page.waitForFunction(() => !!(window as any).__app.stage.v?.model, null, { timeout: 20000 });
     await sheet.locator(`[data-test="btn-${pick.id}"]`).click();
     const picked = await cardNow(page);
     expect(await page.locator('.modal').count() === 0, 'picking an answer did not close the sheet');
@@ -757,10 +759,16 @@ async function tutorial(browser: import('playwright').Browser): Promise<Result> 
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);
-    return { id, ending: 'crashed', expected: 'ok', error: String(e?.message ?? e).split('\n')[0] };
+    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
   } finally {
     await ctx.close();
   }
+}
+
+/** A crash's first line and where in this file it happened. */
+function crashed(e: any): string {
+  const at = String(e?.stack ?? '').split('\n').find((l) => /run\.ts:\d+/.test(l))?.match(/run\.ts:\d+/)?.[0];
+  return `${String(e?.message ?? e).split('\n')[0]}${at ? ` (${at})` : ''}`;
 }
 
 async function shot_fail(page: Page, dir: string): Promise<void> {
