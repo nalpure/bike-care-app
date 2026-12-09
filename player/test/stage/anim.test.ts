@@ -191,6 +191,21 @@ describe('views and animations', () => {
     }
   });
 
+  it('park-at-wall repeats by itself: leans in, holds about 2 s, eases back upright, no jump at the restart (owner, 2026-12-09)', () => {
+    const an = makeAnim({ clip: 'park-at-wall', caption: 'x' }, ctxFor(m))!;
+    const k = (t: number) => an.frame(t).pose!.k;
+    expect(an.once).toBeUndefined();
+    expect(k(0)).toBe(0);
+    expect(k(1.6)).toBe(1);
+    for (const t of [2.5, 3.5]) expect(k(t), `held at ${t}`).toBe(1);
+    expect(an.duration).toBeGreaterThan(1.6 + 2);
+    expect(k(an.duration)).toBeCloseTo(0, 6);
+    // the lean moves a little at a time all the way round, the restart included
+    for (let t = 0.05; t <= an.duration + 1e-9; t += 0.05) expect(Math.abs(k(t) - k(t - 0.05)), `at ${t.toFixed(2)} s`).toBeLessThan(0.15);
+    // the camera stays where it is: only the bike moves
+    expect(an.frame(0).cam).toEqual(an.frame(an.duration).cam);
+  });
+
   it('a motion on the whole bike goes from how it was held to how it is held now', () => {
     const an = makeAnim({ target: 'bike', motion: 'rotate', caption: 'x' }, { ...ctxFor(m), poseBefore: 'upside_down', pose: 'ground' })!;
     expect(an.frame(0).pose).toEqual({ from: 'upside_down', to: 'ground', k: 0 });

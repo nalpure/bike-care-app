@@ -37,6 +37,8 @@
   --on-kind: var(--c-bg);
   --bad: var(--c-danger);
   --on-bad: var(--c-bg);
+  /* the dark over the screen while a good answer's check flies (the design board R2OkCollect's scrim, owner 2026-12-09) */
+  --scrim: rgba(6,8,10,.8);
   /* 3D view: background, outlines a clip draws */
   --stage: var(--c-bg);
   --stage2: var(--c-surface);

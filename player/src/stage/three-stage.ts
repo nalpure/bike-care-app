@@ -741,7 +741,7 @@ export class ThreeStage implements Stage {
     if (!p?.anim) return { play: p, t: 0 };
     const d = p.anim.duration;
     const t = this.heldT ?? now - this.t0;
-    return { play: p, t: p.anim.once ? Math.min(Math.max(0, t), d) : ((t % d) + d) % d };
+    return { play: p, t: ((t % d) + d) % d };
   }
 
   /**

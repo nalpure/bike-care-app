@@ -116,10 +116,8 @@ export function partColour(fr: Frame, part: string, pick?: BarrelPick): Colour |
 }
 
 export interface Anim {
-  /** one loop, in seconds */
+  /** one loop, in seconds; the stage plays it again and again (a clip that plays once holds and returns inside it: HOLD, BACK) */
   duration: number;
-  /** plays once and then stays on its last frame (Replay starts it again), instead of looping */
-  once?: boolean;
   frame(t: number): Frame;
 }
 
@@ -167,6 +165,12 @@ export const PEDAL = 2.1;
 export const CRANK_SPIN = 1.3;
 /** the most the rear wheel is drawn to turn in one picture (rad): below half the spokes' repeat (0.175 rad) */
 export const WHEEL_MAX_STEP = 0.12;
+/**
+ * A clip that plays once and has no Replay button (owner, 2026-12-09) repeats by itself: after its last frame it holds
+ * for HOLD s, eases back over BACK s to its first frame, and starts again. Both are part of the clip's `duration`.
+ */
+export const HOLD = 2;
+export const BACK = 1.3;
 
 /**
  * How far the wheel is drawn to turn in one picture of length dt at a turn rate (rad/s). A drawing rule against
@@ -296,23 +300,32 @@ export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
 
     case 'barrel-tour': {
       // Where to look for the barrel adjuster: both barrels marked, the camera close on the derailleur's, then
-      // along the gear cable to the front one (on the shifter, or behind a drop bar), and it stays there.
+      // along the gear cable to the front one (on the shifter, or behind a drop bar), holds there for HOLD s, then
+      // the camera flies straight back to the first one and it starts again (no Replay button, owner 2026-12-09).
       const route = tourRoute(ctx.route);
       const from = barrelClose(spec, 'rear_barrel');
       const to = barrelClose(spec, 'front_barrel');
       const colour = { rear_barrel: 'focus', front_barrel: 'focus' } as const;
+      const back = TOUR.end + HOLD;
+      // the flight back is eased, so its top speed is 1.5 times the average: 1 bike unit a second at most
+      const fly = Math.max(BACK, 1.5 * Math.hypot(...(from.p.map((x, i) => x - to.p[i]) as V3)));
       return {
-        duration: TOUR.end,
-        once: true,
-        frame: (t) => ({ cam: tourCam(route, from, to, t), colour }),
+        duration: back + fly,
+        frame: (t) => {
+          const c = tourCam(route, from, to, Math.min(t, TOUR.end));
+          const k = ramp(t, back, back + fly);
+          const mix = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+          return { cam: k > 0 ? { p: mix(c.p, from.p), t: mix(c.t, from.t) } : c, colour };
+        },
       };
     }
 
     case 'park-at-wall': {
       // The bike leans on a wall at its rear tyre and the bar turns towards the wall (pose 'parked', park.ts), seen
-      // from the drive side, behind and above. It stays there; when the clip stops, the bike eases back upright.
+      // from the drive side, behind and above. It holds there for HOLD s, eases back upright and leans again.
       const cam = parkCam(spec);
-      return { duration: 1.6, once: true, frame: (t) => ({ pose: { from: ctx.pose, to: 'parked', k: ramp(t, 0.3, 1.6) }, cam }) };
+      const back = 1.6 + HOLD;
+      return { duration: back + BACK, frame: (t) => ({ pose: { from: ctx.pose, to: 'parked', k: ramp(t, 0.3, 1.6) - ramp(t, back, back + BACK) }, cam }) };
     }
   }
   return undefined;
@@ -332,7 +345,7 @@ function throughGears(n: number): { duration: number; gearAt: (t: number) => num
   };
 }
 
-/** The barrel tour's timing (s): close on the derailleur's barrel until `go`, along the cable until `arrive`, then close on the front one. */
+/** The barrel tour's timing (s): close on the derailleur's barrel until `go`, along the cable until `arrive`, then close on the front one until `end`. */
 export const TOUR = { go: 1.6, leave: 3.0, near: 6.0, arrive: 8.2, end: 9.7 };
 /** How far the camera follows the cable from (bike units), and from which side: the drive side, a little behind and above. */
 const TOUR_DIST = 1.0;
