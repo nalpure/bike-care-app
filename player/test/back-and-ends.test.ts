@@ -112,6 +112,14 @@ describe('the routine check after a problem answer', () => {
     expect(s.kind === 'todo' && { looked: s.looked, unchecked: s.unchecked, items: s.items.length }).toEqual({ looked: 3, unchecked: [], items: 1 });
   });
 
+  it('names the to-do the problem answer makes: its job and urgency (R2Finding)', () => {
+    const j = atProblem();
+    expect((card(j.screen()) as any)?.chosenLead).toEqual({ job: 'chain-care', urgency: 'soon' });
+    const fine = journey(content, worldWith(bike), { check: 'routine-check' });
+    fine.tap('straight');
+    expect((card(fine.screen()) as any)?.chosenLead).toBeUndefined();
+  });
+
   it('continues by default: Next goes on to the next check', () => {
     const j = atProblem();
     j.next();
