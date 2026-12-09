@@ -110,8 +110,8 @@ export interface Card {
   canBack: boolean;
   /** 0..1; going on never lowers it, Back takes it back to what that card showed */
   progress: number;
-  /** "3 of 9" over the user's own path */
-  position?: { n: number; of: number };
+  /** "3 of 9" over the user's own path; in the routine check `bad` lists the `n` of the earlier checks answered with a problem */
+  position?: { n: number; of: number; bad?: number[] };
   warnings: string[];
   /** session state labels (what is apart or not ready to ride) after this card; the assistant's context */
   labels: string[];
@@ -212,7 +212,8 @@ interface TutState {
 
 type Stage =
   | { k: 'diag'; id: string; params: Record<string, string>; i: number; tap?: string; started: boolean }
-  | { k: 'routine'; id: string; i: number; tap?: string; made: number; looked?: number }
+  /** bad: the `n` of each check gone past with a problem answer (part of the state, so Back takes it back) */
+  | { k: 'routine'; id: string; i: number; tap?: string; made: number; looked?: number; bad?: number[] }
   /** hit: the check and state of a diagnosis that found the cause */
   | { k: 'job'; job: string; urgency?: string; params: Record<string, string>; hit?: { inspection: string; state: string } }
   | { k: 'tut'; t: TutState }
@@ -1030,7 +1031,7 @@ export class Journey {
       kind: 'card',
       card: this.inspectionCard('routine', s.id, it.def, it.key, (it.pos ? { pos: it.pos } : {}) as Record<string, string>, s.tap, it.leads, {
         progress: s.i / shown,
-        position: { n: s.i + 1, of: shown },
+        position: { n: s.i + 1, of: shown, bad: s.bad ?? [] },
       }),
     };
   }
@@ -1046,6 +1047,8 @@ export class Journey {
     this.recordFinding(it.inspect, s.tap, it.pos, lead, s.id);
     if (!it.pos) this.session.answers[it.key] = s.tap;
     if (lead) s.made++;
+    // the same test as the card's chosenTone 'bad', so a segment that showed red stays red
+    if (it.leads[s.tap]) s.bad = [...(s.bad ?? []), s.i + 1];
     s.looked = (s.looked ?? 0) + 1;
     s.i++;
     s.tap = undefined;
