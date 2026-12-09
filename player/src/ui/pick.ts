@@ -6,7 +6,7 @@ import { bikeTitle, formFacts, lookupBike, numberProblem, type BikeForm } from '
 import type { Start } from '../../../core/journey.js';
 import type { App, View } from './app.js';
 import { h, icon, ICON } from '../dom.js';
-import { bikeSummary } from './home.js';
+import { bikeSummary, thumb } from './home.js';
 
 export type PickStep =
   | { k: 'list' }
@@ -35,11 +35,19 @@ function head(app: App, v: PickView, title: string, back: () => void): HTMLEleme
   );
 }
 
+/** The list on Care the flow was chosen from; a to-do item starts on its bike and never shows the picker. */
+function doorOf(start: Start): View {
+  if ('diagnosis' in start) return { k: 'door', kind: 'diagnosis' };
+  if ('tutorial' in start) return { k: 'door', kind: 'tutorial' };
+  if ('check' in start) return { k: 'door', kind: 'routine' };
+  return { k: 'home' };
+}
+
 /** What the back arrow does on each step; the edge swipe and the browser's back do the same. */
 export function pickBack(app: App, v: PickView): void {
   const step = v.step;
   const to = (s: PickStep) => app.go({ ...v, step: s });
-  if (step.k === 'list') app.go({ k: 'home' });
+  if (step.k === 'list') app.go(doorOf(v.start));
   else if (step.k === 'unknown') to({ k: 'list' });
   else if (step.k === 'form') to({ k: 'unknown' });
   else to({ k: 'form', form: step.form });
@@ -53,10 +61,11 @@ export function renderPick(app: App, v: PickView): HTMLElement {
 
   if (step.k === 'list') {
     const bikes = app.store.garage();
-    return screen('Which bike?', () => app.go({ k: 'home' }), [
+    return screen('Which bike?', () => app.go(doorOf(v.start)), [
       h('h1.h2q', 'Which bike is it?'),
       bikes.length
-        ? h('ul.list', bikes.map((b) => h('li', h('button.li', { 'data-test': `pick-${b.id}`, onclick: () => app.run(v.start, b, {}, v) },
+        ? h('ul.list.pickbikes', bikes.map((b) => h('li', h('button.li', { 'data-test': `pick-${b.id}`, onclick: () => app.run(v.start, b, {}, v) },
+          thumb(app, b),
           h('span.tx', h('b', b.name), h('span', bikeSummary(app, b))),
         ))))
         : h('p.lead', 'Your garage is empty.'),

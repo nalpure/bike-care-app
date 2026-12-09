@@ -88,6 +88,7 @@ async function swipe(page: Page, from: [number, number], to: [number, number]): 
 async function walk(page: Page, p: any, j: any, shotDir: string): Promise<{ ending: string; error?: string }> {
   let n = 0;
   const shot = async (name: string) => page.screenshot({ path: join(shotDir, `${String(++n).padStart(2, '0')}-${name.replace(/[^a-z0-9-]+/gi, '_')}.png`) });
+  await click(page, 'door-diagnosis');
   await click(page, `diagnosis-${j.start.diagnosis}`);
   await shot('pick');
   await click(page, `pick-${p.id}`);
@@ -203,12 +204,47 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     const expect = (ok: boolean, what: string) => ok || errors.push(what);
     const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
 
-    // The repair menu (owner, 2026-12-07): three doors, the check, the symptoms, the guides, each in its kind's colour.
+    // Care, the first tab (owner, 2026-12-08): a heart with a pulse that beats while Care is open (not with reduced motion).
+    const careTab = page.locator('.tabbar button[aria-current="page"]');
+    expect((await careTab.textContent())?.trim() === 'Care', `the first tab is not Care (${await careTab.textContent()})`);
+    const beat = () => page.evaluate(() => getComputedStyle(document.querySelector('.tabbar button[aria-current="page"] svg')!).animationName);
+    expect(await beat() === 'none', 'the heart beats with reduced motion');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await beat() !== 'none', 'the heart on the Care tab does not beat');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // Home: the to-do list, then three door rows, each in its kind's colour, each leading to its own list.
     const doors = await page.evaluate(() => [...document.querySelectorAll('.door')].map((d) => (d as HTMLElement).dataset.kind).join(','));
-    expect(doors === 'routine,diagnosis,tutorial', `the repair menu's doors are not check, symptoms, guides (${doors})`);
-    expect(await page.locator('.symptoms [data-test^="diagnosis-"]').count() > 0, 'no symptoms on the repair menu');
-    expect(await page.locator('[data-test^="tutorial-"]').first().isVisible(), 'the guides are not shown on the repair menu');
+    expect(doors === 'routine,diagnosis,tutorial', `the doors on Care are not check, symptoms, guides (${doors})`);
+    expect(await page.locator('[data-test^="diagnosis-"], [data-test^="tutorial-"], [data-test="routine"]').count() === 0, 'Care shows the flows themselves, not the doors to them');
+    const todoFirst = await page.evaluate(() => {
+      const t = document.querySelector('[data-test="todo-block"]'), d = document.querySelector('.door');
+      return !t || !!(t.compareDocumentPosition(d!) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(todoFirst, 'the to-do list is not above the doors');
     await shot('01-menu');
+    // Door 1: the routine check keeps its name; its entry reads "Quick check" (owner, 2026-12-08).
+    await click(page, 'door-routine');
+    // (a door that opens nothing stops the test here: every step below needs the door's list)
+    if (await view(page) !== 'door:routine') throw new Error(`the check's door does not open its list (${await view(page)}); ${errors.join('; ')}`);
+    expect((await page.locator('[data-test="kind-chip"]').textContent())?.trim() === 'Routine check', 'the check\'s list is not marked "Routine check"');
+    expect((await page.locator('[data-test="routine"] b').textContent())?.trim() === 'Quick check', 'the routine check\'s entry is not "Quick check"');
+    await shot('01b-door-routine');
+    await click(page, 'back');
+    expect(await view(page) === 'home', `Back on a door's list does not go home (${await view(page)})`);
+    await click(page, 'door-tutorial');
+    expect(await page.locator('[data-test^="tutorial-"]').count() > 0, 'the guides\' door lists no guide');
+    await click(page, 'back');
+    await click(page, 'door-diagnosis');
+    expect(await page.locator('[data-test^="diagnosis-"]').count() > 0, 'the symptoms\' door lists no symptom');
+    await shot('01c-door-diagnosis');
+    // Which bike is it: every garage bike with its picture; Back returns to the door's list.
+    await click(page, 'diagnosis-gears-shift-badly');
+    const pics = await page.evaluate(() => [...document.querySelectorAll('[data-test^="pick-"]:not([data-test="pick-unknown"])')].map((b) => !!b.querySelector('img.thumb')));
+    expect(pics.length > 0 && pics.every(Boolean), `not every bike on "Which bike is it?" has a picture (${pics})`);
+    await shot('01d-pick');
+    await click(page, 'back');
+    expect(await view(page) === 'door:diagnosis', `Back on "Which bike is it?" does not return to the door's list (${await view(page)})`);
+    await click(page, 'back');
     // Care is the app's own colour (owner, 2026-12-08): its buttons are tinted, never a solid fill, with the label in Care.
     const care = (sel: string) => page.evaluate((sel) => {
       const el = document.querySelector<HTMLElement>(sel);
@@ -247,7 +283,8 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect(!addBike, `not a tinted button in the Care colour: ${addBike}`);
 
     // A card: the text box is a column of cards (ui/flow.ts). Swipe up for the next step; the 3D view does not count.
-    await page.locator('.tabbar button', { hasText: 'Repair' }).click();
+    await page.locator('.tabbar button', { hasText: 'Care' }).click();
+    await click(page, 'door-diagnosis');
     await click(page, 'diagnosis-gears-shift-badly');
     await click(page, 'pick-road-bike-stand');
     // Every flow opens with its intro (owner, 2026-12-07), in the flow's colour.
@@ -412,10 +449,12 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     await swipe(page, [4, 400], [280, 410]);
     expect(await view(page) === 'pick:list', `the edge swipe on the intro did not leave it (${await view(page)})`);
     await swipe(page, [4, 400], [280, 410]);
-    expect(await view(page) === 'home', `the edge swipe on the bike choice did not lead home (${await view(page)})`);
+    expect(await view(page) === 'door:diagnosis', `the edge swipe on the bike choice did not lead to the door's list (${await view(page)})`);
+    await swipe(page, [4, 400], [280, 410]);
+    expect(await view(page) === 'home', `the edge swipe on the door's list did not lead home (${await view(page)})`);
     // No edge swipe on a main tab: nothing to go back to.
     await swipe(page, [4, 400], [280, 410]);
-    expect(await view(page) === 'home', 'an edge swipe on the repair menu changed the screen');
+    expect(await view(page) === 'home', 'an edge swipe on Care changed the screen');
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);
