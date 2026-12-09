@@ -348,7 +348,7 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     // A card waiting for an answer teaches no swipe: its next card is locked.
     expect(!(await page.locator('[data-test="teach"]').isVisible()), 'the swipe hint shows on a card that waits for its answer');
     // The card starts with a row: the flow's symbol and the count in its colour, Help as a bare "?" at its right end
-    // (owner, 2026-12-09). On the 3D view only Close at the top and Full screen at the bottom right.
+    // (owner, 2026-12-09). On the 3D view only Close and Full screen.
     const head = await page.evaluate(() => {
       const row = document.querySelector('.guide > .slot.cur .cardhead');
       const count = row?.querySelector<HTMLElement>('.count');
@@ -367,6 +367,18 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     const on3d = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.cardstage button')]
       .filter((b) => b.getClientRects().length).map((b) => b.dataset.test).sort().join(','));
     expect(on3d === 'close,explore', `the 3D view's buttons are not Close and Full screen (${on3d})`);
+    // Full screen sits on Close's line at the top right and takes its own taps; no line between the 3D view and the
+    // text (owner, 2026-12-09).
+    const chrome = await page.evaluate(() => {
+      const c = document.querySelector<HTMLElement>('.cardstage [data-test="close"]')!.getBoundingClientRect();
+      const f = document.querySelector<HTMLElement>('.cardstage [data-test="explore"]')!;
+      const r = f.getBoundingClientRect();
+      if (Math.abs(r.top - c.top) > 2 || innerWidth - r.right > 24) return `Full screen is not at the top right on Close's line (top ${Math.round(r.top)} vs ${Math.round(c.top)}, ${Math.round(innerWidth - r.right)} px from the right)`;
+      if (!f.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) return 'something covers Full screen';
+      const lines = [...document.querySelectorAll<HTMLElement>('.guide, .guide > .slot')].filter((e) => getComputedStyle(e).borderTopStyle !== 'none');
+      return lines.length ? `a line between the 3D view and the text (${lines.map((e) => e.className).join(', ')})` : '';
+    });
+    expect(!chrome, chrome);
     expect(await page.locator('.cardstage .kchip').count() === 0, 'the kind chip is still on the 3D view');
     await click(page, 'help');
     for (const t of ['help-why', 'help-how', 'help-ask', 'help-feedback']) expect(await page.locator(`.modal [data-test="${t}"]`).count() === 1, `the help sheet has no ${t}`);

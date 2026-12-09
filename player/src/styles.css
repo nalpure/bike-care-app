@@ -173,7 +173,6 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .guide::-webkit-scrollbar { display: none; }
 .slot { min-height: 100%; scroll-snap-align: start; scroll-snap-stop: always; opacity: .38; transition: opacity .3s; }
 .slot.lit { opacity: 1; }
-.slot + .slot { border-top: 1px dashed var(--line); }
 /* the next card while this one waits for an answer: its top shows, the box does not stop there */
 .slot.locked { min-height: 0; max-height: 42%; overflow: hidden; scroll-snap-align: none; opacity: .38; -webkit-mask-image: linear-gradient(black 40%, transparent); mask-image: linear-gradient(black 40%, transparent); }
 .lockhint { font: 500 11px/1.2 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); padding-block: 10px 4px; }
@@ -303,8 +302,8 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .inl .text { flex: 1; min-width: 0; }
 
 /*
- * The card screen (owner, 2026-12-07, 2026-12-09): the 3D view edge to edge with only Close at the top and Full screen
- * at the bottom right, the progress down the left of the text, the card's count and Help in the card, no Next or Back
+ * The card screen (owner, 2026-12-07, 2026-12-09): the 3D view edge to edge with only Close at the top left and Full
+ * screen at the top right, on one line, the progress down the left of the text, the card's count and Help in the card, no Next or Back
  * (cards move by swiping; with a mouse a small pager). No text inside the 3D view.
  */
 /* Buttons on the 3D view: glass without blur (a blur would be redrawn over the moving 3D view every frame) */
@@ -320,7 +319,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .cardscreen .app { gap: 0; padding-bottom: 0; }
 .cardstage { position: relative; flex: 0 0 clamp(220px, 46%, 440px); min-height: 0; }
 .cardstage .stage { position: absolute; inset: 0; border: 0; border-radius: 0; flex: none; }
-/* the fade at the bottom of the 3D view, under full screen and the swipe hint */
+/* the fade at the bottom of the 3D view, under the swipe hint */
 .cardstage::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 110px; background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 70%, transparent) 55%, var(--bg)); pointer-events: none; }
 .app.textonly .cardstage { flex: none; }
 .app.textonly .cardstage::after { display: none; }
@@ -331,8 +330,10 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
   color: color-mix(in srgb, var(--kind) 55%, var(--ink)); border: 1px solid color-mix(in srgb, var(--kind) 45%, transparent);
   background: linear-gradient(color-mix(in srgb, var(--kind) 22%, transparent), color-mix(in srgb, var(--kind) 22%, transparent)), color-mix(in srgb, var(--bg) 85%, transparent); }
 .kchip svg { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
-.cardstage .stage3d .fabs { z-index: 2; right: var(--gutter-r); bottom: 12px; }
-.cardstage .stage3d .fab { width: 42px; height: 42px; color: var(--ink); border: 1px solid rgba(255,255,255,.18);
+/* Full screen on Close's line (.stagebar), above the bar's empty middle; the dev tools' Copy link moves left of it */
+.cardstage .stage3d .fabs { z-index: 3; right: var(--gutter-r); top: 10px; bottom: auto; }
+.cardstage:has(> .stage3d:not(.no3d)) > .stagebar { padding-right: calc(var(--gutter-r) + 50px); }
+.cardstage .stage3d .fab { width: 42px; height: 42px; border-radius: 21px; color: var(--ink); border: 1px solid rgba(255,255,255,.18);
   background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), color-mix(in srgb, var(--bg) 82%, transparent);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 4px 14px rgba(0,0,0,.3); }
 .cardside { position: relative; flex-direction: row; gap: 14px; padding: 12px var(--gutter-r) 0 var(--gutter); }
