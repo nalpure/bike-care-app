@@ -41,6 +41,7 @@ flowchart TB
     content["Repair content<br/>content/ · schema/"]
     profiles["Test + demo bikes<br/>profiles/"]
     catalog["3D part names<br/>catalog/3d.ts"]
+    icons["Tool icons<br/>catalog/icons.ts"]
     models["3D source models<br/>assets-src/"]
   end
 
@@ -60,7 +61,7 @@ flowchart TB
     ls[("localStorage")]
   end
 
-  content & profiles & catalog --> check
+  content & profiles & catalog & icons --> check
   check -. tests flows with .-> core
   check --> bundle
   bundle -->|loaded at start| ui
@@ -68,6 +69,7 @@ flowchart TB
   ui --> engine --> ls
   ui -->|"what to show, pose"| stage
   catalog --> stage
+  icons -. "tools screen, not yet" .-> ui
   models --> parts --> lib -->|loaded at start| stage
 ```
 

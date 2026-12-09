@@ -12,6 +12,14 @@
           "id": { "$ref": "common.schema.json#/$defs/id" },
           "name": { "$ref": "common.schema.json#/$defs/text" },
           "kind": { "enum": ["tool", "consumable"] },
+          "description": {
+            "description": "What the tool is, one short sentence for a beginner who does not know it (\"A screwdriver with a cross-shaped tip.\"). Says what it is or does, never how to repair with it, and no sizes or safety values.",
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "icon": {
+            "description": "The tool's drawing: a name in catalog/icons.ts (rule unknown-icon). Leave it out while no drawing exists.",
+            "type": "string"
+          },
           "mentions": {
             "description": "Short words a step text may use for this tool instead of its full name, such as 'stand' for 'Bike work stand'. A step lists a tool only when its text names it (rule tool-not-mentioned).",
             "type": "array",
@@ -31,7 +39,7 @@
             }
           }
         },
-        "required": ["id", "name", "kind"],
+        "required": ["id", "name", "kind", "description"],
         "additionalProperties": false
       }
     },
