@@ -392,6 +392,13 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
       for (let e = ok.parentElement; e && e !== document.body; e = e.parentElement) {
         if (getComputedStyle(e).overflow !== 'visible') return `the flying check is clipped by ${e.tagName}.${e.className}`;
       }
+      // The bar stays bright above the dark while the check flies into it (R2OkCollect; coordinator, 2026-12-09).
+      const [zWash, zBar, zFly] = ['.okwash', '.cardside .progress', '.okfly'].map((s) => {
+        const e = document.querySelector(s);
+        return e ? Number(getComputedStyle(e).zIndex) || 0 : -1;
+      });
+      if (!document.querySelector('.okfly .okmark')) return 'no flying check above the dark';
+      if (!(zBar > zWash && zFly > zBar)) return `the progress bar is not between the dark and the check (z ${zWash}, ${zBar}, ${zFly})`;
       return '';
     });
     expect(!moment, moment);
@@ -400,7 +407,7 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect(flying === first && (await page.locator('[data-test="answer-ok"]').count()) === 1, `the next card came before the check landed (${flying} at 1.1 s)`);
     const lands = await page.evaluate(() => {
       document.getAnimations().forEach((a) => a.finish());
-      const m = document.querySelector('[data-test="answer-ok"] .okmark')?.getBoundingClientRect();
+      const m = document.querySelector('.okfly .okmark')?.getBoundingClientRect();
       const seg = document.querySelector('.cardside .progress.segs b.now')?.getBoundingClientRect();
       if (!m || !seg) return 'no check or no segment';
       const dx = (m.left + m.right) / 2 - (seg.left + seg.right) / 2, dy = (m.top + m.bottom) / 2 - (seg.top + seg.bottom) / 2;
