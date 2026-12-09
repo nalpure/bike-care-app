@@ -48,7 +48,7 @@ export interface World {
 export const ACTIONS = [
   'answerPosition', 'answerFact', 'answerTool', 'choose', 'toggleTool', 'startTutorial', 'tap', 'untap', 'next', 'back',
   'backCard', 'exitShowHow', 'exitFindShop', 'jobDiy', 'jobShop', 'notFixed', 'markDone', 'openTodo', 'keepSave', 'keepSkip', 'close',
-  'startFlow',
+  'startFlow', 'stopCheck', 'finishCheck',
 ] as const;
 
 /**
@@ -106,7 +106,7 @@ export interface Card {
   nextEnabled: boolean;
   nextLabel: string;
   canBack: boolean;
-  /** 0..1, only moves forward */
+  /** 0..1; going on never lowers it, Back takes it back to what that card showed */
   progress: number;
   /** "3 of 9" over the user's own path */
   position?: { n: number; of: number };
@@ -165,11 +165,16 @@ export type Screen =
    * bike's facts; the UI offers to change the bike. message is the job's not_covered text, '' when none matches.
    */
   | { kind: 'not-covered'; message: string; wrongBike?: boolean; canBack: boolean }
-  | { kind: 'job'; job: any; urgency?: string; diy?: { minutes: string | null; difficulty?: number }; tell: string; findings: string[]; price: string; canBack: boolean }
+  /**
+   * What can be done about a job. `cause`: the end of a diagnosis at its first answer that points to a cause
+   * (owner, 2026-12-08): that answer's meaning and its label (what the user saw); absent after all fine or a to-do.
+   */
+  | { kind: 'job'; job: any; urgency?: string; cause?: { text: string; saw: string }; diy?: { minutes: string | null; difficulty?: number }; tell: string; findings: string[]; price: string; canBack: boolean }
   | { kind: 'shop'; summary: ShopSummary; canBack: boolean }
   /** job: the job the guide did, if any; marked: the user said it is done (`markDone`) */
   | { kind: 'done'; title: string; minutes: number; askFixed: boolean; job?: string; marked: boolean; canBack: boolean }
-  | { kind: 'todo'; items: Finding[]; title: string; looked: number; canBack: boolean }
+  /** The routine check's result. `unchecked`: the titles of the checks not looked at when it ended early (`stopCheck`); `finishCheck` goes on with them. */
+  | { kind: 'todo'; items: Finding[]; title: string; looked: number; unchecked: string[]; canBack: boolean }
   /** Offer to keep what this flow learned: on the garage bike in use, or as a new garage bike. */
   | { kind: 'keep'; learned: Array<[string, Value]>; bike: string | null; findings: number; canBack: boolean }
   | { kind: 'closed' };
@@ -199,17 +204,21 @@ interface TutState {
   /** an exit screen is showing for the item at this index */
   exitAt?: number;
   ended?: boolean;
+  /** the progress reached by going on; part of the state, so Back takes it back (owner, 2026-12-08) */
+  progress?: number;
 }
 
 type Stage =
   | { k: 'diag'; id: string; params: Record<string, string>; i: number; tap?: string; started: boolean }
   | { k: 'routine'; id: string; i: number; tap?: string; made: number; looked?: number }
-  | { k: 'job'; job: string; urgency?: string; params: Record<string, string> }
+  /** hit: the check and state of a diagnosis that found the cause */
+  | { k: 'job'; job: string; urgency?: string; params: Record<string, string>; hit?: { inspection: string; state: string } }
   | { k: 'tut'; t: TutState }
   | { k: 'shop'; summary: ShopSummary }
   | { k: 'not-covered'; message: string; job?: string }
   | { k: 'done'; title: string; minutes: number; askFixed: boolean; job?: string; marked: boolean }
-  | { k: 'todo'; title: string; looked: number }
+  /** rest: the routine check as it was when it ended early, to finish it */
+  | { k: 'todo'; title: string; looked: number; rest?: Extract<Stage, { k: 'routine' }> }
   | { k: 'exit'; kind: ExitKind; message: string; job?: string }
   | { k: 'closed' };
 
@@ -274,7 +283,6 @@ export class Journey {
   /** the tutorial this journey was started as (not one reached from a diagnosis or a job screen) */
   private readonly ownTutorial: string | undefined;
   private history: Snapshot[] = [];
-  private progressMax = 0;
   /** ids of the cards shown, in order, for feedback notes and the assistant */
   shownPath: string[] = [];
   /** the actions taken, `[name, ...args]` (see `ACTIONS`); with `world` and `start` it is the whole journey, to replay */
@@ -464,8 +472,9 @@ export class Journey {
   }
 
   /**
-   * Back as the user means it on a card (the Back button, a swipe down, the edge swipe): undoes the
-   * card's answer and goes on to the previous screen. On the flow's first card it only undoes the answer.
+   * Back as the user means it (the Back button, a swipe down, the edge swipe): undoes the card's answer and
+   * goes on to the previous screen. On the flow's first card it only undoes the answer. In a diagnosis or the
+   * routine check it also undoes the answer of the check it goes back to (owner, 2026-12-08).
    */
   backCard(): void {
     const id = () => {
@@ -475,6 +484,12 @@ export class Journey {
     const from = id();
     this.back();
     while (from !== null && this.canBack && id() === from) this.back();
+    const to = id();
+    const answered = () => {
+      const s = this.st.stage;
+      return (s.k === 'diag' || s.k === 'routine') && s.tap !== undefined;
+    };
+    while (to !== null && to !== from && this.canBack && answered() && id() === to) this.back();
   }
 
   // ------------------------------------------------------------ peeking
@@ -493,7 +508,6 @@ export class Journey {
       kept: JSON.stringify(this.kept),
       history: this.history.slice(),
       log: this.log.slice(),
-      progressMax: this.progressMax,
       shownPath: this.shownPath.slice(),
       session: JSON.stringify(this.session),
       tools: JSON.stringify(this.tools),
@@ -509,7 +523,6 @@ export class Journey {
       this.kept = JSON.parse(keep.kept);
       this.history = keep.history;
       this.log = keep.log;
-      this.progressMax = keep.progressMax;
       this.shownPath = keep.shownPath;
       this.session = JSON.parse(keep.session);
       this.tools = JSON.parse(keep.tools);
@@ -702,7 +715,7 @@ export class Journey {
       case 'done':
         return { kind: 'done', title: s.title, minutes: s.minutes, askFixed: s.askFixed, job: s.job, marked: s.marked, canBack: this.canBack };
       case 'todo':
-        return { kind: 'todo', title: s.title, items: todos(this.bike), looked: s.looked, canBack: this.canBack };
+        return { kind: 'todo', title: s.title, items: todos(this.bike), looked: s.looked, unchecked: s.rest ? this.routineLeft(s.rest) : [], canBack: this.canBack };
       case 'exit':
         return { kind: 'exit', exitKind: s.kind, message: s.message, canJump: false, putBack: [], labels: [], scene: { hides: [] }, canBack: this.canBack };
     }
@@ -894,7 +907,7 @@ export class Journey {
     return {
       kind: 'card',
       card: this.inspectionCard('diagnosis', s.id, ch.def, ch.id, s.params, s.tap, ch.hits, {
-        progress: Math.max(this.progressMax, (n - 1) / visible.length),
+        progress: (n - 1) / visible.length,
         position: { n, of: visible.length },
       }),
     };
@@ -931,7 +944,7 @@ export class Journey {
     s.tap = undefined;
     if (hit) {
       this.st.diag = { id: s.id, params: s.params, next: s.i };
-      this.st.stage = { k: 'job', job: hit.job!, urgency: hit.urgency, params: s.params };
+      this.st.stage = { k: 'job', job: hit.job!, urgency: hit.urgency, params: s.params, hit: { inspection: ch.id, state } };
       return true;
     }
     return false;
@@ -977,6 +990,20 @@ export class Journey {
     return out;
   }
 
+  /** Whether a check of the routine check applies to this bike (its `applies_when`), or the fact still needed to tell. */
+  private routineApplies(it: { pos?: string; def: any }): { ok: boolean } | { need: string } {
+    const params: Record<string, string> = it.pos ? { pos: it.pos } : {};
+    return this.tryResolve(() => !it.def.applies_when || evaluate(substCondition(it.def.applies_when, params), this.reader().ask));
+  }
+
+  /** The titles of the checks still ahead that apply to this bike (one whose answer needs a fact not known yet counts). */
+  private routineLeft(s: Extract<Stage, { k: 'routine' }>): string[] {
+    return this.routineItems(s.id).slice(s.i).filter((it) => {
+      const res = this.routineApplies(it);
+      return 'need' in res || res.ok;
+    }).map((it) => it.def.title);
+  }
+
   private routineScreen(s: Extract<Stage, { k: 'routine' }>): Screen {
     const items = this.routineItems(s.id);
     // The facts phase first, in the author's order; then skip what does not apply to this bike.
@@ -985,9 +1012,8 @@ export class Journey {
     if (q) return this.questionScreen(q);
     while (s.i < items.length) {
       const it = items[s.i];
-      const params: Record<string, string> = it.pos ? { pos: it.pos } : {};
-      const res = this.tryResolve(() => !it.def.applies_when || evaluate(substCondition(it.def.applies_when, params), this.reader().ask));
-      if ('need' in res) return this.questionScreen(res.need, params);
+      const res = this.routineApplies(it);
+      if ('need' in res) return this.questionScreen(res.need, it.pos ? { pos: it.pos } : {});
       if (res.ok) break;
       s.i++;
     }
@@ -1000,7 +1026,7 @@ export class Journey {
     return {
       kind: 'card',
       card: this.inspectionCard('routine', s.id, it.def, it.key, (it.pos ? { pos: it.pos } : {}) as Record<string, string>, s.tap, it.leads, {
-        progress: Math.max(this.progressMax, s.i / shown),
+        progress: s.i / shown,
         position: { n: s.i + 1, of: shown },
       }),
     };
@@ -1020,6 +1046,27 @@ export class Journey {
     s.looked = (s.looked ?? 0) + 1;
     s.i++;
     s.tap = undefined;
+  }
+
+  /**
+   * After a problem answer the routine check can end early (owner, 2026-12-08; Next, going on, is recommended):
+   * the answer counts as with Next, then the result shows what was found so far and what is left unchecked.
+   */
+  stopCheck(): void {
+    const s = this.st.stage;
+    if (s.k !== 'routine' || s.tap === undefined || !this.routineItems(s.id)[s.i]?.leads[s.tap]) return;
+    this.snapshot();
+    this.routineNext(s);
+    const title = this.c.ix.checks.get(s.id)?.title ?? 'Routine check';
+    this.st.stage = { k: 'todo', title, looked: s.looked ?? 0, ...(this.routineLeft(s).length ? { rest: s } : {}) };
+  }
+
+  /** The result of a routine check that ended early: go on with the checks left. */
+  finishCheck(): void {
+    const s = this.st.stage;
+    if (s.k !== 'todo' || !s.rest) return;
+    this.snapshot();
+    this.st.stage = s.rest;
   }
 
   // ------------------------------------------------------------ job screen
@@ -1051,10 +1098,12 @@ export class Journey {
     const job = this.c.job(s.job);
     if (!job) return { kind: 'not-covered', message: 'This repair is not covered yet.', canBack: this.canBack };
     const t = this.c.tutorialForJob(s.job);
+    const st = s.hit && this.c.inspection(s.hit.inspection)?.states.find((x: any) => x.id === s.hit!.state);
     return {
       kind: 'job',
       job,
       urgency: s.urgency,
+      ...(st ? { cause: { text: this.c.fill(st.meaning, this.known, s.params), saw: this.c.fill(st.label, this.known, s.params) } } : {}),
       diy: t ? { minutes: this.tutorialTime(t.id, s.params), difficulty: t.difficulty } : undefined,
       tell: job.shop?.tell ?? '',
       findings: this.findingLabels(s.job),
@@ -1229,7 +1278,7 @@ export class Journey {
     const nxt = this.nextIndex(t, all, run, idx);
     const remaining = this.countRemaining(t, all, run, idx);
     const n = t.path.length;
-    const progress = Math.max(this.progressMax, (n - 1) / (n + remaining));
+    const progress = Math.max(t.progress ?? 0, (n - 1) / (n + remaining));
     const card: Card = {
       flow: t.id, flowKind: 'tutorial', itemKind: it.kind, id: it.id,
       unit: `card:${it.kind === 'inspect' ? 'inspection' : 'step'}:${it.def.id}`,
@@ -1506,7 +1555,7 @@ export class Journey {
     const nx = this.nextIndex(t, all, run, idx);
     this.applyAuto(t, nx.auto);
     const n = t.path.length;
-    this.progressMax = Math.max(this.progressMax, n / (n + this.countRemaining(t, all, run, idx)));
+    t.progress = Math.max(t.progress ?? 0, n / (n + this.countRemaining(t, all, run, idx)));
     if (nx.idx === undefined) {
       this.finishTutorial(t, run);
       return;
@@ -1532,7 +1581,7 @@ export class Journey {
     t.jumped = true;
     t.exitAt = undefined;
     t.path.push(j);
-    this.progressMax = Math.max(this.progressMax, n / (n + 1 + this.countRemaining(t, all, res.ok, j)));
+    t.progress = Math.max(t.progress ?? 0, n / (n + 1 + this.countRemaining(t, all, res.ok, j)));
     this.onArrive(t, all, j);
   }
 
@@ -1641,7 +1690,10 @@ function misfit(s: Screen, name: string, args: any[]): string | null {
   if (name === 'answerTool' && !(s.kind === 'tool-question' && s.tool === id)) return `tool ${id} is not asked here`;
   if (name === 'choose' && !(s.kind === 'choice' && s.choice.id === id)) return `choice ${id} is not asked here`;
   if (name === 'markDone' && !(s.kind === 'done' && s.job)) return 'there is no job to mark done here';
-  if (name === 'startFlow' && s.kind !== 'intro') return 'there is no intro here';  return null;
+  if (name === 'startFlow' && s.kind !== 'intro') return 'there is no intro here';
+  if (name === 'stopCheck' && !(s.kind === 'card' && s.card.flowKind === 'routine' && s.card.chosenTone === 'bad')) return 'there is no problem answer of the routine check here';
+  if (name === 'finishCheck' && !(s.kind === 'todo' && s.unchecked.length)) return 'there is no routine check to finish here';
+  return null;
 }
 
 function clone<T>(x: T): T {

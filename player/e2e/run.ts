@@ -244,31 +244,43 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     expect(await page.locator('.modal [data-test="confirm-cancel"]').count() === 1, 'closing a flow does not ask first');
     await click(page, 'confirm-cancel');
     expect(await view(page) === first, `cancelling the close left the card (${await view(page)})`);
-    // A good answer moves on by itself (at once with reduced motion); Back returns to it, answer kept, with Next.
-    await page.locator('[data-test^="btn-"]').first().click();
-    const answered = await viewAfter(page, first);
-    expect(answered !== first && answered.startsWith('journey:card'), `a good answer did not move on (${answered})`);
+    // A good answer moves on by itself (at once with reduced motion); Back returns to it with the answer
+    // undone (owner, 2026-12-08), so it waits for its answer again.
+    const answer = async (from: string) => {
+      await page.locator('[data-test^="btn-"]').first().click();
+      return viewAfter(page, from);
+    };
+    const second = await answer(first);
+    expect(second !== first && second.startsWith('journey:card'), `a good answer did not move on (${second})`);
     await click(page, 'back');
-    expect(await viewAfter(page, answered) === first, `Back did not return to the answered card (${await view(page)})`);
-    expect(await page.locator('[data-test="verdict"]').count() === 1, 'the answered card lost its answer');
-    expect(await page.locator('[data-test="next"]').isVisible(), 'an answered card has no Next');
-    expect((await slots()) === 'prev,cur,next', `after the answer the next card is not drawn below (${await slots()})`);
-    expect(await page.locator('.guide > .slot.next [data-test]').count() === 0, 'the next card carries test ids (taps would reach it)');
+    expect(await viewAfter(page, second) === first, `Back did not return to the answered card (${await view(page)})`);
+    expect(await page.locator('[data-test="verdict"]').count() === 0, 'Back did not undo the answer of the card it returned to');
+    expect(!(await page.locator('[data-test="next"]').isVisible()), 'Next shows on the card whose answer Back undid');
+    expect(await answer(first) === second, `answering again did not move on (${await view(page)})`);
+    expect((await slots()).startsWith('prev,cur'), `the previous card is not drawn above (${await slots()})`);
+    expect(await page.locator('.guide > .slot.prev [data-test]').count() === 0, 'the previous card carries test ids (taps would reach it)');
     const guide = (await page.locator('.guide').boundingBox())!;
     const mid = guide.x + guide.width / 2;
     const stage = await page.locator('.stage').boundingBox();
     if (stage) await swipe(page, [stage.x + stage.width / 2, stage.y + stage.height - 20], [stage.x + stage.width / 2, stage.y + 20]);
     await page.waitForTimeout(700);
-    expect(await view(page) === first, 'a swipe on the 3D view went to the next step');
+    expect(await view(page) === second, 'a swipe on the 3D view moved the step');
     expect(await page.locator('.cardside .progress').count() === 1, 'no progress bar beside the text');
-    // The 3D view shows the next card as soon as letting go would land there, before the step moves:
-    // drag past half way and hold, back again, then past half way and let go.
+    // A card waiting for an answer: the next card shows only its top ("locked") or not at all, and a swipe up stays.
+    expect(!(await page.locator('[data-test="next"]').isVisible()), 'Next shows before the second card is answered');
+    expect(!(await slots()).split(',').includes('next'), `the next card is open before the answer (${await slots()})`);
+    await swipe(page, [mid, guide.y + guide.height - 30], [mid, guide.y + 20]);
+    await page.waitForTimeout(900);
+    expect(await view(page) === second, `a swipe up went on before the answer (${await view(page)})`);
+    // The 3D view shows the neighbour card as soon as letting go would land there, before the step moves: drag
+    // down past half way and hold, back again, then past half way and let go. (In a diagnosis only the previous
+    // card is a card a drag can land on: the next one opens after a problem answer, and it is the end.)
     const stageCard = () => page.evaluate(() => (window as any).__app.stage.view?.id as string | undefined);
     const curCard = await stageCard();
-    const nextCard = await page.evaluate(() => document.querySelector<HTMLElement>('.guide > .slot.next')?.dataset.key?.replace(/^card:/, ''));
+    const prevCard = await page.evaluate(() => document.querySelector<HTMLElement>('.guide > .slot.prev')?.dataset.key?.replace(/^card:/, ''));
     const cdp = await page.context().newCDPSession(page);
     const touch = (type: string, y?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: mid, y }] });
-    let finger = guide.y + guide.height - 20;
+    let finger = guide.y + 20;
     const dragTo = async (y: number) => {
       const y0 = finger;
       for (let i = 1; i <= 8; i++) await touch('touchMove', y0 + ((y - y0) * i) / 8);
@@ -276,27 +288,20 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
       await page.waitForTimeout(400);
     };
     await touch('touchStart', finger);
-    await dragTo(guide.y + guide.height * 0.3);
-    expect(await stageCard() === nextCard, `past half way, the 3D view does not show the next card (${await stageCard()}, want ${nextCard})`);
-    expect(await view(page) === first, `the step moved before the finger let go (${await view(page)})`);
-    await dragTo(guide.y + guide.height * 0.85);
+    await dragTo(guide.y + guide.height * 0.7);
+    expect(await stageCard() === prevCard, `past half way, the 3D view does not show the previous card (${await stageCard()}, want ${prevCard})`);
+    expect(await view(page) === second, `the step moved before the finger let go (${await view(page)})`);
+    await dragTo(guide.y + guide.height * 0.15);
     expect(await stageCard() === curCard, `back before half way, the 3D view does not show this card again (${await stageCard()})`);
-    await dragTo(guide.y + 20);
+    await dragTo(guide.y + guide.height - 20);
     await touch('touchEnd');
     await cdp.detach();
-    const second = await viewAfter(page, first);
-    expect(await stageCard() === nextCard, `after the move the 3D view shows another card (${await stageCard()})`);
-    expect(second !== first && second.startsWith('journey:card'), `a swipe up did not go to the next step (${first} -> ${second})`);
-    expect((await slots()).startsWith('prev,cur'), `the previous card is not drawn above (${await slots()})`);
+    expect(await viewAfter(page, second) === first, `a swipe down did not go to the previous step (${second} -> ${await view(page)})`);
+    expect(await stageCard() === prevCard, `after the move the 3D view shows another card (${await stageCard()})`);
+    expect(await page.locator('[data-test="verdict"]').count() === 0, 'the swipe down did not undo the answer of the previous card');
     await shot('03-card-after-swipe');
-    // A card waiting for an answer: the next card shows only its top ("locked") or not at all, and a swipe up stays.
-    expect(!(await page.locator('[data-test="next"]').isVisible()), 'Next shows before the second card is answered');
-    expect(!(await slots()).split(',').includes('next'), `the next card is open before the answer (${await slots()})`);
-    await swipe(page, [mid, guide.y + guide.height - 30], [mid, guide.y + 20]);
-    await page.waitForTimeout(900);
-    expect(await view(page) === second, `a swipe up went on before the answer (${await view(page)})`);
-    // Swipe down for the previous step: back to the first card, with its answer still there. Also
-    // when the text is taller than the box.
+    // Swipe down for the previous step also when the text is taller than the box.
+    expect(await answer(first) === second, `answering again did not move on (${await view(page)})`);
     await page.addStyleTag({ content: '.guide { flex: none !important; height: 160px !important; }' });
     expect(await page.evaluate(() => { const g = document.querySelector('.guide')!; return g.scrollHeight > g.clientHeight; }), 'the shortened text box does not scroll');
     // the view at the top of the card (shrinking the box left it further down)
@@ -307,16 +312,9 @@ async function navigation(browser: import('playwright').Browser): Promise<Result
     await viewAfter(page, second);
     await page.evaluate(() => document.querySelectorAll('style').forEach((s) => s.textContent?.includes('height: 160px') && s.remove()));
     expect(await view(page) === first, `a swipe down did not go to the previous step (${second} -> ${await view(page)})`);
-    expect(await page.locator('[data-test="verdict"]').count() === 1, 'the swipe down did not keep the answer on the previous card');
+    expect(await page.locator('[data-test="verdict"]').count() === 0, 'the swipe down did not undo the answer of the previous card');
     await shot('04-card-after-swipe-down');
-    const g3 = (await page.locator('.guide').boundingBox())!;
-    await swipe(page, [mid, g3.y + g3.height - 30], [mid, g3.y + 20]);
-    expect(await viewAfter(page, first) === second, `a second swipe up did not go to the next step (${await view(page)})`);
-    // Next and Back go the same way (the column scrolls there).
-    await click(page, 'back');
-    expect(await viewAfter(page, second) === first, `Back did not go to the previous step (${await view(page)})`);
-    await click(page, 'next');
-    expect(await viewAfter(page, first) === second, `Next did not go to the next step (${await view(page)})`);
+    expect(await answer(first) === second, `answering again did not move on (${await view(page)})`);
 
     // Back by the left screen edge, as the arrow does.
     await swipe(page, [4, 400], [280, 410]);
