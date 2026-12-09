@@ -88,6 +88,25 @@ describe('rules broken on purpose', () => {
     expect(e[0].id).toBe('tool set derailleur-screw-tool');
   });
 
+  it('a tool whose icon is not drawn in catalog/icons.ts', () => {
+    const r = sandbox()
+      .edit('content/tools.yaml', (d) => (d.tools.find((t: any) => t.id === 'work-mat').icon = 'no-such-icon'))
+      .run();
+    const e = errorsOf(r, 'unknown-icon');
+    expect(e, show(r)).toHaveLength(1);
+    expect(e[0].file).toBe('content/tools.yaml');
+    expect(e[0].id).toBe('tool work-mat');
+    expect(e[0].message).toContain('"no-such-icon"');
+  });
+
+  it('a tool without its description', () => {
+    const r = sandbox()
+      .edit('content/tools.yaml', (d) => delete d.tools.find((t: any) => t.id === 'work-mat').description)
+      .run();
+    const e = errorsOf(r, 'missing-key').map((x) => `${x.file}: ${x.message}`);
+    expect(e, show(r)).toEqual([expect.stringMatching(/^content\/tools\.yaml: .*missing required key "description"/)]);
+  });
+
   it('a show_how_from that does not lie ahead', () => {
     const r = sandbox()
       .edit(JOB, heldStop('shift-to-smallest-sprocket'))
