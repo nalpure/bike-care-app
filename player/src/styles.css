@@ -349,6 +349,21 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .askchip.on { border-color: color-mix(in srgb, var(--kind) 70%, transparent); color: color-mix(in srgb, var(--kind) 55%, var(--ink)); }
 .fixlabel { font: 500 11px/1.35 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--kind); }
 .step p.fix { color: var(--ink); }
+/* A routine check's problem answer (R2Finding): "Needs work", the to-do it makes, the two ways on */
+.kicker.bad { color: var(--bad); }
+.kicker svg, .todolead svg { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.todolead { max-width: 62ch; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+.todolead .ok { flex: none; width: 28px; height: 28px; border-radius: 14px; display: grid; place-items: center; color: var(--kind); background: color-mix(in srgb, var(--kind) 16%, transparent); }
+.todolead .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.todolead .tx span { font-size: 13px; color: var(--ink2); }
+.finding > .link { align-self: flex-start; }
+.ways { max-width: 62ch; display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.ways .btn.next { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 56px; }
+.ways .btn.next span { font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--kind) 60%, var(--ink)); }
+.ways .btn:not(.next) { background: none; color: var(--ink-body); border-radius: 16px; }
+/* What the routine check has not looked at yet, when it ended early (R2EndEarly) */
+.card.unchecked { border-style: dashed; background: none; }
+.card.unchecked .btn { align-self: flex-start; min-height: 40px; border-radius: 20px; background: none; color: color-mix(in srgb, var(--kind) 60%, var(--ink)); border-color: color-mix(in srgb, var(--kind) 50%, transparent); }
 /* The sheet of a tutorial card's answers (R2TutSheet) */
 .modal .card.sheet.answers { gap: 12px; border-radius: 24px 24px 16px 16px; padding: 10px 20px 20px; }
 .answers .grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--line); }

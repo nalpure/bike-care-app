@@ -100,6 +100,8 @@ export interface Card {
   /** what the tapped button or state says */
   chosenText?: string;
   chosenTone?: 'good' | 'bad' | 'info';
+  /** a check's tapped state that leads to a job: the to-do it makes once the user goes on (R2Finding) */
+  chosenLead?: { job: string; urgency: string };
   solution?: any[];
   /** Answers are the exception: Next without an answer means the goal is met, and Next is never locked */
   nextAnswers?: boolean;
@@ -831,6 +833,7 @@ export class Journey {
       chosen: tap,
       chosenText: st?.meaning,
       chosenTone: st ? (leads[st.id] ? 'bad' : 'good') : undefined,
+      chosenLead: st && leads[st.id]?.job ? { job: leads[st.id]!.job!, urgency: leads[st.id]!.urgency } : undefined,
       nextEnabled: !!tap,
       nextLabel: 'Next',
       canBack: this.canBack,

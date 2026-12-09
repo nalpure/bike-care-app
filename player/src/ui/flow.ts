@@ -116,11 +116,14 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
             app.toast('Nice work. Happy riding.');
           } }, 'Back to the start')]), j.kind);
     }
-    case 'todo':
-      return echoIntro(screenWith(app, top(app, s.title, 'Result', { close: true }), [
-        h('h1.h1', s.items.length ? `${s.items.length} ${plural(s.items.length, 'thing')} to do` : 'All looks fine'),
-        s.items.length ? h('p.lead', 'Each item opens what you can do about it.') : h('p.lead', 'The check found nothing to do.'),
-        s.looked ? h('div.stats', stat(String(s.looked), `${plural(s.looked, 'check')} looked at`), stat(String(s.items.length), 'to do')) : null,
+    case 'todo': {
+      // Ended early (owner, 2026-12-08; R2EndEarly): "so far", what is not looked at yet, and the way to finish.
+      const early = s.unchecked.length > 0;
+      const so = early ? ' so far' : '';
+      return echoIntro(screenWith(app, top(app, s.title, early ? 'So far' : 'Result', { close: true }), [
+        h('h1.h1', s.items.length ? `${s.items.length} ${plural(s.items.length, 'thing')} to do${so}` : early ? 'Nothing to do so far' : 'All looks fine'),
+        s.items.length ? h('p.lead', 'Each item opens what you can do about it.') : early ? null : h('p.lead', 'The check found nothing to do.'),
+        s.looked ? h('div.stats', stat(String(s.looked), early ? `of ${s.looked + s.unchecked.length} looked at` : `${plural(s.looked, 'check')} looked at`), stat(String(s.items.length), 'to do')) : null,
         h('ul.list', s.items.map((f) => {
           const st = app.c.inspection(f.inspection)?.states.find((x: any) => x.id === f.state);
           return h('li', h('button.li', { 'data-test': `todo-${f.job}`, onclick: () => app.act((x) => x.openTodo(f), 'next') },
@@ -128,7 +131,14 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
             f.urgency === 'do_not_ride' ? h('span.badge.warn', 'Do not ride') : h('span.badge', 'Soon'),
           ));
         })),
-      ], [h('button.btn.primary.wide', { 'data-test': 'done', onclick: () => app.closeJourney() }, 'Done')]), 'routine');
+        early
+          ? h('div.card.unchecked', { 'data-test': 'unchecked' },
+            h('span.eyebrow', 'Not looked at yet'),
+            h('ul.bul', s.unchecked.map((t) => h('li', t))),
+            h('button.btn', { 'data-test': 'finish-check', onclick: () => app.act((x) => x.finishCheck(), 'next') }, 'Finish the routine check'))
+          : null,
+      ], [h('button.btn.primary.wide', { 'data-test': 'done', onclick: () => app.closeJourney() }, early ? 'Done for now' : 'Done')]), 'routine');
+    }
     case 'keep':
       return renderKeep(app, j, s);
     case 'closed':
@@ -589,39 +599,44 @@ function peekSlot(app: App, p: Peek, role: 'prev' | 'next', locked = false): HTM
  * A tutorial's problem answers (owner, 2026-12-09) are never all in the card: one chip at the end of the step text
  * (the card's short question) opens them in a sheet (`answerSheet`). A picked one's fix takes the step text's place
  * and its solution loops in 3D (`cardParts`); the chip then shows the picked answer.
+ *
+ * A routine check's problem answer (owner, 2026-12-08; R2Finding) takes the card's place: what was seen, what it
+ * means, the to-do it makes, and the two ways on (`finding`). `left`: the checks not looked at yet.
  */
-function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textOnly: boolean; confirming?: boolean } | null): HTMLElement {
+function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textOnly: boolean; confirming?: boolean; left?: number } | null): HTMLElement {
   const chosenBtn = card.buttons.find((b) => b.id === card.chosen);
   const textOnly = live?.textOnly ?? app.store.data.textOnly;
   // Right after a good answer that moves on by itself, the answers stay, the tapped one filled.
   const confirming = !!live?.confirming;
   const inSheet = card.flowKind === 'tutorial' && card.buttons.length > 0;
   const fixing = inSheet && chosenBtn !== undefined;
+  // Solutions play by themselves in 3D (owner, 2026-12-09); in text-only mode their captions stand in.
+  const captions = textOnly && card.chosen !== undefined && card.solution?.length ? h('div.solution', card.solution.map((a: any) => h('span', `▶ ${a.caption ?? ''}`))) : null;
+  const again = h('button.link', { 'data-test': 'again', onclick: live ? () => app.act((x) => x.untap()) : undefined }, 'Choose again');
+  const head = h('div.cardhead',
+    h('span.count', icon(KIND[card.flowKind].icon), countText(card)),
+    h('button.cardhelp', { 'aria-label': 'Help', 'aria-haspopup': 'dialog', 'data-test': 'help', onclick: live ? () => app.openOverlay({ k: 'help' }) : undefined }, icon(ICON.help)),
+  );
+  if (card.flowKind === 'routine' && card.chosenTone === 'bad' && !confirming) return finding(app, card, live, head, again, captions);
   const verdict = card.chosen !== undefined && !confirming && !inSheet
     ? h(`div.verdict.${card.chosenTone === 'bad' ? 'bad' : card.chosenTone === 'good' ? 'good' : 'info'}`, { 'data-test': 'verdict' },
       h('b', card.chosenTone === 'bad' ? (card.nextEnabled && !card.nextAnswers ? 'Take note' : 'Fix this first') : 'Your answer'),
       h('strong', chosenBtn?.label ?? ''),
       card.chosenText ? h('p', card.chosenText) : null,
-      h('div.actions',
-        card.solution?.length ? h('button.btn.primary', { 'data-test': 'solution', onclick: live ? () => app.stage.playSolution(card.solution!) : undefined }, card.nextAnswers && !textOnly ? 'Play again' : 'Show solution') : null,
-        h('button.link', { 'data-test': 'again', onclick: live ? () => app.act((x) => x.untap()) : undefined }, 'Choose again'),
-      ),
-      card.solution?.length && textOnly ? h('div.solution', card.solution.map((a: any) => h('span', `▶ ${a.caption ?? ''}`))) : null,
+      h('div.actions', again),
+      captions,
     )
     : null;
   // The card starts with a row: the flow's symbol and the count in its colour, Help as a bare "?" (owner,
   // 2026-12-09; feedback is in Help). The tools are on the tools screen, not on the card.
   return h(live ? 'article.step' : 'div.step', { 'data-test': `card-${card.id}`, 'data-flow': card.flowKind },
-    h('div.cardhead',
-      h('span.count', icon(KIND[card.flowKind].icon), countText(card)),
-      h('button.cardhelp', { 'aria-label': 'Help', 'aria-haspopup': 'dialog', 'data-test': 'help', onclick: live ? () => app.openOverlay({ k: 'help' }) : undefined }, icon(ICON.help)),
-    ),
+    head,
     card.jumped ? h('p.jumpnote', 'You jumped ahead in this guide to put the bike back.') : null,
     card.warnings.map((w) => h('div.standing', w)),
     h('h2', card.title, card.safety ? h('span.tag', { 'data-test': 'safety-tag' }, 'Safety') : null),
     fixing ? [h('span.fixlabel', 'Fix'), h('p.fix', card.chosenText ?? '')] : h('p', card.text),
     card.details.map((d) => h('p.detail', d)),
-    fixing && textOnly && card.solution?.length ? h('div.solution', card.solution.map((a: any) => h('span', `▶ ${a.caption ?? ''}`))) : null,
+    fixing ? captions : null,
     inSheet
       ? h(`button.askchip${fixing ? '.on' : ''}`, { 'data-test': 'ask-chip', 'aria-haspopup': 'dialog', onclick: live ? () => app.openOverlay({ k: 'answers' }) : undefined },
         h('span', chosenBtn?.label ?? card.question ?? ''), icon(ICON.up))
@@ -634,6 +649,48 @@ function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textO
       : null,
     verdict,
   );
+}
+
+/**
+ * A routine check's card answered with a problem (owner, 2026-12-08; R2Finding): "Needs work", what was seen and what
+ * it means, the to-do it makes, "Choose again", then "Continue the routine check" (recommended; a swipe means it too)
+ * or "See what I found now" (`stopCheck`). With no check left, going on is the result, so there is one way.
+ */
+function finding(app: App, card: Card, live: { left?: number } | null, head: HTMLElement, again: HTMLElement, captions: HTMLElement | null): HTMLElement {
+  const lead = card.chosenLead;
+  const left = live?.left ?? 0;
+  const go = live ? () => app.advance((x) => x.next(), 'next') : undefined;
+  return h(live ? 'article.step.finding' : 'div.step.finding', { 'data-test': `card-${card.id}`, 'data-flow': card.flowKind },
+    head,
+    card.warnings.map((w) => h('div.standing', w)),
+    h('span.kicker.bad', icon(ICON.warn), 'Needs work'),
+    h('h2', card.buttons.find((b) => b.id === card.chosen)?.label ?? ''),
+    card.chosenText ? h('p', card.chosenText) : null,
+    captions,
+    lead
+      ? h('div.todolead', { 'data-test': 'todo-lead' },
+        h('span.ok', icon(ICON.check)),
+        h('span.tx', h('span', 'On the to-do list'), h('b', app.c.jobTitle(lead.job))),
+        lead.urgency === 'do_not_ride' ? h('span.badge.warn', 'Do not ride') : h('span.badge', 'Soon'))
+      : null,
+    again,
+    h('div.ways',
+      left
+        ? [
+          h('button.btn.next', { 'data-test': 'continue', onclick: go },
+            h('b', 'Continue the routine check'), h('span', `${left} ${plural(left, 'check')} left · recommended`)),
+          h('button.btn.wide', { 'data-test': 'see-found', onclick: live ? () => app.act((x) => x.stopCheck(), 'next') : undefined }, 'See what I found now'),
+        ]
+        : h('button.btn.next', { 'data-test': 'continue', onclick: go }, 'See the result'),
+    ),
+  );
+}
+
+/** On a routine check's problem answer: how many checks are not looked at yet, as ending early would list them. */
+function checksLeft(j: Journey, card: Card): number {
+  if (card.flowKind !== 'routine' || card.chosenTone !== 'bad') return 0;
+  const s = j.peek((x) => x.stopCheck()).screen;
+  return s.kind === 'todo' ? s.unchecked.length : 0;
 }
 
 /** A question card of a diagnosis or the routine check: a good answer moves on by itself (owner, 2026-12-07). */
@@ -798,9 +855,9 @@ function cardParts(app: App, j: Journey, card: Card): CardParts {
   COL.shown = 'cur';
   COL.stage = textOnly ? null : app.stage;
   if (COL.views.cur) app.stage.show(COL.views.cur);
-  // A tutorial card's picked fix: its solution loops in the 3D view while the card shows it (R2TutFixing), from the
-  // pick on and again when the card is come back to; not restarted by a screen update.
-  const sol = !textOnly && card.flowKind === 'tutorial' && card.chosen !== undefined && card.solution?.length ? card.solution : null;
+  // Solutions play by themselves (owner, 2026-12-09; R2TutFixing): a picked answer's solution loops in the 3D view
+  // while the card shows it, from the pick on and again when the card is come back to; not restarted by a screen update.
+  const sol = !textOnly && card.chosen !== undefined && card.solution?.length ? card.solution : null;
   const solKey = sol ? `${key}|${card.chosen}` : '';
   if (sol && solKey !== COL.solKey) app.stage.playSolution(sol);
   COL.solKey = solKey;
@@ -809,9 +866,11 @@ function cardParts(app: App, j: Journey, card: Card): CardParts {
     app.act((x) => x.tap(id));
     const s = app.journey?.screen();
     if (s?.kind !== 'card') return;
+    // A problem answer in a diagnosis ends it at once, on its most likely cause (owner, 2026-12-08; R2DiagFound).
+    if (s.card.flowKind === 'diagnosis' && s.card.chosenTone === 'bad') return app.advance((x) => x.next(), 'next');
     // A good answer to a check of a diagnosis or the routine check moves on by itself: its moment (OK), with the
-    // next card coming in while the check flies (at once, without the moment, with reduced motion). A problem
-    // stays to be read.
+    // next card coming in while the check flies (at once, without the moment, with reduced motion). A problem in
+    // the routine check stays with its to-do and the two ways on (`finding`).
     if (answerMoves(s.card) && s.card.chosenTone === 'good') {
       const k = cardKey(s.card);
       const go = () => {
@@ -833,7 +892,7 @@ function cardParts(app: App, j: Journey, card: Card): CardParts {
 
   const list = [
     prev ? peekSlot(app, prev, 'prev') : null,
-    slot(key, 'cur', [cardBody(app, card, { tap, textOnly, confirming })]),
+    slot(key, 'cur', [cardBody(app, card, { tap, textOnly, confirming, left: checksLeft(j, card) })]),
     next ? peekSlot(app, next, 'next', !next.open) : null,
   ].filter((x): x is HTMLElement => !!x);
   COL.next = () => {
@@ -953,11 +1012,26 @@ function renderExit(app: App, s: Extract<Screen, { kind: 'exit' }>): HTMLElement
   );
 }
 
+/** A label inside a sentence: its first letter small, unless the label starts with a name in capitals ("SRAM"). */
+const inSentence = (label: string) => (/^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label);
+
+/**
+ * What can be done about a job. At the end of a diagnosis (`cause`; owner, 2026-12-08; R2DiagFound) it is headed by
+ * the most likely cause and what the user saw, and Later closes the flow (the finding is already a to-do).
+ */
 function renderJob(app: App, s: Extract<Screen, { kind: 'job' }>): HTMLElement {
+  const saw = s.cause && inSentence(s.cause.saw);
   return screenWith(app, top(app, app.bikeName, 'What now?'), [
-    h('h1.h2q', s.job.title),
+    ...(s.cause
+      ? [
+        h('span.kicker', { 'data-test': 'cause' }, icon(KIND.diagnosis.icon), 'Diagnosis · most likely cause'),
+        h('h1.h2q', s.cause.text),
+        h('p.lead', `You saw: ${saw}${/[.!?]$/.test(saw!) ? '' : '.'}${app.flowBike ? ' It is on your to-do list.' : ''}`),
+      ]
+      : [h('h1.h2q', s.job.title)]),
     s.urgency === 'do_not_ride' ? h('div.note.bad', 'Do not ride the bike until this is fixed.') : null,
-    s.findings.length ? h('div.section', h('span.eyebrow', 'What was found'), h('ul.bul', s.findings.map((f) => h('li', f)))) : null,
+    s.cause ? h('span.eyebrow', `What fixes it: ${s.job.title}`) : null,
+    s.findings.length && !s.cause ? h('div.section', h('span.eyebrow', 'What was found'), h('ul.bul', s.findings.map((f) => h('li', f)))) : null,
     s.diy
       // in the colour and symbol of the tutorial it leads to (owner, 2026-12-07)
       ? h('button.card.handover', { 'data-test': 'diy', 'data-kind': 'tutorial', onclick: () => app.act((x) => x.jobDiy(), 'next') },
@@ -970,7 +1044,7 @@ function renderJob(app: App, s: Extract<Screen, { kind: 'job' }>): HTMLElement {
       h('span.s', 'Tell the mechanic:'),
       h('span', `"${s.tell}"`),
     ),
-  ]);
+  ], s.cause ? [h('button.btn.wide', { 'data-test': 'later', onclick: () => app.closeJourney() }, 'Later')] : undefined);
 }
 
 export function summaryText(s: ShopSummary): string {

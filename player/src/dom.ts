@@ -76,6 +76,8 @@ export const ICON = {
   /** an arrow up: the swipe hint */
   swipe: 'M12 19V5|M6 11l6-6 6 6',
   send: 'M4 12l16-8-6 16-2.5-6.5z|M11.5 13.5L20 4',
+  /** a warning triangle: a finding that needs work */
+  warn: 'M12 3l10 18H2z|M12 10v4|M12 17.5h.01',
   /** the three kinds of flow (owner, 2026-12-07: each its own symbol) */
   routine: 'M8 4h8v3H8z|M8 5.5H5.5V21h13V5.5H16|M8.5 13.5l2.5 2.5 4.5-5',
   diagnosis: 'M10.5 10.5m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0|M15 15l5 5',
