@@ -55,6 +55,6 @@ A probe you need only once goes in `scratch/`. One you needed twice gets a heade
 | --- | --- |
 | `docs/requests.md` | what the schema cannot express yet, and what slows agents down |
 | `docs/sharing.md` | publishing the test build, how testers send feedback |
-| `docs/architecture/content-model.md` | the shared words, and how a flow runs (the owner's rules) |
+| `docs/architecture/content-model.md` | the shared words, and how each kind of flow runs |
 | `content/review/<job>.md` | doubts about mechanics, for a mechanic |
 | `docs/ideas/review-grid.md` | the review system, removed 2026-12-01; restore from tag `archive/review-system` |

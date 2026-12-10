@@ -2,13 +2,13 @@
 
 # The review grid: ideas, not built yet
 
-Written 2026-11-30, at the end of a planning session for part 1b of the restructure. **Nothing here is built.** The owner stopped the work before any code was written, so that the open questions can be settled once more tutorials exist. This file collects what was worked out, so that the next person (the owner or an agent) can start from it.
+Written 2026-11-30, at the end of a planning session for part 1b of the restructure. **Nothing here is built.** The work stopped before any code was written, so that the open questions can be settled once more tutorials exist. This file collects what was worked out, so that the next person can start from it.
 
-The task as the owner first wrote it: [prompts/1b.md](../../prompts/1b.md). It is a local file and not in git; its main points are repeated below.
+The original task: [prompts/1b.md](../../prompts/1b.md). It is a local file and not in git; its main points are repeated below.
 
-## What the owner wants
+## What it is for
 
-The owner wants to review a flow (a tutorial, a diagnosis or the routine check) on a laptop and quickly see that it looks right for every kind of bike, every way of holding the bike (in a stand, hanging, upside down, on its wheels) and every set of tools, **without clicking through the screens one by one**. In the owner's words, that is "the main idea".
+Reviewing a flow (a tutorial, a diagnosis or the routine check) on a laptop and quickly seeing that it looks right for every kind of bike, every way of holding the bike (in a stand, hanging, upside down, on its wheels) and every set of tools, **without clicking through the screens one by one**. That is the main idea.
 
 The prompt asked for:
 
@@ -83,7 +83,7 @@ These were found while challenging the plan:
 
 Estimate: about 600 lines including tests, almost all in `player/`, plus the 3-line core change.
 
-## Idea 2: columns that cover every walkthrough (the owner's idea, open)
+## Idea 2: columns that cover every walkthrough (open)
 
 Instead of a fixed list of test bikes, the columns would be **every different walkthrough of the flow**, each played by a test bike that produces it.
 
@@ -103,7 +103,7 @@ The benefit: the test bikes become the overview of which kinds of bikes are cove
 
 A test bike matches a walkthrough when its facts (or its answers) give the same value for every fact asked. The function would belong next to the walker in `core/`, so the build could use it too.
 
-**Why it waits:** how many walkthroughs there are depends on what counts as "different", and only a few flows exist so far. The owner wants to decide once more tutorials exist. The numbers at the time of writing:
+**Why it waits:** how many walkthroughs there are depends on what counts as "different", and only a few flows exist so far. It is to be decided once more tutorials exist. The numbers at the time of writing:
 
 | Rule | adjust-rear-shifting | gears-shift-badly | routine-check |
 | --- | --- | --- | --- |
@@ -129,7 +129,7 @@ A command, for example `npm run grid-sheet -- <flow>`, would use Playwright, whi
 2. press Next until every column has ended, photographing each column after every step;
 3. write one HTML page: a row per step, a column per variant, blank cells where a column waits, and outlines where a cell differs from its neighbours.
 
-- *For:* the whole flow on one scrollable page, so the owner scrolls instead of clicking. It reuses the live grid and needs about 80 lines.
+- *For:* the whole flow on one scrollable page, so the reviewer scrolls instead of clicking. It reuses the live grid and needs about 80 lines.
 - *Against:* the pictures are stills without animation, they take a minute or two to make, and they sit in `scratch/` until made again.
 - *Could include the fixes:* one extra row per problem button, as if it had been tapped. That shows everything without clicking, but the page grows a lot.
 
@@ -149,13 +149,13 @@ Instead of the live grid, the picture page from idea 3, where clicking a cell op
 - *For:* about half the code of the live grid, and no driving of frames from the outside.
 - *Against:* drops the prompt's "one Next for all, with live 3D in every column".
 
-## The owner's answers so far (2026-11-30)
+## Settled so far
 
-- **Overview:** the owner chose "Next only" when asked how to see a whole flow at once, and does not want the picture page (idea 3) for now.
+- **Overview:** a whole flow is seen with "Next only"; the picture page (idea 3) is not wanted for now.
 - **Tools:**
   - The test bikes may keep their tools, for testing.
   - In the app, tools should be decided by the user every time and not stored. Today the app stores one tool list for the whole garage (`store.data.tools` in `player/src/engine/store.ts`), and `docs/architecture/content-model.md` describes them as owned tools. That is a design question for another session.
-- **What the grid shows:** the owner cares about every variation of a flow that changes what the user sees: the facts asked first, tools second, as a dropdown. That is idea 2, waiting for more tutorials.
+- **What the grid shows:** every variation of a flow that changes what the user sees: the facts asked first, tools second, as a dropdown. That is idea 2, waiting for more tutorials.
 - **Start:** all of it waits. Nothing is to be built until the owner restarts this task.
 
 ## Found on the way

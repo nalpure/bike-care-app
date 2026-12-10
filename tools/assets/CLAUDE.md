@@ -1,6 +1,6 @@
 # 3D parts tools: guide for agents
 
-Everything that turns a source 3D model into the parts the player draws. Nothing here runs at app time. The library is built from one source model, the touring bike (`assets-src/rigid-bike-touring-bike`, a glTF in metres). The other models in `assets-src/` are candidates; `assets-src/overview.md` has the owner's notes on each. Each tool file's header says how to call it. How the player uses the library: `player/src/stage/library.md`. To add a part: the `new-part` skill.
+Everything that turns a source 3D model into the parts the player draws. Nothing here runs at app time. The library is built from one source model, the touring bike (`assets-src/rigid-bike-touring-bike`, a glTF in metres). The other models in `assets-src/` are candidates; `assets-src/overview.md` has notes on each. Each tool file's header says how to call it. How the player uses the library: `player/src/stage/library.md`. To add a part: the `new-part` skill.
 
 | Command | What it does |
 | --- | --- |
@@ -9,7 +9,7 @@ Everything that turns a source 3D model into the parts the player draws. Nothing
 | `npm run parts:mounts` | measure the mounting points (crank, pedals, saddle, seat collar, stem, bar, grips) on the built library; run `parts` first |
 | `npm run parts:rig` | measure the derailleur rig on the source model (about 25 s); only when the derailleur pieces or their source change |
 
-- **Source models** (owner): realistic parts come from CC BY models only; the app credits every model it uses (title, creator, link, licence, "modified"). Only the touring bike's source is committed; the others stay out of git (`.gitignore`) until they are used.
+- **Source models:** realistic parts come from CC BY models only; the app credits every model it uses (title, creator, link, licence, "modified"). Only the touring bike's source is committed; the others stay out of git (`.gitignore`) until they are used.
 - **Check before you write.** Need a node list, a size, a view, a bounding box? Use `explore/`. Need a new measurement? Read `measure/rd.ts` first: it already finds axes, pins and pulleys. Add to these files instead of writing a new script next to them.
 - **Generated files** (`mounts.ts`, `rd-rig.ts`, `player/public/parts/*`; overview.md) are regenerated, not edited: after any change to `library.yaml` run `npm run parts`, then `parts:mounts`, then `parts:rig` if the derailleur nodes changed.
 - Never read a `.gltf`, `.glb` or `.bin` into context. Use the tools and print numbers.

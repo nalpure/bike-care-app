@@ -37,7 +37,7 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 ## R-11 A tools phase for diagnoses and the routine check
 - 2026-11-30, the owner, during part D2a. Schema change: no. Importance: 1
 - Needed for: "Every flow runs … tools and parts" (`docs/architecture/content-model.md`, Phases) once a check of a diagnosis or the routine check lists a tool
-- Problem: only tutorials have the tools and parts screen (`Journey.toolsScreen`). Their checks are hands-off and list no tools today, so the screen would always be empty; the owner chose to build it later.
+- Problem: only tutorials have the tools and parts screen (`Journey.toolsScreen`). Their checks are hands-off and list no tools today, so the screen would always be empty; it is to be built later.
 - Meanwhile: a check's tools show only on its card (`needs`).
 - Proposal: the diagnosis and the routine check merge their planned checks' tools into the same screen, shown only when the list is not empty; the tick state goes on their stage like the tutorial's `TutState.ticked`.
 
