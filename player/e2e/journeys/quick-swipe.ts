@@ -51,6 +51,11 @@ async function quickSwipe(browser: Browser): Promise<Result> {
           const [y0, y1] = dirUp ? [g.y + g.height - 20, g.y + 20] : [g.y + 20, g.y + g.height - 20];
           await touch('touchStart', y0);
           for (let i = 1; i <= 8; i++) await touch('touchMove', y0 + ((y1 - y0) * i) / 8);
+          // The finger stops before it lifts. Chromium flings on after a finger that lifts while moving, and headless
+          // it does not snap after that: on a machine that sends the touches quickly (GitHub's Linux runner) the
+          // fling went on about 250 px, more than half a card past the snap, and the column then rested on the card
+          // after. A phone's browser ends its momentum on the next card (scroll-snap-stop).
+          await page.waitForTimeout(100);
           await touch('touchEnd');
           // Safari's snap lands on the nearest card (the tests' touches get no snap, lib.ts `finger`).
           if (safari) {
