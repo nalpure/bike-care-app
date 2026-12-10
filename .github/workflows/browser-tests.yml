@@ -1,5 +1,5 @@
 # The browser tests (npm run test:e2e, player/e2e/run.ts) in headless Chromium and in WebKit. They take minutes, so
-# they run only on pull requests that change what the built app or its tests are made of, and on every push to main.
+# they run only on pull requests and pushes to main that change what the built app or its tests are made of.
 # The server sends the test build's headers (player/public/_headers), so the app also runs under its
 # Content-Security-Policy here. On a failure the screenshots of both browsers are an artifact of the run.
 name: Browser tests
@@ -7,8 +7,19 @@ name: Browser tests
 on:
   push:
     branches: [main]
+    paths: # the same list as pull_request below
+      - 'player/**'
+      - 'core/**'
+      - 'catalog/**'
+      - 'content/**'
+      - 'profiles/**'
+      - 'schema/**'
+      - 'tools/lib/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/browser-tests.yml'
   pull_request:
-    paths:
+    paths: # the same list as push above
       - 'player/**'
       - 'core/**'
       - 'catalog/**'
