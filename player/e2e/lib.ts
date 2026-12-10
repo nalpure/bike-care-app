@@ -208,14 +208,14 @@ export async function finger(page: Page): Promise<{ touch: TouchSend; done: () =
   return { touch, done: async () => undefined };
 }
 
-/** A one-finger drag by touch, like a thumb, for the swipe tests (`finger`). */
+/** A one-finger drag by touch, like a thumb, for the swipe tests (`finger`). Waits for nothing after it: the caller
+ * waits for what the swipe should do (`viewAfter`, `columnRests`). */
 export async function swipe(page: Page, from: [number, number], to: [number, number]): Promise<void> {
   const { touch, done } = await finger(page);
   await touch('touchStart', from);
   for (let i = 1; i <= 8; i++) await touch('touchMove', [from[0] + ((to[0] - from[0]) * i) / 8, from[1] + ((to[1] - from[1]) * i) / 8]);
   await touch('touchEnd');
   await done();
-  await page.waitForTimeout(150);
 }
 
 /**

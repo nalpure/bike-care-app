@@ -20,8 +20,14 @@ async function twoViews(browser: Browser): Promise<Result> {
   try {
     await page.goto(`${URL}stage-dev.html`);
     await page.waitForFunction(() => (window as any).__views?.length === 2, null, { timeout: 15000 });
-    // software WebGL is slow: give the views time to draw and the cameras to settle
-    await page.waitForTimeout(4000);
+    // software WebGL is slow: wait until each view has drawn its bike (the checks below say what is missing)
+    await page.waitForFunction(() => (window as any).__views.every((s: any) => {
+      const c = s.el.querySelector('canvas') as HTMLCanvasElement;
+      const px = c.width && c.height ? c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data : undefined;
+      let drawn = 0;
+      if (px) for (let i = 3; i < px.length; i += 4) if (px[i] > 0) drawn++;
+      return drawn > c.width * c.height * 0.02 && (s.framing()?.parts.length ?? 0) > 10;
+    }), null, { timeout: 20000, polling: 250 }).catch(() => undefined);
     const views = await page.evaluate(() => (window as any).__views.map((s: any) => {
       const c = s.el.querySelector('canvas') as HTMLCanvasElement;
       const c2 = c.getContext('2d');
