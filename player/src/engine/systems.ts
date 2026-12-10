@@ -54,8 +54,9 @@ export function systemView(system: any, known: Known, decide: Decide, texts: Tex
     if (isColour(v)) out.colour ??= String(v).toLowerCase();
     else pieces.push(summaryValue(texts, key, v));
   }
+  // A groupset names several parts alike (shifter, derailleur, chain: "Velox R11"): each name once.
   for (const p of parts) if (p.known) pieces.push(String(known.values[p.key]));
-  out.summary = pieces.join(' · ');
+  out.summary = [...new Set(pieces)].join(' · ');
   return out;
 }
 
