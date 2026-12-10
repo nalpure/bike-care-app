@@ -998,12 +998,12 @@ export function patchCard(app: App): boolean {
   old.querySelector('.cardstage > .stagebar')?.replaceWith(p.bar);
   old.querySelector('.cardstage > .teach')?.replaceWith(p.teach);
   const bar = old.querySelector<HTMLElement>('.cardside > .progress');
-  const fill = bar?.querySelector('i');
-  const newFill = p.progress.querySelector('i');
+  const fill = bar?.querySelector<HTMLElement>('i');
+  const newFill = p.progress.querySelector<HTMLElement>('i');
   if (bar && fill && newFill && !bar.classList.contains('segs') && !p.progress.classList.contains('segs')) {
     // A tutorial's one bar glides to its new value: the same bar, its height changed (CSS transition).
     bar.setAttribute('aria-valuenow', p.progress.getAttribute('aria-valuenow') ?? '');
-    fill.setAttribute('style', newFill.getAttribute('style') ?? '');
+    fill.style.cssText = newFill.style.cssText;
   } else bar?.replaceWith(p.progress);
   old.querySelector('.sidemain > .touchdot')?.replaceWith(p.dot);
   old.querySelector('.sidemain > .pager')?.replaceWith(p.pager);

@@ -1,0 +1,4 @@
+/* developer page (stage-dev.html): two phone-sized 3D views side by side (dev-views.ts) */
+#root.dev { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; }
+.devview { width: 390px; height: 420px; display: flex; flex-direction: column; }
+.devview .stage { flex: 1 1 auto; }

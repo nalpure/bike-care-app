@@ -50,23 +50,6 @@ export interface PreviewOptions {
   onPick?: (pick: PreviewPick | null) => void;
 }
 
-/** Styles for the preview mode, kept here so the stage folder carries its own look. */
-const PREVIEW_CSS = `
-.stage3d.preview { flex: none; width: 100%; height: 100%; min-height: 0; }
-.stage3d.preview .fabs, .stage3d.preview .cap, .stage3d.preview .tags3d { display: none; }
-.stage3d .pfabs, .stage3d.no3d.preview .pfabs { display: none; }
-.stage3d .pfabs { position: absolute; right: 10px; bottom: 10px; }
-.stage3d.preview .pfabs { display: flex; }
-.stage3d.preview.full { position: fixed; inset: 0; z-index: 75; width: auto; height: auto; border-radius: 0; border: 0; }
-.stage3d.preview.full .pfabs { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); }
-.stage3d.preview.full .stnote { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
-.stage-full .assist { visibility: hidden; }
-.stage3d .ptag { position: absolute; left: 0; top: 0; display: none; flex-direction: column; gap: 2px; max-width: min(70%, 260px); padding: 6px 9px; border-radius: 9px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); font: 600 14px/1.2 var(--f-body); pointer-events: none; will-change: transform; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
-.stage3d .ptag.on { display: flex; }
-.stage3d .ptag small { font: 500 10.5px/1.25 var(--f-mono); letter-spacing: .02em; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stage3d .ptag::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; transform: rotate(45deg); background: var(--panel); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-`;
-
 export class ThreeStage implements Stage {
   readonly el: HTMLElement;
   private canvas: HTMLCanvasElement;
@@ -202,7 +185,6 @@ export class ThreeStage implements Stage {
     });
     this.controls = controls;
     this.setControls('card');
-    if (!document.getElementById('stage-preview-css')) document.head.append(h('style', { id: 'stage-preview-css' }, PREVIEW_CSS));
 
     this.readColors();
     const off = new AbortController();
