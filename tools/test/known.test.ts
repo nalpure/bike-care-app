@@ -190,12 +190,12 @@ describe('sourceLine: where a known value came from, in words', () => {
   const line = (from: Source[]) => sourceLine(from, names, '2026-12-09');
 
   it('a told value names the flow and the day it was told; another year adds the year', () => {
-    expect(line([{ kind: 'told', date: '2026-12-03', flow: 'adjust-rear-shifting' }])).toBe('You said so in Adjust the rear gears, 3 Dec');
-    expect(line([{ kind: 'told', date: '2025-11-30', flow: 'adjust-rear-shifting' }])).toBe('You said so in Adjust the rear gears, 30 Nov 2025');
+    expect(line([{ kind: 'told', date: '2026-12-03', flow: 'adjust-rear-shifting' }])).toBe('You said so in "Adjust the rear gears", 3 Dec');
+    expect(line([{ kind: 'told', date: '2025-11-30', flow: 'adjust-rear-shifting' }])).toBe('You said so in "Adjust the rear gears", 30 Nov 2025');
   });
 
-  it('a value typed in the garage, and one stored before sources were kept', () => {
-    expect(line([{ kind: 'told', date: '2026-12-03' }])).toBe('You typed it');
+  it('a value set in the garage (typed, tapped or picked), and one stored before sources were kept', () => {
+    expect(line([{ kind: 'told', date: '2026-12-03' }])).toBe('You set it here');
     expect(line([{ kind: 'told' }])).toBe('You told us earlier');
   });
 
@@ -205,7 +205,7 @@ describe('sourceLine: where a known value came from, in words', () => {
   });
 
   it('what the user told comes first, before the model and the components', () => {
-    expect(line([comp(RD, 'velox-r11-rd'), { kind: 'told', date: '2026-12-03' }])).toBe('You typed it');
+    expect(line([comp(RD, 'velox-r11-rd'), { kind: 'told', date: '2026-12-03' }])).toBe('You set it here');
   });
 });
 

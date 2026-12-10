@@ -84,7 +84,7 @@ describe('the "Made for your bike" screen', () => {
       facts: { 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical' },
       from: { 'drive.gear_type': { date: '2025-12-03', flow: 'adjust-rear-shifting' } },
     });
-    expect(line(j, 'drive.gear_type')?.from).toBe('You said so in Adjust the rear gears, 3 Dec 2025');
+    expect(line(j, 'drive.gear_type')?.from).toBe('You said so in "Adjust the rear gears", 3 Dec 2025');
     expect(line(j, 'drive.shifting')?.from).toBe('You told us earlier');
   });
 
