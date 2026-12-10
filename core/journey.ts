@@ -52,7 +52,7 @@ export const ACTIONS = [
 ] as const;
 
 /**
- * A time as the app says it (owner, 2026-12-07): rough, never under 5 minutes, in steps of 5; one value as "~20 min",
+ * A time as the app says it: rough, never under 5 minutes, in steps of 5; one value as "~20 min",
  * a range as "20–30 min" (the shortest rounded down, the longest up), never "at most".
  */
 export function roughMinutes(lo: number, hi: number): string {
@@ -145,7 +145,7 @@ export interface HoldBy {
 
 export type Screen =
   | { kind: 'position'; param: string; values: string[]; canBack: boolean }
-  /** stage: the fact's optional 3D (owner, 2026-11-27); such a question comes after every plain one */
+  /** stage: the fact's optional 3D; such a question comes after every plain one */
   | { kind: 'question'; key: string; fact: any; n: number; canBack: boolean; stage?: { focus: string[]; show?: string[]; view?: string; animation?: any } }
   | { kind: 'tool-question'; tool: string; canBack: boolean }
   | { kind: 'choice'; choice: any; chosen?: string; canBack: boolean }
@@ -155,7 +155,7 @@ export type Screen =
    */
   | { kind: 'tools'; required: string[]; oneOf: ToolSetUse[]; helpful: string[]; ticked: string[]; parts: any[]; holdBy: HoldBy[]; canBack: boolean }
   /**
-   * The start of a flow (owner, 2026-12-07), before its questions: its kind and title, a rough time, how many checks
+   * The start of a flow, before its questions: its kind and title, a rough time, how many checks
    * (diagnosis, routine check: the most it can show) or steps (tutorial: the most on this bike's ways), how many of
    * them are test rides, a tutorial's difficulty, and `from`: the kind of the flow that handed over to it.
    */
@@ -168,8 +168,8 @@ export type Screen =
    */
   | { kind: 'not-covered'; message: string; wrongBike?: boolean; canBack: boolean }
   /**
-   * What can be done about a job. `cause`: the end of a diagnosis at its first answer that points to a cause
-   * (owner, 2026-12-08): that answer's meaning and its label (what the user saw); absent after all fine or a to-do.
+   * What can be done about a job. `cause`: the end of a diagnosis at its first answer that points to a cause:
+   * that answer's meaning and its label (what the user saw); absent after all fine or a to-do.
    */
   | { kind: 'job'; job: any; urgency?: string; cause?: { text: string; saw: string }; diy?: { minutes: string | null; difficulty?: number }; tell: string; findings: string[]; price: string; canBack: boolean }
   | { kind: 'shop'; summary: ShopSummary; canBack: boolean }
@@ -206,7 +206,7 @@ interface TutState {
   /** an exit screen is showing for the item at this index */
   exitAt?: number;
   ended?: boolean;
-  /** the progress reached by going on; part of the state, so Back takes it back (owner, 2026-12-08) */
+  /** the progress reached by going on; part of the state, so Back takes it back */
   progress?: number;
 }
 
@@ -477,7 +477,7 @@ export class Journey {
   /**
    * Back as the user means it (the Back button, a swipe down, the edge swipe): undoes the card's answer and
    * goes on to the previous screen. On the flow's first card it only undoes the answer. In a diagnosis or the
-   * routine check it also undoes the answer of the check it goes back to (owner, 2026-12-08).
+   * routine check it also undoes the answer of the check it goes back to.
    */
   backCard(): void {
     const id = () => {
@@ -668,7 +668,7 @@ export class Journey {
   }
 
   /**
-   * The facts phase: the fact to ask next, in the order the flow's author wrote (`questions`, owner 2026-11-27).
+   * The facts phase: the fact to ask next, in the order the flow's author wrote (`questions`).
    * A fact is asked only while a path still ahead reads it (`factsAhead` tries every open choice and answer).
    */
   private nextFact(order: string[] | undefined, run: (r: Reader) => unknown, t: TutState | undefined, params: Record<string, string>): string | undefined {
@@ -1086,7 +1086,7 @@ export class Journey {
   }
 
   /**
-   * After a problem answer the routine check can end early (owner, 2026-12-08; Next, going on, is recommended):
+   * After a problem answer the routine check can end early (Next, going on, is recommended):
    * the answer counts as with Next, then the result shows what was found so far and what is left unchecked.
    */
   stopCheck(): void {
@@ -1236,7 +1236,7 @@ export class Journey {
   }
 
   /**
-   * Answers are the exception (owner; content/CLAUDE.md): on a step with a question, and on an
+   * Answers are the exception (content/CLAUDE.md): on a step with a question, and on an
    * inspection with a default in a tutorial, Next means the goal is met and is never locked.
    */
   private nextAnswers(it: PathItem): boolean {
@@ -1418,7 +1418,7 @@ export class Journey {
     return (this.c.ix.choices.get(id)?.options ?? []).filter((o: any) => this.offered(def, id).includes(o.id) && !byTool.includes(o.id));
   }
 
-  /** A run choice the flow reads with one option left is not asked (owner, 2026-11-30): that option is taken. */
+  /** A run choice the flow reads with one option left is not asked: that option is taken. */
   private autoChoose(t: TutState): void {
     const def = this.c.ix.tutorials.get(t.id);
     for (let n = 0; n < 10; n++) {
@@ -1450,7 +1450,7 @@ export class Journey {
   }
 
   /**
-   * Tools and parts, before the holding question (owner, 2026-11-30). Lists the tools every way the run choices
+   * Tools and parts, before the holding question. Lists the tools every way the run choices
    * still allow uses (a way's own aid, the mat for upside down, shows only on its card), never a tool a
    * choice's option needs, and the work stand (`holdBy`) as helpful.
    */
@@ -1567,7 +1567,7 @@ export class Journey {
     const it = all[idx];
     t.taps[String(idx)] = id;
     const o = this.outcomeOf(it, id);
-    // A tutorial learns no facts about the bike (owner, 2026-11-27): an answer is kept for this session only.
+    // A tutorial learns no facts about the bike: an answer is kept for this session only.
     if (it.kind === 'inspect') this.session.answers[it.id] = id;
     t.exitAt = o.kind === 'exit' ? idx : undefined;
     // An inspection without a default (all its states are buttons): an answer that goes on moves on at once.

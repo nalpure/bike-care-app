@@ -6,7 +6,7 @@
 //   marked (hot).
 // - A card without `show` keeps the old rule: the focus, its context groups and the frame stay,
 //   the rest of the bike is faded to FADED.
-// - A part a playing clip colours (good, bad or focus: Frame.colour) is always drawn (owner).
+// - A part a playing clip colours (good, bad or focus: Frame.colour) is always drawn.
 // Explore mode's "show all" shows everything; a part a state label hides stays hidden.
 // When the frame is not drawn, the stand clamp is not either (and ThreeStage hides the stand and
 // the hook): they hold nothing.

@@ -26,7 +26,7 @@ export const CAGE_LEN = RIG.Lp.clone().sub(RIG.Up).length();
 export const CAGE_DIR = RIG.Lp.clone().sub(RIG.Up).normalize();
 
 /**
- * Long cage (owner decision 2026-11-21): above 36 teeth on the largest sprocket the cage is made longer.
+ * Long cage: above 36 teeth on the largest sprocket the cage is made longer.
  * Rule: the wrap is (largest - smallest sprocket) + (largest - smallest chainring; one chainring here,
  * so 0). The source cage (82 mm) turns about 3.1 degrees per tooth of wrap, so between its stops
  * (CAGE_STOP, 115 degrees) it takes up about 36 teeth. Each tooth of wrap beyond 36 adds

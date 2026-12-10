@@ -108,7 +108,7 @@ function questionCard(f: any): string[] {
   for (const [v, a] of Object.entries<any>(f.answers ?? {})) L.push(`- \`${v}\`: ${tr(a)}`);
   L.push(f.allow_unknown === false ? '- <sub>No "I\'ll check later": the user picks one of the answers (allow_unknown: false).</sub>' : '- I\'ll check later (unknown)');
   if (f.question.picture) L.push('', `<sub>Picture set: ${f.question.picture}</sub>`);
-  // Optional 3D (owner, 2026-11-27): asked with the 3D view, after the plain questions.
+  // Optional 3D: asked with the 3D view, after the plain questions.
   const scene = sceneLine(f);
   if (scene || f.animation) L.push('', '<sub>Asked with the 3D view; a flow lists it after its plain questions.</sub>');
   if (scene) L.push('', scene);
@@ -170,7 +170,7 @@ function coverageLines(c: Content, jobId: string, via?: string): string[] {
   return L;
 }
 
-/** The author's order of the facts phase (owner, 2026-11-27). */
+/** The author's order of the facts phase. */
 function questionsLine(order: string[] | undefined): string {
   const list = (order ?? []).map((k) => `\`${k}\``).join(', ') || 'none';
   return `- Questions, in this order, each only when not yet known and a path ahead reads it: ${list}`;

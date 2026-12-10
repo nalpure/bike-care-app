@@ -80,7 +80,7 @@ const BARREL_LEN = V(BARREL.seat).distanceTo(V(BARREL.head));
 // and the boss on the lower body's top (RD_RIG.clamp) lies under the outer link in most gears. So the
 // barrel's bracket (the bottom of the upper body, below the L screw) is turned up about its root until the
 // barrel points at a clamp bolt made here under the lower body's back end; the wire runs straight from the
-// barrel to the bolt and is pinched between the bolt's washer and the body (owner request 2026-11-22).
+// barrel to the bolt and is pinched between the bolt's washer and the body.
 // Found with throw-away scripts in scratch/ (not kept). Drawing data, not facts about any part.
 //
 // The lower body travels about 38 mm inwards over the gears, so the wire leaves the barrel straight in the
@@ -133,7 +133,7 @@ const WIRE_TAIL = new T.Vector3(-0.820661, -0.089745, 0.182448).addScaledVector(
  * moved down 4 mm (in the body's turn on the bike) near the head's path, fading out over 2 mm, so the head is
  * clear at the right gap and when the screw is turned out. Turned in for a large gap (the start of the B-gap
  * clip) it still touches the body a little. Nothing else is moved: the link pins are 17 mm and more from the
- * axis. Found with throw-away scripts (not kept). Drawing data (owner request 2026-11-22).
+ * axis. Found with throw-away scripts (not kept). Drawing data.
  */
 const B_WALL_SHIFT = new T.Vector3(-0.464842, -0.885394, 0).multiplyScalar(0.008);
 const B_SEAT = V(RD_RIG.screws.b.p);

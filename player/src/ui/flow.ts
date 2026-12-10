@@ -89,7 +89,7 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
     case 'shop':
       return renderShop(app, s.summary);
     case 'done': {
-      // Only a yes marks the job done (owner, 2026-11-29): after a diagnosis "Did it fix it?" is that ask.
+      // Only a yes marks the job done: after a diagnosis "Did it fix it?" is that ask.
       const finish = (mark: boolean) => () => {
         if (mark) app.act((x) => x.markDone());
         app.closeJourney();
@@ -117,7 +117,7 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
           } }, 'Back to the start')]), j.kind);
     }
     case 'todo': {
-      // Ended early (owner, 2026-12-08; R2EndEarly): "so far", what is not looked at yet, and the way to finish.
+      // Ended early (R2EndEarly): "so far", what is not looked at yet, and the way to finish.
       const early = s.unchecked.length > 0;
       const so = early ? ' so far' : '';
       return echoIntro(screenWith(app, top(app, s.title, early ? 'So far' : 'Result', { close: true }), [
@@ -158,7 +158,7 @@ const plural = (n: number, w: string) => `${n === 1 ? w : `${w}s`}`;
 const stat = (v: string, l: string) => h('div.stat', h('b', v), h('span', l));
 const kindChip = (kind: Card['flowKind']) => h('span.kchip', icon(KIND[kind].icon), KIND[kind].name);
 
-/** The start of a flow (owner, 2026-12-07): kind, title, what it takes; its end screen echoes it (`echoIntro`). */
+/** The start of a flow: kind, title, what it takes; its end screen echoes it (`echoIntro`). */
 function renderIntro(app: App, s: Extract<Screen, { kind: 'intro' }>): HTMLElement {
   const k = INTRO[s.flowKind];
   return h('section.screen.intro', { 'data-test': `intro-${s.flowKind}` },
@@ -271,10 +271,10 @@ function renderQuestion(app: App, j: Journey, s: Extract<Screen, { kind: 'questi
     const inp = h('input.text', { type: f?.type === 'number' ? 'number' : 'text', 'aria-label': 'Your answer' }) as HTMLInputElement;
     body.push(inp, h('button.btn.primary.wide', { onclick: () => inp.value.trim() && answer(f?.type === 'number' ? Number(inp.value) : inp.value.trim()) }, 'Continue'));
   }
-  // allow_unknown: false (the barrel adjuster, owner 2026-11-27): only the answers; the help and the assistant are the way on.
+  // allow_unknown: false (the barrel adjuster): only the answers; the help and the assistant are the way on.
   if (f?.allow_unknown !== false) body.push(h('button.link', { 'data-test': 'answer-unknown', onclick: () => answer(UNKNOWN) }, 'I\'ll check later'));
   const head = top(app, app.bikeName, 'About your bike');
-  // A fact with 3D fields (owner, 2026-11-27): the question hosts the 3D view, like a card. The view is one
+  // A fact with 3D fields: the question hosts the 3D view, like a card. The view is one
   // element that moves from screen to screen.
   if (!s.stage || app.store.data.textOnly) return screenWith(app, head, body);
   app.stage.show({
@@ -320,7 +320,7 @@ function toolIcon(c: App['c'], id: string, px: number): SVGSVGElement | null {
 }
 
 /**
- * The tools screen (owner, 2026-12-08; design board R2Tools): what the guide needs sits in a plain group that cannot
+ * The tools screen (design board R2Tools): what the guide needs sits in a plain group that cannot
  * be ticked, what is only helpful can be ticked. The i in the corner of every tile opens `toolSheet`.
  */
 function renderTools(app: App, j: Journey, s: Extract<Screen, { kind: 'tools' }>): HTMLElement {
@@ -380,8 +380,8 @@ export function toolSheet(app: App, id: string, close: () => void): HTMLElement 
 /**
  * The card column. The text box (one element for the whole app, `COL.guide`) scrolls through slots: the cards
  * before the current one above it, the current card, and the cards after it below, each at least as tall as the box
- * and dimmed while it is not in view. A tutorial's column holds its whole path as far as it is known without a tap
- * (owner, 2026-12-09), so quick swipes in a row never reach its end; a diagnosis and the routine check hold one
+ * and dimmed while it is not in view. A tutorial's column holds its whole path as far as it is known without a tap,
+ * so quick swipes in a row never reach its end; a diagnosis and the routine check hold one
  * card each way (they move on by an answer). The browser's own scrolling, with snap points, moves between them:
  * touch, touchpad, mouse wheel and keys alike, one card per gesture (`scroll-snap-stop`). When the scroll comes to
  * rest on a card k slots away, the journey moves k times (`next`, `backCard`) and the column is filled again around
@@ -612,11 +612,11 @@ function peekSlot(app: App, p: Peek, d: number, locked = false): HTMLElement {
  * A card's text: the head row (count, Help), title, text, details, answers and the answer given. `live`: the
  * actions of the current card; null draws a neighbour (a div, so `article.step` is the current card only).
  *
- * A tutorial's problem answers (owner, 2026-12-09) are never all in the card: one chip at the end of the step text
+ * A tutorial's problem answers are never all in the card: one chip at the end of the step text
  * (the card's short question) opens them in a sheet (`answerSheet`). A picked one's fix takes the step text's place
  * and its solution loops in 3D (`cardParts`); the chip then shows the picked answer.
  *
- * A routine check's problem answer (owner, 2026-12-08; R2Finding) takes the card's place: what was seen, what it
+ * A routine check's problem answer (R2Finding) takes the card's place: what was seen, what it
  * means, the to-do it makes, and the two ways on (`finding`). `left`: the checks not looked at yet.
  */
 function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textOnly: boolean; confirming?: boolean; left?: number } | null): HTMLElement {
@@ -626,7 +626,7 @@ function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textO
   const confirming = !!live?.confirming;
   const inSheet = card.flowKind === 'tutorial' && card.buttons.length > 0;
   const fixing = inSheet && chosenBtn !== undefined;
-  // Solutions play by themselves in 3D (owner, 2026-12-09); in text-only mode their captions stand in.
+  // Solutions play by themselves in 3D; in text-only mode their captions stand in.
   const captions = textOnly && card.chosen !== undefined && card.solution?.length ? h('div.solution', card.solution.map((a: any) => h('span', `▶ ${a.caption ?? ''}`))) : null;
   const again = h('button.link', { 'data-test': 'again', onclick: live ? () => app.act((x) => x.untap()) : undefined }, 'Choose again');
   const head = h('div.cardhead',
@@ -643,8 +643,8 @@ function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textO
       captions,
     )
     : null;
-  // The card starts with a row: the flow's symbol and the count in its colour, Help as a bare "?" (owner,
-  // 2026-12-09; feedback is in Help). The tools are on the tools screen, not on the card.
+  // The card starts with a row: the flow's symbol and the count in its colour, Help as a bare "?"
+  // (feedback is in Help). The tools are on the tools screen, not on the card.
   return h(live ? 'article.step' : 'div.step', { 'data-test': `card-${card.id}`, 'data-flow': card.flowKind },
     head,
     card.jumped ? h('p.jumpnote', 'You jumped ahead in this guide to put the bike back.') : null,
@@ -668,7 +668,7 @@ function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textO
 }
 
 /**
- * A routine check's card answered with a problem (owner, 2026-12-08; R2Finding): "Needs work", what was seen and what
+ * A routine check's card answered with a problem (R2Finding): "Needs work", what was seen and what
  * it means, the to-do it makes, "Choose again", then "Continue the routine check" (recommended; a swipe means it too)
  * or "See what I found now" (`stopCheck`). With no check left, going on is the result, so there is one way.
  */
@@ -709,11 +709,11 @@ function checksLeft(j: Journey, card: Card): number {
   return s.kind === 'todo' ? s.unchecked.length : 0;
 }
 
-/** A question card of a diagnosis or the routine check: a good answer moves on by itself (owner, 2026-12-07). */
+/** A question card of a diagnosis or the routine check: a good answer moves on by itself. */
 const answerMoves = (card: Card) => card.flowKind !== 'tutorial' && card.itemKind === 'inspect';
 
 /**
- * A good answer's moment (owner, 2026-12-08): the whole screen darkens, a big check springs in and flies into the
+ * A good answer's moment: the whole screen darkens, a big check springs in and flies into the
  * answered check's segment of the progress bar; the next card comes once it has landed. `key` is the answered card
  * until the next one comes (`timer`), `els` the moment's two layers (on <body>, so no screen update removes them
  * mid-flight): the dark, and above it the check; `land` the segment that lights up when the check lands. While the
@@ -732,7 +732,7 @@ function countText(card: Card): string {
   return card.flowKind === 'tutorial' ? `Step ${p.n} of ${p.of}` : card.flowKind === 'diagnosis' ? `${card.kindLabel} ${p.n} of ${p.of}` : `${p.n} of ${p.of}`;
 }
 
-/** Swiping is taught until the first move between cards on this device (owner, 2026-12-09; R2SwipeTeach). */
+/** Swiping is taught until the first move between cards on this device (R2SwipeTeach). */
 function taught(app: App): void {
   if (app.store.data.swiped) return;
   app.store.data.swiped = true;
@@ -865,7 +865,7 @@ function cardParts(app: App, j: Journey, card: Card): CardParts {
   // left before the next card came (Back, close): the moment ends
   if (OK.key && OK.key !== key) endOk();
   const confirming = OK.key === key && card.chosen !== undefined;
-  // A tutorial's whole path, as far as it is known without a tap (owner, 2026-12-09); one card each way elsewhere.
+  // A tutorial's whole path, as far as it is known without a tap; one card each way elsewhere.
   const far = card.flowKind === 'tutorial' ? Infinity : 1;
   const before = j.peekBack(far);
   const after = j.peekNext(far);
@@ -878,7 +878,7 @@ function cardParts(app: App, j: Journey, card: Card): CardParts {
   }
   COL.stage = textOnly ? null : app.stage;
   if (!textOnly) app.stage.show(views.get(0)!);
-  // Solutions play by themselves (owner, 2026-12-09; R2TutFixing): a picked answer's solution loops in the 3D view
+  // Solutions play by themselves (R2TutFixing): a picked answer's solution loops in the 3D view
   // while the card shows it, from the pick on and again when the card is come back to; not restarted by a screen update.
   const sol = !textOnly && card.chosen !== undefined && card.solution?.length ? card.solution : null;
   const solKey = sol ? `${key}|${card.chosen}` : '';
@@ -889,7 +889,7 @@ function cardParts(app: App, j: Journey, card: Card): CardParts {
     app.act((x) => x.tap(id));
     const s = app.journey?.screen();
     if (s?.kind !== 'card') return;
-    // A problem answer in a diagnosis ends it at once, on its most likely cause (owner, 2026-12-08; R2DiagFound).
+    // A problem answer in a diagnosis ends it at once, on its most likely cause (R2DiagFound).
     if (s.card.flowKind === 'diagnosis' && s.card.chosenTone === 'bad') return app.advance((x) => x.next(), 'next');
     // A good answer to a check of a diagnosis or the routine check moves on by itself: its moment (OK), with the
     // next card coming in while the check flies (at once, without the moment, with reduced motion). A problem in
@@ -930,13 +930,13 @@ function cardParts(app: App, j: Journey, card: Card): CardParts {
   };
   const g = guideEl();
   fillColumn(g, list, views, app.instant);
-  // Taught once (owner, 2026-12-09; R2SwipeTeach): until the first move on this device, on a card that can go on, the
+  // Taught once (R2SwipeTeach): until the first move on this device, on a card that can go on, the
   // card nudges up to show the top of the next one (.guide.nudging), with a touch dot and the hint; with a mouse the
   // hint says scroll and there is no dot (styles.css). A touch or the wheel stops the nudge (`guideEl`).
   const teaching = !app.store.data.swiped && !!next?.open && !confirming && !(answerMoves(card) && card.chosenTone === 'good');
   g.classList.toggle('nudging', teaching);
 
-  // Closing asks first (owner, 2026-12-07); what stays, and what is still apart, comes with it.
+  // Closing asks first; what stays, and what is still apart, comes with it.
   const kindName = KIND[card.flowKind].name.toLowerCase();
   const close = () => app.openOverlay({
     k: 'confirm',
@@ -950,13 +950,13 @@ function cardParts(app: App, j: Journey, card: Card): CardParts {
     plain: true,
     run: () => app.closeJourney(),
   });
-  // Moving is by swiping only (owner, 2026-12-09): no Next or Back on cards. With a mouse a small pager at the bottom
+  // Moving is by swiping only: no Next or Back on cards. With a mouse a small pager at the bottom
   // right of the text, its tooltips naming the keys (R2SwipePointer); on touch CSS hides it.
   const pg = (dir: 1 | -1, label: string, keys: string[], ic: string, off: boolean) =>
     h('button.glass.round.pg', { 'data-test': dir > 0 ? 'pg-next' : 'pg-prev', 'aria-label': label, disabled: off, onclick: () => moveCard(app, dir) },
       icon(ic), h('span.tip', { 'aria-hidden': 'true' }, label, keys.map((k) => h('kbd', k))));
   return {
-    // On the 3D view only Close at the top (owner, 2026-12-09); the count and Help are in the card.
+    // On the 3D view only Close at the top; the count and Help are in the card.
     bar: h('div.stagebar',
       h('button.glass.round', { 'aria-label': 'Close', 'data-test': 'close', onclick: close }, icon(ICON.close)),
       h('span.sp'),
@@ -1001,7 +1001,7 @@ export function patchCard(app: App): boolean {
   const fill = bar?.querySelector('i');
   const newFill = p.progress.querySelector('i');
   if (bar && fill && newFill && !bar.classList.contains('segs') && !p.progress.classList.contains('segs')) {
-    // A tutorial's one bar glides to its new value (owner, 2026-12-09): the same bar, its height changed (CSS transition).
+    // A tutorial's one bar glides to its new value: the same bar, its height changed (CSS transition).
     bar.setAttribute('aria-valuenow', p.progress.getAttribute('aria-valuenow') ?? '');
     fill.setAttribute('style', newFill.getAttribute('style') ?? '');
   } else bar?.replaceWith(p.progress);
@@ -1041,7 +1041,7 @@ function renderExit(app: App, s: Extract<Screen, { kind: 'exit' }>): HTMLElement
 const inSentence = (label: string) => (/^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label);
 
 /**
- * What can be done about a job. At the end of a diagnosis (`cause`; owner, 2026-12-08; R2DiagFound) it is headed by
+ * What can be done about a job. At the end of a diagnosis (`cause`; R2DiagFound) it is headed by
  * the most likely cause and what the user saw, and Later closes the flow (the finding is already a to-do).
  */
 function renderJob(app: App, s: Extract<Screen, { kind: 'job' }>): HTMLElement {
@@ -1058,7 +1058,7 @@ function renderJob(app: App, s: Extract<Screen, { kind: 'job' }>): HTMLElement {
     s.cause ? h('span.eyebrow', `What fixes it: ${s.job.title}`) : null,
     s.findings.length && !s.cause ? h('div.section', h('span.eyebrow', 'What was found'), h('ul.bul', s.findings.map((f) => h('li', f)))) : null,
     s.diy
-      // in the colour and symbol of the tutorial it leads to (owner, 2026-12-07)
+      // in the colour and symbol of the tutorial it leads to
       ? h('button.card.handover', { 'data-test': 'diy', 'data-kind': 'tutorial', onclick: () => app.act((x) => x.jobDiy(), 'next') },
         h('div.top', h('b.t', 'Do it myself'), h('span.kchip', icon(KIND.tutorial.icon), KIND.tutorial.name)),
         h('span.s', `${s.diy.minutes ? `${s.diy.minutes} for this bike` : 'Time depends on your bike'}${s.diy.difficulty ? ` · difficulty ${s.diy.difficulty} of 3` : ''}`),

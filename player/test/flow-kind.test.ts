@@ -1,4 +1,4 @@
-// Which kind of flow is open (owner, 2026-12-07: diagnosis, routine check and tutorial each have their own
+// Which kind of flow is open (diagnosis, routine check and tutorial each have their own
 // colour): `Journey.kind` names it on every screen, and a screen between two flows (what now?, the shop,
 // a stop) keeps the kind of the flow it came from.
 

@@ -191,7 +191,7 @@ describe('views and animations', () => {
     }
   });
 
-  it('park-at-wall repeats by itself: leans in, holds about 2 s, eases back upright, no jump at the restart (owner, 2026-12-09)', () => {
+  it('park-at-wall repeats by itself: leans in, holds about 2 s, eases back upright, no jump at the restart', () => {
     const an = makeAnim({ clip: 'park-at-wall', caption: 'x' }, ctxFor(m))!;
     const k = (t: number) => an.frame(t).pose!.k;
     expect(an.once).toBeUndefined();

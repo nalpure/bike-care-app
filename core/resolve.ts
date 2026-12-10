@@ -200,7 +200,7 @@ export function enumerate<T>(ix: Index, resolve: (r: Reader) => T, fixed: Record
 }
 
 /**
- * The facts phase (owner, 2026-11-27): the facts a flow can still ask, in the order first needed. Runs
+ * The facts phase: the facts a flow can still ask, in the order first needed. Runs
  * `resolve` with `reader(assumed)` and, at every key it still needs, tries each value of that key, so a
  * fact counts only when some remaining path reads it. Choices and tools are tried, never listed.
  */

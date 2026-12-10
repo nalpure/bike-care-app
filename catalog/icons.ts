@@ -4,7 +4,7 @@
 // It imports nothing at all, and has no functions: tools/test/imports.test.ts enforces that, so any area may import it.
 // A tool without an icon is fine until one is drawn.
 //
-// How they are drawn (owner's design canvas "Tool icons: one hand, one grid"; hand-drawn SVG, ours to use):
+// How they are drawn (design canvas "Tool icons: one hand, one grid"; hand-drawn SVG, ours to use):
 // - a 48 x 48 grid (viewBox 0 0 48 48), 3 units of air at the edges;
 // - lines only (fill none), 2 to 2.2 wide, round ends and corners;
 // - one detail in the flow's colour: the part that tells the tool apart (`accent`);

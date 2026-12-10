@@ -161,7 +161,7 @@ export class ThreeStage implements Stage {
     this.el = h('section.stage.stage3d', { 'aria-label': '3D view of the bike', 'data-test': 'stage' },
       this.canvas, this.noglEl, this.tagsEl, this.ptag, this.capEl, this.noteEl,
       h('div.pfabs', this.pfull),
-      // only Full screen (owner, 2026-12-09: no replay button)
+      // only Full screen, no replay button
       h('div.fabs',
         h('button.fab', { 'aria-label': 'Explore in 3D', 'data-test': 'explore', onclick: () => this.enterExplore() }, icon(ICON_EXPAND)),
       ),
@@ -677,7 +677,7 @@ export class ThreeStage implements Stage {
   // ------------------------------------------------------------------ explore and picking
 
   /**
-   * Full screen on a card (owner, 2026-12-09): the 3D view over the whole screen (`.explore` in styles.css), and the
+   * Full screen on a card: the 3D view over the whole screen (`.explore` in styles.css), and the
    * browser's own full screen where it allows it (not Safari on iPhone). It starts from the camera as it is, also
    * turned by the user, and on Focus; closing it flies back to the card's view.
    */

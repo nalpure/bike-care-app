@@ -37,11 +37,11 @@ type Overlay =
   /** `question`: what the user typed in Help, if anything */
   | { k: 'assistant'; question?: string }
   | { k: 'feedback' }
-  /** the card's Help: why and how, the assistant, feedback (owner, 2026-12-07) */
+  /** the card's Help: why and how, the assistant, feedback */
   | { k: 'help' }
-  /** what a tool is and what else works: the i on a tile of the tools screen (owner, 2026-12-08) */
+  /** what a tool is and what else works: the i on a tile of the tools screen */
   | { k: 'tool'; id: string }
-  /** a tutorial card's problem answers, opened by its chip (owner, 2026-12-09; `answerSheet` in flow.ts) */
+  /** a tutorial card's problem answers, opened by its chip (`answerSheet` in flow.ts) */
   | { k: 'answers' }
   /** a warning before something that cannot be undone; `plain`: the ok button is not red (stopping, not deleting) */
   | { k: 'confirm'; title: string; text: string; ok: string; cancel?: string; plain?: boolean; run: () => void };
@@ -309,7 +309,7 @@ export class App {
     this.toastTimer = window.setTimeout(() => (t!.hidden = true), ms);
   }
 
-  /** No button calls this (owner, 2026-12-07: users need no text-only switch); tests and probes do. */
+  /** No button calls this (users need no text-only switch); tests and probes do. */
   setTextOnly(on: boolean): void {
     this.store.data.textOnly = on;
     this.store.save();
@@ -328,7 +328,7 @@ export class App {
     const target = e.target as HTMLElement;
     if (target && /^(INPUT|TEXTAREA)$/.test(target.tagName)) return;
     if (this.journey.screen().kind !== 'card' || e.ctrlKey || e.metaKey || e.altKey) return;
-    // Between cards (owner, 2026-12-09; the pager's tooltips name these keys): down, Space, Page Down and right go
+    // Between cards (the pager's tooltips name these keys): down, Space, Page Down and right go
     // on, up, Page Up and left go back, one card per press (the rest of a tall card first). The app moves, not the
     // browser's own scrolling, so a press never counts twice. Space on a button still presses it.
     const on = ['ArrowDown', 'PageDown', 'ArrowRight'].includes(e.key) || (e.key === ' ' && !/^(BUTTON|A|SELECT)$/.test(target?.tagName ?? ''));
@@ -433,7 +433,7 @@ export class App {
   };
 
   /**
-   * The card's Help (owner, 2026-12-07): why the card matters and how to tell or do it (the content's help texts),
+   * The card's Help: why the card matters and how to tell or do it (the content's help texts),
    * the assistant ("Stuck? Ask.", a premium feature later), and for testers a way to leave feedback on this screen.
    */
   private helpSheet(): HTMLElement {

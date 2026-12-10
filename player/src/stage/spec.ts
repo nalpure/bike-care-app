@@ -234,7 +234,7 @@ export function geometryOf(facts: Record<string, unknown>): Partial<Record<keyof
  *   bottom bracket (one chain line for all bikes, the crank's), the collar on the seat tube's top, the saddle on the
  *   seat tube's axis, the stem's foot on the head tube's top turned to the head angle. A riser bar is the flat bar on
  *   20 mm of spacers. The bars are the library's 784 mm wide.
- * - Barrel adjusters (barrel.ts; owner decision 2026-11-25), on every bike with a rear derailleur, from
+ * - Barrel adjusters (barrel.ts), on every bike with a rear derailleur, from
  *   the bar this spec ends up with: one at the derailleur, always; one at the front: on flat and
  *   riser bars on the right trigger shifter, on drop bars (combined brake and shift levers, which
  *   have none) in the cable housing just behind the bar. Both are always drawn. The fact

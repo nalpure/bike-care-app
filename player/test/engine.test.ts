@@ -149,7 +149,7 @@ describe('engine', () => {
   });
 });
 
-describe('the barrel adjuster: a fact with 3D, asked last in the facts phase (owner, 2026-11-27)', () => {
+describe('the barrel adjuster: a fact with 3D, asked last in the facts phase', () => {
   const BARREL = 'drive.barrel_adjuster';
   function start(facts: Record<string, string> | null, change: (b: any) => void = () => {}, flow: { tutorial: string } | { diagnosis: string } = { tutorial: 'adjust-rear-shifting' }) {
     const b = JSON.parse(raw);
@@ -192,7 +192,7 @@ describe('the barrel adjuster: a fact with 3D, asked last in the facts phase (ow
     expect(j.learned()).toContainEqual([BARREL, 'shifter']);
   });
 
-  it('asks in the order the author wrote, each fact only while a path ahead reads it (owner, 2026-11-27)', () => {
+  it('asks in the order the author wrote, each fact only while a path ahead reads it', () => {
     const tut = (b: any) => b.tutorials.find((x: any) => x.id === 'adjust-rear-shifting');
     // the author's order wins over the order the flow reads the facts
     const { j } = start(null, (b) => (tut(b).questions = ['drive.shifting', 'drive.gear_type', BARREL]));
@@ -209,7 +209,7 @@ describe('the barrel adjuster: a fact with 3D, asked last in the facts phase (ow
     expect(answer(m, { 'bike.ebike': false, [BARREL]: 'derailleur' })).toEqual(['bike.ebike', BARREL]);
   });
 
-  it('offers only the places, no unknown answer, and the diagnosis never asks it (owner, 2026-11-27)', () => {
+  it('offers only the places, no unknown answer, and the diagnosis never asks it', () => {
     const { j } = start(PLAIN);
     const s = j.screen();
     expect(s.kind === 'question' && s.key).toBe(BARREL);

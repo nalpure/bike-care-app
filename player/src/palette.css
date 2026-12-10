@@ -1,11 +1,11 @@
 /*
- * Every colour of the app and the 3D view, defined once (owner, 2026-12-07: always dark, a limited
+ * Every colour of the app and the 3D view, defined once (always dark, a limited
  * palette). Change a value here and screens and 3D follow; player/test/palette.test.ts fails when a
  * colour value appears in any other file, and checks that text reads on its background (4.5 : 1).
  * Tints are mixed from these with color-mix(); black or white with alpha only for shadows and sheen.
  */
 :root {
-  /* ---- the palette: eleven colours (flows, Care and danger: owner, 2026-12-08) */
+  /* ---- the palette: eleven colours (flows, Care and danger) */
   --c-bg: #0F1216;        /* background of every screen and the 3D view */
   --c-surface: #181C21;   /* cards, sheets, buttons */
   --c-line: #2A3038;      /* borders, separators, empty progress */
@@ -37,7 +37,7 @@
   --on-kind: var(--c-bg);
   --bad: var(--c-danger);
   --on-bad: var(--c-bg);
-  /* the dark over the screen while a good answer's check flies (the design board R2OkCollect's scrim, owner 2026-12-09) */
+  /* the dark over the screen while a good answer's check flies (the design board R2OkCollect's scrim) */
   --scrim: rgba(6,8,10,.8);
   /* 3D view: background, outlines a clip draws */
   --stage: var(--c-bg);

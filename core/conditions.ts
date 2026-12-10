@@ -78,7 +78,7 @@ export function substParams(s: string, params: Record<string, string>): string {
 
 /**
  * 3D names (a card's focus, show, view, animation, a button's solution) with <name> filled from the run's params:
- * `<pos>_wheel` -> `front_wheel`. Core fills them, so the 3D view only ever gets catalog names (owner, 2026-12-01).
+ * `<pos>_wheel` -> `front_wheel`. Core fills them, so the 3D view only ever gets catalog names.
  * Returns `v` itself when there are no params.
  */
 export function substNames<T>(v: T, params: Record<string, string>): T {

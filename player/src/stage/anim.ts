@@ -70,7 +70,7 @@ export interface Frame {
   wheelSpeed?: { rear_wheel?: number; front_wheel?: number };
   /**
    * Nodes drawn in a colour while the frame says so (clips only): good (right now), bad (still wrong, bent), focus
-   * (the highlight: look here). A coloured part is always drawn, also where the card leaves it out (owner).
+   * (the highlight: look here). A coloured part is always drawn, also where the card leaves it out.
    */
   colour?: Record<string, Colour>;
   /** nodes whose outline is drawn where they rest (the correct or starting pose) while the clip moves them (clips only) */
@@ -166,7 +166,7 @@ export const CRANK_SPIN = 1.3;
 /** the most the rear wheel is drawn to turn in one picture (rad): below half the spokes' repeat (0.175 rad) */
 export const WHEEL_MAX_STEP = 0.12;
 /**
- * A clip that plays once and has no Replay button (owner, 2026-12-09) repeats by itself: after its last frame it holds
+ * A clip that plays once and has no Replay button repeats by itself: after its last frame it holds
  * for HOLD s, eases back over BACK s to its first frame, and starts again. Both are part of the clip's `duration`.
  */
 export const HOLD = 2;
@@ -275,12 +275,12 @@ export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
     }
 
     case 'cable-tension-shift': {
-      // The pedals stand still (owner, 2026-11-26: once a problem is tapped the shifting stops) and the barrel
+      // The pedals stand still (once a problem is tapped the shifting stops) and the barrel
       // adjuster turns. The chain stays on its sprocket in the middle: without pedalling it cannot shift.
       const zb = ctx.zOf(Math.floor(n / 2));
       // The barrel the facts pick is marked and drawn with what is around it, so it does not float: at the
       // derailleur the rear end, the hanger and the cable; at the front the handlebar, the shifter, the cable
-      // and the frame (its head tube is what the close-up shows). Owner decision 2026-11-26.
+      // and the frame (its head tube is what the close-up shows).
       const at = ctx.barrel.main;
       const scene = at === 'rear_barrel'
         ? { show: ['rear_end', 'derailleur_hanger', 'rear_derailleur', 'shift_cable'] }
@@ -301,7 +301,7 @@ export function clip(name: string, a: any, ctx: AnimCtx): Anim | undefined {
     case 'barrel-tour': {
       // Where to look for the barrel adjuster: both barrels marked, the camera close on the derailleur's, then
       // along the gear cable to the front one (on the shifter, or behind a drop bar), holds there for HOLD s, then
-      // the camera flies straight back to the first one and it starts again (no Replay button, owner 2026-12-09).
+      // the camera flies straight back to the first one and it starts again (no Replay button).
       const route = tourRoute(ctx.route);
       const from = barrelClose(spec, 'rear_barrel');
       const to = barrelClose(spec, 'front_barrel');

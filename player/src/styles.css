@@ -55,7 +55,7 @@ ul { list-style: none; }
 .btn { min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; font-size: 16px; }
 .btn.primary { background: var(--kind); color: var(--on-kind); border-color: var(--kind); }
 /*
- * Care buttons (owner, 2026-12-08): a button in Care, the app's own colour, is never a solid fill: label and icon
+ * Care buttons: a button in Care, the app's own colour, is never a solid fill: label and icon
  * in Care, a faint gradient of Care on the surface, the border at half strength. Outside a flow --kind is Care.
  */
 :root:not([data-kind]) :is(.btn.primary, .cb[aria-pressed="true"], .tabs2 button[aria-selected="true"], .stage3d .seg button[aria-pressed="true"]), .assist {
@@ -121,7 +121,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
   background: radial-gradient(ellipse at 50% 35%, var(--stage2), var(--stage));
   border: 1px solid var(--line);
 }
-/* In a flow, a very soft light in the flow's colour behind the bike (owner, 2026-12-07). CSS only: costs nothing per frame. */
+/* In a flow, a very soft light in the flow's colour behind the bike. CSS only: costs nothing per frame. */
 [data-kind] .stage {
   background: radial-gradient(ellipse 55% 50% at 50% 48%, color-mix(in srgb, var(--kind) 10%, transparent), transparent 75%), radial-gradient(ellipse at 50% 35%, var(--stage2), var(--stage));
 }
@@ -149,7 +149,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .stage3d .xui > * { pointer-events: auto; }
 .stage3d .xtop { top: 0; padding-top: calc(12px + env(safe-area-inset-top, 0px)); justify-content: space-between; align-items: center; }
 .stage3d .xbottom { bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
-/* Full screen's controls (owner, 2026-12-09): glass like the card's buttons (.glass), Focus / Bike as one pill, a small help */
+/* Full screen's controls: glass like the card's buttons (.glass), Focus / Bike as one pill, a small help */
 .stage3d .seg { display: flex; gap: 2px; padding: 3px; border-radius: 22px; min-width: 0; }
 .stage3d .seg button { border: 0; background: none; min-height: 38px; padding: 0 18px; border-radius: 19px; font-size: 14px; font-weight: 600; color: var(--ink2); white-space: nowrap; transition: background-color .2s, color .2s; }
 .stage3d .seg button[aria-pressed="true"] { background: var(--kind); color: var(--on-kind); }
@@ -302,7 +302,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .inl .text { flex: 1; min-width: 0; }
 
 /*
- * The card screen (owner, 2026-12-07, 2026-12-09): the 3D view edge to edge with only Close at the top left and Full
+ * The card screen: the 3D view edge to edge with only Close at the top left and Full
  * screen at the top right, on one line, the progress down the left of the text, the card's count and Help in the card, no Next or Back
  * (cards move by swiping; with a mouse a small pager). No text inside the 3D view.
  */
@@ -346,7 +346,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .progress.segs b.done { background: var(--kind); }
 .progress.segs b.bad { background: var(--bad); }
 .cardside .sidemain { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-bottom: env(safe-area-inset-bottom, 0px); }
-/* The card's head row (owner, 2026-12-09; R2SimpleChip): the flow's symbol and the count in its colour, Help as a "?" */
+/* The card's head row (design board R2SimpleChip): the flow's symbol and the count in its colour, Help as a "?" */
 .cardhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -2px; }
 .cardhead .count { min-width: 0; display: inline-flex; align-items: center; gap: 6px; font: 500 12px/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--kind); }
 .cardhead .count svg { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -390,7 +390,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .pg:hover .tip, .pg:focus-visible .tip { opacity: 1; }
 .pg kbd { font: 500 12px/1 var(--f-mono); color: var(--ink2); border: 1px solid var(--line); border-radius: 5px; padding: 3px 5px; }
 /*
- * Taught once (owner, 2026-12-09; R2SwipeTeach): until the first move the card nudges up to show the top of the next
+ * Taught once (design board R2SwipeTeach): until the first move the card nudges up to show the top of the next
  * one, a touch dot swipes over the text and the hint shows on the 3D view ("Scroll …" with a mouse, without the dot).
  * With reduced motion only the hint, still.
  */
@@ -408,7 +408,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 @keyframes touch { 0%, 14% { opacity: 0; transform: scale(.7); } 22% { opacity: 1; transform: none; } 40% { opacity: 1; transform: translateY(-92px); } 50%, 100% { opacity: 0; transform: translateY(-92px) scale(.9); } }
 @keyframes teachhint { 0%, 10% { opacity: 0; translate: 0 6px; } 20%, 80% { opacity: 1; translate: 0 0; } 92%, 100% { opacity: 0; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .teach, .guide.nudging > .slot > * { animation: none; } .touchdot { display: none; } }
-/* tinted glass in the flow's colour, quieter than a solid button (owner, 2026-12-07): Start, the tools screen's Next */
+/* tinted glass in the flow's colour, quieter than a solid button: Start, the tools screen's Next */
 .btn.next { width: 100%; min-height: 52px; border-radius: 16px; color: var(--ink); font-size: 17px; font-weight: 700;
   border: 1px solid color-mix(in srgb, var(--kind) 50%, transparent);
   background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02)), color-mix(in srgb, var(--kind) 20%, var(--panel));
@@ -438,7 +438,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .q .opt[aria-pressed="true"] { background: var(--kind); color: var(--on-kind); border-color: var(--kind); }
 .q .opt[disabled] { cursor: default; }
 /*
- * A good answer (owner, 2026-12-08): the whole screen darkens, a big check springs in, draws itself and flies into
+ * A good answer: the whole screen darkens, a big check springs in, draws itself and flies into
  * the answered check's segment (it leaves the centre at 1.16 s and lands at 1.63 s); the next card comes as it
  * lands, and the segment lights up. Timed, darkened (the board's scrim) and pressed (the answer dips) like the design
  * board R2OkCollect; the board's expanding ring belongs to its variant B, not to the collect one this follows.
@@ -481,7 +481,7 @@ body:has(.okwash) .q .opt[aria-pressed="true"] { animation: okpress .45s ease-ou
 .btn.send { width: 46px; padding: 0; display: grid; place-items: center; }
 .btn.send svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linejoin: round; }
 .fbrow { min-height: 52px; border-top: 1px solid var(--line); }
-/* No text boxes in the 3D view (owner, 2026-12-07): no captions, part tags or notes; the part card of "Explore" stays */
+/* No text boxes in the 3D view: no captions, part tags or notes; the part card of "Explore" stays */
 .stage3d .cap, .stage3d .stnote, .stage3d .tags3d { display: none !important; }
 /* The assistant is in Help on the card screen */
 .root:has(.cardscreen) .assist { display: none; }
@@ -498,14 +498,14 @@ body:has(.okwash) .q .opt[aria-pressed="true"] { animation: okpress .45s ease-ou
 /* Help behind a "?" on a question. */
 .qhead { display: flex; align-items: flex-start; gap: 10px; }
 .qhead .h2q { flex: 1; }
-/* a bare question mark, no circle (owner, 2026-12-08) */
+/* a bare question mark, no circle */
 .helpbtn { flex: none; width: 44px; height: 44px; margin: -4px -10px 0 0; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--kind); }
 .helpbtn svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .helpbtn[aria-expanded="true"] { color: var(--ink); }
 .helpbox { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
 .helpbox .s { color: var(--ink2); font-size: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
 
-/* Tools (design board R2Tools, owner 2026-12-08): tiles in two columns; needed ones are plain, helpful ones can be ticked; the i sits in the top left corner */
+/* Tools (design board R2Tools): tiles in two columns; needed ones are plain, helpful ones can be ticked; the i sits in the top left corner */
 .tier { display: flex; flex-direction: column; gap: 6px; }
 .tier > b { font-family: var(--f-display); font-size: 22px; line-height: 1.1; }
 .tier > .s { font-size: 14px; color: var(--ink2); }
@@ -548,7 +548,7 @@ body:has(.okwash) .q .opt[aria-pressed="true"] { animation: okpress .45s ease-ou
 .doorlist .wh .kchip { margin-left: 2px; }
 .pickbikes .thumb { flex: none; width: 96px; height: 60px; object-fit: contain; }
 
-/* The heart on the Care tab beats while Care is open (owner, 2026-12-08): lub-dub, then rest. */
+/* The heart on the Care tab beats while Care is open: lub-dub, then rest. */
 @keyframes heartbeat { from, 40%, to { transform: scale(1); } 12% { transform: scale(1.18); } 24% { transform: scale(1.04); } 32% { transform: scale(1.12); } }
 @media (prefers-reduced-motion: no-preference) {
   .tabbar [data-tab="home"][aria-current="page"] svg { animation: heartbeat 1.4s ease-in-out infinite; }

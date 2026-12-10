@@ -2,14 +2,14 @@
 // Pure (no three.js), so player/test/stage/barrel.test.ts can check it. The rules are also in the comment
 // above bikeSpec (spec.ts).
 //
-// Every bike with a rear derailleur has two barrels, always drawn (owner decision 2026-11-25):
+// Every bike with a rear derailleur has two barrels, always drawn:
 // - rear_barrel: at the rear derailleur, where the cable goes in. It belongs to the drivetrain group.
 // - front_barrel: on flat and riser bars on the right shifter, where the cable leaves it; on drop bars
 //   (their brake-shift levers have none) in the cable housing just behind the bar.
 // The node barrel_adjuster, which content uses, stands for the picked one: it is marked, turned and
 // framed. The fact picks it:
 //   derailleur -> rear_barrel; shifter -> front_barrel; inline -> front_barrel (on flat and riser bars
-//   the adjuster on the cable is shown at the shifter, owner rule).
+//   the adjuster on the cable is shown at the shifter).
 //   Unknown -> both are marked; the one turned and framed is the old guess from the bar: drop bar ->
 //   rear_barrel, flat and riser -> front_barrel.
 // "shifter" on a drop bar (which has no barrel there) picks front_barrel, the one nearest the shifter.
