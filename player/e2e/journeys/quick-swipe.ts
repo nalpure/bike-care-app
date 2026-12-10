@@ -2,7 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, Page } from 'playwright';
-import { SHOTS, view, cardNow, openTutorialCard, finger, inWebkit, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+import { SHOTS, view, cardNow, columnRests, openTutorialCard, finger, inWebkit, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
 
 /**
  * Swiping on quickly: every swipe goes one card on, however quickly it follows the last one,
@@ -51,8 +51,11 @@ async function quickSwipe(browser: Browser): Promise<Result> {
       const x = g.x + g.width / 2;
       const f = await finger(page);
       const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) => f.touch(type, y === undefined ? undefined : [x, y]);
-      /** Quick swipes, each as soon as the last finger lifts (before the column comes to rest). */
-      const swipes = async (count: number, dirUp: boolean) => {
+      /**
+       * Quick swipes, each as soon as the last finger lifts (before the column comes to rest). Returns the step the
+       * journey is on once it is `want` and the column rests, or after 5 s.
+       */
+      const swipes = async (count: number, dirUp: boolean, want: number) => {
         for (let k = 0; k < count; k++) {
           const [y0, y1] = dirUp ? [g.y + g.height - 20, g.y + 20] : [g.y + 20, g.y + g.height - 20];
           await touch('touchStart', y0);
@@ -61,7 +64,7 @@ async function quickSwipe(browser: Browser): Promise<Result> {
           // it does not snap after that: on a machine that sends the touches quickly (GitHub's Linux runner) the
           // fling went on about 250 px, more than half a card past the snap, and the column then rested on the card
           // after. A phone's browser ends its momentum on the next card (scroll-snap-stop).
-          await page.waitForTimeout(100);
+          await page.waitForTimeout(100); // on purpose, see above
           await touch('touchEnd');
           // Safari's snap lands on the nearest card (the tests' touches get no snap, lib.ts `finger`).
           if (safari) {
@@ -72,14 +75,18 @@ async function quickSwipe(browser: Browser): Promise<Result> {
             });
           }
         }
-        await page.waitForTimeout(1200);
+        await page.waitForFunction((w) => {
+          const s = (window as any).__app.journey?.screen();
+          return s?.kind === 'card' && s.card.position?.n === w;
+        }, want, { timeout: 5000 }).catch(() => undefined);
+        await columnRests(page).catch(() => undefined);
         return (await cardNow(page))?.position?.n ?? 0;
       };
-      const n = await swipes(up, true);
+      const n = await swipes(up, true, n0 + up);
       expect(n === n0 + up, `${up} quick swipes up${like} did not go on ${up} steps (step ${n0} -> ${n})`);
       await page.screenshot({ path: join(dir, `01-after-${up}-swipes${safari ? '-safari' : ''}${slow ? '-slow' : ''}.png`) });
       if (down) {
-        const m = await swipes(down, false);
+        const m = await swipes(down, false, n - down);
         expect(m === n - down, `${down} quick swipes down${like} did not go back ${down} steps (step ${n} -> ${m})`);
       }
       await f.done();

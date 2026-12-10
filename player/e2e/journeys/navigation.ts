@@ -208,17 +208,21 @@ async function navigation(browser: Browser): Promise<Result> {
       return '';
     });
     expect(!moment, moment);
-    await page.waitForTimeout(1100);
-    const flying = await view(page);
-    expect(flying === first && (await page.locator('[data-test="answer-ok"]').count()) === 1, `the next card came before the check landed (${flying} at 1.1 s)`);
-    const lands = await page.evaluate(() => {
+    // 1.1 s into the moment, timed in the page from the dark's start: the app's own timer (next card at 1.65 s)
+    // cannot come in between the wait and the checks, however slow the test's round trips to the page are.
+    const lands = await page.evaluate(async (first) => {
+      const wash = document.querySelector('[data-test="answer-ok"]')?.getAnimations()[0];
+      const t0 = Number(wash?.startTime ?? document.timeline.currentTime);
+      await new Promise((r) => setTimeout(r, Math.max(0, t0 + 1100 - Number(document.timeline.currentTime))));
+      const flying = document.querySelector('#root')?.getAttribute('data-view');
+      if (flying !== first || !document.querySelector('[data-test="answer-ok"]')) return `the next card came before the check landed (${flying} at 1.1 s)`;
       document.getAnimations().forEach((a) => a.finish());
       const m = document.querySelector('.okfly .okmark')?.getBoundingClientRect();
       const seg = document.querySelector('.cardside .progress.segs b.now')?.getBoundingClientRect();
       if (!m || !seg) return 'no check or no segment';
       const dx = (m.left + m.right) / 2 - (seg.left + seg.right) / 2, dy = (m.top + m.bottom) / 2 - (seg.top + seg.bottom) / 2;
       return Math.hypot(dx, dy) < 6 ? '' : `the check ends ${Math.round(dx)}, ${Math.round(dy)} px away from its segment`;
-    });
+    }, first);
     expect(!lands, lands);
     const second = await viewAfter(page, first);
     await columnRests(page); // the column's smooth scroll and the good answer's layers are done
@@ -240,18 +244,23 @@ async function navigation(browser: Browser): Promise<Result> {
     const mid = guide.x + guide.width / 2;
     const stage = await page.locator('.stage').boundingBox();
     if (stage) await swipe(page, [stage.x + stage.width / 2, stage.y + stage.height - 20], [stage.x + stage.width / 2, stage.y + 20]);
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(700); // a fixed time on purpose: the step must not move within it
     expect(await view(page) === second, 'a swipe on the 3D view moved the step');
     expect(await page.locator('.cardside .progress').count() === 1, 'no progress bar beside the text');
     // A card waiting for an answer: the next card shows only its top ("locked") or not at all, and a swipe up stays.
     expect(!(await slots()).split(',').includes('next'), `the next card is open before the answer (${await slots()})`);
     await swipe(page, [mid, guide.y + guide.height - 30], [mid, guide.y + 20]);
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(900); // a fixed time on purpose: the step must not move within it
     expect(await view(page) === second, `a swipe up went on before the answer (${await view(page)})`);
     // The 3D view shows the neighbour card as soon as letting go would land there, before the step moves: drag
     // down past half way and hold, back again, then past half way and let go. (In a diagnosis only the previous
     // card is a card a drag can land on: the next one opens after a problem answer, and it is the end.)
     const stageCard = () => page.evaluate(() => (window as any).__app.stage.view?.id as string | undefined);
+    /** The 3D view's card once it is `want`, or what it shows after 3 s. */
+    const stageShows = async (want: string | undefined) => {
+      await page.waitForFunction((w) => (window as any).__app.stage.view?.id === w, want, { timeout: 3000 }).catch(() => undefined);
+      return stageCard();
+    };
     const curCard = await stageCard();
     const prevCard = await page.evaluate(() => document.querySelector<HTMLElement>('.guide > .slot.prev')?.dataset.key?.replace(/^card:/, ''));
     const f = await finger(page);
@@ -261,15 +270,17 @@ async function navigation(browser: Browser): Promise<Result> {
       const y0 = fy;
       for (let i = 1; i <= 8; i++) await touch('touchMove', y0 + ((y - y0) * i) / 8);
       fy = y;
-      await page.waitForTimeout(400);
     };
     await touch('touchStart', fy);
     await dragTo(guide.y + guide.height * 0.7);
-    expect(await stageCard() === prevCard, `past half way, the 3D view does not show the previous card (${await stageCard()}, want ${prevCard})`);
+    const past = await stageShows(prevCard);
+    expect(past === prevCard, `past half way, the 3D view does not show the previous card (${past}, want ${prevCard})`);
     expect(await view(page) === second, `the step moved before the finger let go (${await view(page)})`);
     await dragTo(guide.y + guide.height * 0.15);
-    expect(await stageCard() === curCard, `back before half way, the 3D view does not show this card again (${await stageCard()})`);
+    const back = await stageShows(curCard);
+    expect(back === curCard, `back before half way, the 3D view does not show this card again (${back})`);
     await dragTo(guide.y + guide.height - 20);
+    await page.waitForTimeout(100); // on purpose: the finger stops before it lifts (a moving lift flings on, ui/CLAUDE.md)
     await touch('touchEnd');
     await f.done();
     expect(await viewAfter(page, second) === first, `a swipe down did not go to the previous step (${second} -> ${await view(page)})`);
@@ -282,7 +293,7 @@ async function navigation(browser: Browser): Promise<Result> {
     expect(await page.evaluate(() => { const g = document.querySelector('.guide')!; return g.scrollHeight > g.clientHeight; }), 'the shortened text box does not scroll');
     // the view at the top of the card (shrinking the box left it further down)
     await page.evaluate(() => { const g = document.querySelector<HTMLElement>('.guide')!; g.scrollTop = g.querySelector<HTMLElement>('.slot.cur')!.offsetTop; });
-    await page.waitForTimeout(300);
+    await columnRests(page);
     const g2 = (await page.locator('.guide').boundingBox())!;
     await swipe(page, [mid, g2.y + 20], [mid, g2.y + g2.height - 20]);
     await viewAfter(page, second);
@@ -293,26 +304,27 @@ async function navigation(browser: Browser): Promise<Result> {
     expect(await answer(first) === second, `answering again did not move on (${await view(page)})`);
 
     // Back by the left screen edge, as the arrow does.
-    await swipe(page, [4, 400], [280, 410]);
-    expect(await view(page) === first, `the edge swipe did not go back (${await view(page)})`);
+    /** An edge swipe; the screen once it has changed, or after 3 s. */
+    const edgeSwipe = async () => {
+      const from = await view(page);
+      await swipe(page, [4, 400], [280, 410]);
+      return viewAfter(page, from);
+    };
+    expect(await edgeSwipe() === first, `the edge swipe did not go back (${await view(page)})`);
     // Back by the browser's own back (a button, or Safari's edge swipe).
-    await page.waitForTimeout(800); // the app ignores a browser back right after its own edge swipe
+    await page.waitForTimeout(800); // on purpose: the app ignores a browser back within 0.7 s of its own edge swipe
     await page.goBack().catch(() => undefined);
-    await page.waitForTimeout(150);
     // On a card, Back undoes the tap and goes to the screen before, as the arrow does: from the first card, the intro.
-    expect((await view(page)).startsWith('journey:intro'), `the browser back on the first card did not go back to the intro (${await view(page)})`);
+    expect((await viewAfter(page, first)).startsWith('journey:intro'), `the browser back on the first card did not go back to the intro (${await view(page)})`);
     await click(page, 'intro-start');
     expect(await page.locator('[data-test="verdict"]').count() === 0, 'the browser back did not undo the tap on the card');
-    await swipe(page, [4, 400], [280, 410]);
-    expect((await view(page)).startsWith('journey:intro'), `the edge swipe on the first card did not go back to the intro (${await view(page)})`);
-    await swipe(page, [4, 400], [280, 410]);
-    expect(await view(page) === 'pick:list', `the edge swipe on the intro did not leave it (${await view(page)})`);
-    await swipe(page, [4, 400], [280, 410]);
-    expect(await view(page) === 'door:diagnosis', `the edge swipe on the bike choice did not lead to the door's list (${await view(page)})`);
-    await swipe(page, [4, 400], [280, 410]);
-    expect(await view(page) === 'home', `the edge swipe on the door's list did not lead home (${await view(page)})`);
+    expect((await edgeSwipe()).startsWith('journey:intro'), `the edge swipe on the first card did not go back to the intro (${await view(page)})`);
+    expect(await edgeSwipe() === 'pick:list', `the edge swipe on the intro did not leave it (${await view(page)})`);
+    expect(await edgeSwipe() === 'door:diagnosis', `the edge swipe on the bike choice did not lead to the door's list (${await view(page)})`);
+    expect(await edgeSwipe() === 'home', `the edge swipe on the door's list did not lead home (${await view(page)})`);
     // No edge swipe on a main tab: nothing to go back to.
     await swipe(page, [4, 400], [280, 410]);
+    await page.waitForTimeout(300); // on purpose: the screen must not change within it
     expect(await view(page) === 'home', 'an edge swipe on Care changed the screen');
     // Close on a card, then "Stop": the flow ends and Care shows again.
     await click(page, 'door-diagnosis');

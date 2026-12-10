@@ -2,7 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
-import { SHOTS, click, viewAfter, openTutorialCard, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+import { SHOTS, click, viewAfter, standsStill, openTutorialCard, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
 
 /**
  * A card's 3D view: it turns in place before full screen, and the next card flies from where
@@ -60,7 +60,7 @@ async function fullScreen(browser: Browser): Promise<Result> {
     const turned = await offView();
     expect(turned > 0.2, `the 3D view does not turn before full screen (the camera is ${turned.toFixed(3)} from the card's view)`);
     const p = await camAt();
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(800); // a fixed time on purpose: the camera must not move within it
     const p2 = await camAt();
     expect(Math.hypot(p[0] - p2[0], p[1] - p2[1], p[2] - p2[2]) < 0.01, 'the turned view springs back by itself');
     await page.screenshot({ path: join(dir, '01-turned.png') });
@@ -75,7 +75,7 @@ async function fullScreen(browser: Browser): Promise<Result> {
 
     // Full screen covers the whole screen; the help and Focus / Bike show there, Focus on.
     await click(page, 'explore');
-    await page.waitForTimeout(400);
+    await standsStill(page, '.stage3d').catch(() => undefined); // the checks below say what is wrong
     const cover = await page.evaluate(([w, hgt]) => {
       const st = document.querySelector<HTMLElement>('.stage3d')!.getBoundingClientRect();
       const corner = document.elementFromPoint(20, 20);
@@ -96,7 +96,7 @@ async function fullScreen(browser: Browser): Promise<Result> {
     await page.mouse.down();
     for (let i = 1; i <= 10; i++) await page.mouse.move(W / 2 - 14 * i, H / 2);
     await page.mouse.up();
-    await page.waitForTimeout(800);
+    await still();
     expect(await offView() > 0.2, 'the 3D view does not turn in full screen');
     await click(page, 'explore-close');
     await settled('closing full screen did not bring the camera back to the card\'s view');
