@@ -81,9 +81,11 @@ export function fitPose(vp: ViewPose, pts: V3[], tanV: number, aspect: number, m
 /**
  * How far above the straight line the camera flies to a new view, `dist` (world units) away, at `e`
  * (0 at the start, 1 at the end, eased): an arc, so the camera swings over the bike rather than through it. Pure.
+ * Its height grows with the flight's length: a flight to the whole bike (2 to 4 away) arcs up to 0.35, one between
+ * close-ups (0.1 to 0.4) barely, and one to where the camera already is (two cards with the same view) not at all.
  */
-export function flightLift(_dist: number, e: number): number {
-  return Math.sin(Math.PI * e) * 0.35;
+export function flightLift(dist: number, e: number): number {
+  return Math.sin(Math.PI * e) * Math.min(0.35, 0.15 * dist);
 }
 
 type ViewName = (typeof VIEWS)[number];
