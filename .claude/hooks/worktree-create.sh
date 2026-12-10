@@ -24,4 +24,11 @@ base=origin/main
 git -C "$root" rev-parse -q --verify "$base" >/dev/null || base=main
 
 git -C "$root" worktree add --no-track -b "worktree-$name" "$dir" "$base" >&2
+
+# The main checkout's packages, linked (a Windows junction), so npm test and the e2e run work at once.
+# A task that changes package.json removes the link first (rm node_modules) and runs npm ci, or it installs into the main checkout.
+if [ -d "$root/node_modules" ]; then
+  MSYS2_ARG_CONV_EXCL='*' cmd /c mklink /J "$(cygpath -w "$dir/node_modules")" "$(cygpath -w "$root/node_modules")" >&2 ||
+    echo "WorktreeCreate: could not link node_modules; run npm ci in the worktree" >&2
+fi
 echo "$dir"

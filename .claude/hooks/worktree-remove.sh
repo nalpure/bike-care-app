@@ -15,5 +15,8 @@ common=$(git -C "$path" rev-parse --path-format=absolute --git-common-dir)
 root=$(dirname "$common")
 
 git -C "$root" worktree remove "$path" >&2 || exit 1
+# git leaves the node_modules link (worktree-create.sh) and its folder; rm on a link never touches the target.
+[ -L "$path/node_modules" ] && rm -f "$path/node_modules"
+rmdir "$path" 2>/dev/null
 [ -n "$branch" ] && git -C "$root" branch -d "$branch" >&2 2>/dev/null || true
 exit 0
