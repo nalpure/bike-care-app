@@ -15,7 +15,8 @@ export function h(spec: string, attrs?: Attrs | Child, ...children: Child[]): HT
     if (v === undefined || v === null || v === false) continue;
     if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
     else if (k === 'class') el.className = [el.className, v].filter(Boolean).join(' ');
-    else if (k === 'style') el.setAttribute('style', v);
+    // through el.style: the test build's Content-Security-Policy blocks a style attribute set as text
+    else if (k === 'style') el.style.cssText = v;
     else if (k === 'value') (el as HTMLInputElement).value = v;
     else if (v === true) el.setAttribute(k, '');
     else el.setAttribute(k, String(v));

@@ -18,7 +18,7 @@ describe('steering hinge: the shift cable', () => {
       const shifter = m.parts.get('shifter_rear')!.group;
       const inShifter = (p: ArrayLike<number>) => shifter.worldToLocal(new T.Vector3(p[0], p[1], p[2])).toArray();
       const first0 = inShifter(route0[0]);
-      const rear0 = m.der ? [m.der.housing, ...m.der.wire].map((o) => o.matrixWorld.clone()) : [];
+      const rear0 = m.der ? [m.der.housing, ...m.der.wire].map((o) => o!.matrixWorld.clone()) : [];
       let disposed = 0;
       c.mesh.geometry.addEventListener('dispose', () => disposed++);
 
@@ -48,7 +48,7 @@ describe('steering hinge: the shift cable', () => {
       for (let i = 0; i < 8; i++) ring.add(new T.Vector3().fromBufferAttribute(geoA.attributes.position as T.BufferAttribute, i));
       expect(ring.divideScalar(8).distanceTo(new T.Vector3(...m.cableRoute[0])), label).toBeLessThan(1e-4);
       // the derailleur's end of the cable (placed by setDer) does not change
-      if (m.der) [m.der.housing, ...m.der.wire].forEach((o, i) => expect(o.matrixWorld.equals(rear0[i]), `${label}: rear housing and wire`).toBe(true));
+      if (m.der) [m.der.housing, ...m.der.wire].forEach((o, i) => expect(o!.matrixWorld.equals(rear0[i]), `${label}: rear housing and wire`).toBe(true));
       // the same angle again: nothing is laid again
       m.setSteer(A);
       expect(c.mesh.geometry).toBe(geoA);

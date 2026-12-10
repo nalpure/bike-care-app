@@ -1,6 +1,6 @@
 // Home, garage, bike sheet, shop placeholder and feedback notes.
 
-import { UNKNOWN, type Value } from '../../../core/conditions.js';
+import { UNKNOWN } from '../../../core/conditions.js';
 import { roughMinutes } from '../../../core/journey.js';
 import { noteLines, noteMeta, notesText } from '../engine/notes.js';
 import { todos, type Bike } from '../../../core/garage.js';
@@ -10,10 +10,6 @@ import { h, icon, ICON, KIND } from '../dom.js';
 import { redBanner } from './bike.js';
 import { swipeRow } from './swipe.js';
 import { APP_VERSION } from '../version.js';
-
-function header(app: App, title: string, small: string, onBack: () => void): HTMLElement {
-  return h('div.wh', h('button.ib', { 'aria-label': 'Back', onclick: onBack }, icon(ICON.back)), h('div.t', h('small', small), h('b', title)));
-}
 
 function brand(app: App, title: string): HTMLElement {
   return h('div.brandrow', h('span.brand', title), h('button.demo', { onclick: () => app.openOverlay({ k: 'notice' }) }, 'Test build'));
@@ -204,7 +200,7 @@ export function renderShopTab(app: App): HTMLElement {
 // ---------------------------------------------------------------- feedback notes
 
 /** Notes grouped by the screen they were written on, newest group first. */
-function noteGroups(app: App, notes: Note[]): HTMLElement {
+function noteGroups(notes: Note[]): HTMLElement {
   const groups = new Map<string, Note[]>();
   for (const n of notes) {
     const k = n.unit ?? 'general';
@@ -246,7 +242,7 @@ export function renderNotes(app: App): HTMLElement {
     brand(app, 'Notes'),
     h('div.scroll',
       h('p.lead', 'Your feedback on this test build. On any step, tap Help, then "Tell us", to add one. Send them to the team when you are done.'),
-      notes.length ? noteGroups(app, notes) : h('div.note', 'No notes yet.'),
+      notes.length ? noteGroups(notes) : h('div.note', 'No notes yet.'),
       notes.length ? h('div.field',
         h('span.lbl', 'Text to send'),
         h('textarea.text', { readonly: true, rows: 8, 'data-test': 'notes-export' }, text),

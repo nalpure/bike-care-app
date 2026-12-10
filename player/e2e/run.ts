@@ -18,12 +18,17 @@
 //                                covers the screen with its help and Focus / Bike, closing it resets the view
 //   journeys/ends.ts             a problem answer: a diagnosis's most likely cause, the routine check's two ways on
 //
+// The server (`vite preview`) sends the headers the test build's host sends (dist/_headers), and anything their
+// Content-Security-Policy blocks in the app fails the test. CSS a test adds: `addStyle` in lib.ts.
+//
 // Screenshots of every screen go to scratch/shots/e2e/ (npm run shots uses scratch/shots/slow/).
 //
 //   npm run test:e2e                  all of the above
 //   npm run test:e2e -- --no-build    reuse dist/
 //   npm run test:e2e -- --only nav    only the tests whose id contains one of the comma-separated
 //                                     words (`start-up`, `navigation`, `road-bike-stand/`), for re-runs while fixing
+//   npm run test:e2e -- --skip quick  all but the tests whose id contains one of the words (printed as skipped);
+//                                     for CI, where a test is known to fail for a reason outside the app
 //   npm run test:e2e -- --browser webkit
 //                                     the same tests in Playwright's WebKit, the engine of Safari (once per machine:
 //                                     `npx playwright install webkit`); screenshots in scratch/shots/e2e-webkit/
@@ -65,6 +70,8 @@ async function main(): Promise<void> {
     console.error('--only needs a word, e.g. --only navigation');
     process.exit(2);
   }
+  const si = args.indexOf('--skip');
+  const skip = si >= 0 ? (args[si + 1] ?? '').split(',').filter(Boolean) : [];
   const wanted = (id: string) => !only || only.some((w) => id.includes(w));
   const engine = BROWSER;
   if (engine !== 'chromium' && engine !== 'webkit') {
@@ -94,6 +101,19 @@ async function main(): Promise<void> {
     // Software WebGL, so the 3D stage renders in headless Chromium on any machine.
     browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
   }
+  // The server sends the test build's headers (player/public/_headers): whatever its Content-Security-Policy blocks
+  // in the app fails the test it happened in. A violation without a source file is not the app's (its code and pages
+  // are files) but Playwright's or the browser's: WebKit's screenshots add a <style>, its text viewer a style="".
+  // The console's CSP errors are left to this (`watchErrors` in lib.ts).
+  const blocked: string[] = [];
+  const open = browser.newContext.bind(browser);
+  browser.newContext = async (o) => {
+    const ctx = await open(o);
+    await ctx.exposeBinding('__cspBlocked', (_, what: string) => { blocked.push(what); });
+    await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => e.sourceFile &&
+      (window as any).__cspBlocked(`${e.effectiveDirective}: ${e.blockedURI || 'inline'} on ${(e.target as Element).outerHTML?.slice(0, 80) ?? 'the page'} (${e.sourceFile}:${e.lineNumber}:${e.columnNumber}) ${e.sample}`.trim())));
+    return ctx;
+  };
   const results: Result[] = [];
   if (!only) rmSync(SHOTS, { recursive: true, force: true });
   try {
@@ -105,8 +125,15 @@ async function main(): Promise<void> {
     }
     for (const t of tests) {
       if (!wanted(t.id)) continue;
-      if (engine === 'webkit' && t.notInWebkit) skipped.push(`skip ${t.id}: ${t.notInWebkit}`);
-      else results.push(...[await t.run(browser)].flat());
+      if (skip.some((w) => t.id.includes(w))) skipped.push(`skip ${t.id}: --skip`);
+      else if (engine === 'webkit' && t.notInWebkit) skipped.push(`skip ${t.id}: ${t.notInWebkit}`);
+      else {
+        blocked.length = 0;
+        const rs = [await t.run(browser)].flat();
+        const csp = [...new Set(blocked)];
+        if (csp.length) for (const r of rs) r.error = [r.error, `the Content-Security-Policy blocked ${csp.join('; ')}`].filter(Boolean).join('; ');
+        results.push(...rs);
+      }
     }
   } finally {
     await browser.close();

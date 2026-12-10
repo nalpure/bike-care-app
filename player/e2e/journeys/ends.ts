@@ -2,7 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
-import { URL, SHOTS, click, view, viewAfter, answer, nextCard, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+import { URL, SHOTS, addStyle, click, view, viewAfter, answer, nextCard, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
 
 /**
  * The ends of a diagnosis and the routine check (design boards R2DiagFound, R2Finding,
@@ -37,7 +37,7 @@ async function ends(browser: Browser): Promise<Result> {
     await page.evaluate(() => localStorage.clear());
     await page.goto(URL);
     await click(page, 'notice-ok');
-    await page.addStyleTag({ content: '.toast { display: none !important; }' });
+    await addStyle(page, '.toast { display: none !important; }');
     await click(page, `door-${door.split('-')[0]}`); // Care's door row opens the list the entry is in
     await click(page, door);
     await click(page, 'pick-road-bike-stand');

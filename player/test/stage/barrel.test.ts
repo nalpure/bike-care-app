@@ -179,7 +179,7 @@ describe('barrel adjusters (barrel.ts)', () => {
       const m = new BikeModel(bikeSpec(facts), mat);
       const an = makeAnim({ clip: 'barrel-tour', caption: 'x' }, ctxFor(m))!;
       // it repeats by itself: the whole loop is the clip's duration, there is no stopping on the last frame
-      expect(an.once).toBeUndefined();
+      expect((an as { once?: unknown }).once).toBeUndefined();
       expect(an.duration).toBeGreaterThan(TOUR.end + 2);
       const from = barrelClose(m.spec, 'rear_barrel');
       const to = barrelClose(m.spec, 'front_barrel');

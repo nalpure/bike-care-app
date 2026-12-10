@@ -5,6 +5,7 @@
 // (This is a config file, not player/src, so it may import the build tool.)
 
 import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { formatIssue } from '../tools/lib/issues.js';
@@ -62,8 +63,34 @@ function contentBundle(): Plugin {
       this.emitFile({ type: 'asset', fileName: 'bundle.json', source: r.bundle });
       // A test build is not for search engines.
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: 'User-agent: *\nDisallow: /\n' });
-      // Netlify and Cloudflare Pages read _headers: no indexing, and a new bundle shows on reload.
-      this.emitFile({ type: 'asset', fileName: '_headers', source: '/*\n  X-Robots-Tag: noindex, nofollow\n/bundle.json\n  Cache-Control: no-cache\n' });
+    },
+  };
+}
+
+/**
+ * `vite preview` (the browser tests' server) sends the headers of the built `_headers`, as the host does. Only the
+ * rules that file uses: a path or a path ending in `*`, the headers indented below it.
+ */
+function hostHeaders(): Plugin {
+  return {
+    name: 'host-headers',
+    configurePreviewServer(server) {
+      const rules: { path: RegExp; headers: [string, string][] }[] = [];
+      for (const line of readFileSync(resolve(server.config.build.outDir, '_headers'), 'utf8').split('\n')) {
+        if (!line.trim() || line.trim().startsWith('#')) continue;
+        if (!/^\s/.test(line)) {
+          const glob = line.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*');
+          rules.push({ path: new RegExp(`^${glob}$`), headers: [] });
+        } else {
+          const i = line.indexOf(':');
+          rules.at(-1)?.headers.push([line.slice(0, i).trim(), line.slice(i + 1).trim()]);
+        }
+      }
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? '/').split(/[?#]/)[0];
+        for (const r of rules) if (r.path.test(path)) for (const [k, v] of r.headers) res.setHeader(k, v);
+        next();
+      });
     },
   };
 }
@@ -83,7 +110,7 @@ function appVersion(): string {
 export default defineConfig({
   root: resolve(repo, 'player'),
   base: './',
-  plugins: [contentBundle()],
+  plugins: [contentBundle(), hostHeaders()],
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   server: { fs: { allow: [repo] }, host: true },
   // three.js alone is about 600 kB minified (150 kB gzipped); one chunk is fine for a test build.

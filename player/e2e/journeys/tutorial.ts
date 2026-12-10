@@ -36,7 +36,8 @@ async function tutorial(browser: Browser): Promise<Result> {
     });
     expect(!pager, pager);
     await page.hover('[data-test="pg-next"]');
-    await page.waitForTimeout(300);
+    // its fade, up to 2 s (a slow machine such as CI's needs more than 300 ms)
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-test="pg-next"] .tip')!).opacity === '1', null, { timeout: 2000 }).catch(() => undefined);
     const tips = await page.evaluate(() => ['pg-prev', 'pg-next'].map((t) => {
       const tip = document.querySelector<HTMLElement>(`[data-test="${t}"] .tip`);
       return `${tip?.innerText.replace(/\s+/g, ' ').trim()}|${tip ? getComputedStyle(tip).opacity : ''}`;

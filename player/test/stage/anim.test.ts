@@ -194,7 +194,7 @@ describe('views and animations', () => {
   it('park-at-wall repeats by itself: leans in, holds about 2 s, eases back upright, no jump at the restart', () => {
     const an = makeAnim({ clip: 'park-at-wall', caption: 'x' }, ctxFor(m))!;
     const k = (t: number) => an.frame(t).pose!.k;
-    expect(an.once).toBeUndefined();
+    expect((an as { once?: unknown }).once).toBeUndefined();
     expect(k(0)).toBe(0);
     expect(k(1.6)).toBe(1);
     for (const t of [2.5, 3.5]) expect(k(t), `held at ${t}`).toBe(1);

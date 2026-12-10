@@ -9,7 +9,7 @@
     "test": "node tools/run-tests.mjs",
     "walk": "tsx tools/walk.ts",
     "read": "tsx tools/read.ts",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p player",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p player && tsc --noEmit -p player/test && tsc --noEmit -p player/e2e",
     "dev": "vite --config player/vite.config.ts",
     "build": "vite build --config player/vite.config.ts",
     "preview": "vite preview --config player/vite.config.ts",

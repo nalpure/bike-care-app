@@ -2,7 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
-import { URL, SHOTS, click, view, viewAfter, swipe, finger, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+import { URL, SHOTS, addStyle, removeStyle, click, view, viewAfter, swipe, finger, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
 
 /** Menu, swipe up for the next step, back by the screen edge and by the browser, and the assistant button. */
 async function navigation(browser: Browser): Promise<Result> {
@@ -16,7 +16,7 @@ async function navigation(browser: Browser): Promise<Result> {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(URL);
     await click(page, 'notice-ok');
-    await page.addStyleTag({ content: '.toast { display: none !important; }' });
+    await addStyle(page, '.toast { display: none !important; }');
     const expect = (ok: boolean, what: string) => ok || errors.push(what);
     const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
 
@@ -163,10 +163,13 @@ async function navigation(browser: Browser): Promise<Result> {
     await shot('03-help-sheet');
     await click(page, 'help-close');
     expect(await page.locator('.modal').count() === 0, 'the help sheet did not close');
-    // Close asks first.
+    // Close asks first: "Keep going" stays on the card ("Stop" is at the end of this test).
     await click(page, 'close');
     expect(await page.locator('.modal [data-test="confirm-cancel"]').count() === 1, 'closing a flow does not ask first');
+    const asks = await page.locator('.modal [data-test="confirm-cancel"], .modal [data-test="confirm-ok"]').allTextContents();
+    expect(asks.map((t) => t.trim()).join(',') === 'Keep going,Stop', `Close does not ask "Keep going" or "Stop" (${asks})`);
     await click(page, 'confirm-cancel');
+    expect(await page.locator('.modal').count() === 0, '"Keep going" did not close the question');
     expect(await view(page) === first, `cancelling the close left the card (${await view(page)})`);
     // (no named functions inside page.evaluate: tsx would wrap them in a helper the page does not have)
     // A good answer moves on by itself (at once with reduced motion). With motion the whole
@@ -273,7 +276,7 @@ async function navigation(browser: Browser): Promise<Result> {
     await shot('03-card-after-swipe');
     // Swipe down for the previous step also when the text is taller than the box.
     expect(await answer(first) === second, `answering again did not move on (${await view(page)})`);
-    await page.addStyleTag({ content: '.guide { flex: none !important; height: 160px !important; }' });
+    await addStyle(page, '.guide { flex: none !important; height: 160px !important; }');
     expect(await page.evaluate(() => { const g = document.querySelector('.guide')!; return g.scrollHeight > g.clientHeight; }), 'the shortened text box does not scroll');
     // the view at the top of the card (shrinking the box left it further down)
     await page.evaluate(() => { const g = document.querySelector<HTMLElement>('.guide')!; g.scrollTop = g.querySelector<HTMLElement>('.slot.cur')!.offsetTop; });
@@ -281,7 +284,7 @@ async function navigation(browser: Browser): Promise<Result> {
     const g2 = (await page.locator('.guide').boundingBox())!;
     await swipe(page, [mid, g2.y + 20], [mid, g2.y + g2.height - 20]);
     await viewAfter(page, second);
-    await page.evaluate(() => document.querySelectorAll('style').forEach((s) => s.textContent?.includes('height: 160px') && s.remove()));
+    await removeStyle(page, 'height: 160px');
     expect(await view(page) === first, `a swipe down did not go to the previous step (${second} -> ${await view(page)})`);
     expect(await page.locator('[data-test="verdict"]').count() === 0, 'the swipe down did not undo the answer of the previous card');
     await shot('04-card-after-swipe-down');
@@ -309,6 +312,17 @@ async function navigation(browser: Browser): Promise<Result> {
     // No edge swipe on a main tab: nothing to go back to.
     await swipe(page, [4, 400], [280, 410]);
     expect(await view(page) === 'home', 'an edge swipe on Care changed the screen');
+    // Close on a card, then "Stop": the flow ends and Care shows again.
+    await click(page, 'door-diagnosis');
+    await click(page, 'diagnosis-gears-shift-badly');
+    await click(page, 'pick-road-bike-stand');
+    await click(page, 'intro-start');
+    expect((await view(page)).startsWith('journey:card'), `no card to close (${await view(page)})`);
+    await click(page, 'close');
+    await click(page, 'confirm-ok');
+    expect(await view(page) === 'home', `"Stop" did not leave the flow for Care (${await view(page)})`);
+    expect(await page.evaluate(() => (window as any).__app.journey === null), '"Stop" left the flow open behind Care');
+    expect(await page.locator('.modal').count() === 0, '"Stop" did not close the question');
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);

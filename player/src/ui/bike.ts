@@ -238,7 +238,6 @@ function colourPicker(app: App, b: Bike): HTMLElement {
 }
 
 export function renderBike(app: App, id: string, back: () => void): HTMLElement | null {
-  const c = app.c;
   const b = app.store.bike(id);
   if (!b) return null;
   if (ui.id !== id) Object.assign(ui, { id, tab: 'characteristics', group: null, edit: null, sel: null });

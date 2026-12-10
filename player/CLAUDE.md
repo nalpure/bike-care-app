@@ -4,6 +4,7 @@ The web app that plays the content bundle (Vite, TypeScript, three.js, no UI fra
 
 - Everything shown comes from the bundle (`vite.config.ts` serves the check's in-memory bundle as `/bundle.json`; nothing is read from `build/`). When it lacks something, add a request to `docs/requests.md` instead of hard-coding it. Neutral UI wording ("Which one?", "Do not ride") is fine.
 - **Colours:** always dark, and every colour value only in `src/palette.css` (roles such as `--panel`, `--kind`, `--bad`; `test/palette.test.ts`). The open flow's kind is `data-kind` on `<html>` and makes `--kind` its colour; outside a flow `--kind` is Care (`--care`, the app's own colour). A button in Care is never a solid fill: add it to the "Care buttons" rule in `src/styles.css`.
+- **Content-Security-Policy** (`public/_headers`, the test build and the browser tests; not `npm run dev`): no inline `<script>` or `<style>`, no `style=""` set as text (`setAttribute('style')`, HTML strings); set styles through `el.style`. A new outside source (a font host, an image host, a fetch) goes into the policy there.
 - `npm run dev` keeps the last good bundle when the content has errors and shows them in the terminal and the browser overlay; `npm run check` is not needed for the app.
 ## Developer tools
 
@@ -15,4 +16,4 @@ The web app that plays the content bundle (Vite, TypeScript, three.js, no UI fra
 - Question pictures are grey tiles until R-03.
 - Service intervals are unverified placeholders from the content; the lights only mean something once they are checked.
 - The bike page's 3D preview and the garage pictures need the 3D stage; with `PlaceholderStage` they are left out.
-- `npm audit` reports a ReDoS in `picomatch` (dev tools only, nothing in `dist/`).
+- `npm audit` reports a ReDoS in `picomatch` (dev tools only, nothing in `dist/`); CI audits only what the app ships (`--omit=dev`).

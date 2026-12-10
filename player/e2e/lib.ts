@@ -45,6 +45,33 @@ export async function viewAfter(page: Page, from: string, ms = 3000): Promise<st
   return v;
 }
 
+/**
+ * Collects the page's errors and console errors in `errors`. The console's Content-Security-Policy errors are left
+ * out: the runner reports the app's own violations and knows which are not the app's (run.ts).
+ */
+export function watchErrors(page: Page, errors: string[]): void {
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('Content Security Policy')) errors.push(m.text()); });
+}
+
+/**
+ * Adds CSS for a test, as a constructed style sheet: the Content-Security-Policy blocks a <style> tag
+ * (`page.addStyleTag`). `removeStyle(page, part)` takes away each sheet added so whose rules contain `part`.
+ */
+export async function addStyle(page: Page, css: string): Promise<void> {
+  await page.evaluate((css) => {
+    const s = new CSSStyleSheet();
+    s.replaceSync(css);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, s];
+  }, css);
+}
+
+export async function removeStyle(page: Page, part: string): Promise<void> {
+  await page.evaluate((part) => {
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => ![...s.cssRules].some((r) => r.cssText.includes(part)));
+  }, part);
+}
+
 export async function click(page: Page, test: string): Promise<void> {
   await page.locator(`[data-test="${test}"]`).first().click();
 }
@@ -132,7 +159,7 @@ export async function finger(page: Page): Promise<{ touch: TouchSend; done: () =
     if (type === 'touchMove' && f.box && !ev.defaultPrevented) f.box.scrollBy({ top: dy, behavior: 'instant' });
     if (end && f.box) {
       const r = (w.__resnap = { box: f.box, snap: f.snap, top: f.box.scrollTop, still: 0, id: 0 });
-      r.id = setInterval(() => {
+      r.id = window.setInterval(() => {
         r.still = r.box.scrollTop === r.top ? r.still + 1 : 0;
         r.top = r.box.scrollTop;
         if (r.still < 5) return;

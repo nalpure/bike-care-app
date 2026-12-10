@@ -1,0 +1,15 @@
+# Response headers of the test build: Netlify and Cloudflare Pages read this file in dist/ (Vite copies it from
+# player/public/), and the browser tests' server sends the same (`vite preview`, player/vite.config.ts), so a test
+# fails on anything the policy blocks. The dev server sends none.
+#
+# Content-Security-Policy, as tight as the app allows (what it asks of the app's code: player/CLAUDE.md): its own
+# scripts, styles, bundle and parts library ('self'), the fonts' stylesheet and files from Google Fonts (index.html),
+# the garage pictures as data: images (renderer.ts snapshot). Nothing inline, no frames around it, no <base>, no forms.
+# X-Robots-Tag: a test build is not for search engines. bundle.json: a new bundle shows on reload.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
+/bundle.json
+  Cache-Control: no-cache
