@@ -1,15 +1,15 @@
 // extras/quick-swipe: quick swipes in a row, each one card on (also like Safari).
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Browser } from 'playwright';
-import { SHOTS, view, cardNow, openTutorialCard, finger, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+import type { Browser, Page } from 'playwright';
+import { SHOTS, view, cardNow, openTutorialCard, finger, inWebkit, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
 
 /**
  * Swiping on quickly: every swipe goes one card on, however quickly it follows the last one,
  * without waiting for the column to come to rest. Played here, and like Safari on iOS as far as known: no `scrollend`
  * event, each swipe's snap lands on the card before the next swipe starts (before the column counts it as resting),
  * and the page cannot set the scroll position while a finger is down. Like Safari also three quick swipes up in a
- * row, then three down.
+ * row, then three down, and the same on a slow device (`slowDown`).
  */
 async function quickSwipe(browser: Browser): Promise<Result> {
   const id = 'extras/quick-swipe';
@@ -17,8 +17,13 @@ async function quickSwipe(browser: Browser): Promise<Result> {
   const dir = join(SHOTS, 'portrait', 'quick-swipe');
   mkdirSync(dir, { recursive: true });
   const expect = (ok: boolean, what: string) => ok || errors.push(what);
-  const cases = [{ safari: false, up: 2, down: 0 }, { safari: true, up: 2, down: 0 }, { safari: true, up: 3, down: 3 }];
-  for (const { safari, up, down } of cases) {
+  const cases = [
+    { safari: false, up: 2, down: 0, slow: false },
+    { safari: true, up: 2, down: 0, slow: false },
+    { safari: true, up: 3, down: 3, slow: false },
+    { safari: true, up: 3, down: 3, slow: true },
+  ];
+  for (const { safari, up, down, slow } of cases) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
     if (safari) {
       await ctx.addInitScript(() => {
@@ -36,10 +41,11 @@ async function quickSwipe(browser: Browser): Promise<Result> {
     }
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
-    const like = safari ? ' (like Safari)' : '';
+    const like = (safari ? ' (like Safari)' : '') + (slow ? ' (slow device)' : '');
     try {
       const want = await openTutorialCard(page);
       expect(await view(page) === want, `the link did not open its card (${await view(page)}, wanted ${want})`);
+      if (slow) await slowDown(page);
       const n0 = (await cardNow(page)).position?.n ?? 0;
       const g = (await page.locator('.guide').boundingBox())!;
       const x = g.x + g.width / 2;
@@ -71,7 +77,7 @@ async function quickSwipe(browser: Browser): Promise<Result> {
       };
       const n = await swipes(up, true);
       expect(n === n0 + up, `${up} quick swipes up${like} did not go on ${up} steps (step ${n0} -> ${n})`);
-      await page.screenshot({ path: join(dir, `01-after-${up}-swipes${like ? '-safari' : ''}.png`) });
+      await page.screenshot({ path: join(dir, `01-after-${up}-swipes${safari ? '-safari' : ''}${slow ? '-slow' : ''}.png`) });
       if (down) {
         const m = await swipes(down, false);
         expect(m === n - down, `${down} quick swipes down${like} did not go back ${down} steps (step ${n} -> ${m})`);
@@ -85,6 +91,24 @@ async function quickSwipe(browser: Browser): Promise<Result> {
     }
   }
   return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
+}
+
+/**
+ * A slow phone, from the card on: in Chromium the page's CPU runs 4 times slower (CDP). WebKit has no such switch,
+ * so there the page's main thread is kept busy 30 ms of every 50 (timers and scroll events come late).
+ */
+async function slowDown(page: Page): Promise<void> {
+  if (!inWebkit(page)) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    return;
+  }
+  await page.evaluate(() => {
+    window.setInterval(() => {
+      const end = performance.now() + 30;
+      while (performance.now() < end);
+    }, 50);
+  });
 }
 
 export const tests: E2eTest[] = [{ id: 'extras/quick-swipe', run: quickSwipe }];
