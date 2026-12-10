@@ -251,7 +251,7 @@ facts:
     note: "Detail fact. Entered in the garage. Raise max when model years pass 2030."
 
   - key: bike.handlebar
-    label: { en: "Handlebar", de: "Lenker" }
+    label: { en: "Handlebar shape", de: "Lenkerform" }
     type: enum
     values: [drop, flat, riser]
     safety: false
