@@ -124,7 +124,7 @@ describe('bike builder', () => {
     expect(previewNode('smallest_sprocket')).toBe('cassette');
     expect(previewNode('frame')).toBe('frame');
     expect(modelOf('rear_derailleur', { 'drive.rear_derailleur_model': 'Shimano XT RD-M8100' })).toBe('Shimano XT RD-M8100');
-    expect(modelOf('frame', { 'bike.brand': 'Canyon', 'bike.model': 'Endurace', 'bike.line': 'CF 7' })).toBe('Canyon Endurace CF 7');
+    expect(modelOf('frame', { 'bike.brand': 'Canyon', 'bike.model': 'Endurace', 'bike.version': 'CF 7' })).toBe('Canyon Endurace CF 7');
     expect(modelOf('frame', { 'bike.brand': 'Canyon', 'bike.model': 'unknown' })).toBe('Canyon');
     expect(modelOf('rear_derailleur', {})).toBe('');
     expect(modelOf('saddle', { 'bike.brand': 'Canyon' })).toBe('');
