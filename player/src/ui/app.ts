@@ -473,6 +473,12 @@ export class App {
           ') by Mohamed Farhan, licensed under CC BY 4.0 (',
           h('a', { href: 'http://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener' }, 'http://creativecommons.org/licenses/by/4.0/'),
           '). Changed: split into parts, simplified, re-oriented.'),
+        // The fonts' licence (SIL OFL 1.1) travels with the files: their texts are in public/fonts/.
+        h('p.s', { 'data-test': 'credits-fonts' },
+          'Fonts, licensed under the SIL Open Font License 1.1: ',
+          h('a', { href: './fonts/OFL-barlow-condensed.txt', target: '_blank', rel: 'noopener' }, 'Barlow Condensed'), ', ',
+          h('a', { href: './fonts/OFL-jetbrains-mono.txt', target: '_blank', rel: 'noopener' }, 'JetBrains Mono'), ', ',
+          h('a', { href: './fonts/OFL-source-sans-3.txt', target: '_blank', rel: 'noopener' }, 'Source Sans 3'), '.'),
         h('button.btn.primary.wide', { 'data-test': 'notice-ok', onclick: () => {
           this.store.data.noticeSeen = true;
           this.store.save();
