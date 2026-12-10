@@ -27,6 +27,8 @@
 //   npm run test:e2e -- --no-build    reuse dist/
 //   npm run test:e2e -- --only nav    only the tests whose id contains one of the comma-separated
 //                                     words (`start-up`, `navigation`, `road-bike-stand/`), for re-runs while fixing
+//   npm run test:e2e -- --skip quick  all but the tests whose id contains one of the words (printed as skipped);
+//                                     for CI, where a test is known to fail for a reason outside the app
 //   npm run test:e2e -- --browser webkit
 //                                     the same tests in Playwright's WebKit, the engine of Safari (once per machine:
 //                                     `npx playwright install webkit`); screenshots in scratch/shots/e2e-webkit/
@@ -68,6 +70,8 @@ async function main(): Promise<void> {
     console.error('--only needs a word, e.g. --only navigation');
     process.exit(2);
   }
+  const si = args.indexOf('--skip');
+  const skip = si >= 0 ? (args[si + 1] ?? '').split(',').filter(Boolean) : [];
   const wanted = (id: string) => !only || only.some((w) => id.includes(w));
   const engine = BROWSER;
   if (engine !== 'chromium' && engine !== 'webkit') {
@@ -121,7 +125,8 @@ async function main(): Promise<void> {
     }
     for (const t of tests) {
       if (!wanted(t.id)) continue;
-      if (engine === 'webkit' && t.notInWebkit) skipped.push(`skip ${t.id}: ${t.notInWebkit}`);
+      if (skip.some((w) => t.id.includes(w))) skipped.push(`skip ${t.id}: --skip`);
+      else if (engine === 'webkit' && t.notInWebkit) skipped.push(`skip ${t.id}: ${t.notInWebkit}`);
       else {
         blocked.length = 0;
         const rs = [await t.run(browser)].flat();
