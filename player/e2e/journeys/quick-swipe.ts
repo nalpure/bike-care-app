@@ -52,7 +52,7 @@ async function quickSwipe(browser: Browser): Promise<Result> {
           await touch('touchStart', y0);
           for (let i = 1; i <= 8; i++) await touch('touchMove', y0 + ((y1 - y0) * i) / 8);
           await touch('touchEnd');
-          // Safari's snap lands on the nearest card (headless Chrome does not snap after these touches).
+          // Safari's snap lands on the nearest card (the tests' touches get no snap, lib.ts `finger`).
           if (safari) {
             await page.evaluate(() => {
               const gd = document.querySelector<HTMLElement>('.guide')!;
