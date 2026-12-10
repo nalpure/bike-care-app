@@ -7,7 +7,7 @@ import { todos, type Bike } from '../../../core/garage.js';
 import type { Note } from '../engine/store.js';
 import type { App } from './app.js';
 import { h, icon, ICON, KIND } from '../dom.js';
-import { redBanner } from './bike.js';
+import { redBanner, verdict } from './bike.js';
 import { newAdd } from './addbike.js';
 import { swipeRow } from './swipe.js';
 import { APP_VERSION } from '../version.js';
@@ -19,8 +19,8 @@ function brand(app: App, title: string): HTMLElement {
 /** One line about what is known: "Road or gravel bike · derailleur …". */
 export function bikeSummary(app: App, b: Bike): string {
   // Name facts and the colour say nothing new next to the name; geometry is for the bike page.
-  const skip = (k: string) => /^bike\.(brand|model|line|year|colour)$/.test(k) || k.startsWith('geometry.') || k.endsWith('_model');
-  const known = Object.entries(b.facts).filter(([k, v]) => String(v) !== UNKNOWN && !skip(k));
+  const skip = (k: string) => /^bike\.(brand|model|version|year|colour)$/.test(k) || k.startsWith('geometry.') || k.endsWith('_model');
+  const known = Object.entries(verdict(app, b).values).filter(([k, v]) => String(v) !== UNKNOWN && !skip(k));
   if (!known.length) return 'Nothing known yet. The app asks when it needs to.';
   return known.slice(0, 4).map(([k, v]) => app.c.valueText(k, v)).join(' · ');
 }
@@ -128,10 +128,10 @@ const thumbs = new Map<string, string | null>();
 /** The bike's picture (garage and "Which bike is it?"), or null without the 3D stage. */
 export function thumb(app: App, b: Bike): HTMLElement | null {
   if (!app.stage.snapshot) return null;
-  const key = JSON.stringify([b.id, b.name, b.facts]);
+  const key = JSON.stringify([b.id, b.name, b.facts, b.spec]);
   if (!thumbs.has(key)) {
     if (thumbs.size > 40) thumbs.clear();
-    thumbs.set(key, app.stage.snapshot(b.facts, 240, 150, b.name));
+    thumbs.set(key, app.stage.snapshot(verdict(app, b).values, 240, 150, b.name));
   }
   const url = thumbs.get(key);
   return url ? h('img.thumb', { src: url, alt: '', width: 120, height: 75 }) : null;

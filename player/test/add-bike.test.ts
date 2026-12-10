@@ -2,8 +2,7 @@
 // only what exists under the one above, typed text is kept, and a match is stored as the catalog model.
 
 import { describe, expect, it } from 'vitest';
-import { knownBike } from '../../core/known.js';
-import { choose, defaultName, fields, isNew, knownBySystem, match, newBike, nextField, NO_VERSION, NOT_SURE, options, ready, sizes, specOf, toldFacts, type Named } from '../src/engine/addbike.js';
+import { choose, defaultName, fields, isNew, match, newBike, nextField, NO_VERSION, NOT_SURE, options, ready, sizes, specOf, toldFacts, type Named } from '../src/engine/addbike.js';
 import { bundleText } from './bundle.js';
 
 const bundle = JSON.parse(bundleText);
@@ -125,20 +124,5 @@ describe('what a new bike stores', () => {
 
   it('a size the model does not list is not stored', () => {
     expect(specOf(models, strada, '61')).toEqual({ model: 'corvana-strada-sl3' });
-  });
-});
-
-describe('what is now known, per system', () => {
-  it('lists the known values and part names of each system with something known', () => {
-    const known = knownBike(bundle, { facts: {}, spec: { model: 'corvana-strada-sl3', year: 2022 } });
-    const list = knownBySystem(bundle.systems, known.values);
-    expect(list.map((x) => x.system.id)).toEqual(['frame', 'cockpit', 'gears', 'brakes', 'wheels']);
-    const gears = list.find((x) => x.system.id === 'gears')!;
-    expect(gears.values).toContainEqual(['drive.gear_type', 'derailleur']);
-    expect(gears.parts).toEqual(['Velmar R11', 'Velmar R']);
-  });
-
-  it('nothing known, nothing listed', () => {
-    expect(knownBySystem(bundle.systems, {})).toEqual([]);
   });
 });

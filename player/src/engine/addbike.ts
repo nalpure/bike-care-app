@@ -158,17 +158,3 @@ export function newBike(models: ModelEntry[], n: Named, extra: { size?: string; 
 export function sizes(models: ModelEntry[], n: Named): string[] {
   return Object.keys(match(models, n)?.sizes ?? {});
 }
-
-/**
- * What is known per system, in the systems' order: the known values among its `values`, and the names in its
- * parts (each name once). A system with nothing known is left out. `values`: `Known.values` (core/known.ts).
- */
-export function knownBySystem(systems: any[], values: Record<string, Value>): Array<{ system: any; values: Array<[string, Value]>; parts: string[] }> {
-  const out: Array<{ system: any; values: Array<[string, Value]>; parts: string[] }> = [];
-  for (const s of systems ?? []) {
-    const vals = (s.values ?? []).filter((k: string) => k in values).map((k: string) => [k, values[k]] as [string, Value]);
-    const parts = unique((s.parts ?? []).filter((p: any) => p.fact in values).map((p: any) => String(values[p.fact])));
-    if (vals.length || parts.length) out.push({ system: s, values: vals, parts });
-  }
-  return out;
-}

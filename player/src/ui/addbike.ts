@@ -3,7 +3,9 @@
 // 'form'). What each field offers and what is stored is decided in engine/addbike.ts; this file draws it.
 
 import { knownBike, type CatalogData } from '../../../core/known.js';
-import { choose, fields, isNew, knownBySystem, match, newBike, NO_VERSION, NOT_SURE, nextField, options, ready, sizes, specOf, toldFacts, type Field, type Named } from '../engine/addbike.js';
+import { decide } from '../../../core/conditions.js';
+import { systemsOf, systemView } from '../engine/systems.js';
+import { choose, fields, isNew, match, newBike, NO_VERSION, NOT_SURE, nextField, options, ready, sizes, specOf, toldFacts, type Field, type Named } from '../engine/addbike.js';
 import { numberProblem } from '../engine/bikes.js';
 import { today } from '../engine/store.js';
 import type { App } from './app.js';
@@ -94,16 +96,14 @@ export function addFields(app: App, s: AddState, set: (s: AddState) => void, fin
   let found: HTMLElement | null = null;
   if (m) {
     const known = knownBike(catalog(app), { facts: toldFacts(all, n), spec: specOf(all, n) });
-    const text = (k: string, v: any) => {
-      const f = app.c.fact(k);
-      return `${app.c.valueText(k, v)}${f?.type === 'number' && !app.c.factValues(k).length && f.unit ? ` ${f.unit}` : ''}`;
-    };
+    // The same summaries as the garage's list of systems (engine/systems.ts); a system with nothing known is left out.
+    const views = systemsOf(catalog(app).systems ?? [], known, decide).map((s) => ({ s, v: systemView(s, known, decide, app.c) })).filter((x) => x.v.summary);
     found = h('div.field', { 'data-test': 'add-found' },
       h('div.note', `${[m.brand, m.model, m.version].filter(Boolean).join(' ')} is in the catalog: its parts are filled in.`),
-      h('ul.list', { 'data-test': 'add-known' }, knownBySystem(catalog(app).systems ?? [], known.values).map((x) =>
+      h('ul.list', { 'data-test': 'add-known' }, views.map(({ s, v }) =>
         h('li', h('div.li', h('span.tx',
-          h('b', app.c.t(x.system.label)),
-          h('span', [...x.values.map(([k, v]) => text(k, v)), ...x.parts].join(' · ')),
+          h('b', app.c.t(s.label)),
+          h('span', v.summary),
         ))))),
       h('small.addhint', 'The catalog in this test build holds made-up sample bikes and parts.'),
     );
