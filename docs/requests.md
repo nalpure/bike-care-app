@@ -62,3 +62,10 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Meanwhile: the sheet says "None of these" for every question; the chip shows the button's full label and the fix is headed "Fix".
 - Proposal: an optional `fine` text next to a step's `question` ("It is in line"), and an optional `short` per button ("Further out"); the app falls back to today's wording without them.
 
+
+## R-15 The number of gears of a hub gear
+- 2026-12-09, the agent of the bike components data model. Schema change: no (a new fact). Importance: 1
+- Needed for: `content/components.yaml`, the hub gears (`hollin-3-hub`, `hollin-5-hub`, `hollin-8-hub`)
+- Problem: `drive.rear_speeds` counts rear sprockets, so a hub gear (one sprocket, several gears) cannot say how many gears it has.
+- Meanwhile: the hub gear components set only `drive.gear_type: hub_gear`; the count is in their made-up name.
+- Proposal: a detail fact `drive.hub_speeds` (number, 2 to 14) in the Gears system, or `drive.rear_speeds` redefined as gears at the rear for every gear type.
