@@ -85,7 +85,18 @@ async function main(): Promise<void> {
     if (b.status) process.exit(b.status);
   }
   const tests = await loadTests();
-  const server = spawn(process.execPath, [join(REPO, 'node_modules/vite/bin/vite.js'), 'preview', '--config', 'player/vite.config.ts', '--port', String(PORT), '--strictPort'], { cwd: REPO, stdio: 'ignore' });
+  const server = spawn(process.execPath, [join(REPO, 'node_modules/vite/bin/vite.js'), 'preview', '--config', 'player/vite.config.ts', '--port', String(PORT), '--strictPort'], { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'] });
+  // Kept to explain a server that does not start (a missing dist/, a taken port); otherwise never printed.
+  let serverSays = '';
+  server.stdout.on('data', (d) => { serverSays += d; });
+  server.stderr.on('data', (d) => { serverSays += d; });
+  const serverDown = () => {
+    console.error(`The test server did not start on ${URL}. It said:\n${serverSays.trim() || '(nothing)'}`);
+    server.kill();
+    process.exit(1);
+  };
+  server.once('exit', () => { if (!up) serverDown(); });
+  let up = false;
   let browser: Browser;
   if (engine === 'webkit') {
     browser = await webkit.launch();
@@ -118,12 +129,13 @@ async function main(): Promise<void> {
   const results: Result[] = [];
   if (!only) rmSync(SHOTS, { recursive: true, force: true });
   try {
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 50 && !up; i++) {
       try {
-        if ((await fetch(URL)).ok) break;
+        up = (await fetch(URL)).ok;
       } catch { /* not up yet */ }
-      await new Promise((r) => setTimeout(r, 200));
+      if (!up) await new Promise((r) => setTimeout(r, 200));
     }
+    if (!up) serverDown();
     for (const t of tests) {
       if (!wanted(t.id)) continue;
       if (skip.some((w) => t.id.includes(w))) skipped.push(`skip ${t.id}: --skip`);
