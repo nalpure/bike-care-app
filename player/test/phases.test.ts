@@ -1,5 +1,5 @@
 // The phases of every flow (docs/architecture/content-model.md, "How a flow runs"): position, facts, the save
-// offer, tools and parts, holding, then the main phase; each flow opens with its intro; the holding
+// offer, "Made for your bike" (tutorials), tools and parts, holding, then the main phase; each flow opens with its intro; the holding
 // question only where the flow branches on it and more than one option is left, skipped with a work stand.
 
 import { describe, expect, it } from 'vitest';
@@ -26,8 +26,9 @@ function rank(s: Screen): number {
   switch (s.kind as string) {
     case 'intro': return -1;
     case 'position': return 0;
-    case 'question': return 2;
+    case 'question': case 'parts-fix': return 2;
     case 'keep': return 3;
+    case 'made-for': return 3.5;
     case 'tools': return 4;
     case 'choice': case 'tool-question': return 5;
     case 'card': return 6;
@@ -66,7 +67,7 @@ function cityWithOffers(offers: string): Walk {
 describe('the phases of every flow', () => {
   const walks = allWalks();
 
-  it('every flow runs its phases in order: position, facts, save offer, tools and parts, holding, main phase', () => {
+  it('every flow runs its phases in order: position, facts, save offer, made for your bike, tools and parts, holding, main phase', () => {
     for (const { id, w } of walks) {
       let top = -1;
       for (const s of w.steps) {
@@ -93,9 +94,10 @@ describe('the phases of every flow', () => {
   it('a diagnosis goes from its questions to its checks; the tutorial from it asks its own facts and shows its tools', () => {
     const p = profile('city-derailleur-no-stand');
     const w = walkProfile(content, p, journeyOf(p, 'slow-shifting-upside-down'));
-    expect(names(w).slice(0, 12)).toEqual([
+    // the gear type comes from the garage, so the tutorial says what it is made from
+    expect(names(w).slice(0, 13)).toEqual([
       'intro', 'question', 'keep', 'card derailleur-alignment', 'card chain-condition', 'card shift-test-ride',
-      'job', 'intro', 'question', 'tools', 'choice', 'card turn-upside-down',
+      'job', 'intro', 'question', 'made-for', 'tools', 'choice', 'card turn-upside-down',
     ]);
     const asked = w.steps.filter((s) => s.screen.kind === 'question').map((s) => (s.screen as any).key);
     expect(asked).toEqual(['drive.shifting', 'drive.barrel_adjuster']);
@@ -104,9 +106,9 @@ describe('the phases of every flow', () => {
   it('with a work stand ticked the holding question is skipped; the stand shows under Helpful with its warning, never the hook', () => {
     const p = profile('road-bike-stand');
     const w = walkProfile(content, p, journeyOf(p, 'chain-falls-off-on-test-ride'));
-    expect(names(w).slice(0, 10)).toEqual([
+    expect(names(w).slice(0, 11)).toEqual([
       'intro', 'card derailleur-alignment', 'card chain-condition', 'card shift-test-ride',
-      'job', 'intro', 'question', 'keep', 'tools', 'card clamp-in-stand',
+      'job', 'intro', 'question', 'keep', 'made-for', 'tools', 'card clamp-in-stand',
     ]);
     const tools = w.steps.find((s) => s.screen.kind === 'tools')!.screen as any;
     const stand = content.ix.choices.get('hold_bike').options.find((o: any) => o.id === 'stand');
@@ -145,6 +147,8 @@ describe('the phases of every flow', () => {
     j.answerFact('drive.shifting', 'mechanical');
     j.answerFact('drive.barrel_adjuster', 'shifter');
     j.keepSkip();
+    expect(at()).toBe('made-for');
+    j.acceptMadeFor();
     expect(at()).toBe('tools');
     j.startTutorial();
     expect(at()).toBe('choice');

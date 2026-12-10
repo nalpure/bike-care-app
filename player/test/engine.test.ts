@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { bundleText as raw } from './bundle.js';
 import { Content } from '../../core/content.js';
 import { Journey, type Screen } from '../../core/journey.js';
-import { journey, startWork, worldWith } from './helpers.js';
+import { journey, pastMadeFor, startWork, worldWith } from './helpers.js';
 
 
 function setup(change: (b: any) => void): Journey {
@@ -223,7 +223,7 @@ describe('the barrel adjuster: a fact with 3D, asked last in the facts phase', (
   it('is not asked when the bike knows it, and the cards get it for the 3D view', () => {
     for (const v of ['derailleur', 'shifter', 'inline']) {
       const { j } = start({ ...PLAIN, [BARREL]: v });
-      expect(j.screen().kind).toBe('tools');
+      expect(pastMadeFor(j).screen().kind).toBe('tools');
       startWork(j);
       expect(j.bikeFacts[BARREL]).toBe(v);
     }

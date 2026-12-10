@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Journey, Screen } from '../../core/journey.js';
 import { content } from './bundle.js';
-import { journey, worldWith } from './helpers.js';
+import { journey, pastMadeFor, worldWith } from './helpers.js';
 
 const bike = { facts: { 'bike.category': 'road_gravel', 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.rear_speeds': 11 } };
 const card = (s: Screen) => (s.kind === 'card' ? s.card : null);
@@ -185,7 +185,7 @@ describe('the progress follows Back', () => {
   });
 
   it('in a tutorial', () => {
-    const j = journey(content, worldWith({ facts: { ...bike.facts, 'drive.barrel_adjuster': 'derailleur' } }), { tutorial: 'adjust-rear-shifting' });
+    const j = pastMadeFor(journey(content, worldWith({ facts: { ...bike.facts, 'drive.barrel_adjuster': 'derailleur' } }), { tutorial: 'adjust-rear-shifting' }));
     const s = j.screen();
     if (s.kind === 'tools' && !s.ticked.includes('bike-stand')) j.toggleTool('bike-stand');
     j.startTutorial();

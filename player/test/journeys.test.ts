@@ -9,7 +9,7 @@ import { memoryKV, Store, today } from '../src/engine/store.js';
 import { Content } from '../../core/content.js';
 import { todos } from '../../core/garage.js';
 import { check, content } from './bundle.js';
-import { begun, journey as begin, screensOf, walkProfile, worldOf, worldWith } from './helpers.js';
+import { begun, journey as begin, pastMadeFor, screensOf, walkProfile, worldOf, worldWith } from './helpers.js';
 
 describe('profile journeys in the player', () => {
   const cases = [...check.content!.profiles.values()].flatMap((p) => (p.def.journeys as any[]).map((j) => ({ p: p.def, j })));
@@ -50,7 +50,7 @@ describe('profile journeys in the player', () => {
     j.answerFact('drive.shifting', 'mechanical');
     j.answerFact('drive.barrel_adjuster', 'shifter');
     j.keepSkip();
-    j.startTutorial();
+    pastMadeFor(j).startTutorial();
     j.choose('hold_bike', 'upside_down');
     const id = (s: Screen) => (s.kind === 'card' ? `card ${s.card.id}` : s.kind);
     const state = () => JSON.stringify([j.screen(), j.canBack, j.context(), j.garage()]);
@@ -165,12 +165,14 @@ describe('profile journeys in the player', () => {
     Object.assign(session, g.session);
     const item = todos(bike).find((f) => f.job === 'adjust-rear-shifting')!;
     expect(item).toBeDefined();
-    // Opened later from the home screen: the job screen, then the tutorial's first pre-step.
+    // Opened later from the home screen: the job screen, then the tutorial's first pre-steps (the bike's values
+    // come from the garage, so first what the guide is made from).
     const todo = begin(content, world(), { job: item.job!, urgency: item.urgency });
     expect(todo.screen().kind).toBe('job');
     todo.jobDiy();
     begun(todo);
-    const first = todo.screen();
+    expect(todo.screen().kind).toBe('made-for');
+    const first = pastMadeFor(todo).screen();
     expect(first.kind).toBe('tools');
   });
 });

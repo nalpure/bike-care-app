@@ -52,9 +52,13 @@ describe('the "Made for your bike" screen', () => {
   it('lists what the guide uses: each value, its answer text and where it came from', () => {
     const j = onMadeFor();
     expect(madeFor(j).bike).toBe('Test bike');
-    expect(line(j, 'drive.gear_type')).toEqual({ key: 'drive.gear_type', label: 'Gears', answer: 'Chain and derailleur', from: SPEC });
-    expect(line(j, 'drive.shifting')).toEqual({ key: 'drive.shifting', label: 'Shifting', answer: 'With a cable', from: SPEC });
-    expect(line(j, 'drive.barrel_adjuster')).toEqual({ key: 'drive.barrel_adjuster', label: 'Barrel adjuster', answer: 'At the derailleur', from: NOW });
+    expect(line(j, 'drive.gear_type')).toEqual({ key: 'drive.gear_type', label: 'Gears', answer: 'Chain and derailleur', from: SPEC, ask: true });
+    expect(line(j, 'drive.shifting')).toEqual({ key: 'drive.shifting', label: 'Shifting', answer: 'With a cable', from: SPEC, ask: true });
+    expect(line(j, 'drive.barrel_adjuster')).toEqual({ key: 'drive.barrel_adjuster', label: 'Barrel adjuster', answer: 'At the derailleur', from: NOW, ask: true });
+    // what picks a tool counts too; a value without a question cannot be asked again
+    expect(line(j, 'drive.rear_derailleur_screws')).toEqual({ key: 'drive.rear_derailleur_screws', label: 'Derailleur screw heads', answer: 'Hex screws', from: 'From your Velmar R11', ask: false });
+    j.reaskFact('drive.rear_derailleur_screws');
+    expect(asked(j)).toBe('made-for');
     // the guide's own questions first, in their order
     expect(madeFor(j).lines.slice(0, 3).map((l) => l.key)).toEqual(['drive.gear_type', 'drive.shifting', 'drive.barrel_adjuster']);
   });

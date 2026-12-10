@@ -10,7 +10,7 @@ import type { Finding } from '../../core/garage.js';
 import { memoryKV, Store } from '../src/engine/store.js';
 import { check, content } from './bundle.js';
 import { fromProfile } from '../../core/walk.js';
-import { DATE, journey as begin, walkProfile, worldWith } from './helpers.js';
+import { DATE, journey as begin, pastMadeFor, walkProfile, worldWith } from './helpers.js';
 
 const cases = [...check.content!.profiles.values()].flatMap((p) => (p.def.journeys as any[]).map((j) => ({ id: `${p.def.id}/${j.id}`, p: p.def, j })));
 
@@ -136,7 +136,7 @@ describe('Back and the garage result', () => {
   it('tools ticked for a guide are part of the journey: Back past the tools screen takes them out again', () => {
     needGarage();
     const KNOWN = { 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical', 'drive.barrel_adjuster': 'derailleur' };
-    const journey = begin(content, worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' });
+    const journey = pastMadeFor(begin(content, worldWith({ facts: KNOWN }), { tutorial: 'adjust-rear-shifting' }));
     const s = journey.screen();
     expect(s.kind).toBe('tools');
     if (s.kind !== 'tools') return;
