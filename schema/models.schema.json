@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bike-app.invalid/schema/models.schema.json",
+  "title": "content/models.yaml: bike models a user can add by name (brand, model, version, year)",
+  "type": "object",
+  "properties": {
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "brand": { "description": "Becomes bike.brand.", "$ref": "common.schema.json#/$defs/text" },
+          "model": { "description": "Becomes bike.model.", "$ref": "common.schema.json#/$defs/text" },
+          "version": {
+            "description": "Optional: becomes bike.version, the name after the model (\"SL 3\" in \"Corvana Strada SL 3\").",
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "years": {
+            "description": "The model years it was sold in. Each becomes bike.year when the user picks it.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "integer" }
+          },
+          "facts": {
+            "description": "Facts true for this model (in every year unless year_changes says otherwise). Never bike.brand, bike.model, bike.version or bike.year (the fields above), never a slot (that goes in components), never a safety fact.",
+            "$ref": "common.schema.json#/$defs/factValues"
+          },
+          "components": {
+            "description": "Slot (a text fact of a system's parts) to the id of the component in it (content/components.yaml).",
+            "type": "object",
+            "propertyNames": { "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$" },
+            "additionalProperties": { "$ref": "common.schema.json#/$defs/id" }
+          },
+          "year_changes": {
+            "description": "Optional: per year (one of years), what differs from facts and components above.",
+            "type": "object",
+            "propertyNames": { "pattern": "^[0-9]{4}$" },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "facts": { "$ref": "common.schema.json#/$defs/factValues" },
+                "components": {
+                  "type": "object",
+                  "propertyNames": { "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$" },
+                  "additionalProperties": { "$ref": "common.schema.json#/$defs/id" }
+                }
+              },
+              "minProperties": 1,
+              "additionalProperties": false
+            }
+          },
+          "sizes": {
+            "description": "Optional: the frame size as printed on the frame (\"56\", \"M\") to the geometry facts of that size.",
+            "type": "object",
+            "propertyNames": { "minLength": 1 },
+            "additionalProperties": { "$ref": "common.schema.json#/$defs/factValues" }
+          },
+          "note": { "type": "string", "description": "For authors. Never shown." }
+        },
+        "required": ["id", "brand", "model", "years"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["models"],
+  "additionalProperties": false
+}

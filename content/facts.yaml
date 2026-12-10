@@ -8,11 +8,78 @@
 # before the first dot; each group has a label and an icon id in fact_groups.
 # Number ranges (min, max) are plausible values from typical published bike geometry, for
 # checking what the user types. They are not safety values.
+#
+# header: the facts that say which bike it is, shown above the bike's tabs.
+# systems: the bike as systems in display order, each with its values (facts) and its parts. A part
+# is a slot: a text fact that names the component in that place; content/components.yaml lists the
+# components of each slot, content/models.yaml the bike models. A fact is in at most one system and
+# not also in the header. A `when` (the condition form) hides a system or a slot when the bike's
+# known values rule it out; a fact not known does not hide it.
 
 fact_groups:
   - { id: bike, label: { en: "Bike", de: "Fahrrad" }, icon: bike }
+  - { id: frame, label: { en: "Frame", de: "Rahmen" }, icon: frame }
+  - { id: cockpit, label: { en: "Cockpit", de: "Cockpit" }, icon: cockpit }
   - { id: drive, label: { en: "Drivetrain", de: "Antrieb" }, icon: drivetrain }
+  - { id: brakes, label: { en: "Brakes", de: "Bremsen" }, icon: brakes }
+  - { id: wheels, label: { en: "Wheels", de: "Laufräder" }, icon: wheels }
+  - { id: esystem, label: { en: "E-system", de: "E-System" }, icon: esystem }
   - { id: geometry, label: { en: "Geometry", de: "Geometrie" }, icon: geometry }
+
+header: [bike.brand, bike.model, bike.version, bike.year, bike.category, bike.ebike]
+
+systems:
+  - id: frame
+    label: { en: "Frame", de: "Rahmen" }
+    icon: frame
+    values: [bike.colour, frame.suspension]
+    parts:
+      - { fact: frame.fork_model }
+      - { fact: frame.shock_model, when: { frame.suspension: [full] } }
+  - id: cockpit
+    label: { en: "Cockpit", de: "Cockpit" }
+    icon: cockpit
+    values: [bike.handlebar]
+    parts:
+      - { fact: cockpit.handlebar_model }
+      - { fact: cockpit.stem_model }
+      - { fact: cockpit.saddle_model }
+      - { fact: cockpit.seatpost_model }
+  - id: gears
+    label: { en: "Gears", de: "Schaltung" }
+    icon: drivetrain
+    values: [drive.gear_type, drive.shifting, drive.rear_speeds, drive.barrel_adjuster]
+    parts:
+      - { fact: drive.shifter_model }
+      - { fact: drive.rear_derailleur_model, when: { drive.gear_type: [derailleur] } }
+      - { fact: drive.cassette_model, when: { drive.gear_type: [derailleur] } }
+      - { fact: drive.hub_gear_model, when: { drive.gear_type: [hub_gear] } }
+      - { fact: drive.chain_model }
+      - { fact: drive.crankset_model }
+  - id: brakes
+    label: { en: "Brakes", de: "Bremsen" }
+    icon: brakes
+    values: [brakes.kind, brakes.actuation]
+    parts:
+      - { fact: brakes.lever_model }
+      - { fact: brakes.caliper_model }
+      - { fact: brakes.rotor_model, when: { brakes.kind: [disc] } }
+  - id: wheels
+    label: { en: "Wheels", de: "Laufräder" }
+    icon: wheels
+    values: [geometry.wheel_bsd_mm, wheels.tyre_setup, wheels.valve]
+    parts:
+      - { fact: wheels.wheelset_model }
+      - { fact: wheels.tyre_model }
+  - id: esystem
+    label: { en: "E-system", de: "E-System" }
+    icon: esystem
+    when: { bike.ebike: [true] }
+    values: [esystem.motor]
+    parts:
+      - { fact: esystem.motor_model }
+      - { fact: esystem.battery_model }
+      - { fact: esystem.display_model }
 
 facts:
   - key: bike.category
@@ -297,3 +364,159 @@ facts:
       "559": { en: "26 inch (559 mm)", de: "26 Zoll (559 mm)" }
       "584": { en: "27.5 inch, 650B (584 mm)", de: "27,5 Zoll, 650B (584 mm)" }
       "622": { en: "28 or 29 inch, 700C (622 mm)", de: "28 oder 29 Zoll, 700C (622 mm)" }
+
+  # ------------------------------------------------------------ systems and parts (detail facts, from the garage or the bike's model)
+  # None is asked and no condition reads them yet. The *_model facts are slots (a system's parts):
+  # the name of the component in that place, as written on it or as content/components.yaml names it.
+  - key: drive.hub_gear_model
+    label: { en: "Hub gear", de: "Nabenschaltung" }
+    type: text
+    safety: false
+    note: "Detail fact: the model of the hub gear. Never asked."
+
+  - key: frame.suspension
+    label: { en: "Suspension", de: "Federung" }
+    type: enum
+    values: [rigid, front, full]
+    safety: false
+    note: "Detail fact. Never asked."
+    answers:
+      rigid: { en: "No suspension", de: "Keine Federung" }
+      front: { en: "Suspension fork", de: "Federgabel" }
+      full: { en: "Front and rear", de: "Vorne und hinten" }
+
+  - key: frame.fork_model
+    label: { en: "Fork", de: "Gabel" }
+    type: text
+    safety: false
+    note: "Detail fact. Never asked."
+
+  - key: frame.shock_model
+    label: { en: "Rear shock", de: "Dämpfer" }
+    type: text
+    safety: false
+    note: "Detail fact. Never asked."
+
+  - key: cockpit.handlebar_model
+    label: { en: "Handlebar", de: "Lenker" }
+    type: text
+    safety: false
+    note: "Detail fact: the model of the handlebar (its shape is bike.handlebar). Never asked."
+
+  - key: cockpit.stem_model
+    label: { en: "Stem", de: "Vorbau" }
+    type: text
+    safety: false
+    note: "Detail fact. Never asked."
+
+  - key: cockpit.saddle_model
+    label: { en: "Saddle", de: "Sattel" }
+    type: text
+    safety: false
+    note: "Detail fact. Never asked."
+
+  - key: cockpit.seatpost_model
+    label: { en: "Seat post", de: "Sattelstütze" }
+    type: text
+    safety: false
+    note: "Detail fact. Never asked."
+
+  - key: brakes.kind
+    label: { en: "Brake type", de: "Bremsart" }
+    type: enum
+    values: [rim, disc, coaster]
+    safety: false
+    note: "Detail fact. Never asked. One value for the bike (no front and rear yet)."
+    answers:
+      rim: { en: "Rim brakes", de: "Felgenbremsen" }
+      disc: { en: "Disc brakes", de: "Scheibenbremsen" }
+      coaster: { en: "Coaster brake", de: "Rücktrittbremse" }
+
+  - key: brakes.actuation
+    label: { en: "Brakes work by", de: "Bremsen arbeiten mit" }
+    type: enum
+    values: [cable, hydraulic]
+    safety: false
+    note: "Detail fact. Never asked."
+    answers:
+      cable: { en: "Cable", de: "Zug" }
+      hydraulic: { en: "Hydraulic (oil)", de: "Hydraulik (Öl)" }
+
+  - key: brakes.lever_model
+    label: { en: "Brake levers", de: "Bremshebel" }
+    type: text
+    safety: false
+    note: "Detail fact. Never asked."
+
+  - key: brakes.caliper_model
+    label: { en: "Brakes", de: "Bremsen" }
+    type: text
+    safety: false
+    note: "Detail fact: the model of the brakes at the wheels. Never asked."
+
+  - key: brakes.rotor_model
+    label: { en: "Brake discs", de: "Bremsscheiben" }
+    type: text
+    safety: false
+    note: "Detail fact. Never asked."
+
+  - key: wheels.tyre_setup
+    label: { en: "Tubes", de: "Schläuche" }
+    type: enum
+    values: [tube, tubeless]
+    safety: false
+    note: "Detail fact. Never asked."
+    answers:
+      tube: { en: "With inner tubes", de: "Mit Schlauch" }
+      tubeless: { en: "Tubeless", de: "Schlauchlos" }
+
+  - key: wheels.valve
+    label: { en: "Valves", de: "Ventile" }
+    type: enum
+    values: [presta, schrader, dunlop]
+    safety: false
+    note: "Detail fact. Never asked."
+    answers:
+      presta: { en: "Presta (thin, with a small nut on top)", de: "Sclaverand (dünn, mit kleiner Mutter oben)" }
+      schrader: { en: "Schrader (as on a car)", de: "Autoventil (Schrader)" }
+      dunlop: { en: "Dunlop (Woods)", de: "Dunlop (Blitzventil)" }
+
+  - key: wheels.wheelset_model
+    label: { en: "Wheels", de: "Laufräder" }
+    type: text
+    safety: false
+    note: "Detail fact. Never asked."
+
+  - key: wheels.tyre_model
+    label: { en: "Tyres", de: "Reifen" }
+    type: text
+    safety: false
+    note: "Detail fact. Never asked."
+
+  - key: esystem.motor
+    label: { en: "Motor position", de: "Motorposition" }
+    type: enum
+    values: [mid, hub]
+    safety: false
+    note: "Detail fact. Never asked."
+    answers:
+      mid: { en: "At the pedals", de: "An den Pedalen" }
+      hub: { en: "In a wheel hub", de: "In einer Radnabe" }
+
+  - key: esystem.motor_model
+    label: { en: "Motor", de: "Motor" }
+    type: text
+    safety: false
+    note: "Detail fact. Never asked."
+
+  - key: esystem.battery_model
+    label: { en: "Battery", de: "Akku" }
+    type: text
+    safety: false
+    note: "Detail fact. Never asked."
+
+  - key: esystem.display_model
+    label: { en: "Display", de: "Display" }
+    type: text
+    safety: false
+    note: "Detail fact. Never asked."

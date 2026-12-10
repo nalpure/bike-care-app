@@ -1,0 +1,265 @@
+# Fictional sample components for the test build. Not real products; every name is made up
+# (Velmar, Hollin, Brennic, Ostra, Linnet, Halden, Voltaro and the bike brands in models.yaml).
+# A real parts database comes later.
+#
+# A component sits in one slot: a text fact listed in a system's parts (content/facts.yaml,
+# systems). `name` is what the user reads on the part and becomes the slot's value. `facts` are what
+# the component says about the bike, and only categories and counts: cable or electronic, 11 speeds,
+# rim or disc, wheel size. Never torques, pressures, wear limits, service intervals or which parts fit
+# together; never a text fact or a safety fact. Within a slot, names differ even with case, spaces and
+# punctuation ignored, so a typed name matches at most one component.
+
+components:
+  # ------------------------------------------------------------ gears: chain and derailleur
+  - id: velmar-r11-rd
+    slot: drive.rear_derailleur_model
+    name: "Velmar R11"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.rear_speeds: 11, drive.rear_derailleur_screws: hex }
+  - id: velmar-r11-shifter
+    slot: drive.shifter_model
+    name: "Velmar R11"
+    facts: { drive.shifting: mechanical, drive.rear_speeds: 11 }
+  - id: velmar-r11-cassette
+    slot: drive.cassette_model
+    name: "Velmar R11"
+    facts: { drive.gear_type: derailleur, drive.rear_speeds: 11 }
+  - id: velmar-r11-chain
+    slot: drive.chain_model
+    name: "Velmar R11"
+    facts: { drive.rear_speeds: 11 }
+
+  - id: velmar-r12-rd
+    slot: drive.rear_derailleur_model
+    name: "Velmar R12"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.rear_speeds: 12, drive.rear_derailleur_screws: hex }
+  - id: velmar-r12-shifter
+    slot: drive.shifter_model
+    name: "Velmar R12"
+    facts: { drive.shifting: mechanical, drive.rear_speeds: 12 }
+  - id: velmar-r12-cassette
+    slot: drive.cassette_model
+    name: "Velmar R12"
+    facts: { drive.gear_type: derailleur, drive.rear_speeds: 12 }
+  - id: velmar-r12-chain
+    slot: drive.chain_model
+    name: "Velmar R12"
+    facts: { drive.rear_speeds: 12 }
+
+  - id: velmar-r12e-rd
+    slot: drive.rear_derailleur_model
+    name: "Velmar R12 E"
+    facts: { drive.gear_type: derailleur, drive.shifting: electronic, drive.rear_speeds: 12 }
+  - id: velmar-r12e-shifter
+    slot: drive.shifter_model
+    name: "Velmar R12 E"
+    facts: { drive.shifting: electronic, drive.rear_speeds: 12 }
+
+  - id: velmar-r-crankset
+    slot: drive.crankset_model
+    name: "Velmar R"
+
+  - id: velmar-g10-rd
+    slot: drive.rear_derailleur_model
+    name: "Velmar G10"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.rear_speeds: 10, drive.rear_derailleur_screws: hex }
+  - id: velmar-g10-shifter
+    slot: drive.shifter_model
+    name: "Velmar G10"
+    facts: { drive.shifting: mechanical, drive.rear_speeds: 10 }
+  - id: velmar-g10-cassette
+    slot: drive.cassette_model
+    name: "Velmar G10"
+    facts: { drive.gear_type: derailleur, drive.rear_speeds: 10 }
+  - id: velmar-g10-chain
+    slot: drive.chain_model
+    name: "Velmar G10"
+    facts: { drive.rear_speeds: 10 }
+  - id: velmar-g-crankset
+    slot: drive.crankset_model
+    name: "Velmar G"
+
+  - id: velmar-t8-rd
+    slot: drive.rear_derailleur_model
+    name: "Velmar T8"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.rear_speeds: 8, drive.rear_derailleur_screws: cross }
+  - id: velmar-t8-shifter
+    slot: drive.shifter_model
+    name: "Velmar T8"
+    facts: { drive.shifting: mechanical, drive.rear_speeds: 8 }
+  - id: velmar-t8-cassette
+    slot: drive.cassette_model
+    name: "Velmar T8"
+    facts: { drive.gear_type: derailleur, drive.rear_speeds: 8 }
+  - id: velmar-t8-chain
+    slot: drive.chain_model
+    name: "Velmar T8"
+    facts: { drive.rear_speeds: 8 }
+
+  - id: velmar-t9-rd
+    slot: drive.rear_derailleur_model
+    name: "Velmar T9"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.rear_speeds: 9, drive.rear_derailleur_screws: cross }
+  - id: velmar-t9-shifter
+    slot: drive.shifter_model
+    name: "Velmar T9"
+    facts: { drive.shifting: mechanical, drive.rear_speeds: 9 }
+  - id: velmar-t9-cassette
+    slot: drive.cassette_model
+    name: "Velmar T9"
+    facts: { drive.gear_type: derailleur, drive.rear_speeds: 9 }
+  - id: velmar-t9-chain
+    slot: drive.chain_model
+    name: "Velmar T9"
+    facts: { drive.rear_speeds: 9 }
+  - id: velmar-t-crankset
+    slot: drive.crankset_model
+    name: "Velmar T"
+
+  # ------------------------------------------------------------ gears: hub gear
+  # drive.rear_speeds counts rear sprockets, so a hub gear does not set it.
+  - id: hollin-3-hub
+    slot: drive.hub_gear_model
+    name: "Hollin 3"
+    facts: { drive.gear_type: hub_gear }
+  - id: hollin-3-shifter
+    slot: drive.shifter_model
+    name: "Hollin 3"
+  - id: hollin-5-hub
+    slot: drive.hub_gear_model
+    name: "Hollin 5"
+    facts: { drive.gear_type: hub_gear }
+  - id: hollin-5-shifter
+    slot: drive.shifter_model
+    name: "Hollin 5"
+  - id: hollin-8-hub
+    slot: drive.hub_gear_model
+    name: "Hollin 8"
+    facts: { drive.gear_type: hub_gear }
+  - id: hollin-8-shifter
+    slot: drive.shifter_model
+    name: "Hollin 8"
+  - id: hollin-chain
+    slot: drive.chain_model
+    name: "Hollin C1"
+
+  # ------------------------------------------------------------ brakes
+  - id: brennic-r-caliper
+    slot: brakes.caliper_model
+    name: "Brennic R"
+    facts: { brakes.kind: rim, brakes.actuation: cable }
+  - id: brennic-v-caliper
+    slot: brakes.caliper_model
+    name: "Brennic V"
+    facts: { brakes.kind: rim, brakes.actuation: cable }
+  - id: brennic-v-lever
+    slot: brakes.lever_model
+    name: "Brennic V"
+    facts: { brakes.actuation: cable }
+  - id: brennic-md-caliper
+    slot: brakes.caliper_model
+    name: "Brennic MD"
+    facts: { brakes.kind: disc, brakes.actuation: cable }
+  - id: brennic-hd2-caliper
+    slot: brakes.caliper_model
+    name: "Brennic HD2"
+    facts: { brakes.kind: disc, brakes.actuation: hydraulic }
+  - id: brennic-hd2-lever
+    slot: brakes.lever_model
+    name: "Brennic HD2"
+    facts: { brakes.actuation: hydraulic }
+  - id: brennic-hd4-caliper
+    slot: brakes.caliper_model
+    name: "Brennic HD4"
+    facts: { brakes.kind: disc, brakes.actuation: hydraulic }
+  - id: brennic-hd4-lever
+    slot: brakes.lever_model
+    name: "Brennic HD4"
+    facts: { brakes.actuation: hydraulic }
+  - id: brennic-rotor
+    slot: brakes.rotor_model
+    name: "Brennic RT"
+    facts: { brakes.kind: disc }
+
+  # ------------------------------------------------------------ wheels
+  - id: ostra-road
+    slot: wheels.wheelset_model
+    name: "Ostra Road"
+    facts: { geometry.wheel_bsd_mm: 622 }
+  - id: ostra-gravel
+    slot: wheels.wheelset_model
+    name: "Ostra Gravel"
+    facts: { geometry.wheel_bsd_mm: 622 }
+  - id: ostra-city
+    slot: wheels.wheelset_model
+    name: "Ostra City"
+    facts: { geometry.wheel_bsd_mm: 622 }
+  - id: ostra-tour
+    slot: wheels.wheelset_model
+    name: "Ostra Tour"
+    facts: { geometry.wheel_bsd_mm: 584 }
+  - id: ostra-swift
+    slot: wheels.tyre_model
+    name: "Ostra Swift"
+  - id: ostra-grit
+    slot: wheels.tyre_model
+    name: "Ostra Grit"
+  - id: ostra-urban
+    slot: wheels.tyre_model
+    name: "Ostra Urban"
+  - id: ostra-trek
+    slot: wheels.tyre_model
+    name: "Ostra Trek"
+
+  # ------------------------------------------------------------ cockpit
+  - id: linnet-drop
+    slot: cockpit.handlebar_model
+    name: "Linnet Drop"
+    facts: { bike.handlebar: drop }
+  - id: linnet-flat
+    slot: cockpit.handlebar_model
+    name: "Linnet Flat"
+    facts: { bike.handlebar: flat }
+  - id: linnet-riser
+    slot: cockpit.handlebar_model
+    name: "Linnet Riser"
+    facts: { bike.handlebar: riser }
+  - id: linnet-stem
+    slot: cockpit.stem_model
+    name: "Linnet Stem"
+  - id: linnet-sport
+    slot: cockpit.saddle_model
+    name: "Linnet Sport"
+  - id: linnet-comfort
+    slot: cockpit.saddle_model
+    name: "Linnet Comfort"
+  - id: linnet-post
+    slot: cockpit.seatpost_model
+    name: "Linnet Post"
+
+  # ------------------------------------------------------------ frame
+  # A suspension fork alone does not say front or full suspension, so forks set no facts.
+  - id: corvana-carbon-fork
+    slot: frame.fork_model
+    name: "Corvana Carbon"
+  - id: brightwater-steel-fork
+    slot: frame.fork_model
+    name: "Brightwater Steel"
+  - id: halden-t40
+    slot: frame.fork_model
+    name: "Halden T40"
+
+  # ------------------------------------------------------------ e-system
+  - id: voltaro-m1
+    slot: esystem.motor_model
+    name: "Voltaro M1"
+    facts: { bike.ebike: true, esystem.motor: mid }
+  - id: voltaro-m2
+    slot: esystem.motor_model
+    name: "Voltaro M2"
+    facts: { bike.ebike: true, esystem.motor: mid }
+  - id: voltaro-pack
+    slot: esystem.battery_model
+    name: "Voltaro Pack"
+  - id: voltaro-view
+    slot: esystem.display_model
+    name: "Voltaro View"

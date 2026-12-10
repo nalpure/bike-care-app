@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bike-app.invalid/schema/components.schema.json",
+  "title": "content/components.yaml: components that sit in a slot of the bike, and the facts each implies",
+  "type": "object",
+  "properties": {
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "slot": {
+            "description": "The slot it sits in: a text fact listed in a system's parts (drive.rear_derailleur_model).",
+            "$ref": "common.schema.json#/$defs/factKey"
+          },
+          "name": {
+            "description": "What the user reads on the part (\"Velox R11\"). It becomes the slot's value.",
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "facts": {
+            "description": "What the component says about the bike: categories and counts only (cable or electronic, 11 speeds, rim or disc), never torques, pressures, wear limits or compatibility. No text facts, no safety facts.",
+            "$ref": "common.schema.json#/$defs/factValues"
+          },
+          "note": { "type": "string", "description": "For authors. Never shown." }
+        },
+        "required": ["id", "slot", "name"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["components"],
+  "additionalProperties": false
+}

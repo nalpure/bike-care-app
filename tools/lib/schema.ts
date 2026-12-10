@@ -10,7 +10,7 @@ const BASE = 'https://bike-app.invalid/schema/';
 
 export type SchemaName =
   | 'facts' | 'choices' | 'states' | 'nodes' | 'tools' | 'inspections' | 'job' | 'steps' | 'procedures'
-  | 'diagnosis' | 'check' | 'profile';
+  | 'diagnosis' | 'check' | 'profile' | 'components' | 'models';
 
 export class SchemaValidator {
   private ajv: Ajv2020;
@@ -74,6 +74,7 @@ function singular(c: string): string {
     steps: 'step', cards: 'step', inspections: 'inspection', facts: 'fact', fact_groups: 'fact group', tools: 'tool', parts: 'part',
     jobs: 'job', procedures: 'procedure', states: 'state', choices: 'choice', options: 'option',
     tutorial: 'tutorial', diagnosis: 'diagnosis', check: 'check', profile: 'profile', journeys: 'journey',
+    systems: 'system', components: 'component', models: 'model',
   };
   return map[c] ?? c;
 }
