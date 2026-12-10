@@ -28,7 +28,7 @@ function top(app: App, title: string, small: string, opts: { close?: boolean } =
   );
 }
 
-function screenWith(app: App, head: HTMLElement, body: (HTMLElement | null)[], cta?: (HTMLElement | null)[]): HTMLElement {
+function screenWith(head: HTMLElement, body: (HTMLElement | null)[], cta?: (HTMLElement | null)[]): HTMLElement {
   return h('section.screen', head, h('div.scroll', body), cta ? h('div.cta', cta) : null);
 }
 
@@ -38,14 +38,14 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
     case 'intro':
       return renderIntro(app, s);
     case 'position':
-      return screenWith(app, top(app, app.bikeName, 'Before you start'), [
+      return screenWith(top(app, app.bikeName, 'Before you start'), [
         h('h1.h2q', 'Which one?'),
         h('div.qopts', s.values.map((v) => h('button.opt', { 'data-test': `pos-${v}`, onclick: () => app.act((x) => x.answerPosition(s.param, v), 'next') }, h('span.ol', POSITION_LABEL[v] ?? v)))),
       ]);
     case 'question':
       return renderQuestion(app, j, s);
     case 'tool-question':
-      return screenWith(app, top(app, app.bikeName, 'Before you start'), [
+      return screenWith(top(app, app.bikeName, 'Before you start'), [
         h('h1.h2q', `Do you have this? ${app.c.toolName(s.tool)}`),
         h('div.qopts',
           h('button.opt', { onclick: () => app.act((x) => x.answerTool(s.tool, true), 'next') }, h('span.ol', 'Yes')),
@@ -55,7 +55,7 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
     case 'choice':
       return renderChoice(app, s);
     case 'tools':
-      return renderTools(app, j, s);
+      return renderTools(app, s);
     case 'card':
       return renderCard(app, j, s.card);
     case 'exit':
@@ -64,7 +64,7 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
       if (s.wrongBike) {
         // The why comes from the job's not_covered text; the line below it is only for when none matches.
         const change = app.canChangeBike;
-        return screenWith(app, top(app, app.bikeName, 'End of this guide'), [
+        return screenWith(top(app, app.bikeName, 'End of this guide'), [
           h('h1.h2q', 'This guide does not fit this bike'),
           h('p', { 'data-test': 'why' }, s.message || 'This guide does not cover this bike yet.'),
           h('p.lead', change
@@ -76,7 +76,7 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
           h('button.btn.wide', { 'data-test': 'ask', onclick: () => app.openOverlay({ k: 'assistant' }) }, 'Ask the assistant'),
         ]);
       }
-      return screenWith(app, top(app, app.bikeName, 'End of this guide'), [
+      return screenWith(top(app, app.bikeName, 'End of this guide'), [
         h('h1.h2q', 'Not covered yet'),
         h('p', s.message),
         h('p.lead', 'We do not show a guess. A shop can help, or ask the assistant.'),
@@ -96,7 +96,7 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
         if (mark) app.toast('Nice work. Happy riding.');
       };
       const ask = !s.askFixed && s.job && !s.marked;
-      return echoIntro(screenWith(app, top(app, s.title, 'Done', { close: true }), [
+      return echoIntro(screenWith(top(app, s.title, 'Done', { close: true }), [
         h('h1.h1', 'Done'),
         h('p.lead', 'Nothing is left apart.'),
         s.minutes ? h('div.stats', stat(roughMinutes(s.minutes, s.minutes), 'of work')) : null,
@@ -120,7 +120,7 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
       // Ended early (R2EndEarly): "so far", what is not looked at yet, and the way to finish.
       const early = s.unchecked.length > 0;
       const so = early ? ' so far' : '';
-      return echoIntro(screenWith(app, top(app, s.title, early ? 'So far' : 'Result', { close: true }), [
+      return echoIntro(screenWith(top(app, s.title, early ? 'So far' : 'Result', { close: true }), [
         h('h1.h1', s.items.length ? `${s.items.length} ${plural(s.items.length, 'thing')} to do${so}` : early ? 'Nothing to do so far' : 'All looks fine'),
         s.items.length ? h('p.lead', 'Each item opens what you can do about it.') : early ? null : h('p.lead', 'The check found nothing to do.'),
         s.looked ? h('div.stats', stat(String(s.looked), early ? `of ${s.looked + s.unchecked.length} looked at` : `${plural(s.looked, 'check')} looked at`), stat(String(s.items.length), 'to do')) : null,
@@ -205,7 +205,7 @@ function renderKeep(app: App, j: Journey, s: Extract<Screen, { kind: 'keep' }>):
   // Side by side, so the name field keeps its room on a phone held sideways.
   const skip = h('button.btn', { 'data-test': 'keep-skip', onclick: () => app.act((x) => x.keepSkip(), 'next') }, 'Not now');
   if (s.bike) {
-    return screenWith(app, top(app, s.bike, 'Before you go on'), [
+    return screenWith(top(app, s.bike, 'Before you go on'), [
       h('h1.h2q', `Save this to ${s.bike}?`),
       h('p.lead', 'The app learned this about your bike. Saved, it will not ask again.'),
       lines,
@@ -229,7 +229,7 @@ function renderKeep(app: App, j: Journey, s: Extract<Screen, { kind: 'keep' }>):
   } }, 'Add to my garage') as HTMLButtonElement;
   name.addEventListener('input', () => (save.disabled = !name.value.trim()));
   name.addEventListener('keydown', (e) => e.key === 'Enter' && save.click());
-  return screenWith(app, top(app, app.bikeName, 'Before you go on'), [
+  return screenWith(top(app, app.bikeName, 'Before you go on'), [
     h('h1.h2q', 'Keep this bike in your garage?'),
     h('p.lead', s.learned.length ? 'The app learned this about it. In your garage, it will not ask again.' : 'Then the to-do items found stay with it.'),
     lines,
@@ -276,7 +276,7 @@ function renderQuestion(app: App, j: Journey, s: Extract<Screen, { kind: 'questi
   const head = top(app, app.bikeName, 'About your bike');
   // A fact with 3D fields: the question hosts the 3D view, like a card. The view is one
   // element that moves from screen to screen.
-  if (!s.stage || app.store.data.textOnly) return screenWith(app, head, body);
+  if (!s.stage || app.store.data.textOnly) return screenWith(head, body);
   app.stage.show({
     id: `fact:${s.key}`, bike: app.bikeName, focus: s.stage.focus, show: s.stage.show, view: s.stage.view, animation: s.stage.animation,
     facts: j.bikeFacts,
@@ -289,7 +289,7 @@ function renderQuestion(app: App, j: Journey, s: Extract<Screen, { kind: 'questi
 function renderChoice(app: App, s: Extract<Screen, { kind: 'choice' }>): HTMLElement {
   const c = app.c;
   const ch = s.choice;
-  return screenWith(app, top(app, app.bikeName, 'Before you start'), [
+  return screenWith(top(app, app.bikeName, 'Before you start'), [
     h('h1.h2q', ch.question),
     h('div.qopts', ch.options.map((o: any) =>
       h('button.opt', { 'data-test': `choice-${o.id}`, onclick: () => app.act((x) => x.choose(ch.id, o.id), 'next') },
@@ -323,7 +323,7 @@ function toolIcon(c: App['c'], id: string, px: number): SVGSVGElement | null {
  * The tools screen (design board R2Tools): what the guide needs sits in a plain group that cannot
  * be ticked, what is only helpful can be ticked. The i in the corner of every tile opens `toolSheet`.
  */
-function renderTools(app: App, j: Journey, s: Extract<Screen, { kind: 'tools' }>): HTMLElement {
+function renderTools(app: App, s: Extract<Screen, { kind: 'tools' }>): HTMLElement {
   const c = app.c;
   const info = (id: string) => h('button.toolinfo', { 'aria-label': `What is this? ${c.toolName(id)}`, 'data-test': `info-${id}`, onclick: () => app.openOverlay({ k: 'tool', id }) }, icon(ICON.info));
   const face = (id: string) => [toolIcon(c, id, 60), h('b', c.toolName(id))];
@@ -339,7 +339,7 @@ function renderTools(app: App, j: Journey, s: Extract<Screen, { kind: 'tools' }>
   const tier = (cls: string, title: string, sub: string | null, tiles: HTMLElement) => h(`section.tier.${cls}`, { 'data-test': `tier-${cls}` }, h('b', title), sub ? h('p.s', sub) : null, tiles);
   // A ticked tool that answers a run choice (the work stand): the option is taken, its warning still applies.
   const by = s.holdBy.filter((x) => s.ticked.includes(x.tool));
-  return screenWith(app, top(app, 'Tools and parts', 'Before you start'), [
+  return screenWith(top(app, 'Tools and parts', 'Before you start'), [
     needed.length ? tier('needed', 'Needed', 'The guide cannot be done properly without these.', h('div.tiles', needed.map(needTile))) : null,
     ...open.map((u) => tier('oneof', 'You need one of these', c.ix.tool_sets.get(u.set)?.tell_apart ?? 'Use the one that fits your bike.',
       h('div.tiles.orrow', u.options.flatMap((id, i) => [i ? h('span.or', 'or') : null, needTile(id)])))),
@@ -1030,7 +1030,7 @@ function renderExit(app: App, s: Extract<Screen, { kind: 'exit' }>): HTMLElement
   ];
   // With something still apart, the stage shows the bike as it is held now (in the stand, hung,
   // upside down), so the user sees what to undo. Optional: the text reads the same without it.
-  if (!s.labels.length || app.store.data.textOnly) return screenWith(app, head, body, buttons);
+  if (!s.labels.length || app.store.data.textOnly) return screenWith(head, body, buttons);
   app.stage.show({ id: `exit:${s.labels.join(',')}`, bike: app.bikeName, focus: [], scene: s.scene, facts: (app.journey?.bikeFacts ?? {}) });
   return h('section.screen', head,
     h('main.app.exitapp', app.stage.el, h('section.side', h('div.scroll', body), h('div.cta', buttons))),
@@ -1046,7 +1046,7 @@ const inSentence = (label: string) => (/^[A-Z][a-z]/.test(label) ? label[0].toLo
  */
 function renderJob(app: App, s: Extract<Screen, { kind: 'job' }>): HTMLElement {
   const saw = s.cause && inSentence(s.cause.saw);
-  return screenWith(app, top(app, app.bikeName, 'What now?'), [
+  return screenWith(top(app, app.bikeName, 'What now?'), [
     ...(s.cause
       ? [
         h('span.kicker', { 'data-test': 'cause' }, icon(KIND.diagnosis.icon), 'Diagnosis · most likely cause'),
@@ -1087,7 +1087,7 @@ export function summaryText(s: ShopSummary): string {
 
 function renderShop(app: App, s: ShopSummary): HTMLElement {
   const text = summaryText(s);
-  return screenWith(app, top(app, app.bikeName, 'For the shop'), [
+  return screenWith(top(app, app.bikeName, 'For the shop'), [
     h('h1.h2q', 'Show this to the mechanic'),
     h('div.card.summary', { 'data-test': 'shop-summary' },
       h('dl',

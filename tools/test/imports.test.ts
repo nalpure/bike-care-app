@@ -51,7 +51,7 @@ const TOOLS_MAY_IMPORT_PLAYER = (from: string) => from === 'tools/stage-digest.t
 
 /** One rule per area: returns why `spec` is not allowed in `from`, or null. */
 const RULES: Array<(from: string, spec: string, to: Target, typeOnly: boolean) => string | null> = [
-  (from, spec, to) => {
+  (from, _spec, to) => {
     if (!inside(from, 'core')) return null;
     if (to.kind === 'package') return 'core imports no package and no node: module';
     return inside(to.path, 'core') ? null : 'core imports nothing outside core/';

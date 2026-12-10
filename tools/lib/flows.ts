@@ -27,9 +27,9 @@ export interface Combo {
 class ComboIds {
   private seen = new Map<string, Array<{ sig: string; combo: Combo }>>();
 
-  claim(res: { assign: Record<string, Value>; asked: string[]; read: string[] }, params: Record<string, string>, sig: string, c: Content): Combo | null {
+  claim(res: { assign: Record<string, Value>; asked: string[]; read: string[] }, params: Record<string, string>, sig: string): Combo | null {
     const prefix = Object.values(params).join('.');
-    const key = [prefix, comboId(c, res.asked, res.assign)].filter(Boolean).join('.');
+    const key = [prefix, comboId(res.asked, res.assign)].filter(Boolean).join('.');
     const silent = res.read.filter((k) => !res.asked.includes(k) && !k.startsWith('choice.') && !k.startsWith('tool.'));
     const list = this.seen.get(key) ?? [];
     const same = list.find((e) => e.sig === sig);
@@ -222,8 +222,8 @@ function buildTutorialFlow(c: Content, t: TutorialEntry, agg: Aggregator): Tutor
     for (const res of results) {
       const run = res.result;
       const sig = run.exit ? `exit|${run.exit.kind}|${run.exit.message}` : combined(run).map((i) => `${i.id}${i.generic ? '*' : ''}:${i.buttons.length}`).join(',');
-      list.add(res.asked, params, comboId(c, res.asked, res.assign));
-      const combo = ids.claim(res, params, sig, c);
+      list.add(res.asked, params, comboId(res.asked, res.assign));
+      const combo = ids.claim(res, params, sig);
       if (!combo) continue;
       const baseId = combo.baseId;
 
@@ -360,8 +360,8 @@ function buildDiagnosisFlow(c: Content, d: Entry, agg: Aggregator): DiagnosisFlo
     for (const res of results) {
       const run = res.result;
       const sig = run.exit ? `exit|${run.exit.kind}|${run.exit.message}` : run.checks.map((x) => `${x.id}${x.skipped ? '-' : ''}`).join(',');
-      list.add(res.asked, params, comboId(c, res.asked, res.assign));
-      const combo = ids.claim(res, params, sig, c);
+      list.add(res.asked, params, comboId(res.asked, res.assign));
+      const combo = ids.claim(res, params, sig);
       if (!combo) continue;
       const baseId = combo.baseId;
       if (run.exit) {
@@ -398,7 +398,7 @@ function buildDiagnosisFlow(c: Content, d: Entry, agg: Aggregator): DiagnosisFlo
 /** The routine check's facts phase reads each item's applies_when: its questions must name those facts. */
 function checkRoutineQuestions(c: Content, ch: Entry, agg: Aggregator): void {
   const list = new QuestionList(ch.def.questions, { file: ch.file, path: [...ch.path, 'questions'] }, `check ${ch.def.id}`);
-  for (const res of enumerate(c, (r) => readRoutine(c, ch, r))) list.add(res.asked, {}, comboId(c, res.asked, res.assign));
+  for (const res of enumerate(c, (r) => readRoutine(c, ch, r))) list.add(res.asked, {}, comboId(res.asked, res.assign));
   list.report(agg);
 }
 

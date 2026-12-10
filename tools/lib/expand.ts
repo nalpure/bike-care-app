@@ -147,7 +147,7 @@ export function diagnosisPaths(run: DiagnosisRun, baseId: string, allFine: { job
 
 // ---------------------------------------------------------------- ids
 
-export function comboId(c: Content, asked: string[], assign: Record<string, Value>): string {
+export function comboId(asked: string[], assign: Record<string, Value>): string {
   if (!asked.length) return 'any';
   return asked
     .map((k) => {
