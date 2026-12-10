@@ -1,18 +1,19 @@
 // The first screen of every flow: which bike is it? A bike from the garage, or an unknown bike,
-// described either by its complete name (looked up; a stub in the test build) or by answering
-// the flow's questions as they come.
+// described either by its name, field by field (ui/addbike.ts; a catalog match starts the flow with
+// its model), or by answering the flow's questions as they come.
 
-import { bikeTitle, formFacts, lookupBike, numberProblem, type BikeForm } from '../engine/bikes.js';
+import { specOf, toldFacts } from '../engine/addbike.js';
+import type { CatalogData } from '../../../core/known.js';
 import type { Start } from '../../../core/journey.js';
 import type { App, View } from './app.js';
 import { h, icon, ICON } from '../dom.js';
 import { bikeSummary, thumb } from './home.js';
+import { addFields, newAdd, type AddState } from './addbike.js';
 
 export type PickStep =
   | { k: 'list' }
   | { k: 'unknown' }
-  | { k: 'form'; form: BikeForm; error?: string }
-  | { k: 'lookup'; form: BikeForm; match?: string };
+  | { k: 'form'; s: AddState };
 
 type PickView = Extract<View, { k: 'pick' }>;
 
@@ -49,8 +50,7 @@ export function pickBack(app: App, v: PickView): void {
   const to = (s: PickStep) => app.go({ ...v, step: s });
   if (step.k === 'list') app.go(doorOf(v.start));
   else if (step.k === 'unknown') to({ k: 'list' });
-  else if (step.k === 'form') to({ k: 'unknown' });
-  else to({ k: 'form', form: step.form });
+  else to({ k: 'unknown' });
 }
 
 export function renderPick(app: App, v: PickView): HTMLElement {
@@ -79,7 +79,7 @@ export function renderPick(app: App, v: PickView): HTMLElement {
     return screen('An unknown bike', () => to({ k: 'list' }), [
       h('h1.h2q', 'How do you want to describe it?'),
       h('div.qopts',
-        h('button.opt', { 'data-test': 'unknown-complete', onclick: () => to({ k: 'form', form: {} }) },
+        h('button.opt', { 'data-test': 'unknown-complete', onclick: () => to({ k: 'form', s: newAdd() }) },
           h('span.ol', h('span', 'Add the complete bike'), h('small', 'Best if you bought it complete and know its exact name')),
         ),
         h('button.opt', { 'data-test': 'unknown-questions', onclick: () => app.run(v.start, null, {}, v) },
@@ -89,58 +89,11 @@ export function renderPick(app: App, v: PickView): HTMLElement {
     ]);
   }
 
-  if (step.k === 'form') {
-    const form = { ...step.form };
-    const label = (key: string, fallback: string) => app.c.t(app.c.fact(key)?.label) || fallback;
-    const field = (key: keyof BikeForm, fact: string, fallback: string, placeholder: string, type = 'text') => {
-      const inp = h('input.text', {
-        type, value: form[key] === undefined ? '' : String(form[key]), placeholder, maxlength: 40,
-        inputmode: type === 'number' ? 'numeric' : undefined, 'aria-label': label(fact, fallback), 'data-test': `form-${key}`,
-      }) as HTMLInputElement;
-      inp.addEventListener('input', () => {
-        const raw = inp.value.trim();
-        (form as any)[key] = type === 'number' ? (raw === '' ? undefined : Number(raw)) : raw;
-      });
-      return h('div.field', h('label', label(fact, fallback)), inp);
-    };
-    const submit = () => {
-      if (!form.brand?.trim() || !form.model?.trim()) return to({ k: 'form', form, error: 'Enter at least the brand and the model.' });
-      if (form.year !== undefined) {
-        const why = numberProblem(app.c.fact('bike.year'), form.year);
-        if (why) return to({ k: 'form', form, error: `${label('bike.year', 'Year')}: ${why}` });
-      }
-      const match = lookupBike(app.c.bundle.demo_bikes ?? [], form);
-      to({ k: 'lookup', form, match: match?.id });
-    };
-    return screen('The complete bike', () => to({ k: 'unknown' }), [
-      h('h1.h2q', 'Which bike is it?'),
-      h('p.lead', 'As written on the frame or the receipt.'),
-      field('brand', 'bike.brand', 'Brand', 'e.g. Corvana'),
-      field('model', 'bike.model', 'Model', 'e.g. Strada'),
-      field('version', 'bike.version', 'Version', 'If there is one, e.g. SL 3'),
-      field('year', 'bike.year', 'Model year', 'e.g. 2021', 'number'),
-      step.error ? h('div.note.bad', { role: 'alert', 'data-test': 'form-error' }, step.error) : null,
-    ], [h('button.btn.primary.wide', { 'data-test': 'lookup', onclick: submit }, 'Look it up')]);
-  }
-
-  // lookup result
-  const demo = step.match ? (app.c.bundle.demo_bikes ?? []).find((d) => d.id === step.match) : undefined;
-  const given = formFacts(step.form);
-  if (demo) {
-    const facts = { ...demo.facts, ...given };
-    const n = Object.keys(demo.facts).length;
-    return screen('The complete bike', () => to({ k: 'form', form: step.form }), [
-      h('h1.h2q', 'Found it'),
-      h('div.card', { 'data-test': 'lookup-found' },
-        h('b.t', bikeTitle(facts) || demo.name),
-        h('span.s', `${n} facts come with it. The app asks only what is still missing.`),
-      ),
-      h('p.s', 'In this test build the lookup knows only the test bikes.'),
-    ], [h('button.btn.primary.wide', { 'data-test': 'lookup-use', onclick: () => app.run(v.start, null, facts, v) }, 'Continue with this bike')]);
-  }
-  return screen('The complete bike', () => to({ k: 'form', form: step.form }), [
-    h('h1.h2q', 'Not found'),
-    h('div.note', { 'data-test': 'lookup-none' }, 'The real app would now search online for this bike. This test build only knows its test bikes.'),
-    h('p.lead', 'Answer a few questions instead. What you entered is kept.'),
-  ], [h('button.btn.primary.wide', { 'data-test': 'lookup-questions', onclick: () => app.run(v.start, null, given, v) }, 'Answer a few questions')]);
+  // the name, field by field: a catalog match runs the flow with its model, typed fields as told facts
+  const models = (app.c.bundle as CatalogData).models ?? [];
+  const n = step.s.named;
+  const part = addFields(app, step.s, (s) => to({ k: 'form', s }), {
+    label: 'Continue', test: 'add-continue', run: () => app.run(v.start, null, toldFacts(models, n), v, specOf(models, n)),
+  });
+  return screen('The complete bike', () => to({ k: 'unknown' }), part.body, part.cta);
 }

@@ -71,6 +71,35 @@ describe('a bike with a catalog model', () => {
     j.keepSave('Red one');
     expect(j.garage().bike!.facts).toEqual({ 'drive.barrel_adjuster': 'derailleur' });
   });
+
+  it('a new bike saved on the keep screen keeps the catalog model it was named by', () => {
+    const j = journey(c, worldWith(null, { spec }), shifting);
+    j.answerFact('drive.barrel_adjuster', 'derailleur');
+    expect(j.garage().bike).toBeNull();
+    j.keepSave('Red one');
+    expect(j.garage().bike!.spec).toEqual(spec);
+  });
+
+  it('the store gives the new bike that catalog model, so its parts are known in the next flow', () => {
+    const store = new Store(memoryKV());
+    const j = journey(c, worldWith(null, { spec }), shifting);
+    j.answerFact('drive.barrel_adjuster', 'derailleur');
+    j.keepSave('Red one');
+    const b = store.apply(j.garage(), null)!;
+    expect(b.spec).toEqual(spec);
+    // the gear type comes from the model, so the next flow does not ask it
+    expect(asked(journey(c, worldWith(b), shifting))).not.toBe('drive.gear_type');
+  });
+
+  it('a garage bike\'s catalog model is never changed by a flow', () => {
+    const store = new Store(memoryKV());
+    const b = store.addBike('Blue');
+    const j = journey(c, worldWith(b, { spec }), shifting);
+    j.answerFact('drive.gear_type', 'derailleur');
+    j.keepSave();
+    store.apply(j.garage(), b.id);
+    expect(b.spec).toBeUndefined();
+  });
 });
 
 describe('where a saved fact came from', () => {

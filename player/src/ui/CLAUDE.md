@@ -8,6 +8,7 @@
 - The bike page shows the verdict on the bike (`knownBike`, `core/known.ts`), never `bike.facts` alone: a catalog bike's values are not in its facts. A value set there goes through `Store.setFact`, which dates it.
 - `#root[data-view]` names the screen (`journey:card:<id>`); the e2e tests and `window.__app` (the App) rely on it.
 - The done screen: only "Yes" calls `markDone`.
+- Adding a bike by name (`addbike.ts`, garage and pick) filters its options in place while typing: a redraw per key would drop the input's focus and close the phone's keyboard.
 - A tutorial card is never locked and never waits for a tap (the check's rule `tutorial-swipe`): going on after a problem answer means "fixed now"; an answer that exits still exits. A card of a diagnosis or the routine check waiting for its answer stays locked.
 - Tapping a question's answer does not first mark it in 3D.
 - The flow is named "Routine check"; its entry behind the Care door reads "Quick check". Both are meant.

@@ -16,6 +16,7 @@ import { renderDoor, renderGarage, renderHome, renderNotes, renderShopTab, type 
 import { placeSoon, assistantButton } from './assistant.js';
 import { attachEdgeBack } from './edge.js';
 import { pickBack, renderPick, type PickStep } from './pick.js';
+import { addBack, renderAdd, type AddState } from './addbike.js';
 import type { Stage } from '../stage/types.js';
 import { APP_VERSION } from '../version.js';
 
@@ -25,6 +26,8 @@ export type View =
   | { k: 'door'; kind: DoorKind }
   | { k: 'garage' }
   | { k: 'bike'; id: string }
+  /** the garage's "Add a bike": brand, model, version, year, then size and colour (ui/addbike.ts) */
+  | { k: 'add'; s: AddState }
   | { k: 'shop' }
   | { k: 'notes' }
   /** the first screen of a flow: which bike, and for an unknown bike how to describe it */
@@ -101,6 +104,8 @@ export class App {
         return () => pickBack(this, this.view as Extract<View, { k: 'pick' }>);
       case 'bike':
         return bikeBack(this, () => this.go({ k: 'garage' }));
+      case 'add':
+        return () => addBack(this, (this.view as Extract<View, { k: 'add' }>).s);
       case 'door':
         return () => this.go({ k: 'home' });
       default:
@@ -139,8 +144,8 @@ export class App {
     else this.go({ k: 'pick', start, step: { k: 'list' } });
   }
 
-  /** Starts the journey on a garage bike, or on an unknown bike (null) with facts given so far. */
-  run(start: Start, bike: Bike | null, preset: Record<string, Value>, origin: View): void {
+  /** Starts the journey on a garage bike, or on an unknown bike (null) with facts given so far and the catalog model it was named by. */
+  run(start: Start, bike: Bike | null, preset: Record<string, Value>, origin: View, spec?: Bike['spec']): void {
     let session = bike ? this.sessions.get(bike.id) : undefined;
     if (!session) {
       session = new Session();
@@ -149,7 +154,7 @@ export class App {
     this.sitting = session;
     this.replay = false;
     this.flowBike = bike;
-    const journey = new Journey(this.c, { bike, tools: this.store.data.tools, session, date: today(), preset }, start);
+    const journey = new Journey(this.c, { bike, tools: this.store.data.tools, session, date: today(), preset, ...(spec && !bike ? { spec } : {}) }, start);
     this.journey = journey;
     this.applied = JSON.stringify(journey.garage());
     // The first screen may already record findings (a diagnosis answers from the sitting); they are saved at once.
@@ -368,6 +373,9 @@ export class App {
       case 'bike':
         screen = renderBike(this, this.view.id, () => this.go({ k: 'garage' })) ?? renderGarage(this);
         break;
+      case 'add':
+        screen = renderAdd(this, this.view.s);
+        break;
       case 'shop':
         screen = renderShopTab(this);
         break;
@@ -385,8 +393,8 @@ export class App {
         break;
     }
     this.root.append(screen);
-    // A door's list, like the screens of a flow, has no tab bar (design board R2Checkups).
-    const inJourney = this.view.k === 'journey' || this.view.k === 'pick' || this.view.k === 'door';
+    // A door's list, like the screens of a flow and the form that adds a bike, has no tab bar (design board R2Checkups).
+    const inJourney = this.view.k === 'journey' || this.view.k === 'pick' || this.view.k === 'door' || this.view.k === 'add';
     if (!inJourney) this.root.append(this.tabbar());
     this.root.append(assistantButton(this));
     if (this.overlay) this.root.append(this.renderOverlay());
@@ -408,6 +416,7 @@ export class App {
     }
     if (this.view.k === 'pick') return `pick:${this.view.step.k}`;
     if (this.view.k === 'door') return `door:${this.view.kind}`;
+    if (this.view.k === 'add') return `add:${this.view.s.step}`;
     return this.view.k === 'bike' ? `bike:${this.view.id}` : this.view.k;
   }
 

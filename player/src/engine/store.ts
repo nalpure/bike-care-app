@@ -153,8 +153,11 @@ export class Store {
     return this.data.bikes;
   }
 
-  addBike(name: string, facts: Record<string, Value> = {}, findings: Finding[] = []): Bike {
+  /** `more`: the catalog model the bike is (`spec`) and where its facts came from (`from`). */
+  addBike(name: string, facts: Record<string, Value> = {}, findings: Finding[] = [], more: Pick<Bike, 'spec' | 'from'> = {}): Bike {
     const b: Bike = { id: newId(), name: name.trim() || 'My bike', facts: { ...facts }, findings: [...findings], added: today(), done: {} };
+    if (more.spec) b.spec = { ...more.spec };
+    if (more.from && Object.keys(more.from).length) b.from = { ...more.from };
     this.data.bikes.push(b);
     this.save();
     return b;
@@ -187,11 +190,12 @@ export class Store {
   /**
    * Writes a flow's garage result (`Journey.garage()`) into the store and saves. `bikeId`: the garage bike
    * the flow works on, null for an unknown bike; `newBike` creates the bike once (the caller passes its id
-   * from then on). Facts and their sources (`from`) are merged into the bike's. Returns the garage bike written to, or null.
+   * from then on), with its catalog model (`spec`). Facts and their sources (`from`) are merged into the bike's.
+   * Returns the garage bike written to, or null.
    */
   apply(g: GarageResult, bikeId: string | null): Bike | null {
     let bike = bikeId ? this.bike(bikeId) ?? null : null;
-    if (!bike && g.bike && g.newBike !== undefined) bike = this.addBike(g.newBike);
+    if (!bike && g.bike && g.newBike !== undefined) bike = this.addBike(g.newBike, {}, [], { spec: g.bike.spec });
     if (bike && g.bike) {
       Object.assign(bike.facts, g.bike.facts);
       if (Object.keys(g.bike.from).length) bike.from = { ...bike.from, ...g.bike.from };

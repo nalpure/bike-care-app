@@ -46,10 +46,11 @@ export interface Bike {
  * What the garage should hold after a flow so far (`Journey.garage()`); `Store.apply` writes it.
  * bike: facts (what the user told), where they came from, findings and finished jobs of the garage bike, null
  * for an unknown bike not saved yet.
- * newBike: the name given on the keep screen; apply creates the bike once.
+ * newBike: the name given on the keep screen; apply creates the bike once, with bike.spec (the catalog model the
+ * unknown bike was named by, `World.spec`). A garage bike's spec is never in it: a flow does not change it.
  */
 export interface GarageResult {
-  bike: { facts: Record<string, Value>; from: Record<string, Told>; findings: Finding[]; done: Record<string, string> } | null;
+  bike: { facts: Record<string, Value>; from: Record<string, Told>; findings: Finding[]; done: Record<string, string>; spec?: Bike['spec'] } | null;
   newBike?: string;
   tools: string[];
   session: { answers: Record<string, string>; unknown: string[] };

@@ -410,7 +410,10 @@ export class Journey {
    */
   garage(): GarageResult {
     const bike = this.base || this.newBike !== undefined
-      ? { facts: this.saved(), from: { ...this.base?.from, ...this.keptFrom }, findings: clone(this.bike.findings), done: { ...this.bike.done } }
+      ? {
+          facts: this.saved(), from: { ...this.base?.from, ...this.keptFrom }, findings: clone(this.bike.findings), done: { ...this.bike.done },
+          ...(!this.base && this.origin.spec ? { spec: clone(this.origin.spec) } : {}),
+        }
       : null;
     return { bike, ...(this.newBike !== undefined ? { newBike: this.newBike } : {}), tools: [...this.tools], session: clone(this.session) };
   }

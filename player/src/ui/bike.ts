@@ -50,7 +50,8 @@ export function bikeBack(app: App, leave: () => void): () => void {
 const PLAIN_PAINT = '#59616c';
 
 const label = (app: App, key: string) => app.c.t(app.c.fact(key)?.label) || key;
-const verdict = (app: App, b: Bike): Known => knownBike(app.c.bundle as CatalogData, b);
+/** What is known about a bike: what was told, its catalog model and its components. Every bike screen reads this, never `bike.facts` alone. */
+export const verdict = (app: App, b: Bike): Known => knownBike(app.c.bundle as CatalogData, b);
 
 function sourceNames(app: App): SourceNames {
   const c = app.c;
