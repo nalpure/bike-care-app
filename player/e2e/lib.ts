@@ -65,6 +65,22 @@ export async function columnRests(page: Page, ms = 5000): Promise<void> {
 }
 
 /**
+ * Waits until an element stands still: the same box for 5 frames and no animation on it. "No animation" alone is
+ * not enough: the app may start the next slide a frame later, and a grab would then miss it.
+ */
+export async function standsStill(page: Page, selector: string, ms = 3000): Promise<void> {
+  await page.waitForFunction((sel) => {
+    const w = window as any;
+    const e = document.querySelector(sel);
+    if (!e) return false;
+    const r = e.getBoundingClientRect();
+    const at = `${sel}@${r.left},${r.top},${r.width},${r.height}`;
+    w.__still = w.__still?.at === at ? { at, n: w.__still.n + 1 } : { at, n: 0 };
+    return w.__still.n >= 5 && !e.getAnimations().length;
+  }, selector, { polling: 'raf', timeout: ms });
+}
+
+/**
  * Collects the page's errors and console errors in `errors`. The console's Content-Security-Policy errors are left
  * out: the runner reports the app's own violations and knows which are not the app's (run.ts).
  */
