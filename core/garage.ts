@@ -18,10 +18,21 @@ export interface Finding {
   cleared?: string;
 }
 
+/** When and where the user told a fact. flow: the flow it was answered in; none = typed in the garage. */
+export interface Told {
+  date: string;
+  flow?: string;
+}
+
 export interface Bike {
   id: string;
   name: string;
+  /** what the user told: answers, typed values, typed part names; never a value from the model or a component */
   facts: Record<string, Value>;
+  /** where each fact in `facts` came from; a fact without an entry was stored before sources were kept */
+  from?: Record<string, Told>;
+  /** the catalog model the bike was added as (content/models.yaml); its values are recomputed (`knownBike`), never copied into facts */
+  spec?: { model: string; year?: number; size?: string };
   findings: Finding[];
   /** day the bike came into the garage (YYYY-MM-DD) */
   added: string;
