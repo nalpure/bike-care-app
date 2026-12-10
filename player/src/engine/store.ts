@@ -172,13 +172,14 @@ export class Store {
   /**
    * Writes a flow's garage result (`Journey.garage()`) into the store and saves. `bikeId`: the garage bike
    * the flow works on, null for an unknown bike; `newBike` creates the bike once (the caller passes its id
-   * from then on). Returns the garage bike written to, or null.
+   * from then on). Facts and their sources (`from`) are merged into the bike's. Returns the garage bike written to, or null.
    */
   apply(g: GarageResult, bikeId: string | null): Bike | null {
     let bike = bikeId ? this.bike(bikeId) ?? null : null;
     if (!bike && g.bike && g.newBike !== undefined) bike = this.addBike(g.newBike);
     if (bike && g.bike) {
       Object.assign(bike.facts, g.bike.facts);
+      if (Object.keys(g.bike.from).length) bike.from = { ...bike.from, ...g.bike.from };
       bike.findings = JSON.parse(JSON.stringify(g.bike.findings));
       bike.done = { ...g.bike.done };
     }

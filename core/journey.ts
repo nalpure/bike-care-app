@@ -12,9 +12,9 @@ import {
   combined, enumerate, factsAhead, findJumpTarget, knownCoverageExit, leadsOf, minutesOf, NeedKey, neverAsked, nextQuestion, readRoutine, resolveDiagnosis, resolveTutorial, skippedBy,
   type DiagnosisRun, type Lead, type PathItem, type Reader, type ToolList, type ToolSetUse, type TutorialRun, mergeTools,
 } from './resolve.js';
-import type { Content, Scene } from './content.js';
-import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult } from './garage.js';
-import type { Known } from './known.js';
+import type { Bundle, Content, Scene } from './content.js';
+import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult, type Told } from './garage.js';
+import { knownBike, type CatalogData, type Known } from './known.js';
 
 // ---------------------------------------------------------------- session
 
@@ -286,6 +286,8 @@ export class Journey {
    * snapshot: Back undoes an answer for the flow, not what was saved.
    */
   private kept: Record<string, Value> = {};
+  /** where each fact in `kept` that the garage did not hold yet was told: this flow, today */
+  private keptFrom: Record<string, Told> = {};
   /** the tutorial this journey was started as (not one reached from a diagnosis or a job screen) */
   private readonly ownTutorial: string | undefined;
   private history: Snapshot[] = [];
@@ -297,7 +299,9 @@ export class Journey {
   private readonly origin: World;
   private readonly startedAs: Start;
   /** what is known about the bike at the start, and from where (`knownBike`); nothing reads it yet */
-  readonly known: Known = { values: {}, from: {}, open: {} };
+  readonly known: Known;
+  /** the known values nobody told (from the bike's catalog model and its components): never asked, never saved */
+  private readonly fromSpec: Record<string, Value>;
   /** how deep inside an action the code is: only the outermost call is logged and settles */
   private depth = 0;
 
@@ -314,11 +318,14 @@ export class Journey {
     this.tools = w.tools;
     this.session = w.session;
     this.date = w.date;
-    const preset = w.preset ?? {};
+    const told = { ...(w.bike?.facts ?? {}), ...(w.preset ?? {}) };
+    this.known = knownBike(c.bundle as Bundle & CatalogData, { facts: told, from: w.bike?.from, spec: w.bike?.spec ?? w.spec });
+    this.fromSpec = Object.fromEntries(Object.entries(this.known.values).filter(([k]) => !this.known.from[k]?.some((s) => s.kind === 'told')));
+    const facts = { ...this.fromSpec, ...told };
     this.ownTutorial = 'tutorial' in start ? start.tutorial : undefined;
     this.bike = w.bike
-      ? { ...w.bike, facts: { ...w.bike.facts, ...preset }, findings: clone(w.bike.findings), done: { ...w.bike.done } }
-      : { id: 'unknown', name: 'Unknown bike', facts: { ...preset }, findings: [], added: '', done: {} };
+      ? { ...w.bike, facts, findings: clone(w.bike.findings), done: { ...w.bike.done } }
+      : { id: 'unknown', name: 'Unknown bike', facts, findings: [], added: '', done: {} };
     this.st = { stage: { k: 'closed' }, found: [], minutes: 0 };
     if ('diagnosis' in start) this.st.stage = { k: 'diag', id: start.diagnosis, params: start.params ?? {}, i: 0, started: false };
     else if ('tutorial' in start) this.st.stage = { k: 'tut', t: this.newTut(start.tutorial, start.params ?? {}) };
@@ -384,27 +391,41 @@ export class Journey {
     return { ...(this.base?.facts ?? {}), ...this.kept };
   }
 
-  /** Facts this flow knows that the garage does not (all of them for an unknown bike not saved). */
+  /** The facts this flow knows that the user told: all but the values the catalog model and its components give. */
+  private toldFacts(): Array<[string, Value]> {
+    return Object.entries(this.bike.facts).filter(([k, v]) => !(k in this.fromSpec && String(this.fromSpec[k]) === String(v)));
+  }
+
+  /** Facts this flow knows that the garage does not (all told ones for an unknown bike not saved). */
   learned(): Array<[string, Value]> {
     const saved = this.saved();
-    return Object.entries(this.bike.facts).filter(([k, v]) => String(v) !== UNKNOWN && String(saved[k]) !== String(v));
+    return this.toldFacts().filter(([k, v]) => String(v) !== UNKNOWN && String(saved[k]) !== String(v));
   }
 
   /**
    * What the garage should hold after the flow so far: the one place that says it. Findings and finished
    * jobs are the flow's own (a finding taken back by Back is gone); facts are the bike's own plus what
-   * was saved on the keep screen. `Store.apply` writes this; nothing else in the journey touches the garage.
+   * was saved on the keep screen, never a value from the catalog model; `from` dates what was saved.
+   * `Store.apply` writes this; nothing else in the journey touches the garage.
    */
   garage(): GarageResult {
     const bike = this.base || this.newBike !== undefined
-      ? { facts: this.saved(), from: {}, findings: clone(this.bike.findings), done: { ...this.bike.done } }
+      ? { facts: this.saved(), from: { ...this.base?.from, ...this.keptFrom }, findings: clone(this.bike.findings), done: { ...this.bike.done } }
       : null;
     return { bike, ...(this.newBike !== undefined ? { newBike: this.newBike } : {}), tools: [...this.tools], session: clone(this.session) };
   }
 
-  /** While the offer is "saved", every fact the flow knows goes to the garage, also after a Back. */
+  /** While the offer is "saved", every told fact the flow knows goes to the garage, also after a Back. */
   private keepFacts(): void {
-    if (this.offer === 'saved') Object.assign(this.kept, this.bike.facts);
+    if (this.offer !== 'saved') return;
+    const saved = this.saved();
+    const s = this.st.stage;
+    const flow = s.k === 'diag' || s.k === 'routine' ? s.id : s.k === 'tut' ? s.t.id : s.k === 'job' ? s.job : undefined;
+    for (const [k, v] of this.toldFacts()) {
+      if (k in saved && String(saved[k]) === String(v)) continue;
+      this.kept[k] = v;
+      this.keptFrom[k] = { date: this.date, ...(flow ? { flow } : {}) };
+    }
   }
 
   /** Keep screen: save what was learned. An unknown bike becomes a garage bike and needs a name. */
@@ -514,6 +535,7 @@ export class Journey {
       offer: this.offer,
       newBike: this.newBike,
       kept: JSON.stringify(this.kept),
+      keptFrom: JSON.stringify(this.keptFrom),
       history: this.history.slice(),
       log: this.log.slice(),
       shownPath: this.shownPath.slice(),
@@ -529,6 +551,7 @@ export class Journey {
       this.offer = keep.offer;
       this.newBike = keep.newBike;
       this.kept = JSON.parse(keep.kept);
+      this.keptFrom = JSON.parse(keep.keptFrom);
       this.history = keep.history;
       this.log = keep.log;
       this.shownPath = keep.shownPath;
