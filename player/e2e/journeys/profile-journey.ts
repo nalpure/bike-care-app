@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import YAML from 'yaml';
 import type { Browser, Page } from 'playwright';
-import { URL, REPO, CHECK, SHOTS, click, view, answer, nextCard, cardNow, type E2eTest, type Result } from '../lib.js';
+import { URL, REPO, CHECK, SHOTS, addStyle, watchErrors, click, view, answer, nextCard, cardNow, type E2eTest, type Result } from '../lib.js';
 
 /** The profile journey of the browser run: a diagnosis with a stand, ending on the unsafe stop of the test ride. */
 const JOURNEY = { profile: 'road-bike-stand', id: 'chain-falls-off-on-test-ride' };
@@ -100,15 +100,14 @@ async function journey(browser: Browser): Promise<Result[]> {
     const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
     const page = await ctx.newPage();
     const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    watchErrors(page, errors);
     await page.goto(URL);
     const dir = join(SHOTS, orient, `${p.id}__${j.id}`);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
     await click(page, 'notice-ok');
     // Toasts would cover the next screens in these fast clicks.
-    await page.addStyleTag({ content: '.toast { display: none !important; }' });
+    await addStyle(page, '.toast { display: none !important; }');
     await page.screenshot({ path: join(dir, '00-home.png') });
     const r = await walk(page, p, j, dir).catch((e) => ({ ending: 'crashed', error: String(e?.message ?? e).split('\n')[0] }));
     if (orient === 'portrait') {

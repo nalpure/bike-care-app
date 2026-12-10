@@ -2,7 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
-import { URL, SHOTS, click, view, shot_fail, type E2eTest, type Result } from '../lib.js';
+import { URL, SHOTS, click, view, watchErrors, shot_fail, type E2eTest, type Result } from '../lib.js';
 
 /** The built app opens on a phone, loads bundle.json, shows the home screen, and logs no error. */
 async function startUp(browser: Browser): Promise<Result> {
@@ -10,13 +10,16 @@ async function startUp(browser: Browser): Promise<Result> {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  watchErrors(page, errors);
   const dir = join(SHOTS, 'portrait', 'start-up');
   mkdirSync(dir, { recursive: true });
   try {
     const bundleResponse = page.waitForResponse((r) => r.url().split('?')[0].endsWith('/bundle.json'), { timeout: 15000 });
-    await page.goto(URL);
+    const doc = await page.goto(URL);
+    // The server sends the test build's headers (player/public/_headers), so the tests run under its policy.
+    const head = (await doc?.allHeaders()) ?? {};
+    if (!head['content-security-policy']?.includes("frame-ancestors 'none'")) errors.push(`the page has no Content-Security-Policy that forbids frames (${head['content-security-policy']})`);
+    if (head['x-content-type-options'] !== 'nosniff') errors.push(`the page is not sent with X-Content-Type-Options: nosniff (${head['x-content-type-options']})`);
     const res = await bundleResponse;
     if (!res.ok()) errors.push(`bundle.json answered ${res.status()}`);
     await page.waitForFunction(() => !!(window as any).__app, null, { timeout: 15000 });

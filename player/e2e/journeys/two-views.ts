@@ -2,7 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
-import { URL, SHOTS, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+import { URL, SHOTS, watchErrors, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
 
 /**
  * Two 3D views on one page share one renderer (stage-dev.html, player/src/dev-views.ts): each view's
@@ -13,8 +13,7 @@ async function twoViews(browser: Browser): Promise<Result> {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 }, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  watchErrors(page, errors);
   const dir = join(SHOTS, 'laptop', 'extras');
   mkdirSync(dir, { recursive: true });
   const expect = (ok: boolean, what: string) => ok || errors.push(what);
