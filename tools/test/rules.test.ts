@@ -652,4 +652,125 @@ describe('rules broken on purpose', () => {
     for (const i of r.issues.errors) expect(formatIssue(i)).toMatch(ERROR_LINE);
   });
 });
+
+describe("the bike's systems, models and components, broken on purpose", () => {
+  const FACTS = 'content/facts.yaml';
+  const MODELS = 'content/models.yaml';
+  const COMPONENTS = 'content/components.yaml';
+  const sys = (d: any, id: string) => d.systems.find((s: any) => s.id === id);
+  const model = (d: any, id: string) => d.models.find((m: any) => m.id === id);
+  const comp = (d: any, id: string) => d.components.find((c: any) => c.id === id);
+  const ids = (r: ReturnType<typeof runCheck>, rule: string) => errorsOf(r, rule).map((x) => x.id).sort();
+
+  it('a fact that does not exist, in a system, the header, a model and a component', () => {
+    const r = sandbox()
+      .edit(FACTS, (d) => {
+        sys(d, 'gears').values.push('drive.front_speeds');
+        d.header.push('bike.nickname');
+      })
+      .edit(MODELS, (d) => (model(d, 'corvana-terra-2').facts['frame.material'] = 'steel'))
+      .edit(COMPONENTS, (d) => (comp(d, 'velmar-r11-rd').facts['drive.pulley_teeth'] = 11))
+      .run();
+    expect(ids(r, 'unknown-fact'), show(r)).toEqual(['component velmar-r11-rd', 'header', 'model corvana-terra-2', 'system gears']);
+  });
+
+  it("a system's part that is not a text fact", () => {
+    const r = sandbox().edit(FACTS, (d) => sys(d, 'gears').parts.push({ fact: 'drive.rear_derailleur_screws' })).run();
+    const e = errorsOf(r, 'system-part');
+    expect(e.map((x) => x.id), show(r)).toEqual(['system gears']);
+    expect(e[0].message).toContain('drive.rear_derailleur_screws');
+  });
+
+  it('a fact in two systems, and a fact in a system and the header', () => {
+    const r = sandbox()
+      .edit(FACTS, (d) => {
+        sys(d, 'brakes').values.push('drive.gear_type');
+        sys(d, 'cockpit').values.push('bike.year');
+      })
+      .run();
+    expect(ids(r, 'system-once'), show(r)).toEqual(['system brakes', 'system cockpit']);
+  });
+
+  it('values that do not fit their fact: a model, a size, a component and a condition', () => {
+    const r = sandbox()
+      .edit(FACTS, (d) => (sys(d, 'esystem').when = { 'bike.ebike': ['maybe'] }))
+      .edit(MODELS, (d) => {
+        model(d, 'corvana-strada-sl5').facts['brakes.kind'] = 'drum';
+        model(d, 'brightwater-city-3').facts['bike.ebike'] = 'yes';
+        model(d, 'corvana-strada-sl3').sizes['56']['geometry.stack_mm'] = 900;
+      })
+      .edit(COMPONENTS, (d) => (comp(d, 'velmar-r11-rd').facts['drive.rear_speeds'] = 14))
+      .run();
+    expect(ids(r, 'catalog-value'), show(r)).toEqual([
+      'component velmar-r11-rd', 'model brightwater-city-3', 'model corvana-strada-sl3', 'model corvana-strada-sl5', 'system esystem',
+    ]);
+  });
+
+  it('a model or component that sets a name, a slot, the year or a safety fact', () => {
+    const r = sandbox()
+      .edit(FACTS, (d) => d.facts.push({ key: 'brakes.made_up_limit', label: { en: 'Made-up safety fact' }, type: 'number', safety: true }))
+      .edit(MODELS, (d) => {
+        model(d, 'corvana-terra-2').facts['bike.brand'] = 'Other';
+        model(d, 'brightwater-city-8').facts['bike.year'] = 2021;
+      })
+      .edit(COMPONENTS, (d) => {
+        comp(d, 'hollin-chain').facts = { 'drive.chain_model': 'Hollin C2' };
+        comp(d, 'brennic-rotor').facts['brakes.made_up_limit'] = 1;
+      })
+      .run();
+    expect(ids(r, 'catalog-fact'), show(r)).toEqual(['component brennic-rotor', 'component hollin-chain', 'model brightwater-city-8', 'model corvana-terra-2']);
+  });
+
+  it('two models with the same brand, model and version (case and spaces ignored)', () => {
+    const r = sandbox().edit(MODELS, (d) => (model(d, 'corvana-strada-sl5').version = 'sl3')).run();
+    const e = errorsOf(r, 'model-name');
+    expect(e.map((x) => x.id), show(r)).toEqual(['model corvana-strada-sl5']);
+    expect(e[0].message).toContain('corvana-strada-sl3');
+  });
+
+  it('a year change for a year the model was not sold, and a year outside the fact range', () => {
+    const r = sandbox()
+      .edit(MODELS, (d) => {
+        model(d, 'corvana-strada-sl3').year_changes[2018] = { facts: { 'wheels.valve': 'presta' } };
+        model(d, 'brightwater-city-8').years.push(1960);
+      })
+      .run();
+    expect(ids(r, 'model-year'), show(r)).toEqual(['model brightwater-city-8', 'model corvana-strada-sl3']);
+  });
+
+  it('a size with a fact that is not geometry', () => {
+    const r = sandbox().edit(MODELS, (d) => (model(d, 'corvana-strada-sl3').sizes['56']['drive.rear_speeds'] = 11)).run();
+    expect(ids(r, 'model-size'), show(r)).toEqual(['model corvana-strada-sl3']);
+  });
+
+  it("a model's component that does not exist or sits in another slot, also in a year change", () => {
+    const r = sandbox()
+      .edit(MODELS, (d) => {
+        model(d, 'corvana-terra-2').components['drive.rear_derailleur_model'] = 'velmar-g10-shifter';
+        model(d, 'brightwater-city-8').components['brakes.rotor_model'] = 'no-such-rotor';
+        model(d, 'corvana-strada-sl3').year_changes[2023].components['drive.chain_model'] = 'velmar-r12-cassette';
+      })
+      .run();
+    expect(ids(r, 'model-component'), show(r)).toEqual(['model brightwater-city-8', 'model corvana-strada-sl3', 'model corvana-terra-2']);
+  });
+
+  it("a component whose slot is not a system's part", () => {
+    const r = sandbox().edit(COMPONENTS, (d) => (comp(d, 'voltaro-pack').slot = 'bike.colour')).run();
+    expect(ids(r, 'component-slot'), show(r)).toEqual(['component voltaro-pack']);
+  });
+
+  it('two components of a slot with the same name (case, spaces and punctuation ignored)', () => {
+    const r = sandbox()
+      .edit(COMPONENTS, (d) => d.components.push({ id: 'velmar-r11-rd-copy', slot: 'drive.rear_derailleur_model', name: 'velmar r-11' }))
+      .run();
+    const e = errorsOf(r, 'component-name');
+    expect(e.map((x) => x.id), show(r)).toEqual(['component velmar-r11-rd-copy']);
+    expect(e[0].message).toContain('velmar-r11-rd');
+  });
+
+  it('a system id twice', () => {
+    const r = sandbox().edit(FACTS, (d) => d.systems.push({ id: 'brakes', label: { en: 'Brakes' }, icon: 'brakes', values: [], parts: [] })).run();
+    expect(ids(r, 'duplicate-id'), show(r)).toEqual(['system brakes']);
+  });
+});
 });
