@@ -2,7 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
-import { URL, SHOTS, addStyle, removeStyle, click, view, viewAfter, columnRests, swipe, finger, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+import { URL, SHOTS, addStyle, removeStyle, click, view, viewAfter, columnRests, standsStill, swipe, finger, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
 
 /** Menu, swipe up for the next step, back by the screen edge and by the browser, and the assistant button. */
 async function navigation(browser: Browser): Promise<Result> {
@@ -81,15 +81,17 @@ async function navigation(browser: Browser): Promise<Result> {
     // The assistant button: drag it to the left edge; it stays there on every screen.
     const fab = page.locator('[data-test="assistant"]');
     // It may still slide to its place (switching motion on above lets its transition run): grab it where it rests.
-    await page.waitForFunction(() => !document.querySelector('[data-test="assistant"]')?.getAnimations().length);
+    await standsStill(page, '[data-test="assistant"]');
     const c0 = (await fab.boundingBox())!;
     await page.mouse.move(c0.x + c0.width / 2, c0.y + c0.height / 2);
     await page.mouse.down();
     await page.mouse.move(60, 300, { steps: 6 });
+    const dragging = await fab.evaluate((b) => b.classList.contains('dragging'));
     await page.mouse.move(20, 300, { steps: 4 });
     await page.mouse.up();
-    await page.waitForTimeout(300);
-    expect((await fab.getAttribute('data-side')) === 'left', 'the assistant button did not stick to the left edge');
+    const left = await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-test="assistant"]')?.dataset.side === 'left', undefined, { timeout: 2000 }).then(() => true, () => false);
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('bike-app/v2') ?? '{}').assistant?.side);
+    expect(left, `the assistant button did not stick to the left edge (grabbed at ${Math.round(c0.x)}, ${Math.round(c0.y)}; drag ${dragging ? 'started' : 'not started'}; stored side ${stored}; now ${await fab.getAttribute('data-side')})`);
     expect(await page.locator('.modal').count() === 0, 'dragging the assistant button opened it');
     await shot('02-assistant-left');
     await page.evaluate(() => ((window as any).__fab = document.querySelector('.assist')));
