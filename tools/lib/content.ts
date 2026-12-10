@@ -39,8 +39,6 @@ export interface Content {
   root: string;
   files: YamlFile[];
   facts: Map<string, Entry>;
-  /** fact groups: the part of a fact key before the first dot */
-  factGroups: Map<string, Entry>;
   /** the facts that say which bike it is (facts.yaml, header) */
   header: string[];
   /** the bike as systems, each with its values and parts (facts.yaml, systems) */
@@ -76,7 +74,7 @@ export function loadContent(root: string, issues: Issues, catalog?: CatalogOverr
   const c: Content = {
     root,
     files: [],
-    facts: new Map(), factGroups: new Map(), header: [], systems: new Map(), components: new Map(), models: new Map(), choices: new Map(), states: new Map(), tools: new Map(), toolSets: new Map(), parts: new Map(), nodeTexts: new Map(),
+    facts: new Map(), header: [], systems: new Map(), components: new Map(), models: new Map(), choices: new Map(), states: new Map(), tools: new Map(), toolSets: new Map(), parts: new Map(), nodeTexts: new Map(),
     inspections: new Map(), jobs: new Map(), steps: new Map(), procedures: new Map(),
     tutorials: new Map(), diagnoses: new Map(), checks: new Map(), profiles: new Map(),
     catalog: { nodes: new Set(), views: new Set(), clips: new Set(), motions: new Set(), poses: new Set(), positions: [], source: '' },
@@ -132,7 +130,6 @@ export function loadContent(root: string, issues: Issues, catalog?: CatalogOverr
   // Catalog files
   const factsF = load('content/facts.yaml', 'facts');
   if (factsF) {
-    register(c.factGroups, 'fact group', factsF, 'fact_groups');
     register(c.facts, 'fact', factsF, 'facts', 'key');
     register(c.systems, 'system', factsF, 'systems');
     c.header = Array.isArray(factsF.data?.header) ? factsF.data.header : [];

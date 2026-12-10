@@ -23,7 +23,7 @@ Read first: `docs/architecture/content-model.md` (the words, and how a flow runs
 - Ask only what changes the steps. A fact read by a condition must have a question, unless it is `ask: never` (a beginner cannot tell; it comes only from the bike's data).
 - **You order the questions:** each flow lists its facts in `questions`, in the order the user meets them; the app never reorders. Rule `questions-list`: every fact the flow can ask, and only those.
 - **3D on a question** (example `drive.barrel_adjuster`): a fact found by looking may carry the card's 3D fields, checked like a card's. List it after every plain question (rule `questions-3d-last`). `allow_unknown: false` leaves out "I'll check later" (enum and boolean facts; the barrel question offers only its places); help and assistant are then the way on.
-- Every fact has a short `label` for the bike sheet. Its group is the key before the first dot and needs an entry in `fact_groups`. Number facts get `unit`, and `min` and `max` (plausible values, not safety values) or a fixed `values` list.
+- Every fact has a short `label` for the bike page. The page shows only the facts in `header` or a system, and the geometry facts; one that should be seen there goes into a system. Number facts get `unit`, and `min` and `max` (plausible values, not safety values) or a fixed `values` list.
 
 ## Bike models and components
 

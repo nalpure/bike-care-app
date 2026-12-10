@@ -15,8 +15,6 @@ import { decide, evaluate, substCondition, substParams, UNKNOWN, type Condition,
 
 /** The content lists of the bundle. Each tutorial case has its way's sequence and finish inlined as `case`. */
 export interface BundleData {
-  /** { id, label, icon }: a fact's group is the part of its key before the first dot */
-  fact_groups: any[];
   /** the facts that say which bike it is, shown above the bike's tabs (content/facts.yaml, header) */
   header: string[];
   /** { id, label, icon, when?, values: fact keys, parts: { fact, when? }[] } in display order (content/facts.yaml) */
@@ -46,7 +44,6 @@ export interface BundleData {
 }
 
 export interface Index {
-  fact_groups: Map<string, any>;
   facts: Map<string, any>;
   choices: Map<string, any>;
   states: Map<string, any>;
@@ -65,7 +62,6 @@ export interface Index {
 export function indexBundle(b: BundleData): Index {
   const by = (list: any[] | undefined, key = 'id') => new Map<string, any>((list ?? []).map((d) => [d[key], d]));
   return {
-    fact_groups: by(b.fact_groups),
     facts: by(b.facts, 'key'),
     choices: by(b.choices),
     states: by(b.states),

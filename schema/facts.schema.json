@@ -4,20 +4,6 @@
   "title": "content/facts.yaml: lasting properties of a bike",
   "type": "object",
   "properties": {
-    "fact_groups": {
-      "description": "One entry per group. A fact's group is the part of its key before the first dot (bike, drive, geometry). The garage shows the groups with their icons.",
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "label": { "$ref": "common.schema.json#/$defs/translated" },
-          "icon": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Icon id. The app draws the icon." }
-        },
-        "required": ["id", "label", "icon"],
-        "additionalProperties": false
-      }
-    },
     "header": {
       "description": "The facts that say which bike it is (brand, model, version, year, type, e-bike), shown above the bike's tabs. A fact here is in no system.",
       "type": "array",
@@ -136,6 +122,6 @@
       }
     }
   },
-  "required": ["fact_groups", "header", "systems", "facts"],
+  "required": ["header", "systems", "facts"],
   "additionalProperties": false
 }

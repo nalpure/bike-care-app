@@ -40,7 +40,6 @@ export function bundleOf(c: Content): BundleView {
   });
 
   const data: BundleData = {
-    fact_groups: defs(c.factGroups),
     header: [...c.header],
     systems: defs(c.systems),
     facts: defs(c.facts),
