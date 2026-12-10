@@ -44,11 +44,12 @@ export interface Bike {
 
 /**
  * What the garage should hold after a flow so far (`Journey.garage()`); `Store.apply` writes it.
- * bike: facts, findings and finished jobs of the garage bike, null for an unknown bike not saved yet.
+ * bike: facts (what the user told), where they came from, findings and finished jobs of the garage bike, null
+ * for an unknown bike not saved yet.
  * newBike: the name given on the keep screen; apply creates the bike once.
  */
 export interface GarageResult {
-  bike: { facts: Record<string, Value>; findings: Finding[]; done: Record<string, string> } | null;
+  bike: { facts: Record<string, Value>; from: Record<string, Told>; findings: Finding[]; done: Record<string, string> } | null;
   newBike?: string;
   tools: string[];
   session: { answers: Record<string, string>; unknown: string[] };

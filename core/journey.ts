@@ -14,6 +14,7 @@ import {
 } from './resolve.js';
 import type { Content, Scene } from './content.js';
 import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult } from './garage.js';
+import type { Known } from './known.js';
 
 // ---------------------------------------------------------------- session
 
@@ -39,6 +40,8 @@ export interface World {
   date: string;
   /** facts given before the flow (the complete-bike form); they count as learned */
   preset?: Record<string, Value>;
+  /** the catalog model of an unknown bike, named before the flow; a garage bike has its own `spec` */
+  spec?: Bike['spec'];
 }
 
 /**
@@ -293,6 +296,8 @@ export class Journey {
   /** the world as it was given, never changed */
   private readonly origin: World;
   private readonly startedAs: Start;
+  /** what is known about the bike at the start, and from where (`knownBike`); nothing reads it yet */
+  readonly known: Known = { values: {}, from: {}, open: {} };
   /** how deep inside an action the code is: only the outermost call is logged and settles */
   private depth = 0;
 
@@ -392,7 +397,7 @@ export class Journey {
    */
   garage(): GarageResult {
     const bike = this.base || this.newBike !== undefined
-      ? { facts: this.saved(), findings: clone(this.bike.findings), done: { ...this.bike.done } }
+      ? { facts: this.saved(), from: {}, findings: clone(this.bike.findings), done: { ...this.bike.done } }
       : null;
     return { bike, ...(this.newBike !== undefined ? { newBike: this.newBike } : {}), tools: [...this.tools], session: clone(this.session) };
   }
@@ -595,7 +600,7 @@ export class Journey {
 
   // ------------------------------------------------------------ facts and the reader
 
-  private known = (k: string): Value | undefined => {
+  private factValue = (k: string): Value | undefined => {
     if (k in this.bike.facts) return this.bike.facts[k];
     if (this.session.unknown.includes(k)) return UNKNOWN;
     return undefined;
@@ -611,7 +616,7 @@ export class Journey {
         return v;
       }
       if (key.startsWith('tool.')) return this.toolValue(key.slice(5), t, true);
-      const v = this.known(key);
+      const v = this.factValue(key);
       if (v !== undefined) return v;
       if (neverAsked(this.c.ix, key)) return UNKNOWN;
       throw new NeedKey(key);
@@ -620,7 +625,7 @@ export class Journey {
       if (key in assumed) return assumed[key];
       if (key.startsWith('choice.')) return t?.choices[key.slice(7)] ?? UNKNOWN;
       if (key.startsWith('tool.')) return this.toolValue(key.slice(5), t, false);
-      return this.known(key) ?? UNKNOWN;
+      return this.factValue(key) ?? UNKNOWN;
     };
     return { ask, branch: look, peek: look };
   }
@@ -856,9 +861,9 @@ export class Journey {
       flow, flowKind, itemKind: 'inspect', id, unit: `card:inspection:${insp.id}`,
       kindLabel: 'Check',
       title: insp.title,
-      text: this.c.fill(insp.text, this.known, params),
-      details: this.c.details(insp, this.known, params),
-      help: { why: this.c.fill(insp.why, this.known, params), how: this.c.fill(insp.how, this.known, params) },
+      text: this.c.fill(insp.text, this.factValue, params),
+      details: this.c.details(insp, this.factValue, params),
+      help: { why: this.c.fill(insp.why, this.factValue, params), how: this.c.fill(insp.how, this.factValue, params) },
       needs: (insp.tools?.required ?? []).map((x: any) => this.c.toolName(typeof x === 'string' ? x : x.id)),
       question: 'What do you see on your bike?',
       buttons: insp.states.map((x: any) => ({ id: x.id, label: x.label })),
@@ -1140,7 +1145,7 @@ export class Journey {
       kind: 'job',
       job,
       urgency: s.urgency,
-      ...(st ? { cause: { text: this.c.fill(st.meaning, this.known, s.params), saw: this.c.fill(st.label, this.known, s.params) } } : {}),
+      ...(st ? { cause: { text: this.c.fill(st.meaning, this.factValue, s.params), saw: this.c.fill(st.label, this.factValue, s.params) } } : {}),
       diy: t ? { minutes: this.tutorialTime(t.id, s.params), difficulty: t.difficulty } : undefined,
       tell: job.shop?.tell ?? '',
       findings: this.findingLabels(s.job),
@@ -1322,9 +1327,9 @@ export class Journey {
       kindLabel: it.kind === 'inspect' ? 'Check' : it.def.kind === 'safety_check' ? 'Safety check' : it.def.kind === 'check' ? 'Check' : 'Step',
       safety: it.kind !== 'inspect' && it.def.kind === 'safety_check',
       title: it.def.title,
-      text: this.c.fill(it.generic ? it.def.generic_text : it.def.text, this.known, t.params),
-      details: this.c.details(it.def, this.known, t.params),
-      help: { why: this.c.fill(it.def.why, this.known, t.params), how: this.c.fill(it.def.how, this.known, t.params) },
+      text: this.c.fill(it.generic ? it.def.generic_text : it.def.text, this.factValue, t.params),
+      details: this.c.details(it.def, this.factValue, t.params),
+      help: { why: this.c.fill(it.def.why, this.factValue, t.params), how: this.c.fill(it.def.how, this.factValue, t.params) },
       needs: [...it.tools.required.map((x) => this.c.toolName(x)), ...it.tools.one_of.map((u) => u.options.map((x) => this.c.toolName(x)).join(' or '))],
       question: it.def.question ?? (it.kind === 'inspect' || it.buttons.length ? 'What do you see on your bike?' : undefined),
       buttons: it.kind === 'inspect'
@@ -1374,7 +1379,7 @@ export class Journey {
     const known = (k: string): Value | undefined => {
       if (k.startsWith('choice.')) return t.choices[k.slice(7)];
       if (k.startsWith('tool.')) return undefined;
-      return this.known(k) ?? (neverAsked(this.c.ix, k) ? UNKNOWN : undefined);
+      return this.factValue(k) ?? (neverAsked(this.c.ix, k) ? UNKNOWN : undefined);
     };
     const ex = knownCoverageExit(this.c.ix, def.job, known, t.params);
     return ex ? { kind: 'not-covered', message: ex.message, wrongBike: true, canBack: this.canBack } : null;
