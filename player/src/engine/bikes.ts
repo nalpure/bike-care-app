@@ -1,44 +1,7 @@
-// Small pure helpers about bikes in the garage: the complete-bike lookup (a stub in the test
-// build) and the range check for number facts. No DOM, no repair content.
+// Small pure helpers about bikes in the garage: the name from brand, model and version, and the range checks
+// for number facts. Adding a bike by name is engine/addbike.ts. No DOM, no repair content.
 
 import type { Value } from '../../../core/conditions.js';
-import type { DemoBike } from './store.js';
-
-export interface BikeForm {
-  brand?: string;
-  model?: string;
-  version?: string;
-  year?: number;
-}
-
-/** The form as facts (bike.brand, bike.model, bike.version, bike.year), leaving out empty fields. */
-export function formFacts(f: BikeForm): Record<string, Value> {
-  const out: Record<string, Value> = {};
-  if (f.brand?.trim()) out['bike.brand'] = f.brand.trim();
-  if (f.model?.trim()) out['bike.model'] = f.model.trim();
-  if (f.version?.trim()) out['bike.version'] = f.version.trim();
-  if (f.year !== undefined && Number.isFinite(f.year)) out['bike.year'] = f.year;
-  return out;
-}
-
-const norm = (v: unknown) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-
-/**
- * Stub of the complete-bike lookup: matches the form against the
- * bundle's test bikes. Brand and model must match (case and spaces ignored); version and year
- * must match too when both the form and the bike have them. The real app searches a database,
- * then the web.
- */
-export function lookupBike(demos: DemoBike[], f: BikeForm): DemoBike | undefined {
-  if (!f.brand?.trim() || !f.model?.trim()) return undefined;
-  return demos.find((d) => {
-    const x = d.facts;
-    if (norm(x['bike.brand']) !== norm(f.brand) || norm(x['bike.model']) !== norm(f.model)) return false;
-    if (f.version?.trim() && x['bike.version'] !== undefined && norm(x['bike.version']) !== norm(f.version)) return false;
-    if (f.year !== undefined && x['bike.year'] !== undefined && Number(x['bike.year']) !== f.year) return false;
-    return true;
-  });
-}
 
 /** A name from brand, model and version, e.g. "Corvana Strada SL 3"; empty when none is known. */
 export function bikeTitle(facts: Record<string, Value>): string {

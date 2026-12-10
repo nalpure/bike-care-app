@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { UNKNOWN } from '../../core/conditions.js';
-import { bikeTitle, fitProblem, lookupBike, numberProblem } from '../src/engine/bikes.js';
+import { bikeTitle, fitProblem, numberProblem } from '../src/engine/bikes.js';
 import { kmSince, serviceItems } from '../src/engine/service.js';
 import { Journey } from '../../core/journey.js';
 import { memoryKV, Store } from '../src/engine/store.js';
@@ -67,19 +67,7 @@ describe('store', () => {
   });
 });
 
-describe('complete-bike lookup (stub)', () => {
-  it('finds a test bike by brand and model, ignoring case and spaces', () => {
-    expect(lookupBike(demos, { brand: 'corvana', model: 'strada' })?.id).toBe('road-bike-stand');
-    expect(lookupBike(demos, { brand: 'Corvana', model: 'Strada', version: 'SL 3', year: 2020 })?.id).toBe('road-bike-stand');
-    expect(lookupBike(demos, { brand: 'brightwater', model: 'city', version: '8' })?.id).toBe('city-derailleur-no-stand');
-  });
-
-  it('finds nothing for another year, another version, or without a model', () => {
-    expect(lookupBike(demos, { brand: 'Corvana', model: 'Strada', year: 2019 })).toBeUndefined();
-    expect(lookupBike(demos, { brand: 'Corvana', model: 'Strada', version: 'SL 5' })).toBeUndefined();
-    expect(lookupBike(demos, { brand: 'Corvana' })).toBeUndefined();
-  });
-
+describe('a bike\'s name', () => {
   it('names a bike brand, model, version', () => {
     expect(bikeTitle({ 'bike.brand': 'Corvana', 'bike.model': 'Strada', 'bike.version': 'SL 3', 'bike.year': 2020 })).toBe('Corvana Strada SL 3');
     expect(bikeTitle({ 'bike.brand': 'Brightwater', 'bike.model': 'City' })).toBe('Brightwater City');

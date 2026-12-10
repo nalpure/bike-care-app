@@ -8,6 +8,7 @@ import type { Note } from '../engine/store.js';
 import type { App } from './app.js';
 import { h, icon, ICON, KIND } from '../dom.js';
 import { redBanner } from './bike.js';
+import { newAdd } from './addbike.js';
 import { swipeRow } from './swipe.js';
 import { APP_VERSION } from '../version.js';
 
@@ -137,14 +138,6 @@ export function thumb(app: App, b: Bike): HTMLElement | null {
 }
 
 export function renderGarage(app: App): HTMLElement {
-  const name = h('input.text', { placeholder: 'Name, e.g. Blue city bike', maxlength: 32, 'aria-label': 'Name of the new bike', 'data-test': 'new-bike-name' }) as HTMLInputElement;
-  const add = () => {
-    if (!name.value.trim()) return;
-    const b = app.store.addBike(name.value);
-    app.toast(`Added "${b.name}" to your garage`);
-    app.go({ k: 'bike', id: b.id });
-  };
-  name.addEventListener('keydown', (e) => e.key === 'Enter' && add());
   const card = (b: Bike) => {
     const count = todos(b).length;
     return swipeRow(
@@ -164,13 +157,9 @@ export function renderGarage(app: App): HTMLElement {
   return h('section.screen',
     brand(app, 'Garage'),
     h('div.scroll',
-      h('p.lead', bikes.length ? 'Your bikes. Swipe a bike to the left to delete it.' : 'No bikes yet. A bike needs only a name; the app learns the rest as you use it.'),
+      h('p.lead', bikes.length ? 'Your bikes. Swipe a bike to the left to delete it.' : 'No bikes yet. Add yours by its name; the app learns the rest as you use it.'),
       h('div.bikes', bikes.map(card)),
-      h('div.field',
-        h('label', 'Add a bike'),
-        name,
-        h('button.btn.primary.wide', { onclick: add, 'data-test': 'add-bike' }, 'Add bike'),
-      ),
+      h('button.btn.primary.wide', { onclick: () => app.go({ k: 'add', s: newAdd() }), 'data-test': 'add-bike' }, 'Add a bike'),
       h('button.link', { 'data-test': 'reset-garage', onclick: () => app.openOverlay({
         k: 'confirm',
         title: 'Reset the test garage?',
