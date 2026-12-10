@@ -1,11 +1,12 @@
 // The garage's bike page as data: a value typed in the garage keeps where it came from; which systems and parts a
-// bike shows, a system's summary, the header line and where each value came from (src/engine/systems.ts).
+// bike shows, a system's summary and the header line (src/engine/systems.ts), and where each value came from
+// (core/known.ts's sourceLine, shared with "Made for your bike").
 // The real bundle's systems, header and texts, with one hand-made model and component (made-up names).
 
 import { describe, expect, it } from 'vitest';
 import { decide } from '../../core/conditions.js';
-import { knownBike, type KnownInput } from '../../core/known.js';
-import { headerLine, sourceLine, systemsOf, systemView } from '../src/engine/systems.js';
+import { knownBike, sourceLine, type KnownInput } from '../../core/known.js';
+import { headerLine, systemsOf, systemView } from '../src/engine/systems.js';
 import { memoryKV, Store, today } from '../src/engine/store.js';
 import { content as c } from './bundle.js';
 
@@ -110,11 +111,12 @@ describe('the header line', () => {
 
 describe('where a value came from', () => {
   const names = {
-    flow: (id: string) => (id === 'adjust-rear-shifting' ? 'Adjust the rear gears' : undefined),
-    model: (id: string) => (id === 'corvana-strada-sl3' ? 'Corvana Strada SL 3' : undefined),
-    component: (id: string) => (id === 'velox-r11-rd' ? 'Velox R11' : undefined),
+    flow: (id: string) => (id === 'adjust-rear-shifting' ? 'Adjust the rear gears' : id),
+    model: (id: string) => (id === 'corvana-strada-sl3' ? 'Corvana Strada SL 3' : id),
+    component: (id: string) => (id === 'velox-r11-rd' ? 'Velox R11' : id),
+    slot: (key: string) => key,
   };
-  const line = (key: string, known = strada) => sourceLine(known.from[key], names, '2026-12-09');
+  const line = (key: string, known = strada) => sourceLine(known.from[key] ?? [], names, '2026-12-09');
 
   it('names the flow and the day of an answer', () => {
     const k = verdict({ facts: { 'drive.shifting': 'mechanical' }, from: { 'drive.shifting': { date: '2026-12-03', flow: 'adjust-rear-shifting' } } });
@@ -126,9 +128,9 @@ describe('where a value came from', () => {
     expect(line('drive.shifting', k)).toBe('You said so in "Adjust the rear gears", 30 Nov 2025');
   });
 
-  it('says a value typed in the garage was typed, and one stored before sources were kept was told', () => {
+  it('says a value set in the garage was set here, and one stored before sources were kept was told earlier', () => {
     expect(line('wheels.valve', verdict({ facts: { 'wheels.valve': 'presta' }, from: { 'wheels.valve': { date: '2026-12-03' } } }))).toBe('You set it here');
-    expect(line('wheels.valve', verdict({ facts: { 'wheels.valve': 'presta' } }))).toBe('You told us');
+    expect(line('wheels.valve', verdict({ facts: { 'wheels.valve': 'presta' } }))).toBe('You told us earlier');
   });
 
   it("names the model's spec, and a component", () => {

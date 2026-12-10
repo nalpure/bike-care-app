@@ -1,10 +1,10 @@
-// The bike page as data: which systems and parts a bike shows, a system's short summary, the bike's header
-// line, and the grey line that says where a value came from. Pure; the screen (ui/bike.ts) draws it. The
+// The bike page as data: which systems and parts a bike shows, a system's short summary and the bike's header
+// line (where a value came from is `sourceLine` in core/known.ts, shared with "Made for your bike"). Pure; the screen (ui/bike.ts) draws it. The
 // verdict on the bike (`knownBike`, core/known.ts) and the condition check (`decide`, core/conditions.ts) are
 // handed in by the screen, as the engine runs no core code itself.
 
 import type { Condition, Value } from '../../../core/conditions.js';
-import type { Known, Source } from '../../../core/known.js';
+import type { Known } from '../../../core/known.js';
 
 export type Decide = (cond: Condition | undefined, known: (key: string) => Value | undefined) => boolean | undefined;
 
@@ -106,41 +106,4 @@ export function headerLine(header: string[], known: Known, texts: Texts, name = 
   flush();
   if (pieces.length && name && norm(pieces[0]) === norm(name)) pieces.shift();
   return pieces.join(' · ');
-}
-
-/** Names of what a value can come from: a flow's title, a bike model's name, a component's name. */
-export interface SourceNames {
-  flow(id: string): string | undefined;
-  model(id: string): string | undefined;
-  component(id: string): string | undefined;
-}
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** "3 Dec", with the year when it is not this year's ("30 Nov 2025"). */
-function day(date: string, today: string): string {
-  const [y, m, d] = date.split('-').map(Number);
-  if (!y || !m || !d) return date;
-  return `${d} ${MONTHS[m - 1]}${String(y) === today.slice(0, 4) ? '' : ` ${y}`}`;
-}
-
-/**
- * Where a value came from, as one short line: an answer in a flow ("You said so in "Adjust the rear gears", 3 Dec"),
- * a value set in the garage, typed, tapped or picked ("You set it here"), one stored before sources were kept ("You told us"), the bike
- * model ("From the Corvana Strada SL 3 spec"), or a component ("From your Velox R11"). What the user told comes
- * first, then the model, then a component. '' when there is no source.
- */
-export function sourceLine(from: Source[] | undefined, names: SourceNames, today: string): string {
-  const told = from?.find((s) => s.kind === 'told');
-  if (told?.kind === 'told') {
-    const title = told.flow && names.flow(told.flow);
-    if (title && told.date) return `You said so in "${title}", ${day(told.date, today)}`;
-    if (told.flow) return 'You told us';
-    return told.date ? 'You set it here' : 'You told us';
-  }
-  const model = from?.find((s) => s.kind === 'model');
-  if (model?.kind === 'model') return `From the ${names.model(model.model) ?? model.model} spec`;
-  const comp = from?.find((s) => s.kind === 'component');
-  if (comp?.kind === 'component') return `From your ${names.component(comp.component) ?? comp.component}`;
-  return '';
 }

@@ -14,7 +14,7 @@ import {
 } from './resolve.js';
 import type { Bundle, Content, Scene } from './content.js';
 import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult, type Told } from './garage.js';
-import { knownBike, type CatalogData, type Known } from './known.js';
+import { disagreement, knownBike, lostParts, sourceLine, type CatalogData, type Known, type SourceNames } from './known.js';
 
 // ---------------------------------------------------------------- session
 
@@ -51,7 +51,7 @@ export interface World {
 export const ACTIONS = [
   'answerPosition', 'answerFact', 'answerTool', 'choose', 'toggleTool', 'startTutorial', 'tap', 'untap', 'next', 'back',
   'backCard', 'exitShowHow', 'exitFindShop', 'jobDiy', 'jobShop', 'notFixed', 'markDone', 'openTodo', 'keepSave', 'keepSkip', 'close',
-  'startFlow', 'stopCheck', 'finishCheck',
+  'startFlow', 'stopCheck', 'finishCheck', 'acceptMadeFor', 'reaskFact', 'markNotSure', 'leaveParts',
 ] as const;
 
 /**
@@ -148,8 +148,19 @@ export interface HoldBy {
 
 export type Screen =
   | { kind: 'position'; param: string; values: string[]; canBack: boolean }
-  /** stage: the fact's optional 3D; such a question comes after every plain one */
-  | { kind: 'question'; key: string; fact: any; n: number; canBack: boolean; stage?: { focus: string[]; show?: string[]; view?: string; animation?: any } }
+  /**
+   * stage: the fact's optional 3D; such a question comes after every plain one. disagree: the bike's sources
+   * disagree on this fact (`Known.open`): one line saying what each says (`disagreement`).
+   */
+  | { kind: 'question'; key: string; fact: any; n: number; canBack: boolean; stage?: { focus: string[]; show?: string[]; view?: string; animation?: any }; disagree?: string }
+  /**
+   * "Made for your bike": a tutorial's values that decide its steps and tools on this bike, each with its answer text
+   * and where it came from (`sourceLine`, or "You told us just now"). After the questions and the keep screen, before
+   * the tools; only when at least one of them was not answered in this run. bike: its name, null when it has none.
+   */
+  | { kind: 'made-for'; bike: string | null; lines: MadeForLine[]; canBack: boolean }
+  /** After an answer that went against parts that disagreed on it: offer to mark those parts as not sure. */
+  | { kind: 'parts-fix'; key: string; parts: Array<{ slot: string; name: string }>; text: string; canBack: boolean }
   | { kind: 'tool-question'; tool: string; canBack: boolean }
   | { kind: 'choice'; choice: any; chosen?: string; canBack: boolean }
   /**
@@ -184,6 +195,19 @@ export type Screen =
   | { kind: 'keep'; learned: Array<[string, Value]>; bike: string | null; findings: number; canBack: boolean }
   | { kind: 'closed' };
 
+/** One value on the "Made for your bike" screen. */
+export interface MadeForLine {
+  key: string;
+  /** the fact's label */
+  label: string;
+  /** the value's answer text */
+  answer: string;
+  /** where it came from, in words */
+  from: string;
+  /** the fact has a question, so "Not right?" can ask it again (`reaskFact`) */
+  ask: boolean;
+}
+
 export type Start =
   | { diagnosis: string; params?: Record<string, string> }
   | { tutorial: string; params?: Record<string, string> }
@@ -211,6 +235,12 @@ interface TutState {
   ended?: boolean;
   /** the progress reached by going on; part of the state, so Back takes it back */
   progress?: number;
+  /** the "Made for your bike" screen was passed (`acceptMadeFor`) */
+  madeFor?: boolean;
+  /** a value of that screen asked again ("Not right?"), until answered */
+  reask?: string;
+  /** values asked again there: told just now, yet they keep the screen showing */
+  reasked?: string[];
 }
 
 type Stage =
@@ -239,6 +269,8 @@ interface State {
   kind?: Card['flowKind'];
   /** the flows whose intro the user has passed (`startFlow`), as `diag:<id>`, `routine:<id>`, `tut:<id>` */
   intro?: string[];
+  /** a fact just answered against parts that disagreed on it: the offer to mark them as not sure shows (`parts-fix`) */
+  fix?: string;
 }
 
 interface Snapshot {
@@ -254,6 +286,7 @@ interface Snapshot {
 const SCREEN_TITLE: Record<string, string> = {
   intro: 'Intro', tools: 'Tools and parts', exit: 'End of the guide', 'not-covered': 'Not covered yet', job: 'What now?',
   shop: 'For the shop', done: 'Done', todo: 'To-do result', keep: 'Keep what was learned', position: 'Which one?', 'tool-question': 'Do you have this tool?',
+  'made-for': 'Made for your bike', 'parts-fix': 'Parts that disagree',
 };
 
 // ---------------------------------------------------------------- journey
@@ -302,6 +335,8 @@ export class Journey {
   readonly known: Known;
   /** the known values nobody told (from the bike's catalog model and its components): never asked, never saved */
   private readonly fromSpec: Record<string, Value>;
+  /** the facts known before this run (the garage bike's and the catalog's, not the preset): the rest was told in this run */
+  private readonly atStart: Record<string, Value>;
   /** how deep inside an action the code is: only the outermost call is logged and settles */
   private depth = 0;
 
@@ -322,6 +357,7 @@ export class Journey {
     this.known = knownBike(c.bundle as Bundle & CatalogData, { facts: told, from: w.bike?.from, spec: w.bike?.spec ?? w.spec });
     this.fromSpec = Object.fromEntries(Object.entries(this.known.values).filter(([k]) => !this.known.from[k]?.some((s) => s.kind === 'told')));
     const facts = { ...this.fromSpec, ...told };
+    this.atStart = { ...this.fromSpec, ...(w.bike?.facts ?? {}) };
     this.ownTutorial = 'tutorial' in start ? start.tutorial : undefined;
     this.bike = w.bike
       ? { ...w.bike, facts, findings: clone(w.bike.findings), done: { ...w.bike.done } }
@@ -396,10 +432,14 @@ export class Journey {
     return Object.entries(this.bike.facts).filter(([k, v]) => !(k in this.fromSpec && String(this.fromSpec[k]) === String(v)));
   }
 
-  /** Facts this flow knows that the garage does not (all told ones for an unknown bike not saved). */
+  /**
+   * Facts this flow knows that the garage does not (all told ones for an unknown bike not saved). "unknown" only
+   * where it replaces a known value (a part marked as not sure, `markNotSure`).
+   */
   learned(): Array<[string, Value]> {
     const saved = this.saved();
-    return this.toldFacts().filter(([k, v]) => String(v) !== UNKNOWN && String(saved[k]) !== String(v));
+    const replaces = (k: string) => k in this.fromSpec || (k in saved && String(saved[k]) !== UNKNOWN);
+    return this.toldFacts().filter(([k, v]) => (String(v) !== UNKNOWN || replaces(k)) && String(saved[k]) !== String(v));
   }
 
   /**
@@ -689,7 +729,14 @@ export class Journey {
     const asked = Object.keys(this.bike.facts).length;
     const f = this.c.fact(key);
     const stage = this.with3d(key) ? stage3d(f, params) : undefined;
-    return { kind: 'question', key, fact: f, n: asked + 1, canBack: this.canBack, ...(stage ? { stage } : {}) };
+    const open = this.known.open[key];
+    const disagree = open ? disagreement(open, this.names(), (v) => this.c.valueText(key, v)) : undefined;
+    return { kind: 'question', key, fact: f, n: asked + 1, canBack: this.canBack, ...(stage ? { stage } : {}), ...(disagree ? { disagree } : {}) };
+  }
+
+  /** The names the wording of sources needs (`sourceLine`, `disagreement`); the garage uses the same. */
+  private names(): SourceNames {
+    return this.c.sourceNames();
   }
 
   /** A fact asked with the 3D view: it has any of focus, show, view, animation. */
@@ -709,12 +756,59 @@ export class Journey {
   /** Answer to a fact question; "unknown" is "I'll check later" and is kept for this sitting only. */
   answerFact(key: string, v: Value): void {
     this.snapshot();
+    const s = this.st.stage;
+    const again = s.k === 'tut' && s.t.reask === key;
     if (String(v) === UNKNOWN) {
       if (!this.session.unknown.includes(key)) this.session.unknown.push(key);
+      // asked again on "Made for your bike": the value known before no longer counts in this run
+      if (again) delete this.bike.facts[key];
     } else {
       this.bike.facts[key] = v;
     }
+    if (again) {
+      s.t.reask = undefined;
+      s.t.reasked = [...(s.t.reasked ?? []), key];
+    }
+    if (this.lostParts(key).length) this.st.fix = key;
     this.keepFacts();
+  }
+
+  /** The parts that said something else than the answer to `key`, where the bike's sources disagreed on it, and not marked yet. */
+  private lostParts(key: string): Array<{ slot: string; name: string }> {
+    const open = this.known.open[key];
+    const v = this.bike.facts[key];
+    if (!open || v === undefined) return [];
+    const names = this.names();
+    return lostParts(open, v)
+      .filter((p) => String(this.bike.facts[p.slot]) !== UNKNOWN)
+      .map((p) => ({ slot: p.slot, name: names.component(p.component) }));
+  }
+
+  /** The offer after an answer against parts (`State.fix`). */
+  private fixScreen(key: string): Screen {
+    const parts = this.lostParts(key);
+    const slot = (k: string) => this.names().slot(k);
+    const text = parts.length === 1
+      ? `Then the ${slot(parts[0].slot)} on your list (${parts[0].name}) is probably not the one on your bike. Mark it as not sure?`
+      : `Then these parts on your list are probably not the ones on your bike: ${parts.map((p) => `${slot(p.slot)} (${p.name})`).join(', ')}. Mark them as not sure?`;
+    return { kind: 'parts-fix', key, parts, text, canBack: this.canBack };
+  }
+
+  /** The offer after an answer against parts: mark them as not sure. Saved like an answer (the keep screen's rules). */
+  markNotSure(): void {
+    const key = this.st.fix;
+    if (!key) return;
+    this.snapshot();
+    for (const p of this.lostParts(key)) this.bike.facts[p.slot] = UNKNOWN;
+    this.st.fix = undefined;
+    this.keepFacts();
+  }
+
+  /** The offer after an answer against parts: leave them as they are. */
+  leaveParts(): void {
+    if (!this.st.fix) return;
+    this.snapshot();
+    this.st.fix = undefined;
   }
 
   answerTool(tool: string, has: boolean): void {
@@ -735,6 +829,8 @@ export class Journey {
   // ------------------------------------------------------------ screen
 
   screen(): Screen {
+    // Right after the answer that went against parts, before anything else.
+    if (this.st.fix) return this.fixScreen(this.st.fix);
     const s = this.flowScreen();
     if (this.offer !== 'ask' || s.kind === 'closed' || s.kind === 'intro' || s.kind === 'question' || s.kind === 'tool-question' || s.kind === 'position') return s;
     // Once per flow, on the screen after the questions; for an unknown bike also at the end when
@@ -1412,6 +1508,7 @@ export class Journey {
   }
 
   private preScreen(t: TutState, def: any): Screen {
+    if (t.reask) return this.questionScreen(t.reask, t.params);
     const early = this.wrongBike(t, def);
     if (early) return early;
     const pos = this.positionOf(def.params, t.params);
@@ -1426,6 +1523,10 @@ export class Journey {
       if (ex.kind === 'not_covered' || ex.kind === 'uncovered') return { kind: 'not-covered', message: ex.message, canBack: this.canBack };
       return { kind: 'exit', exitKind: ex.kind, message: ex.message, canJump: false, putBack: [], labels: [], scene: { hides: [] }, canBack: this.canBack };
     }
+    if (!t.tools && !t.madeFor) {
+      const made = this.madeForScreen(t, def);
+      if (made) return made;
+    }
     if (!t.tools) return this.toolsScreen(t, def);
     if ('need' in res) {
       // A run choice is asked only when the flow reads it for this bike and more than one option is left
@@ -1438,6 +1539,88 @@ export class Journey {
       return { kind: 'choice', choice: { ...ch, options }, canBack: this.canBack };
     }
     return { kind: 'closed' };
+  }
+
+  /**
+   * The facts the tutorial reads on this bike, over every run choice and tool still open: what picks its way and
+   * cards (asked or branched on), its tools (peeked) and its cards' detail texts. Only those with a value.
+   * The guide's own questions first, in their order, then the rest as read.
+   */
+  private usedFacts(t: TutState, def: any): string[] {
+    const read: string[] = [];
+    const note = (k: string) => {
+      if (!k.startsWith('choice.') && !k.startsWith('tool.') && !read.includes(k)) read.push(k);
+    };
+    let runs = 0;
+    const tryAll = (assumed: Record<string, Value>): void => {
+      if (++runs > 2000) throw new Error('The facts a tutorial uses exceeded 2000 combinations. Split the flow.');
+      const r = this.reader(t, assumed);
+      const rec = (f: (k: string) => Value) => (k: string): Value => {
+        const v = f(k);
+        if (!(k in assumed)) note(k);
+        return v;
+      };
+      const res = this.tryResolve(() => resolveTutorial(this.c.ix, def, { ask: rec(r.ask), branch: rec(r.branch), peek: rec(r.peek) }, t.params));
+      if ('ok' in res) {
+        if (!res.ok.exit) for (const it of combined(res.ok)) for (const d of it.def.details ?? []) for (const k of d.needs ?? []) note(k);
+      } else if (res.need.startsWith('choice.')) {
+        for (const o of this.offered(def, res.need.slice(7))) tryAll({ ...assumed, [res.need]: o });
+      } else if (res.need.startsWith('tool.')) {
+        for (const v of [true, false]) tryAll({ ...assumed, [res.need]: v });
+      }
+    };
+    tryAll({});
+    const order: string[] = (def.questions ?? []).map((k: string) => substParams(k, t.params));
+    const rank = (k: string) => (order.includes(k) ? order.indexOf(k) : order.length);
+    return read
+      .filter((k) => k in this.bike.facts && String(this.bike.facts[k]) !== UNKNOWN)
+      .sort((a, b) => rank(a) - rank(b));
+  }
+
+  /**
+   * "Made for your bike", or null when every value the tutorial uses was told in this run (asked, or given before the
+   * flow). A value asked again there ("Not right?") is told just now, but keeps the screen showing.
+   */
+  private madeForScreen(t: TutState, def: any): Screen | null {
+    const keys = this.usedFacts(t, def);
+    const again = t.reasked ?? [];
+    const now = (k: string) => again.includes(k) || !(k in this.atStart) || String(this.atStart[k]) !== String(this.bike.facts[k]);
+    if (!keys.some((k) => !now(k) || again.includes(k))) return null;
+    const names = this.names();
+    const lines = keys.map((k): MadeForLine => ({
+      key: k,
+      label: this.c.t(this.c.fact(k)?.label) || k,
+      answer: this.c.valueText(k, this.bike.facts[k]),
+      from: now(k) ? 'You told us just now' : sourceLine(this.known.from[k] ?? [], names, this.date) || 'You told us earlier',
+      ask: !!this.c.fact(k)?.question && !neverAsked(this.c.ix, k),
+    }));
+    return { kind: 'made-for', bike: this.ownName(), lines, canBack: this.canBack };
+  }
+
+  /** The bike's name: the garage's, the one given on the keep screen, or brand, model and version when known. */
+  private ownName(): string | null {
+    if (this.base) return this.base.name;
+    if (this.newBike !== undefined) return this.newBike;
+    const f = this.bike.facts;
+    const name = ['bike.brand', 'bike.model', 'bike.version'].map((k) => f[k]).filter((v) => v !== undefined && String(v) !== UNKNOWN).join(' ');
+    return name || null;
+  }
+
+  /** "Made for your bike": go on to the tools. */
+  acceptMadeFor(): void {
+    const s = this.st.stage;
+    if (s.k !== 'tut' || this.screen().kind !== 'made-for') return;
+    this.snapshot();
+    s.t.madeFor = true;
+  }
+
+  /** "Made for your bike": "Not right?" on a value asks its question again; the answer is told in this run. */
+  reaskFact(key: string): void {
+    const s = this.st.stage;
+    const scr = this.screen();
+    if (s.k !== 'tut' || scr.kind !== 'made-for' || !scr.lines.some((l) => l.key === key && l.ask)) return;
+    this.snapshot();
+    s.t.reask = key;
   }
 
   /**
@@ -1761,6 +1944,9 @@ function misfit(s: Screen, name: string, args: any[]): string | null {
   if (name === 'startFlow' && s.kind !== 'intro') return 'there is no intro here';
   if (name === 'stopCheck' && !(s.kind === 'card' && s.card.flowKind === 'routine' && s.card.chosenTone === 'bad')) return 'there is no problem answer of the routine check here';
   if (name === 'finishCheck' && !(s.kind === 'todo' && s.unchecked.length)) return 'there is no routine check to finish here';
+  if (name === 'acceptMadeFor' && s.kind !== 'made-for') return 'there is no "Made for your bike" here';
+  if (name === 'reaskFact' && !(s.kind === 'made-for' && s.lines.some((l) => l.key === id && l.ask))) return `fact ${id} is not on "Made for your bike" here`;
+  if ((name === 'markNotSure' || name === 'leaveParts') && s.kind !== 'parts-fix') return 'there are no parts to mark here';
   return null;
 }
 

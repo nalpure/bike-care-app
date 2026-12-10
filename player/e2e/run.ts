@@ -13,7 +13,8 @@
 //                                where the check (run in memory, nothing read from build/) says it ends
 //   journeys/two-views.ts        two 3D views sharing one renderer (stage-dev.html)
 //   journeys/link.ts             a link to a card opens it read-only; a link made with other content warns
-//   journeys/tutorial.ts         a tutorial card with a mouse: the pager, the hint, the answers' sheet and the fix
+//   journeys/tutorial.ts         a tutorial card with a mouse: the pager, the hint, the answers' sheet and the fix;
+//                                "Made for your bike" and parts that disagree
 //   journeys/quick-swipe.ts      quick swipes in a row, before the column comes to rest, each go one card on
 //   journeys/full-screen.ts      a card's 3D view: turned in place, the next card flies from there, full screen
 //                                covers the screen with its help and Focus / Bike, closing it resets the view

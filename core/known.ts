@@ -135,6 +135,77 @@ export function knownBike(data: CatalogData, bike: KnownInput): Known {
   return out;
 }
 
+// ---------------------------------------------------------------- sources in words
+
+/** The names the wording needs: a model's ("Corvana Strada SL 3"), a component's, a slot's label in lower case, a flow's title. */
+export interface SourceNames {
+  model(id: string): string;
+  component(id: string): string;
+  slot(key: string): string;
+  flow(id: string): string;
+}
+
+/** A bike model's name as the user reads it: brand, model and version ("Corvana Strada SL 3"). */
+export const modelName = (m: ModelEntry): string => [m.brand, m.model, m.version].filter(Boolean).join(' ');
+
+const MONTHS =['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A day as the app says it: "3 Dec", with the year when it is not this year's. */
+export function dayText(date: string, today: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const out = `${d} ${MONTHS[m - 1] ?? ''}`;
+  return String(y) === today.slice(0, 4) ? out : `${out} ${y}`;
+}
+
+/**
+ * Where a known value came from, as one line: what the user told comes first, then the bike model (its components
+ * came with it), then the components by name. "You said so in "<flow>", 3 Dec", "You set it here" (in the garage:
+ * typed, tapped or picked), "You told us earlier" (stored before sources were kept), "From the <model> spec",
+ * "From your <name> and <name>". The garage and "Made for your bike" both use this one wording.
+ */
+export function sourceLine(from: Source[], names: SourceNames, today: string): string {
+  const told = from.find((s) => s.kind === 'told');
+  if (told?.kind === 'told') {
+    if (told.flow) return `You said so in "${names.flow(told.flow)}"${told.date ? `, ${dayText(told.date, today)}` : ''}`;
+    return told.date ? 'You set it here' : 'You told us earlier';
+  }
+  const model = from.find((s) => s.kind === 'model');
+  if (model?.kind === 'model') return `From the ${names.model(model.model)} spec`;
+  const comps = [...new Set(from.flatMap((s) => (s.kind === 'component' ? [names.component(s.component)] : [])))];
+  return comps.length ? `From your ${comps.join(' and ')}` : '';
+}
+
+/** Who says a value, as the subject of a sentence: "you", "the Corvana Strada SL 3 spec", "your Velmar R11 rear derailleur". */
+function subject(s: Source, names: SourceNames): string {
+  if (s.kind === 'told') return 'you';
+  if (s.kind === 'model') return `the ${names.model(s.model)} spec`;
+  return `your ${names.component(s.component)} ${names.slot(s.slot)}`;
+}
+
+/**
+ * What sources that disagree on a key each say, as one plain line for its question:
+ * "What we know about your bike disagrees here: the X spec and your Y rear derailleur say “With a cable”, your Z
+ * shifter says “Electronically”." `text` is the answer text of a value (from the bundle).
+ */
+export function disagreement(groups: Known['open'][string], names: SourceNames, text: (v: Value) => string): string {
+  const sides = groups.map((g) => {
+    const who = g.from.map((s) => subject(s, names));
+    return `${who.join(' and ')} ${who.length > 1 ? 'say' : 'says'} “${text(g.value)}”`;
+  });
+  return `What we know about your bike disagrees here: ${sides.join(', ')}.`;
+}
+
+/** The components that said something else than `answer` on a key they disagreed on, each slot once; none for "unknown". */
+export function lostParts(groups: Known['open'][string], answer: Value): Array<Extract<Source, { kind: 'component' }>> {
+  if (String(answer) === UNKNOWN) return [];
+  const out: Array<Extract<Source, { kind: 'component' }>> = [];
+  for (const g of groups) {
+    if (String(g.value) === String(answer)) continue;
+    for (const s of g.from) if (s.kind === 'component' && !out.some((x) => x.slot === s.slot)) out.push(s);
+  }
+  return out;
+}
+
 /** A name as compared with a component's: lower case, letters and digits only ("VELOX r-12" = "Velox R12"). */
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 

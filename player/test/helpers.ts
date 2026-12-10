@@ -47,12 +47,18 @@ export function walkProfile(
   return walk(c, variant, start, taps, { onScreen, onAction }, world);
 }
 
+/** Passes "Made for your bike", if it is on screen (a bike that knew a value the tutorial uses; `made-for.test.ts`). */
+export function pastMadeFor(j: Journey): Journey {
+  if (j.screen().kind === 'made-for') j.acceptMadeFor();
+  return j;
+}
+
 /**
- * From a tutorial's tools screen to its first card, in the order of the phases: the work stand ticked for
- * `hold` stand (the holding question is then skipped), otherwise the holding question answered.
+ * From a tutorial's "Made for your bike" or tools screen to its first card, in the order of the phases: the work stand
+ * ticked for `hold` stand (the holding question is then skipped), otherwise the holding question answered.
  */
 export function startWork(j: Journey, hold = 'stand'): void {
-  const s = j.screen();
+  const s = pastMadeFor(j).screen();
   if (s.kind === 'tools' && hold === 'stand' && !s.ticked.includes('bike-stand')) j.toggleTool('bike-stand');
   j.startTutorial();
   if (j.screen().kind === 'choice') j.choose('hold_bike', hold);

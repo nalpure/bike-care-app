@@ -5,10 +5,10 @@
 // parts a system has are decided in engine/systems.ts. Labels, systems, ranges, jobs and intervals come from the bundle.
 
 import { decide, type Value } from '../../../core/conditions.js';
-import { knownBike, type CatalogData, type Known } from '../../../core/known.js';
+import { knownBike, sourceLine, type CatalogData, type Known } from '../../../core/known.js';
 import { fitProblem, numberProblem } from '../engine/bikes.js';
 import { redItems, serviceItems, type Light, type ServiceItem } from '../engine/service.js';
-import { headerLine, shownValue, sourceLine, systemsOf, systemView, type SourceNames } from '../engine/systems.js';
+import { headerLine, shownValue, systemsOf, systemView } from '../engine/systems.js';
 import { todos, type Bike } from '../../../core/garage.js';
 import { today } from '../engine/store.js';
 import type { App } from './app.js';
@@ -53,25 +53,9 @@ const label = (app: App, key: string) => app.c.t(app.c.fact(key)?.label) || key;
 /** What is known about a bike: what was told, its catalog model and its components. Every bike screen reads this, never `bike.facts` alone. */
 export const verdict = (app: App, b: Bike): Known => knownBike(app.c.bundle as CatalogData, b);
 
-function sourceNames(app: App): SourceNames {
-  const c = app.c;
-  return {
-    flow: (id) => {
-      const tut = c.ix.tutorials.get(id);
-      if (tut) return c.t(c.jobTitle(tut.job ?? id));
-      return c.t(c.ix.diagnoses.get(id)?.symptom) || c.t(c.ix.checks.get(id)?.title) || undefined;
-    },
-    model: (id) => {
-      const m = (c.bundle.models ?? []).find((x: any) => x.id === id);
-      return m ? [m.brand, m.model, m.version].filter(Boolean).join(' ') : undefined;
-    },
-    component: (id) => (c.bundle.components ?? []).find((x: any) => x.id === id)?.name,
-  };
-}
-
-/** The grey line under a known value or part: where it came from. */
+/** The grey line under a known value or part: where it came from (the same wording as "Made for your bike"). */
 function source(app: App, known: Known, key: string): HTMLElement | null {
-  const s = sourceLine(known.from[key], sourceNames(app), today());
+  const s = sourceLine(known.from[key] ?? [], app.c.sourceNames(), today());
   return s ? h('p.src', { 'data-test': `src-${key}` }, s) : null;
 }
 

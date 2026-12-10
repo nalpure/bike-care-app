@@ -3,6 +3,7 @@
 
 import { fillText, substNames, UNKNOWN, type Value } from './conditions.js';
 import { factOf, indexBundle, posify, type BundleData, type Index } from './resolve.js';
+import { modelName, type CatalogData, type SourceNames } from './known.js';
 
 export interface Bundle extends BundleData {
   format: number;
@@ -115,6 +116,24 @@ export class Content {
     const out: ReturnType<Content['nodeTexts']> = {};
     for (const n of this.bundle.nodes ?? []) out[n.id] = { label: this.t(n.label), name: this.t(n.name), aliases: this.t(n.aliases), about: this.t(n.about) };
     return out;
+  }
+
+  /** The names the wording of where a value came from needs (`sourceLine`, `disagreement` in known.ts), from the bundle. */
+  sourceNames(): SourceNames {
+    const data = this.bundle as Bundle & CatalogData;
+    return {
+      model: (id) => {
+        const m = data.models?.find((x) => x.id === id);
+        return m ? modelName(m) : id;
+      },
+      component: (id) => data.components?.find((x) => x.id === id)?.name ?? id,
+      slot: (key) => (this.t(this.fact(key)?.label) || key).toLowerCase(),
+      flow: (id) => {
+        const t = this.ix.tutorials.get(id);
+        if (t) return this.jobTitle(t.job ?? id);
+        return this.t(this.ix.diagnoses.get(id)?.symptom) || this.t(this.ix.checks.get(id)?.title) || this.job(id)?.title || id;
+      },
+    };
   }
 
   inspection(id: string): any | undefined {

@@ -32,6 +32,8 @@ async function walk(page: Page, p: any, j: any, shotDir: string): Promise<{ endi
       await click(page, 'intro-start');
     } else if (kind === 'keep') {
       await click(page, 'keep-skip');
+    } else if (kind === 'made-for') {
+      await click(page, 'made-for-start');
     } else if (kind === 'question') {
       const ans = p.answers?.[id];
       if (ans === undefined) return { ending: 'incomplete profile', error: `question ${id}` };

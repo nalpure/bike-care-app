@@ -1,8 +1,9 @@
 // extras/tutorial: a tutorial card with a mouse (pager, hint, answers' sheet, fix, progress bar).
+// extras/made-for: "Made for your bike" and parts that disagree, on a phone.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
-import { SHOTS, click, view, viewAfter, cardNow, openTutorialCard, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+import { SHOTS, click, view, viewAfter, cardNow, openJourney, openTutorialCard, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
 
 /**
  * A tutorial card with problem answers, on a laptop with a mouse: the pager at the bottom right
@@ -92,4 +93,82 @@ async function tutorial(browser: Browser): Promise<Result> {
   }
 }
 
-export const tests: E2eTest[] = [{ id: 'extras/tutorial', run: tutorial }];
+/** A garage bike added as the catalog's Corvana Strada SL 3 (2022), with `facts` told; in the shifting guide, past its intro. */
+const strada = (facts: Record<string, unknown> = {}) => ({
+  world: {
+    bike: { id: 'b1', name: 'My Strada', facts, findings: [], added: '2026-01-15', done: {}, spec: { model: 'corvana-strada-sl3', year: 2022 } },
+    tools: [], session: { answers: {}, unknown: [] }, date: '2026-01-15',
+  },
+  start: { tutorial: 'adjust-rear-shifting' },
+});
+
+/**
+ * A tutorial on a bike the app knows: "Made for your bike" lists what the guide uses and where it came from, "Not
+ * right?" asks a value again, Start goes on to the tools. A value the parts disagree on: the question says what they
+ * say, and after the answer the app offers to mark the part that lost as not sure.
+ */
+async function madeFor(browser: Browser): Promise<Result> {
+  const id = 'extras/made-for';
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const dir = join(SHOTS, 'portrait', 'made-for');
+  mkdirSync(dir, { recursive: true });
+  const expect = (ok: boolean, what: string) => ok || errors.push(what);
+  const row = (key: string) => page.locator(`[data-test="made-${key}"]`);
+  try {
+    // The Strada's spec answers gear type and shifting; only the barrel adjuster is asked.
+    const s = strada();
+    const want = await openJourney(page, s.world, s.start, (j) => {
+      j.startFlow();
+      j.answerFact('drive.barrel_adjuster', 'derailleur');
+      j.keepSkip();
+    });
+    expect(want === 'journey:made-for:', `the journey is not on "Made for your bike" (${want})`);
+    expect(await view(page) === want, `the link did not open "Made for your bike" (${await view(page)})`);
+    const lead = (await page.locator('.scroll .lead').innerText()).trim();
+    expect(lead === 'These steps are picked for My Strada, from what we know about it:', `the lead reads "${lead}"`);
+    const gears = (await row('drive.gear_type').innerText()).replace(/\s+/g, ' ');
+    expect(gears.includes('Gears: Chain and derailleur') && gears.includes('From the Corvana Strada SL 3 spec'), `the gear type row reads "${gears}"`);
+    const barrel = (await row('drive.barrel_adjuster').innerText()).replace(/\s+/g, ' ');
+    expect(barrel.includes('You told us just now'), `the barrel adjuster row reads "${barrel}"`);
+    expect(await page.locator('[data-test="reask-drive.rear_derailleur_screws"]').count() === 0, 'a value without a question offers "Not right?"');
+    await page.screenshot({ path: join(dir, '01-made-for.png') });
+
+    // "Not right?" asks the value again; the answer is then told just now.
+    await click(page, 'reask-drive.gear_type');
+    expect(await viewAfter(page, want) === 'journey:question:drive.gear_type', '"Not right?" did not ask the gear type again');
+    await click(page, 'answer-derailleur');
+    expect(await viewAfter(page, 'journey:question:drive.gear_type') === want, 'the answer did not return to "Made for your bike"');
+    const again = (await row('drive.gear_type').innerText()).replace(/\s+/g, ' ');
+    expect(again.includes('You told us just now'), `after "Not right?" the gear type row reads "${again}"`);
+    expect(await page.locator('[data-test="made-for-start"].next').count() === 1, 'Start is not the flow\'s Next');
+    await click(page, 'made-for-start');
+    expect(await viewAfter(page, want) === 'journey:tools:', 'Start did not go on to the tools');
+
+    // The shifter the owner typed (electronic) disagrees with the spec and the derailleur (with a cable).
+    const m = strada({ 'drive.shifter_model': 'Velmar R12 E' });
+    const q = await openJourney(page, m.world, m.start, (j) => j.startFlow());
+    expect(q === 'journey:question:drive.shifting', `the shifting is not asked (${q})`);
+    const said = (await page.locator('[data-test="disagree"]').innerText()).trim();
+    expect(said.includes('your Velmar R12 E shifter says “Electronically”') && said.includes('the Corvana Strada SL 3 spec and your Velmar R11 rear derailleur say “With a cable”'), `the question says "${said}"`);
+    await page.screenshot({ path: join(dir, '02-disagree.png') });
+    await click(page, 'answer-mechanical');
+    expect(await viewAfter(page, q) === 'journey:parts-fix:', 'no offer to mark the shifter after the answer');
+    const offer = (await page.locator('[data-test="parts-fix-text"]').innerText()).trim();
+    expect(offer === 'Then the shifter on your list (Velmar R12 E) is probably not the one on your bike. Mark it as not sure?', `the offer reads "${offer}"`);
+    await page.screenshot({ path: join(dir, '03-parts-fix.png') });
+    await click(page, 'parts-mark');
+    expect(await viewAfter(page, 'journey:parts-fix:') === 'journey:question:drive.barrel_adjuster', 'marking the shifter did not go on to the next question');
+    expect(await page.evaluate(() => (window as any).__app.journey.bikeFacts['drive.shifter_model']) === 'unknown', 'the shifter is not marked as not sure');
+    return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
+  } catch (e: any) {
+    await shot_fail(page, dir);
+    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
+  } finally {
+    await ctx.close();
+  }
+}
+
+export const tests: E2eTest[] = [{ id: 'extras/tutorial', run: tutorial }, { id: 'extras/made-for', run: madeFor }];
