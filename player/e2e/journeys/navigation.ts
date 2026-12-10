@@ -2,7 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
-import { URL, SHOTS, addStyle, removeStyle, click, view, viewAfter, swipe, finger, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+import { URL, SHOTS, addStyle, removeStyle, click, view, viewAfter, columnRests, swipe, finger, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
 
 /** Menu, swipe up for the next step, back by the screen edge and by the browser, and the assistant button. */
 async function navigation(browser: Browser): Promise<Result> {
@@ -219,7 +219,7 @@ async function navigation(browser: Browser): Promise<Result> {
     });
     expect(!lands, lands);
     const second = await viewAfter(page, first);
-    await page.waitForTimeout(800); // the column's smooth scroll comes to rest
+    await columnRests(page); // the column's smooth scroll and the good answer's layers are done
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(second !== first && second.startsWith('journey:card'), `a good answer did not move on (${second})`);
     // Back (here the up key) returns to it with the answer undone, so it waits for its answer again.

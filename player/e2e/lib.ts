@@ -46,6 +46,19 @@ export async function viewAfter(page: Page, from: string, ms = 3000): Promise<st
 }
 
 /**
+ * Waits until the card column rests: its scroll has not moved for 5 frames and the good answer's layers are gone.
+ * In place of a fixed wait: WebKit on a slow machine draws about 14 frames a second, and its smooth scroll outlasts one.
+ */
+export async function columnRests(page: Page, ms = 5000): Promise<void> {
+  await page.waitForFunction(() => {
+    const w = window as any;
+    const top = document.querySelector('.guide')?.scrollTop ?? 0;
+    w.__rest = w.__rest?.top === top ? { top, still: w.__rest.still + 1 } : { top, still: 0 };
+    return w.__rest.still >= 5 && !document.querySelector('.okwash, .okfly');
+  }, undefined, { polling: 'raf', timeout: ms });
+}
+
+/**
  * Collects the page's errors and console errors in `errors`. The console's Content-Security-Policy errors are left
  * out: the runner reports the app's own violations and knows which are not the app's (run.ts).
  */
@@ -211,10 +224,12 @@ export async function openTutorialCard(page: Page): Promise<string> {
   return want;
 }
 
-/** A crash's first line and where in the journey files it happened. */
+/** A crash's first line, where in the journey files it happened, and Playwright's call log (what it waited for). */
 export function crashed(e: any): string {
   const at = String(e?.stack ?? '').split('\n').find((l) => /journeys[\\/][\w-]+\.ts:\d+/.test(l))?.match(/[\w-]+\.ts:\d+/)?.[0];
-  return `${String(e?.message ?? e).split('\n')[0]}${at ? ` (${at})` : ''}`;
+  const [first, ...rest] = String(e?.message ?? e).split('\n');
+  const log = rest.map((l) => l.trim()).filter(Boolean).slice(0, 12).map((l) => `\n    ${l}`).join('');
+  return `${first}${at ? ` (${at})` : ''}${log}`;
 }
 
 export async function shot_fail(page: Page, dir: string): Promise<void> {
