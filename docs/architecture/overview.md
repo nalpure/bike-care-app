@@ -45,6 +45,7 @@ Look first, then write.
 | a whole flow read once, every card in full | `npm run read` (`build/read/<flow>.md`) |
 | to hand in a task | `pull-request` skill |
 | to have a plan challenged before a bigger task | `challenge-plan` skill (spawns the `plan-challenger` agent) |
+| a task for an agent in another session | `brief` skill |
 
 A probe you need only once goes in `scratch/`. One you needed twice gets a header comment (what it does, how to call it) and moves into the tool folder above, or is deleted.
 
