@@ -1,0 +1,115 @@
+// extras/garage: the bike page. A bike added as a catalog model shows its systems with what is known; a system
+// opens with its values, its parts and where each came from; a part's name is typed; the frame colour is one swatch
+// that opens the colour picker; a new bike is almost empty and says the app learns it as you fix it.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Browser } from 'playwright';
+import { URL, SHOTS, click, view, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+
+async function garage(browser: Browser): Promise<Result> {
+  const id = 'extras/garage';
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  const dir = join(SHOTS, 'portrait', 'garage');
+  mkdirSync(dir, { recursive: true });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const expect = (ok: boolean, what: string) => ok || errors.push(what);
+  const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
+  const text = async (test: string) => ((await page.locator(`[data-test="${test}"]`).first().textContent({ timeout: 3000 }).catch(() => null)) ?? '').trim();
+  const count = (sel: string) => page.locator(sel).count();
+  const stored = (bike: string) => page.evaluate((b) => JSON.parse(localStorage.getItem('bike-app/v2')!).bikes.find((x: any) => x.id === b), bike);
+  try {
+    // A Corvana Strada SL 3 from 2022 (content/models.yaml) with a colour and one answer from a guide, and a new bike.
+    const data = {
+      version: 2, tools: [], notes: [], noticeSeen: true, textOnly: false,
+      bikes: [
+        {
+          id: 's1', name: 'My road bike', added: '2026-12-01', findings: [], done: {},
+          facts: { 'bike.colour': '#c0392b', 'drive.barrel_adjuster': 'derailleur' },
+          from: { 'drive.barrel_adjuster': { date: '2026-12-03', flow: 'adjust-rear-shifting' } },
+          spec: { model: 'corvana-strada-sl3', year: 2022 },
+        },
+        { id: 'n1', name: 'New bike', added: '2026-12-01', findings: [], done: {}, facts: {} },
+      ],
+    };
+    await page.goto(URL);
+    await page.evaluate((d) => localStorage.setItem('bike-app/v2', JSON.stringify(d)), data);
+    await page.reload();
+    await page.waitForFunction(() => !!(window as any).__app);
+    await page.locator('.tabbar button[data-tab="garage"]').click();
+    await click(page, 'bike-s1');
+
+    // Components, Geometry, Service; who the bike is under its name; one row per system, with what is known.
+    const tabs = await page.locator('[role="tab"]').allTextContents();
+    expect(tabs.join(',') === 'Components,Geometry,Service', `the tabs are not Components, Geometry, Service (${tabs})`);
+    expect(await text('header') === 'Corvana Strada SL 3 · 2022 · Road or gravel bike', `the header line is "${await text('header')}"`);
+    const systems = await page.locator('[data-test^="system-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-test')));
+    expect(systems.join(',') === 'system-frame,system-cockpit,system-gears,system-brakes,system-wheels', `the systems are ${systems} (no E-system on a bike without a motor)`);
+    expect((await text('summary-gears')).startsWith('Chain and derailleur · With a cable'), `the Gears row says "${await text('summary-gears')}"`);
+    const dot = await page.locator('[data-test="summary-frame"] .cdot').evaluate((e) => getComputedStyle(e).backgroundColor).catch(() => 'none');
+    expect(dot === 'rgb(192, 57, 43)', `the Frame row shows no swatch of the frame colour (${dot})`);
+    expect(await count('[data-test="learns"]') === 0, 'a bike with known parts says the app still has to learn it');
+    await shot('01-components');
+
+    // A system: its values with where each came from, its parts; a part the known values rule out is not there.
+    await click(page, 'system-gears');
+    expect(await count('[data-test="system-page-gears"]') === 1, 'tapping Gears did not open it');
+    expect(await text('src-drive.barrel_adjuster') === 'You said so in "Adjust the rear gears", 3 Dec', `the barrel adjuster's source is "${await text('src-drive.barrel_adjuster')}"`);
+    expect(await text('src-drive.gear_type') === 'From the Corvana Strada SL 3 spec', `the gear type's source is "${await text('src-drive.gear_type')}"`);
+    expect(await count('[data-test="row-drive.hub_gear_model"]') === 0, 'a bike with a derailleur shows a hub gear');
+    await shot('02-gears');
+    // Back closes the system first, then leaves the page.
+    await page.locator('.wh button[aria-label="Back"]').click();
+    expect(await count('[data-test="system-gears"]') === 1 && await view(page) === 'bike:s1',`Back on Gears did not return to the systems (${await view(page)})`);
+
+    // The frame colour: one swatch that opens the full picker, no preset colours.
+    await click(page, 'system-frame');
+    expect(await count('[data-test^="colour-"]') === 0, 'preset colour swatches are still there');
+    await page.locator('[data-test="colour"]').fill('#2e7d32');
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('bike-app/v2')!).bikes[0].facts['bike.colour'] === '#2e7d32', null, { timeout: 3000 }).catch(() => undefined);
+    const s1 = await stored('s1');
+    expect(s1.facts['bike.colour'] === '#2e7d32' && !!s1.from?.['bike.colour']?.date && !s1.from['bike.colour'].flow, `the picked colour was not stored as typed today (${JSON.stringify([s1.facts['bike.colour'], s1.from?.['bike.colour']])})`);
+    await shot('03-frame');
+
+    // Wheel size is under Wheels, not under Geometry.
+    await click(page, 'system-back');
+    await click(page, 'system-wheels');
+    expect(await count('[data-test="row-geometry.wheel_bsd_mm"]') === 1, 'Wheels does not show the wheel size');
+    await click(page, 'tab-geometry');
+    expect(await count('[data-test="row-geometry.wheel_bsd_mm"]') === 0, 'Geometry still shows the wheel size');
+    expect(await count('[data-test="row-geometry.stack_mm"]') === 1, 'Geometry lost the stack');
+
+    // A new bike: quiet rows and one line saying the app learns it; typing a part's name keeps it.
+    await page.locator('.wh button[aria-label="Back"]').click();
+    await click(page, 'bike-n1');
+    expect(await count('[data-test="learns"]') === 1, 'a new bike does not say the app learns it as you fix it');
+    expect(await count('.gcard.quiet') === 5, `not every system of a new bike is quiet (${await count('.gcard.quiet')})`);
+    expect(await text('header') === 'Add brand, model and type', `a new bike's header line is "${await text('header')}"`);
+    await shot('04-new-bike');
+    await click(page, 'system-gears');
+    await page.locator('[data-test="part-drive.chain_model"]').fill('Velmar R11');
+    await page.locator('[data-test="part-drive.chain_model"]').press('Enter');
+    await page.locator('[data-test="src-drive.chain_model"]').waitFor({ timeout: 3000 }).catch(() => undefined);
+    expect(await text('src-drive.chain_model') === 'You set it here', `a typed part name's source is "${await text('src-drive.chain_model')}"`);
+    await click(page, 'system-back');
+    expect((await text('summary-gears')).includes('Velmar R11'), `the Gears row does not name the typed chain ("${await text('summary-gears')}")`);
+
+    // Landscape: the preview on the left, the systems on the right.
+    await click(page, 'header');
+    expect(await count('[data-test="system-page-about"]') === 1, 'the header line does not open the bike\'s brand, model and type');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await click(page, 'system-back');
+    await page.locator('.wh button[aria-label="Back"]').click();
+    await click(page, 'bike-s1');
+    await shot('05-landscape');
+    return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
+  } catch (e: any) {
+    await shot_fail(page, dir);
+    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
+  } finally {
+    await ctx.close();
+  }
+}
+
+export const tests: E2eTest[] = [{ id: 'extras/garage', run: garage }];

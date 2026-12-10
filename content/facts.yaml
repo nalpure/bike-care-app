@@ -4,8 +4,8 @@
 # Facts used only in placeholders {key|fallback} or in details lines are never asked;
 # when they are known, the text becomes more specific (a detail fact).
 # Any fact may be unknown. Conditions can test the value unknown explicitly.
-# Every fact has a short label for lists (the bike sheet). Its group is the part of the key
-# before the first dot; each group has a label and an icon id in fact_groups.
+# Every fact has a short label for lists (the bike page). The page shows the facts of the header and
+# the systems, and the geometry facts that are in no system under Geometry.
 # Number ranges (min, max) are plausible values from typical published bike geometry, for
 # checking what the user types. They are not safety values.
 #
@@ -15,16 +15,6 @@
 # components of each slot, content/models.yaml the bike models. A fact is in at most one system and
 # not also in the header. A `when` (the condition form) hides a system or a slot when the bike's
 # known values rule it out; a fact not known does not hide it.
-
-fact_groups:
-  - { id: bike, label: { en: "Bike", de: "Fahrrad" }, icon: bike }
-  - { id: frame, label: { en: "Frame", de: "Rahmen" }, icon: frame }
-  - { id: cockpit, label: { en: "Cockpit", de: "Cockpit" }, icon: cockpit }
-  - { id: drive, label: { en: "Drivetrain", de: "Antrieb" }, icon: drivetrain }
-  - { id: brakes, label: { en: "Brakes", de: "Bremsen" }, icon: brakes }
-  - { id: wheels, label: { en: "Wheels", de: "Laufräder" }, icon: wheels }
-  - { id: esystem, label: { en: "E-system", de: "E-System" }, icon: esystem }
-  - { id: geometry, label: { en: "Geometry", de: "Geometrie" }, icon: geometry }
 
 header: [bike.brand, bike.model, bike.version, bike.year, bike.category, bike.ebike]
 

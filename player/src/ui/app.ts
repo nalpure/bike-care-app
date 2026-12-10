@@ -11,7 +11,7 @@ import { today, type Store } from '../engine/store.js';
 import { h, icon, ICON } from '../dom.js';
 import { currentLink } from './dev.js';
 import { answerSheet, moveCard, patchCard, renderJourney, toolSheet } from './flow.js';
-import { endPreview, renderBike } from './bike.js';
+import { bikeBack, endPreview, renderBike } from './bike.js';
 import { renderDoor, renderGarage, renderHome, renderNotes, renderShopTab, type DoorKind } from './home.js';
 import { placeSoon, assistantButton } from './assistant.js';
 import { attachEdgeBack } from './edge.js';
@@ -100,7 +100,7 @@ export class App {
       case 'pick':
         return () => pickBack(this, this.view as Extract<View, { k: 'pick' }>);
       case 'bike':
-        return () => this.go({ k: 'garage' });
+        return bikeBack(this, () => this.go({ k: 'garage' }));
       case 'door':
         return () => this.go({ k: 'home' });
       default:

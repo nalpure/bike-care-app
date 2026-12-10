@@ -273,17 +273,6 @@ describe('rules broken on purpose', () => {
     expect(errorsOf(r, 'fact-needs-question').length, show(r)).toBeGreaterThan(0);
   });
 
-  it('a fact group without an entry, and a group without facts', () => {
-    const r = sandbox()
-      .edit('content/facts.yaml', (d) => {
-        d.facts.find((x: any) => x.key === 'bike.colour').key = 'paint.colour';
-        d.fact_groups.push({ id: 'lights', label: { en: 'Lights' }, icon: 'light' });
-      })
-      .run();
-    const e = errorsOf(r, 'fact-group');
-    expect(e.map((x) => x.id).sort(), show(r)).toEqual(['fact group lights', 'fact paint.colour']);
-  });
-
   it('a number outside its range, in the facts and in a profile', () => {
     const r = sandbox()
       .edit('content/facts.yaml', (d) => (d.facts.find((x: any) => x.key === 'geometry.wheel_bsd_mm').max = 600))

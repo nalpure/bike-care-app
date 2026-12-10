@@ -172,9 +172,15 @@ export class Store {
     this.save();
   }
 
+  /** A value typed or chosen in the garage: told today, in no flow. undefined clears it and where it came from. */
   setFact(bike: Bike, key: string, v: Value | undefined): void {
-    if (v === undefined) delete bike.facts[key];
-    else bike.facts[key] = v;
+    if (v === undefined) {
+      delete bike.facts[key];
+      if (bike.from) delete bike.from[key];
+    } else {
+      bike.facts[key] = v;
+      bike.from = { ...bike.from, [key]: { date: today() } };
+    }
     this.save();
   }
 

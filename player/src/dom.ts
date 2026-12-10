@@ -46,11 +46,19 @@ export function icon(paths: string): SVGSVGElement {
   return svg;
 }
 
-/** Icons of the fact groups, by the icon id the bundle gives each group. */
-export const GROUP_ICON: Record<string, string> = {
-  bike: 'M5.5 16m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0|M18.5 16m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0|M5.5 16L9.2 9.5H15.6L11.5 16Z|M11.5 16L8.7 7.5|M7.2 7.5h3|M18.5 16L15.4 7.2h2.3',
+/** Icons of the bike's systems, by the icon id the bundle gives each system (content/facts.yaml, systems). */
+export const SYSTEM_ICON: Record<string, string> = {
+  // a frame without wheels: seat tube, top tube, down tube, stays and fork
+  frame: 'M6 18L10 7h8L14 18Z|M10 7L9 4.5|M7.5 4.5h3|M18 7l2.5 11',
+  // a handlebar seen from above, on its stem
+  cockpit: 'M3 9c3 0 4 2 9 2s6-2 9-2|M12 11v8|M10 19h4',
   drivetrain: 'M8 12m-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0|M18 15m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0|M8 7.5L18 12.5|M8 16.5L18 17.5',
-  geometry: 'M4 20V4|M4 20h16|M4 20L17 7|M9 20a5 5 0 0 0-1.6-3.7',
+  // a brake disc with its caliper
+  brakes: 'M12 12m-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0|M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0|M16.5 4.5l3-1.5 1.5 3-3 1.5',
+  // a wheel with its hub and spokes
+  wheels: 'M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0|M12 12m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0|M12 4v6.5M12 13.5V20M4 12h6.5M13.5 12H20',
+  // a lightning bolt
+  esystem: 'M13 3L6 13h5l-1 8 7-10h-5z',
 };
 
 export const ICON = {

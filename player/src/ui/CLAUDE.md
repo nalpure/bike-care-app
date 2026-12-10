@@ -5,6 +5,7 @@
 ## Screens
 
 - A new decision about what a tap, swipe or key does (where it leads, when the flow moves on) goes in `core/` or `src/engine/`, where a unit test reaches it; the screen code calls it and draws. The unit tests do not load `src/ui/`, so only the slow browser tests cover code here. Existing logic moves only when a task changes it anyway.
+- The bike page shows the verdict on the bike (`knownBike`, `core/known.ts`), never `bike.facts` alone: a catalog bike's values are not in its facts. A value set there goes through `Store.setFact`, which dates it.
 - `#root[data-view]` names the screen (`journey:card:<id>`); the e2e tests and `window.__app` (the App) rely on it.
 - The done screen: only "Yes" calls `markDone`.
 - A tutorial card is never locked and never waits for a tap (the check's rule `tutorial-swipe`): going on after a problem answer means "fixed now"; an answer that exits still exits. A card of a diagnosis or the routine check waiting for its answer stays locked.

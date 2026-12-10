@@ -45,7 +45,6 @@ const WAYS = valuesOf(0).map((_, i) => `way-${'abcde'[i]}`);
 /** Adds the generated brake job, its facts, a diagnosis and an inspection to the sandbox. */
 function addBrakeContent(box: Sandbox): void {
   box.edit('content/facts.yaml', (d) => {
-    d.fact_groups.push({ id: 'brake', label: { en: 'Brakes' }, icon: 'brake' });
     FACT_VALUES.forEach((_, n) =>
       d.facts.push({
         key: FACT(n),

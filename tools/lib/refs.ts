@@ -715,7 +715,6 @@ export function checkStatic(c: Content, issues: Issues): void {
       for (const t of o.requires_tools ?? []) if (!c.tools.has(t)) err(x, sub(locOf(e, 'choice'), 'options', i), 'unknown-tool', `Tool "${t}" is not in content/tools.yaml.`);
     });
   }
-  const groupsUsed = new Set<string>();
   for (const e of c.facts.values()) {
     const f = e.def;
     const loc = locOf(e, 'fact');
@@ -732,14 +731,9 @@ export function checkStatic(c: Content, issues: Issues): void {
       checkScene(x, f, loc);
       if (!f.question) err(x, loc, 'fact-3d', `Fact ${f.key} has 3D fields but no question. Only an asked fact shows the 3D view; give it a question or drop the 3D fields.`);
     }
-    const group = String(f.key).split('.')[0];
-    groupsUsed.add(group);
-    if (!c.factGroups.has(group)) err(x, loc, 'fact-group', `Fact ${f.key} is in group "${group}", which has no entry in fact_groups. Add one with a label and an icon.`);
     if (f.min !== undefined && f.max !== undefined && f.min >= f.max) err(x, loc, 'fact-range', `Fact ${f.key}: min ${f.min} must be below max ${f.max}.`);
     for (const v of f.values ?? []) if (f.type === 'number') checkNumber(x, loc, f.key, f, v);
   }
-  for (const e of c.factGroups.values())
-    if (!groupsUsed.has(e.def.id)) err(x, locOf(e, 'fact group'), 'fact-group', `Fact group "${e.def.id}" has no facts. Remove it.`);
   // The tap card's texts: one entry in content/nodes.yaml per node of the 3D catalog.
   for (const e of c.nodeTexts.values())
     if (!c.catalog.nodes.has(e.def.id)) err(x, locOf(e, 'node'), 'node-text', `Node "${e.def.id}" is not in the 3D catalog (${c.catalog.source}). Remove the entry, or add the node there.`);
