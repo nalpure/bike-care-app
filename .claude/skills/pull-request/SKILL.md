@@ -12,7 +12,7 @@ description: Hand in a task. Rebase its branch on main, run the full verificatio
 5. Never merge; the owner merges with "Rebase and merge". In the chat: the link and one line on what the owner must do.
 6. Unless you are a subagent, your last action is a PushNotification (root `CLAUDE.md`): one line under 200 characters that leads with what the owner must do ("Review PR #<n>: ...").
 
-An owner answer in a comment that will matter later becomes a rule where it applies (root `CLAUDE.md`), as a new commit on the branch; then run this skill again.
+An owner answer in a comment that changes what is built goes where root `CLAUDE.md` says ("An owner answer"), as a new commit on the branch; then run this skill again.
 
 ## The report
 
