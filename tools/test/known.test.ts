@@ -2,7 +2,7 @@
 // components in its slots. Hand-made catalog data in the bundle's shapes; the names are made up.
 
 import { describe, expect, it } from 'vitest';
-import { knownBike, type CatalogData, type Source } from '../../core/known.js';
+import { disagreement, knownBike, lostParts, sourceLine, type CatalogData, type Source, type SourceNames } from '../../core/known.js';
 
 const RD = 'drive.rear_derailleur_model';
 const SH = 'drive.shifter_model';
@@ -177,5 +177,61 @@ describe('knownBike: components in slots', () => {
     const before = JSON.stringify([DATA, bike]);
     expect(knownBike(DATA, bike)).toEqual(knownBike(DATA, bike));
     expect(JSON.stringify([DATA, bike])).toBe(before);
+  });
+});
+
+describe('sourceLine: where a known value came from, in words', () => {
+  const names: SourceNames = {
+    model: (id) => ({ 'corvana-strada-sl3': 'Corvana Strada SL 3' } as Record<string, string>)[id] ?? id,
+    component: (id) => DATA.components!.find((c) => c.id === id)?.name ?? id,
+    slot: (key) => ({ [RD]: 'rear derailleur', [SH]: 'shifter' } as Record<string, string>)[key] ?? key,
+    flow: (id) => ({ 'adjust-rear-shifting': 'Adjust the rear gears' } as Record<string, string>)[id] ?? id,
+  };
+  const line = (from: Source[]) => sourceLine(from, names, '2026-12-09');
+
+  it('a told value names the flow and the day it was told; another year adds the year', () => {
+    expect(line([{ kind: 'told', date: '2026-12-03', flow: 'adjust-rear-shifting' }])).toBe('You said so in Adjust the rear gears, 3 Dec');
+    expect(line([{ kind: 'told', date: '2025-11-30', flow: 'adjust-rear-shifting' }])).toBe('You said so in Adjust the rear gears, 30 Nov 2025');
+  });
+
+  it('a value typed in the garage, and one stored before sources were kept', () => {
+    expect(line([{ kind: 'told', date: '2026-12-03' }])).toBe('You typed it');
+    expect(line([{ kind: 'told' }])).toBe('You told us earlier');
+  });
+
+  it('the bike model wins over its components; components alone are named once each', () => {
+    expect(line([model(2022), comp(RD, 'velox-r11-rd')])).toBe('From the Corvana Strada SL 3 spec');
+    expect(line([comp(RD, 'velox-r11-rd'), comp(SH, 'volta-e12-sh'), comp(RD, 'velox-r11-rd')])).toBe('From your Velox R11 and Volta E-12 Shifter');
+  });
+
+  it('what the user told comes first, before the model and the components', () => {
+    expect(line([comp(RD, 'velox-r11-rd'), { kind: 'told', date: '2026-12-03' }])).toBe('You typed it');
+  });
+});
+
+describe('disagreement: what each source says, and which parts lost', () => {
+  const names: SourceNames = {
+    model: () => 'Corvana Strada SL 3',
+    component: (id) => DATA.components!.find((c) => c.id === id)?.name ?? id,
+    slot: (key) => ({ [RD]: 'rear derailleur', [SH]: 'shifter' } as Record<string, string>)[key] ?? key,
+    flow: (id) => id,
+  };
+  const text = (v: unknown) => (v === 'mechanical' ? 'With a cable' : 'Electronically');
+  const groups = [
+    { value: 'mechanical', from: [model(2022), comp(RD, 'velox-r11-rd')] },
+    { value: 'electronic', from: [comp(SH, 'volta-e12-sh')] },
+  ];
+
+  it('says what each side says, in plain words; several sources on one side say it together', () => {
+    const open = knownBike(DATA, { facts: { [SH]: 'Volta E-12 Shifter' }, spec: strada(2022) }).open['drive.shifting'];
+    expect(disagreement(open, names, text)).toBe('What we know about your bike disagrees here: your Velox R11 rear derailleur says “With a cable”, your Volta E-12 Shifter shifter says “Electronically”.');
+    expect(disagreement(groups, names, text)).toBe('What we know about your bike disagrees here: the Corvana Strada SL 3 spec and your Velox R11 rear derailleur say “With a cable”, your Volta E-12 Shifter shifter says “Electronically”.');
+  });
+
+  it('the parts that lost against an answer: each slot once, never the model, none for "unknown"', () => {
+    expect(lostParts(groups, 'mechanical')).toEqual([comp(SH, 'volta-e12-sh')]);
+    expect(lostParts(groups, 'electronic')).toEqual([comp(RD, 'velox-r11-rd')]);
+    expect(lostParts([...groups, { value: 'other', from: [comp(SH, 'volta-e12-sh')] }], 'mechanical')).toEqual([comp(SH, 'volta-e12-sh')]);
+    expect(lostParts(groups, 'unknown')).toEqual([]);
   });
 });
