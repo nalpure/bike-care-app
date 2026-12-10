@@ -1,4 +1,4 @@
-// What a card draws and how it is framed (visibility.ts, fitPose in views.ts), and the 3D registry
+// What a card draws and how it is framed (visibility.ts, fitPose and flightLift in views.ts), and the 3D registry
 // (the catalog names in catalog/3d.ts and the drawing tables in registry.ts).
 
 import * as T from 'three';
@@ -9,7 +9,7 @@ import { animProblems, cardScene } from '../../src/stage/card-scene.js';
 import { partsOf } from '../../src/stage/registry.js';
 import type { LabelScene } from '../../src/stage/types.js';
 import { FADED, visTargets } from '../../src/stage/visibility.js';
-import { fitPose, FIT_VIEWS, viewPose } from '../../src/stage/views.js';
+import { fitPose, FIT_VIEWS, flightLift, viewPose } from '../../src/stage/views.js';
 import { card, mat } from './helpers.js';
 
 describe('framing what a card draws (fitPose)', () => {
@@ -54,6 +54,23 @@ describe('framing what a card draws (fitPose)', () => {
 
   it('only wide views are framed', () => {
     expect(FIT_VIEWS).toEqual(['drive_side']);
+  });
+});
+
+describe('the camera arc on a flight to a new view (flightLift)', () => {
+  it('a flight to where the camera already is does not move it (two cards with the same view)', () => {
+    for (const e of [0.25, 0.5, 0.75]) expect(flightLift(0, e), `at ${e}`).toBe(0);
+  });
+
+  it('a short flight between close-ups lifts the camera far less than the flight is long', () => {
+    // derailleur_from_behind to derailleur_side_close is about 0.3 apart
+    expect(flightLift(0.3, 0.5)).toBeLessThan(0.3 * 0.2);
+  });
+
+  it('a long flight keeps its arc, which starts and ends on the straight line', () => {
+    expect(flightLift(3.6, 0.5)).toBeCloseTo(0.35, 6);
+    expect(flightLift(3.6, 0)).toBeCloseTo(0, 6);
+    expect(flightLift(3.6, 1)).toBeCloseTo(0, 6);
   });
 });
 
