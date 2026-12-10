@@ -17,7 +17,15 @@ import { decide, evaluate, substCondition, substParams, UNKNOWN, type Condition,
 export interface BundleData {
   /** { id, label, icon }: a fact's group is the part of its key before the first dot */
   fact_groups: any[];
+  /** the facts that say which bike it is, shown above the bike's tabs (content/facts.yaml, header) */
+  header: string[];
+  /** { id, label, icon, when?, values: fact keys, parts: { fact, when? }[] } in display order (content/facts.yaml) */
+  systems: any[];
   facts: any[];
+  /** fictional bike models { id, brand, model, version?, years, facts?, components?, year_changes?, sizes? } (content/models.yaml) */
+  models: any[];
+  /** fictional components { id, slot, name, facts? } (content/components.yaml) */
+  components: any[];
   choices: any[];
   states: any[];
   tools: any[];

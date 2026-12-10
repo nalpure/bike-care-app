@@ -9,6 +9,7 @@ import { Issues } from './issues.js';
 import { Content as CoreContent } from '../../core/content.js';
 import { runProfile, type JourneyResult } from './journey-file.js';
 import { bundleObject, bundleText, pathCount, renderReport, writeOutputs } from './output.js';
+import { checkBikeData } from './bike-data.js';
 import { checkStatic } from './refs.js';
 
 export interface RunOptions {
@@ -38,6 +39,7 @@ export function runCheck(root: string, opts: RunOptions): RunResult {
     return result;
   }
   checkStatic(content, issues);
+  checkBikeData(content, issues);
   if (issues.errors.length) {
     result.summary.push('Stopped after reference checks. Fix the errors above first.');
     return result;
