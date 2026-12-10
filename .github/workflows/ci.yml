@@ -1,7 +1,7 @@
 # The same three checks the repo asks for before a task is done: the content check, the types (tests included), the
 # unit tests. Then an audit of the packages the built app ships: a serious security hole in one fails CI; dev tools
 # are left out (player/CLAUDE.md, known gaps).
-# The browser tests (npm run test:e2e) are not run here: they need Chromium with WebGL and take minutes.
+# The browser tests run in their own workflow (browser-tests.yml): they take minutes and run only when the app changes.
 name: CI
 
 on:

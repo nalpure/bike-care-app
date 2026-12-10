@@ -1,0 +1,49 @@
+# The browser tests (npm run test:e2e, player/e2e/run.ts) in headless Chromium and in WebKit. They take minutes, so
+# they run only on pull requests that change what the built app or its tests are made of, and on every push to main.
+# The server sends the test build's headers (player/public/_headers), so the app also runs under its
+# Content-Security-Policy here. On a failure the screenshots of both browsers are an artifact of the run.
+name: Browser tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'player/**'
+      - 'core/**'
+      - 'catalog/**'
+      - 'content/**'
+      - 'profiles/**'
+      - 'schema/**'
+      - 'tools/lib/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/browser-tests.yml'
+
+concurrency:
+  group: browser-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - id: chromium
+        run: npm run test:e2e
+      # WebKit also when Chromium failed, on the app Chromium built
+      - if: ${{ !cancelled() && steps.chromium.outcome != 'skipped' }}
+        run: npm run test:e2e -- --no-build --browser webkit
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: scratch/shots/
+          if-no-files-found: ignore
