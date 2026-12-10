@@ -1,4 +1,4 @@
-// Browser tests: builds the player, serves dist/ and drives it in headless Chromium on a phone-sized
+// Browser tests: builds the player, serves dist/ and drives it in headless Chromium (or WebKit) on a phone-sized
 // screen. Small tests, each there because only a real browser can show what it checks (the
 // walker tests in `npm test` cover the content and the flow logic).
 //
@@ -24,6 +24,17 @@
 //   npm run test:e2e -- --no-build    reuse dist/
 //   npm run test:e2e -- --only nav    only the tests whose id contains one of the comma-separated
 //                                     words (`start-up`, `navigation`, `road-bike-stand/`), for re-runs while fixing
+//   npm run test:e2e -- --browser webkit
+//                                     the same tests in Playwright's WebKit, the engine of Safari (once per machine:
+//                                     `npx playwright install webkit`); screenshots in scratch/shots/e2e-webkit/
+//
+// WebKit here is the desktop WebKit for Windows with an iPhone's user agent, screen, pixel ratio and touch
+// (phone-sized pages; wider ones stay a laptop with a mouse). It shows what WebKit's engine does differently from
+// Chromium: CSS, animations, layout, events (it has `scrollend`), missing APIs (no element full screen, as on an
+// iPhone). It is not iOS Safari: no touch scrolling or momentum, no iOS snapping at the end of a swipe (a swipe is
+// played by the page, see `finger` in lib.ts), no lost scroll writes while a finger is down (`extras/quick-swipe`
+// plays those), another compositor, and the 3D view drawn at about 14 frames a second. A test that cannot run there
+// says why in `notInWebkit`.
 //
 // The 3D view is drawn in software here (no graphics card), which is what makes this slow and
 // keeps the machine busy. So the profile journey is the only walk that keeps the 3D view.
@@ -31,10 +42,10 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { readdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
-import { REPO, SHOTS, PORT, URL, type E2eTest, type Result } from './lib.js';
+import { chromium, webkit, devices, type Browser } from 'playwright';
+import { REPO, SHOTS, PORT, URL, BROWSER, type E2eTest, type Result } from './lib.js';
 
 /** Every test of every file in journeys/. */
 async function loadTests(): Promise<E2eTest[]> {
@@ -55,14 +66,34 @@ async function main(): Promise<void> {
     process.exit(2);
   }
   const wanted = (id: string) => !only || only.some((w) => id.includes(w));
+  const engine = BROWSER;
+  if (engine !== 'chromium' && engine !== 'webkit') {
+    console.error('--browser is chromium (the default) or webkit');
+    process.exit(2);
+  }
+  const skipped: string[] = [];
   if (!args.includes('--no-build')) {
     const b = spawnSync(process.execPath, [join(REPO, 'node_modules/vite/bin/vite.js'), 'build', '--config', 'player/vite.config.ts', '--logLevel', 'warn'], { cwd: REPO, stdio: 'inherit' });
     if (b.status) process.exit(b.status);
   }
   const tests = await loadTests();
   const server = spawn(process.execPath, [join(REPO, 'node_modules/vite/bin/vite.js'), 'preview', '--config', 'player/vite.config.ts', '--port', String(PORT), '--strictPort'], { cwd: REPO, stdio: 'ignore' });
-  // Software WebGL, so the 3D stage renders in headless Chromium on any machine.
-  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+  let browser: Browser;
+  if (engine === 'webkit') {
+    browser = await webkit.launch();
+    // A phone-sized page is an iPhone: its user agent, pixel ratio, touch and mobile viewport, under the test's own
+    // options (its screen size stays). Wider pages stay a laptop with a mouse, like Safari on a Mac.
+    const { defaultBrowserType: _, ...iphone } = devices['iPhone 13'];
+    // WebKit knows no clipboard-write permission (writing needs only the tap).
+    const plain = browser.newContext.bind(browser);
+    browser.newContext = (o = {}) => {
+      const opts = { ...o, permissions: o.permissions?.filter((p) => p !== 'clipboard-write') };
+      return plain(o.isMobile || (o.viewport?.width ?? 1280) <= 500 ? { ...iphone, ...opts } : opts);
+    };
+  } else {
+    // Software WebGL, so the 3D stage renders in headless Chromium on any machine.
+    browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+  }
   const results: Result[] = [];
   if (!only) rmSync(SHOTS, { recursive: true, force: true });
   try {
@@ -72,18 +103,23 @@ async function main(): Promise<void> {
       } catch { /* not up yet */ }
       await new Promise((r) => setTimeout(r, 200));
     }
-    for (const t of tests) if (wanted(t.id)) results.push(...[await t.run(browser)].flat());
+    for (const t of tests) {
+      if (!wanted(t.id)) continue;
+      if (engine === 'webkit' && t.notInWebkit) skipped.push(`skip ${t.id}: ${t.notInWebkit}`);
+      else results.push(...[await t.run(browser)].flat());
+    }
   } finally {
     await browser.close();
     server.kill();
   }
   let failed = 0;
+  for (const s of skipped) console.log(s);
   for (const r of results) {
     const ok = r.ending === r.expected && !r.error;
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${r.id}: ${r.ending}${ok ? '' : ` (expected: ${r.expected})${r.error ? ` error: ${r.error}` : ''}`}`);
   }
-  console.log(`\n${results.length - failed} of ${results.length} browser tests pass. Screenshots in scratch/shots/e2e/.`);
+  console.log(`\n${results.length - failed} of ${results.length} browser tests pass in ${engine}. Screenshots in ${relative(REPO, SHOTS).replaceAll('\\', '/')}/.`);
   if (only) console.log(`Only the tests matching ${only.join(', ')}: run the whole set once before you commit.`);
   if (!results.length) {
     console.log('No test matched.');

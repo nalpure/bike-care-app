@@ -2,7 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
-import { SHOTS, view, cardNow, openTutorialCard, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+import { SHOTS, view, cardNow, openTutorialCard, finger, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
 
 /**
  * Swiping on quickly: every swipe goes one card on, however quickly it follows the last one,
@@ -24,7 +24,8 @@ async function quickSwipe(browser: Browser): Promise<Result> {
       await ctx.addInitScript(() => {
         delete (Window.prototype as any).onscrollend;
         window.addEventListener('scrollend', (e) => e.stopImmediatePropagation(), true);
-        // While a finger is down the page's own scroll writes are lost (iOS scrolls outside the page then).
+        // While a finger is down the page's own scroll writes are lost (iOS scrolls outside the page then). In WebKit
+        // the test's finger scrolls with scrollBy (lib.ts, `finger`), which stays.
         let fingers = 0;
         for (const ev of ['touchstart', 'touchend', 'touchcancel']) window.addEventListener(ev, (e) => { fingers = (e as TouchEvent).touches.length; }, { capture: true, passive: true });
         const top = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')!;
@@ -42,8 +43,8 @@ async function quickSwipe(browser: Browser): Promise<Result> {
       const n0 = (await cardNow(page)).position?.n ?? 0;
       const g = (await page.locator('.guide').boundingBox())!;
       const x = g.x + g.width / 2;
-      const cdp = await page.context().newCDPSession(page);
-      const touch = (type: string, y?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x, y }] });
+      const f = await finger(page);
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) => f.touch(type, y === undefined ? undefined : [x, y]);
       /** Quick swipes, each as soon as the last finger lifts (before the column comes to rest). */
       const swipes = async (count: number, dirUp: boolean) => {
         for (let k = 0; k < count; k++) {
@@ -51,7 +52,7 @@ async function quickSwipe(browser: Browser): Promise<Result> {
           await touch('touchStart', y0);
           for (let i = 1; i <= 8; i++) await touch('touchMove', y0 + ((y1 - y0) * i) / 8);
           await touch('touchEnd');
-          // Safari's snap lands on the nearest card (headless Chrome does not snap after these touches).
+          // Safari's snap lands on the nearest card (the tests' touches get no snap, lib.ts `finger`).
           if (safari) {
             await page.evaluate(() => {
               const gd = document.querySelector<HTMLElement>('.guide')!;
@@ -70,7 +71,7 @@ async function quickSwipe(browser: Browser): Promise<Result> {
         const m = await swipes(down, false);
         expect(m === n - down, `${down} quick swipes down${like} did not go back ${down} steps (step ${n} -> ${m})`);
       }
-      await cdp.detach();
+      await f.done();
     } catch (e: any) {
       await shot_fail(page, dir);
       return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };

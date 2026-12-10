@@ -2,7 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
-import { URL, SHOTS, click, view, viewAfter, swipe, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+import { URL, SHOTS, click, view, viewAfter, swipe, finger, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
 
 /** Menu, swipe up for the next step, back by the screen edge and by the browser, and the assistant button. */
 async function navigation(browser: Browser): Promise<Result> {
@@ -249,16 +249,16 @@ async function navigation(browser: Browser): Promise<Result> {
     const stageCard = () => page.evaluate(() => (window as any).__app.stage.view?.id as string | undefined);
     const curCard = await stageCard();
     const prevCard = await page.evaluate(() => document.querySelector<HTMLElement>('.guide > .slot.prev')?.dataset.key?.replace(/^card:/, ''));
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type: string, y?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: mid, y }] });
-    let finger = guide.y + 20;
+    const f = await finger(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) => f.touch(type, y === undefined ? undefined : [mid, y]);
+    let fy = guide.y + 20;
     const dragTo = async (y: number) => {
-      const y0 = finger;
+      const y0 = fy;
       for (let i = 1; i <= 8; i++) await touch('touchMove', y0 + ((y - y0) * i) / 8);
-      finger = y;
+      fy = y;
       await page.waitForTimeout(400);
     };
-    await touch('touchStart', finger);
+    await touch('touchStart', fy);
     await dragTo(guide.y + guide.height * 0.7);
     expect(await stageCard() === prevCard, `past half way, the 3D view does not show the previous card (${await stageCard()}, want ${prevCard})`);
     expect(await view(page) === second, `the step moved before the finger let go (${await view(page)})`);
@@ -266,7 +266,7 @@ async function navigation(browser: Browser): Promise<Result> {
     expect(await stageCard() === curCard, `back before half way, the 3D view does not show this card again (${await stageCard()})`);
     await dragTo(guide.y + guide.height - 20);
     await touch('touchEnd');
-    await cdp.detach();
+    await f.done();
     expect(await viewAfter(page, second) === first, `a swipe down did not go to the previous step (${second} -> ${await view(page)})`);
     expect(await stageCard() === prevCard, `after the move the 3D view shows another card (${await stageCard()})`);
     expect(await page.locator('[data-test="verdict"]').count() === 0, 'the swipe down did not undo the answer of the previous card');

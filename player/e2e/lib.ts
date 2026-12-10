@@ -11,15 +11,24 @@ export const REPO = resolve(import.meta.dirname, '../..');
 /** The check, run once in memory: the expected endings and the bundle the app is compared with. */
 export const CHECK = runCheck(REPO, { write: false });
 if (!CHECK.bundle) { console.error('The check found errors; run npm run check.'); process.exit(2); }
-export const SHOTS = join(REPO, 'scratch/shots/e2e');
+const bi = process.argv.indexOf('--browser');
+/** The browser the tests run in: `--browser webkit`, else chromium. */
+export const BROWSER = bi >= 0 ? process.argv[bi + 1] ?? '' : 'chromium';
+export const SHOTS = join(REPO, BROWSER === 'webkit' ? 'scratch/shots/e2e-webkit' : 'scratch/shots/e2e');
 /** E2E_PORT: another port, when agents in other worktrees run their browser tests at the same time */
 export const PORT = Number(process.env.E2E_PORT ?? 4179);
 export const URL = `http://localhost:${PORT}/`;
 
 export interface Result { id: string; ending: string; expected: string; error?: string }
 
-/** A browser test: its id (what `--only` matches) and the function that plays it. */
-export interface E2eTest { id: string; run: (browser: Browser) => Promise<Result | Result[]> }
+/**
+ * A browser test: its id (what `--only` matches) and the function that plays it. `notInWebkit`: why it is skipped
+ * with `--browser webkit` (printed); without it the test runs there too.
+ */
+export interface E2eTest { id: string; run: (browser: Browser) => Promise<Result | Result[]>; notInWebkit?: string }
+
+/** The page runs in WebKit (`npm run test:e2e -- --browser webkit`), not Chromium. */
+export const inWebkit = (page: Page) => page.context().browser()?.browserType().name() === 'webkit';
 
 export async function view(page: Page): Promise<string> {
   return (await page.locator('#root').getAttribute('data-view')) ?? '';
@@ -69,19 +78,81 @@ export async function cardNow(page: Page): Promise<any> {
   });
 }
 
+export type TouchSend = (type: 'touchStart' | 'touchMove' | 'touchEnd', p?: [number, number]) => Promise<void>;
+
 /**
- * A one-finger drag by touch (the browser's own touch events, like a thumb), for the swipe tests.
- * The text box scrolls with it; headless Chrome does not snap after these events, so the card
- * column settles by itself once the box is still (`ui/flow.ts`).
+ * One finger on the touch screen, for the swipe tests: `touch('touchStart', [x, y])`, `touch('touchMove', [x, y])`,
+ * `touch('touchEnd')`, then `done()`.
+ *
+ * Chromium: the browser's own touch events (CDP), and the browser scrolls with them; headless Chrome does not snap
+ * after them, so the card column settles by itself once the box is still (`ui/flow.ts`).
+ *
+ * WebKit has no way to send a moving touch (Playwright offers only a tap, and WebKit on Windows does not scroll by
+ * touch), so the page plays it: touch events dispatched on the element under the finger (no pointer events), and the
+ * scroll box under it moved by `scrollBy` as far as the finger moves, unless a touchmove listener prevents that.
+ * WebKit's own snap at the end of a gesture cannot be played: snapping is off from the touch until the box has been
+ * still for 0.5 s after the finger lifts, so the card column settles by itself as in Chromium. (Snapping back on at
+ * once would not do: WebKit then snaps back to the card it was on before, whichever is nearer.)
  */
+export async function finger(page: Page): Promise<{ touch: TouchSend; done: () => Promise<void> }> {
+  if (!inWebkit(page)) {
+    const cdp = await page.context().newCDPSession(page);
+    return {
+      touch: async (type, p) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] }); },
+      done: () => cdp.detach(),
+    };
+  }
+  const touch: TouchSend = (type, p) => page.evaluate(([type, x, y]) => {
+    // (no named functions in here: tsx wraps those with a helper the page does not have)
+    const w = window as any;
+    if (type === 'touchStart') {
+      const target = document.elementFromPoint(x, y) ?? document.body;
+      let box: HTMLElement | null = getComputedStyle(target).touchAction === 'none' ? null : target as HTMLElement;
+      while (box && !(/auto|scroll/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) box = box.parentElement;
+      // a box whose snapping is still off from the last touch keeps it off
+      const was = w.__resnap;
+      if (was) {
+        clearInterval(was.id);
+        if (was.box !== box) was.box.style.scrollSnapType = was.snap;
+        w.__resnap = null;
+      }
+      w.__finger = { target, box, x, y, snap: was?.box === box ? was.snap : box?.style.scrollSnapType ?? '' };
+      if (box) box.style.scrollSnapType = 'none';
+    }
+    const f = w.__finger;
+    if (!f) return;
+    const end = type === 'touchEnd';
+    const dy = end ? 0 : f.y - y;
+    if (!end) Object.assign(f, { x, y });
+    const doc = document as any;
+    const here = doc.createTouchList(doc.createTouch(window, f.target, 1, f.x, f.y, f.x, f.y));
+    const none = doc.createTouchList();
+    const ev = new TouchEvent(type.toLowerCase(), { bubbles: true, cancelable: true, composed: true, touches: end ? none : here, targetTouches: end ? none : here, changedTouches: here });
+    f.target.dispatchEvent(ev);
+    if (type === 'touchMove' && f.box && !ev.defaultPrevented) f.box.scrollBy({ top: dy, behavior: 'instant' });
+    if (end && f.box) {
+      const r = (w.__resnap = { box: f.box, snap: f.snap, top: f.box.scrollTop, still: 0, id: 0 });
+      r.id = setInterval(() => {
+        r.still = r.box.scrollTop === r.top ? r.still + 1 : 0;
+        r.top = r.box.scrollTop;
+        if (r.still < 5) return;
+        clearInterval(r.id);
+        r.box.style.scrollSnapType = r.snap;
+        w.__resnap = null;
+      }, 100);
+    }
+    if (end) w.__finger = null;
+  }, [type, p?.[0] ?? 0, p?.[1] ?? 0] as const);
+  return { touch, done: async () => undefined };
+}
+
+/** A one-finger drag by touch, like a thumb, for the swipe tests (`finger`). */
 export async function swipe(page: Page, from: [number, number], to: [number, number]): Promise<void> {
-  const cdp = await page.context().newCDPSession(page);
-  const send = (type: string, p?: [number, number]) =>
-    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
-  await send('touchStart', from);
-  for (let i = 1; i <= 8; i++) await send('touchMove', [from[0] + ((to[0] - from[0]) * i) / 8, from[1] + ((to[1] - from[1]) * i) / 8]);
-  await send('touchEnd');
-  await cdp.detach();
+  const { touch, done } = await finger(page);
+  await touch('touchStart', from);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', [from[0] + ((to[0] - from[0]) * i) / 8, from[1] + ((to[1] - from[1]) * i) / 8]);
+  await touch('touchEnd');
+  await done();
   await page.waitForTimeout(150);
 }
 
