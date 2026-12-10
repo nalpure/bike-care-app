@@ -78,6 +78,14 @@ export function fitPose(vp: ViewPose, pts: V3[], tanV: number, aspect: number, m
   return { p: [c[0] + d[0] * D, c[1] + d[1] * D, c[2] + d[2] * D], t: c, space: vp.space };
 }
 
+/**
+ * How far above the straight line the camera flies to a new view, `dist` (world units) away, at `e`
+ * (0 at the start, 1 at the end, eased): an arc, so the camera swings over the bike rather than through it. Pure.
+ */
+export function flightLift(_dist: number, e: number): number {
+  return Math.sin(Math.PI * e) * 0.35;
+}
+
 type ViewName = (typeof VIEWS)[number];
 
 const hasDerailleur = (B: BikeSpec) => B.gears === 'derailleur' && B.n > 1;
