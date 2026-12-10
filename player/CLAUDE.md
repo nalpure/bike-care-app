@@ -16,4 +16,4 @@ The web app that plays the content bundle (Vite, TypeScript, three.js, no UI fra
 - Question pictures are grey tiles until R-03.
 - Service intervals are unverified placeholders from the content; the lights only mean something once they are checked.
 - The bike page's 3D preview and the garage pictures need the 3D stage; with `PlaceholderStage` they are left out.
-- `npm audit` reports a ReDoS in `picomatch` (dev tools only, nothing in `dist/`).
+- `npm audit` reports a ReDoS in `picomatch` (dev tools only, nothing in `dist/`); CI audits only what the app ships (`--omit=dev`).
