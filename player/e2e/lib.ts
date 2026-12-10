@@ -132,7 +132,7 @@ export async function finger(page: Page): Promise<{ touch: TouchSend; done: () =
     if (type === 'touchMove' && f.box && !ev.defaultPrevented) f.box.scrollBy({ top: dy, behavior: 'instant' });
     if (end && f.box) {
       const r = (w.__resnap = { box: f.box, snap: f.snap, top: f.box.scrollTop, still: 0, id: 0 });
-      r.id = setInterval(() => {
+      r.id = window.setInterval(() => {
         r.still = r.box.scrollTop === r.top ? r.still + 1 : 0;
         r.top = r.box.scrollTop;
         if (r.still < 5) return;

@@ -36,7 +36,7 @@ function walk(j: Journey, stopAt?: string, pick: Record<string, string> = {}): {
     // A tap that goes on moves to the next card by itself (an inspection without a default).
     const moved = () => {
       const t = j.screen();
-      return t.kind !== 'card' || t.card.position.n !== s.card.position.n;
+      return t.kind !== 'card' || t.card.position!.n !== s.card.position!.n;
     };
     let gone = false;
     if (pick[s.card.id]) {
@@ -180,7 +180,7 @@ describe('the barrel adjuster: a fact with 3D, asked last in the facts phase', (
       const s = j.screen();
       if (s.kind !== 'question') break;
       seen.push(s);
-      j.answerFact(s.key, { ...PLAIN, [BARREL]: 'shifter' }[s.key]);
+      j.answerFact(s.key, { ...PLAIN, [BARREL]: 'shifter' }[s.key]!);
     }
     expect(seen.map((s) => s.key)).toEqual(['drive.gear_type', 'drive.shifting', BARREL]);
     expect(seen[0].stage).toBeUndefined();
@@ -313,7 +313,8 @@ describe('a check leads where the flow that runs it says (leads_to on the flow i
       const s = j.screen();
       if (s.kind !== 'card') return s;
       j.tap(taps[s.card.id]);
-      if (s.card.id === 'chain-condition') expect(j.screen().kind === 'card' && j.screen().card.chosenTone).toBe('good');
+      const t = j.screen();
+      if (s.card.id === 'chain-condition') expect(t.kind === 'card' && t.card.chosenTone).toBe('good');
       j.next();
       if (s.card.id === 'chain-condition') return j.screen();
     }

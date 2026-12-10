@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { Sandbox, show } from '../../tools/test/helpers.js';
 import { buildVariants } from '../../tools/lib/variants.js';
-import { Journey, type Screen } from '../../core/journey.js';
+import type { Screen } from '../../core/journey.js';
 import { Content } from '../../core/content.js';
 import type { Walk } from '../../core/walk.js';
 import { check, content } from './bundle.js';
