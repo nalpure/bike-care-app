@@ -6,13 +6,13 @@
 # Turning: clockwise or counterclockwise, as seen looking at the head of the screw. The barrel
 # adjuster is seen from the side where the cable goes in. Positions are "in line with", not "below",
 # because the bike may be upside down.
-# Limit screws, the owner's method: shift to the matching sprocket (H: smallest, L: largest) and
+# Limit screws: shift to the matching sprocket (H: smallest, L: largest) and
 # turn the screw until the upper toothed wheel is in line with that sprocket. If the chain then
 # rattles or jumps towards the next sprocket, turn the screw counterclockwise until the wheel is
 # in line again and the chain runs quietly. Clockwise moves the wheel inwards
 # for H and outwards for L, so clockwise always narrows the range and counterclockwise widens it.
 # Then the hand push towards the spokes double-checks the inner limit.
-# Owner's rules for this job:
+# What is special about this job:
 # - Of the limit screws only L is safety relevant (the chain must not fall towards the spokes): setting L
 #   is a plain check, the hand push that follows (check-low-limit-by-hand) is the safety check. H is a plain check.
 # - The cable-tension cards are about shifting: focus the chain, show the drivetrain. They show the pedals
@@ -27,7 +27,7 @@
 # Gear words: "easier gear" always means a bigger sprocket, "harder gear" a smaller one.
 
 # Prices are placeholders until a curated price table exists. The app shows "no estimate yet".
-# The service interval is an unverified placeholder (owner, 2026-11-20) until a mechanic gives a source.
+# The service interval is an unverified placeholder until a mechanic gives a source.
 job:
   id: adjust-rear-shifting
   title: "Adjust the rear gears"
@@ -59,12 +59,12 @@ job:
     price_source: "<source, date>"
 
 flow:
-  # The facts phase, in this order (owner, 2026-11-27). A fact is asked only while a path still ahead reads it;
+  # The facts phase, in this order. A fact is asked only while a path still ahead reads it;
   # the barrel adjuster has 3D, so it comes last.
   questions: [drive.gear_type, drive.shifting, drive.barrel_adjuster]
-  # A tutorial runs no checks before the work (owner, 2026-11-27); the diagnosis is where they are run.
+  # A tutorial runs no checks before the work; the diagnosis is where they are run.
   # The barrel adjuster's place: the cable-tension cards read it (they turn that barrel), so only the tutorial asks it,
-  # never the diagnosis. Its question offers only the places (allow_unknown: false, owner 2026-11-27).
+  # never the diagnosis. Its question offers only the places (allow_unknown: false).
   # The ways differ by how the bike is held: with the rear wheel free the user turns the pedals
   # by hand; on its wheels the user adjusts while the bike stands and tests with short rides.
   ways:
@@ -113,7 +113,7 @@ cards:
     show: [bike]
     view: drive_side
 
-  # Answers are the exception (owner, 2026-11-22): the text states the goal, Next means it is met,
+  # Answers are the exception: the text states the goal, Next means it is met,
   # and the buttons are only the problems. Only the inner limit (L) is safety relevant.
   - id: check-high-limit
     kind: check
@@ -290,7 +290,7 @@ cards:
         solution:
           - { target: barrel_adjuster, motion: rotate, direction: clockwise, amount: "a quarter turn", view: barrel_adjuster_close, caption: "Turn the barrel adjuster clockwise a quarter turn" }
 
-  # The last check of every way, after the work, with the bike on its wheels (owner, 2026-11-26): a safety check,
+  # The last check of every way, after the work, with the bike on its wheels: a safety check,
   # and each problem ends at a shop. Slow or rattling shifting may be ridden carefully; a chain that jumps or falls
   # off may not. The causes named in the exits are unverified: review R-23.
   - id: test-ride-gears

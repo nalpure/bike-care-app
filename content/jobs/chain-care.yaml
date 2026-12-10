@@ -1,5 +1,5 @@
 # Clean and oil the chain. No tutorial yet: the header only, for the shop route and the service light.
-# Prices and the service interval are unverified placeholders (owner, 2026-11-20); see content/review/chain-care.md.
+# Prices and the service interval are unverified placeholders; see content/review/chain-care.md.
 
 job:
   id: chain-care

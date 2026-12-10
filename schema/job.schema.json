@@ -43,7 +43,7 @@
         "title": { "$ref": "common.schema.json#/$defs/text" },
         "params": { "$ref": "common.schema.json#/$defs/params" },
         "difficulty": { "description": "Needed when the job has a flow.", "type": "integer", "minimum": 1, "maximum": 5 },
-        "area": { "description": "Needed when the job has a flow: the group of the repair menu its tutorial is listed under, such as \"Gears and chain\" (owner, 2026-12-07). Spell an area the same way in every file; the app groups by the exact text.", "$ref": "common.schema.json#/$defs/text" },
+        "area": { "description": "Needed when the job has a flow: the group of the repair menu its tutorial is listed under, such as \"Gears and chain\". Spell an area the same way in every file; the app groups by the exact text.", "$ref": "common.schema.json#/$defs/text" },
         "choices": {
           "description": "Run choices (content/choices.yaml) the tutorial asks before the start. A choice id offers every option; { <choice id>: [option ids] } offers only those, the options that suit this job (hold_bike: the holding options). The check enumerates only what is offered, so no way is needed for the rest.",
           "type": "array",
