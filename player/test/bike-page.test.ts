@@ -67,6 +67,11 @@ describe("a system's summary", () => {
     expect(view('gears').summary).toBe('Chain and derailleur · With a cable · Rear speeds 11 · Velox R11');
   });
 
+  it('names parts that share a name once (a groupset names several parts alike)', () => {
+    const known = verdict({ spec: { model: 'corvana-strada-sl3', year: 2022 }, facts: { 'drive.shifter_model': 'Velox R11', 'drive.chain_model': 'Velox R11' } });
+    expect(view('gears', known).summary).toBe('Chain and derailleur · With a cable · Rear speeds 11 · Velox R11');
+  });
+
   it('is empty when nothing is known, and never says so', () => {
     expect(view('brakes').summary).toBe('');
     expect(view('gears', verdict({})).summary).toBe('');
