@@ -91,7 +91,7 @@ async function garage(browser: Browser): Promise<Result> {
     await page.locator('[data-test="part-drive.chain_model"]').fill('Velmar R11');
     await page.locator('[data-test="part-drive.chain_model"]').press('Enter');
     await page.locator('[data-test="src-drive.chain_model"]').waitFor({ timeout: 3000 }).catch(() => undefined);
-    expect(await text('src-drive.chain_model') === 'You typed it', `a typed part name's source is "${await text('src-drive.chain_model')}"`);
+    expect(await text('src-drive.chain_model') === 'You set it here', `a typed part name's source is "${await text('src-drive.chain_model')}"`);
     await click(page, 'system-back');
     expect((await text('summary-gears')).includes('Velmar R11'), `the Gears row does not name the typed chain ("${await text('summary-gears')}")`);
 

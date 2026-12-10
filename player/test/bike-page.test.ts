@@ -122,7 +122,7 @@ describe('where a value came from', () => {
   });
 
   it('says a value typed in the garage was typed, and one stored before sources were kept was told', () => {
-    expect(line('wheels.valve', verdict({ facts: { 'wheels.valve': 'presta' }, from: { 'wheels.valve': { date: '2026-12-03' } } }))).toBe('You typed it');
+    expect(line('wheels.valve', verdict({ facts: { 'wheels.valve': 'presta' }, from: { 'wheels.valve': { date: '2026-12-03' } } }))).toBe('You set it here');
     expect(line('wheels.valve', verdict({ facts: { 'wheels.valve': 'presta' } }))).toBe('You told us');
   });
 

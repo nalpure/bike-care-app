@@ -125,7 +125,7 @@ function day(date: string, today: string): string {
 
 /**
  * Where a value came from, as one short line: an answer in a flow ("You said so in "Adjust the rear gears", 3 Dec"),
- * a value typed in the garage ("You typed it"), one stored before sources were kept ("You told us"), the bike
+ * a value set in the garage, typed, tapped or picked ("You set it here"), one stored before sources were kept ("You told us"), the bike
  * model ("From the Corvana Strada SL 3 spec"), or a component ("From your Velox R11"). What the user told comes
  * first, then the model, then a component. '' when there is no source.
  */
@@ -135,7 +135,7 @@ export function sourceLine(from: Source[] | undefined, names: SourceNames, today
     const title = told.flow && names.flow(told.flow);
     if (title && told.date) return `You said so in "${title}", ${day(told.date, today)}`;
     if (told.flow) return 'You told us';
-    return told.date ? 'You typed it' : 'You told us';
+    return told.date ? 'You set it here' : 'You told us';
   }
   const model = from?.find((s) => s.kind === 'model');
   if (model?.kind === 'model') return `From the ${names.model(model.model) ?? model.model} spec`;
