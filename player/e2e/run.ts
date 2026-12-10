@@ -6,7 +6,8 @@
 // see `E2eTest` in lib.ts); the runner plays every file there, in file-name order. A new test goes in the file of
 // its topic, or in a new file when it has none. The helpers they share are in lib.ts.
 //
-//   journeys/start-up.ts         the built app opens, bundle.json loads, the home screen shows, no console or page error
+//   journeys/start-up.ts         the built app opens, bundle.json loads, the home screen shows, no console or page error,
+//                                no request to another origin, the fonts load from the app
 //   journeys/navigation.ts       menu, doors, assistant button, the card screen, answers, swipes, back
 //   journeys/profile-journey.ts  one profile journey with the 3D view, portrait and landscape; it must end
 //                                where the check (run in memory, nothing read from build/) says it ends

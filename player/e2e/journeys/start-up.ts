@@ -11,6 +11,11 @@ async function startUp(browser: Browser): Promise<Result> {
   const page = await ctx.newPage();
   const errors: string[] = [];
   watchErrors(page, errors);
+  // Nothing may be requested from another origin (a font host, a CDN): no visitor's address goes to a third party.
+  const foreign = new Set<string>();
+  const fontFiles: string[] = [];
+  page.on('request', (r) => { if (!r.url().startsWith(URL) && !/^(data|blob):/.test(r.url())) foreign.add(r.url().split('/').slice(0, 3).join('/')); });
+  page.on('response', (r) => { if (r.request().resourceType() === 'font') fontFiles.push(r.url()); });
   const dir = join(SHOTS, 'portrait', 'start-up');
   mkdirSync(dir, { recursive: true });
   try {
@@ -23,6 +28,15 @@ async function startUp(browser: Browser): Promise<Result> {
     const res = await bundleResponse;
     if (!res.ok()) errors.push(`bundle.json answered ${res.status()}`);
     await page.waitForFunction(() => !!(window as any).__app, null, { timeout: 15000 });
+    // The fonts are the app's own files (public/fonts/): each weight the CSS names loads, from the app's address.
+    const loaded = await page.evaluate(
+      (faces) => Promise.all(faces.map((f) => document.fonts.load(f, 'Aäöüß').then((l) => `${f}: ${l.length}`))),
+      ['600 16px "Barlow Condensed"', '700 16px "Barlow Condensed"', '500 16px "JetBrains Mono"', '400 16px "Source Sans 3"', '600 16px "Source Sans 3"'],
+    );
+    for (const l of loaded) if (!l.endsWith(': 1')) errors.push(`a font weight did not load from the app (${l})`);
+    for (const name of ['barlow-condensed', 'jetbrains-mono', 'source-sans-3']) {
+      if (!fontFiles.some((u) => u.startsWith(URL) && u.includes(name))) errors.push(`no font file of ${name} came from the app (${fontFiles.join(', ') || 'none'})`);
+    }
     await page.screenshot({ path: join(dir, '00-notice.png') });
     await click(page, 'notice-ok');
     if ((await view(page)) !== 'home') errors.push(`the first screen is not home (${await view(page)})`);
@@ -32,6 +46,7 @@ async function startUp(browser: Browser): Promise<Result> {
     const version = (await page.locator('[data-test="app-version"]').innerText()).trim();
     if (!/^Version [0-9a-f]{7,}\+? · \d{4}-\d\d-\d\d$/.test(version)) errors.push(`the Notes tab does not show the build's version (${version})`);
     await page.screenshot({ path: join(dir, '02-notes.png') });
+    if (foreign.size) errors.push(`the page requested other origins: ${[...foreign].join(', ')}`);
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);
