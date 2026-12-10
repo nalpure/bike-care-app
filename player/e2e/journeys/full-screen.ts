@@ -27,6 +27,16 @@ async function fullScreen(browser: Browser): Promise<Result> {
     return s.v.camera.position.distanceTo(d) as number;
   });
   const camAt = () => page.evaluate(() => (window as any).__app.stage.v.camera.position.toArray() as number[]);
+  /** Waits until a turn's glide has stopped: its damping is per frame, and WebKit draws here at about 14 frames a second. */
+  const still = async () => {
+    let a = await camAt();
+    for (let i = 0; i < 40; i++) {
+      await page.waitForTimeout(200);
+      const b = await camAt();
+      if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.002) return;
+      a = b;
+    }
+  };
   const settled = (what: string) => page.waitForFunction(() => {
     const s = (window as any).__app.stage;
     const d = s.v.camDest(s.v.camVp ?? s.cardView).p;
@@ -46,7 +56,7 @@ async function fullScreen(browser: Browser): Promise<Result> {
     await page.mouse.down();
     for (let i = 1; i <= 10; i++) await page.mouse.move(x + 14 * i, y + 3 * i);
     await page.mouse.up();
-    await page.waitForTimeout(1500);
+    await still();
     const turned = await offView();
     expect(turned > 0.2, `the 3D view does not turn before full screen (the camera is ${turned.toFixed(3)} from the card's view)`);
     const p = await camAt();

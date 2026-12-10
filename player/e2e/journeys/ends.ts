@@ -31,10 +31,11 @@ async function ends(browser: Browser): Promise<Result> {
   };
   const textOf = async (l: import('playwright').Locator) => ((await l.count()) ? l.first().innerText() : '');
   const open = async (door: string) => {
-    await page.goto('about:blank');
-    await page.goto(URL);
+    // The storage is cleared on a page of the app's address without the app: a reload while the app still loads
+    // its 3D parts makes WebKit report the cancelled fetch as a page error.
+    await page.goto(`${URL}robots.txt`);
     await page.evaluate(() => localStorage.clear());
-    await page.reload();
+    await page.goto(URL);
     await click(page, 'notice-ok');
     await page.addStyleTag({ content: '.toast { display: none !important; }' });
     await click(page, `door-${door.split('-')[0]}`); // Care's door row opens the list the entry is in
