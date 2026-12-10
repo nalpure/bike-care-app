@@ -25,9 +25,16 @@ if printf '%s' "$cmd" | grep -qE "$push$end"; then
   if printf '%s' "$cmd" | grep -qE "$push[^;&|]*([[:space:]]|:)(refs/heads/)?main$end"; then
     refuse "a push to main."
   fi
-  # No explicit target, but the current branch is main.
+  # The branch of the folder the push runs in: `git -C <dir> push`, else the last `cd <dir>` before the push,
+  # each relative to the tool's cwd (a cd in the same command does not change the cwd the hook is given).
   dir=$(printf '%s' "$input" | sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | sed 's/\\\\/\//g')
-  branch=$(git -C "${dir:-.}" branch --show-current 2>/dev/null)
+  to=$(printf '%s' "$cmd" | sed -nE 's/.*git[[:space:]]+-C[[:space:]]+([^[:space:]]+)[[:space:]]+push.*/\1/p')
+  if [ -z "$to" ]; then
+    before=$(printf '%s' "$cmd" | sed -E "s#${push}.*##")
+    to=$(printf '%s' "$before" | grep -oE "${start}cd[[:space:]]+[^;&|]+" | tail -1 | sed -E "s#^${start}cd[[:space:]]+##")
+  fi
+  to=$(printf '%s' "$to" | sed -E 's/[[:space:]]+$//; s/\\"//g; s/\\\\/\//g' | tr -d "'")
+  branch=$(git -C "${dir:-.}" ${to:+-C "$to"} branch --show-current 2>/dev/null)
   if [ "$branch" = "main" ]; then
     refuse "a push while on main."
   fi
