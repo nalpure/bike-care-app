@@ -130,7 +130,7 @@ try {
       // A tap on "next" slides the card out first (170 ms) and only then renders the next one, so
       // wait for #root[data-view] to change; false if it stays (an answer that keeps the card).
       const left = (v: string) => page.waitForFunction((old) => document.getElementById('root')?.dataset.view !== old, v, { timeout: 1000 }).then(() => true, () => false);
-      // A tutorial card keeps its answers in the sheet its chip opens; a card has no Next (owner, 2026-12-09): the
+      // A tutorial card keeps its answers in the sheet its chip opens; a card has no Next: the
       // down key goes on (pressed again while a tall card still has text below).
       const tapAnswer = async (id: string) => {
         if (!(await page.locator(`[data-test="btn-${id}"]`).count())) await page.click('[data-test="ask-chip"]');
