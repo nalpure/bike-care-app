@@ -12,7 +12,7 @@ import { partsOf, type Pose } from './registry.js';
 import { mixPose, poseVals, type PoseVals } from './pose.js';
 import { PARK_HIDES } from './park.js';
 import { buildWall, wallFor } from './wall.js';
-import { fitPose, type ViewPose } from './views.js';
+import { fitPose, flightLift, type ViewPose } from './views.js';
 
 export const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** vertical field of view for a wide view; narrower views widen it so the bike fits */
@@ -355,7 +355,7 @@ export class ViewScene {
         this.tw.k = Math.min(1, this.tw.k + dt / this.tw.dur);
         const e = ease(this.tw.k);
         cam.position.lerpVectors(this.tw.p0, d.p, e);
-        cam.position.y += Math.sin(Math.PI * e) * 0.35;
+        cam.position.y += flightLift(this.tw.p0.distanceTo(d.p), e);
         this.look.lerpVectors(this.tw.t0, d.t, e);
       } else {
         cam.position.copy(d.p);
