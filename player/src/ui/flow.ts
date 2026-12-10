@@ -141,6 +141,16 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
     }
     case 'keep':
       return renderKeep(app, j, s);
+    case 'made-for':
+      return renderMadeFor(app, s);
+    case 'parts-fix':
+      return screenWith(top(app, app.bikeName, 'About your bike'), [
+        h('h1.h2q', s.parts.length === 1 ? 'A part on your list may be wrong' : 'Parts on your list may be wrong'),
+        h('p.lead', { 'data-test': 'parts-fix-text' }, s.text),
+      ], [h('div.row2',
+        h('button.btn', { 'data-test': 'parts-leave', onclick: () => app.act((x) => x.leaveParts(), 'next') }, 'Leave it'),
+        h('button.btn.primary', { 'data-test': 'parts-mark', onclick: () => app.act((x) => x.markNotSure(), 'next') }, s.parts.length === 1 ? 'Yes, mark it' : 'Yes, mark them'),
+      )]);
     case 'closed':
       return h('section.screen');
   }
@@ -238,6 +248,21 @@ function renderKeep(app: App, j: Journey, s: Extract<Screen, { kind: 'keep' }>):
   ], [h('div.row2', skip, save)]);
 }
 
+// ---------------------------------------------------------------- made for your bike
+
+/** What the tutorial is made from: each value, where it came from, and "Not right?" to ask it again. */
+function renderMadeFor(app: App, s: Extract<Screen, { kind: 'made-for' }>): HTMLElement {
+  return screenWith(top(app, app.bikeName, 'Before you start'), [
+    h('h1.h2q', 'Made for your bike'),
+    h('p.lead', `These steps are picked for ${s.bike ? `your ${s.bike}` : 'your bike'}, from what we know about it:`),
+    h('ul.list.madefor', { 'data-test': 'made-for-lines' }, s.lines.map((l) => h('li',
+      h('div.li', { 'data-test': `made-${l.key}` },
+        h('span.tx', h('b', `${l.label}: ${l.answer}`), h('span', l.from)),
+        l.ask ? h('button.link', { 'data-test': `reask-${l.key}`, onclick: () => app.act((x) => x.reaskFact(l.key), 'next') }, 'Not right?') : null,
+      )))),
+  ], [h('button.btn.next', { 'data-test': 'made-for-start', onclick: () => app.act((x) => x.acceptMadeFor(), 'next') }, 'Start')]);
+}
+
 // ---------------------------------------------------------------- questions and pre-steps
 
 function renderQuestion(app: App, j: Journey, s: Extract<Screen, { kind: 'question' }>): HTMLElement {
@@ -259,7 +284,12 @@ function renderQuestion(app: App, j: Journey, s: Extract<Screen, { kind: 'questi
       hb.setAttribute('aria-expanded', String(!box.hidden));
     },
   }, icon(ICON.help));
-  const body: (HTMLElement | null)[] = [h('div.qhead', h('h1.h2q', q ? c.t(q) : s.key), helpText ? hb : null), helpText ? box : null];
+  const body: (HTMLElement | null)[] = [
+    h('div.qhead', h('h1.h2q', q ? c.t(q) : s.key), helpText ? hb : null),
+    // the bike's parts disagree on this fact: what each says, before the answers
+    s.disagree ? h('div.note', { 'data-test': 'disagree' }, s.disagree) : null,
+    helpText ? box : null,
+  ];
   if (values.length) {
     body.push(h('div.qopts', values.map((v) =>
       h('button.opt', { 'data-test': `answer-${v}`, onclick: () => answer(v) },
