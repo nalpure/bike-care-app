@@ -23,7 +23,7 @@ export const fovFor = (aspect: number) => (2 * Math.atan(BASE_TAN * Math.max(1, 
 /**
  * Adds the stage's lights to a scene. The prototype ran on three r128 without colour management and with legacy
  * light units; light intensities are scaled by pi to keep that look (the renderer turns colour management off).
- * Lit like a product shot (owner, 2026-12-07): a warm key light from above and the front-left, a cool light
+ * Lit like a product shot: a warm key light from above and the front-left, a cool light
  * from behind on the right that draws the edges, little flat light, so faces turned different ways differ.
  */
 export function addLights(sc: T.Scene): void {

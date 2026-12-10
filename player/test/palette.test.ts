@@ -1,4 +1,4 @@
-// The app's colours live in one file, player/src/palette.css (owner, 2026-12-07: a limited palette,
+// The app's colours live in one file, player/src/palette.css (a limited palette,
 // changeable in one place). Every other file uses its roles; text stays readable on its background.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';

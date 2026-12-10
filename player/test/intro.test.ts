@@ -1,4 +1,4 @@
-// Every flow starts with a short intro (owner, 2026-12-07): its kind, its title and what it takes (time, checks or
+// Every flow starts with a short intro: its kind, its title and what it takes (time, checks or
 // steps, test rides), right after the bike is chosen, and again when one flow hands over to the next. Times are
 // rough: never under 5 minutes, in steps of 5, a range like "20–30 min", never "at most".
 

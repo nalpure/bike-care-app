@@ -6,7 +6,7 @@ import type { Bike, Finding } from '../../../core/garage.js';
 
 export type Light = 'green' | 'yellow' | 'red' | 'unknown';
 
-/** Share of the interval from which a job turns yellow (owner brief: 75 %). */
+/** Share of the interval from which a job turns yellow: 75 %. */
 export const YELLOW_FROM = 0.75;
 
 export interface ServiceItem {

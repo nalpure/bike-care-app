@@ -38,7 +38,7 @@ function urgencyBadge(u?: string): HTMLElement | null {
 
 export type DoorKind = keyof typeof KIND;
 
-/** The three doors on Care, in this order (owner, 2026-12-07; rows leading to their lists: R2HomeNew, 2026-12-08). */
+/** The three doors on Care, in this order (rows leading to their lists: design board R2HomeNew). */
 const DOORS: Record<DoorKind, { title: string; sub: string; lead: string }> = {
   routine: { title: 'Check my bike', sub: 'Stay ahead of problems', lead: 'Stay ahead of problems. Anything that needs work lands on the bike\'s to-do list.' },
   diagnosis: { title: 'Something is wrong', sub: 'Find the cause', lead: 'Find the cause. Not sure? Ask the assistant with the sparkle button.' },
@@ -84,7 +84,7 @@ export function renderHome(app: App): HTMLElement {
   );
 }
 
-/** Behind a door: the kind's chip and title, then its flows, symptoms and guides grouped by area (owner, 2026-12-07). */
+/** Behind a door: the kind's chip and title, then its flows, symptoms and guides grouped by area. */
 export function renderDoor(app: App, kind: DoorKind): HTMLElement {
   const c = app.c;
   const entry = (title: string, sub: string, onclick: () => void, test: string) =>
@@ -93,7 +93,7 @@ export function renderDoor(app: App, kind: DoorKind): HTMLElement {
   if (kind === 'routine') {
     const check = c.routineCheck();
     const mins = (check?.inspections ?? []).reduce((a: number, x: any) => a + (c.inspection(x.inspect)?.minutes ?? 0), 0);
-    // The flow keeps its name "Routine check"; its entry here reads "Quick check" (owner, 2026-12-08).
+    // The flow keeps its name "Routine check"; its entry here reads "Quick check".
     if (check) body = [entry('Quick check', mins ? roughMinutes(mins, mins) : '', () => app.start({ check: check.id }), 'routine')];
   } else if (kind === 'diagnosis') {
     body = areas(c.byArea(c.diagnoses()), (list) => h('div.entries', list.map((d) =>
@@ -261,7 +261,7 @@ export function renderNotes(app: App): HTMLElement {
           }
         } }, 'Delete all notes'),
       ) : null,
-      // which build this is, for testers and the owner (owner, 2026-12-09); the copied text says it too
+      // which build this is, for testers and the owner; the copied text says it too
       h('p.version', { 'data-test': 'app-version' }, `Version ${APP_VERSION}`),
     ),
   );

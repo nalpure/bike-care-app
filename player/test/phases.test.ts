@@ -1,5 +1,5 @@
 // The phases of every flow (docs/architecture/content-model.md, "How a flow runs"): position, facts, the save
-// offer, tools and parts, holding, then the main phase; each flow opens with its intro (owner, 2026-12-07); the holding
+// offer, tools and parts, holding, then the main phase; each flow opens with its intro; the holding
 // question only where the flow branches on it and more than one option is left, skipped with a work stand.
 
 import { describe, expect, it } from 'vitest';
@@ -79,7 +79,7 @@ describe('the phases of every flow', () => {
     }
   });
 
-  it('every flow opens with its intro, once: the first screen, and the first after a hand-over (owner, 2026-12-07)', () => {
+  it('every flow opens with its intro, once: the first screen, and the first after a hand-over', () => {
     for (const { id, w } of walks) {
       const n = names(w);
       if (n[0] === 'not-covered') continue;
@@ -115,7 +115,7 @@ describe('the phases of every flow', () => {
     expect(tools.holdBy).toEqual([{ tool: 'bike-stand', choice: 'hold_bike', option: 'stand', label: stand.label, warning: stand.warning }]);
     const listed = [...tools.required, ...tools.oneOf.flatMap((u: any) => u.options), ...tools.helpful];
     expect(listed).not.toContain('hook-or-rope');
-    // Aids of one holding way only (the mat for upside down) show on that way's card, not on the list (owner, 2026-11-30).
+    // Aids of one holding way only (the mat for upside down) show on that way's card, not on the list.
     expect(listed).not.toContain('work-mat');
   });
 
@@ -132,7 +132,7 @@ describe('the phases of every flow', () => {
     expect(choice.choice.options.map((o: any) => o.id)).toEqual(['hang', 'upside_down']);
   });
 
-  it('with one option left the holding question is not asked: that option is taken (owner, 2026-11-30)', () => {
+  it('with one option left the holding question is not asked: that option is taken', () => {
     const w = cityWithOffers('stand, upside_down');
     expect(names(w)).not.toContain('choice');
     expect(names(w).slice(names(w).indexOf('tools'), names(w).indexOf('tools') + 2)).toEqual(['tools', 'card turn-upside-down']);

@@ -71,7 +71,7 @@ describe('the notes text', () => {
     expect(text.match(/Screen:/g)).toHaveLength(2);
   });
 
-  it('says the version of the app sending them, and the version each note was written with (owner, 2026-12-09)', () => {
+  it('says the version of the app sending them, and the version each note was written with', () => {
     const text = (notesModule.notesText as any)([{ ...inFlow, version: 'a3f9c21 · 2026-12-01' }, general], 'b4e0d32 · 2026-12-09');
     expect(text.split('\n')[0]).toContain('App version: b4e0d32 · 2026-12-09');
     expect(text).toContain('Version: a3f9c21 · 2026-12-01');

@@ -112,11 +112,11 @@ export const SIM_RULES: Record<string, string> = {
   'skip-not-ahead': 'A button skips only steps that come later in the same sequence.',
   'inspection-not-applicable': 'An inspection called on a path applies to that bike.',
   'diagnosis-tutorial-coverage': 'A diagnosis that leads to a job with a tutorial is covered by that tutorial for the same bike.',
-  'questions-list': "A flow's questions name every fact the flow can ask, and only those (the author's order, owner 2026-11-27).",
+  'questions-list': "A flow's questions name every fact the flow can ask, and only those, in the author's order.",
 };
 
 /**
- * The facts phase in the author's order (owner, 2026-11-27): the listed facts first, as listed, then the
+ * The facts phase in the author's order: the listed facts first, as listed, then the
  * choices and tools in the order they are read. Path ids and the reviewers' question lists follow it.
  */
 function inOrder(res: { asked: string[] }, order: string[] | undefined, params: Record<string, string>): { asked: string[] } {

@@ -178,7 +178,7 @@ async function record(): Promise<Mark[]> {
         await page.click(`[data-test="btn-${tap}"]`);
         if (await page.waitForFunction((old) => document.getElementById('root')?.dataset.view !== old, v, { timeout: 4000 }).then(() => true, () => false)) continue;
       }
-      // no Next on cards (owner, 2026-12-09): the down key goes on, pressed again while a tall card has text below
+      // no Next on cards: the down key goes on, pressed again while a tall card has text below
       if (!(await page.evaluate(() => !!(window as any).__app.journey?.screen().card?.nextEnabled))) throw new Error(`the card cannot go on at ${v}: add an answer for it, or end the walk before it`);
       for (let i = 0; i < 6; i++) {
         await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());

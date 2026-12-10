@@ -25,7 +25,7 @@ const sub = (loc: Loc, ...p: YPath): Loc => ({ ...loc, path: [...loc.path, ...p]
 const locOf = (e: Entry, kind: string): Loc => ({ file: e.file, path: e.path, id: `${kind} ${e.def.id ?? e.def.key}` });
 
 /**
- * A 3D name that is not built (`catalog.<kind>`; owner, 2026-12-07: content names only what the 3D view has built), quoted for a message,
+ * A 3D name that is not built (`catalog.<kind>`; content names only what the 3D view has built), quoted for a message,
  * or '' when it is known. A name with `<pos>` stands for one name per position (`<pos>_wheel`: front_wheel and
  * rear_wheel; core fills it in for the 3D view), and is known only when every one of them is.
  */
@@ -319,7 +319,7 @@ function checkButtons(x: Ctx, step: any, loc: Loc): void {
     (b.solution ?? []).forEach((a: any, j: number) => checkAnimation(x, a, sub(bl, 'solution', j)));
     if (b.label && b.label.split(/\s+/).length > 10) warn(x, bl, 'label-too-long', `Button label has more than 10 words: "${b.label}".`);
   });
-  // One button per result: buttons that lead to the same thing are one answer (owner, 2026-11-26).
+  // One button per result: buttons that lead to the same thing are one answer.
   const seen = new Map<string, string>();
   buttons.forEach((b, i) => {
     const key = canonical({ text: b.text, block: b.block, exit: b.exit, solution: b.solution, skips: b.skips, when: b.when });
@@ -328,7 +328,7 @@ function checkButtons(x: Ctx, step: any, loc: Loc): void {
       err(x, sub(loc, 'buttons', i), 'same-outcome', `Buttons "${first}" and "${b.label}" lead to the same result. Merge them into one button, or make what follows differ.`);
     } else seen.set(key, b.label);
   });
-  // A tutorial can be swiped from start to end (owner, 2026-11-30): only a question leaves Next open on a card that can stop.
+  // A tutorial can be swiped from start to end: only a question leaves Next open on a card that can stop.
   if (!step.question && buttons.some((b) => b.block || b.exit)) {
     err(x, sub(loc, 'buttons'), 'tutorial-swipe', 'A tutorial card can be passed with Next: a step with a block or exit button needs a question, so its buttons are only the problems and Next means the goal is met.');
   }
@@ -498,7 +498,7 @@ function checkInspectCall(x: Ctx, loc: Loc, id: string, outcomes: any, list: 'se
   }
 }
 
-/** A fact asked with the 3D view: it has any of focus, show, view, animation (owner, 2026-11-27). */
+/** A fact asked with the 3D view: it has any of focus, show, view, animation. */
 export function has3dFields(f: any): boolean {
   return ['focus', 'show', 'view', 'animation'].some((k) => f?.[k] !== undefined);
 }
@@ -522,7 +522,7 @@ function checkQuestions(x: Ctx, list: string[] | undefined, loc: Loc): void {
     if (has3dFields(f.def)) seen3d ||= k;
     else if (seen3d && !plainAfter3d) {
       plainAfter3d = true;
-      err(x, l, 'questions-3d-last', `${k} is a plain question after ${seen3d}, which has 3D. Questions with 3D come after every plain one (owner, 2026-11-27): move ${k} up.`);
+      err(x, l, 'questions-3d-last', `${k} is a plain question after ${seen3d}, which has 3D. Questions with 3D come after every plain one: move ${k} up.`);
     }
   });
 }
@@ -726,7 +726,7 @@ export function checkStatic(c: Content, issues: Issues): void {
       const allowed = f.type === 'boolean' ? ['true', 'false'] : (f.values ?? []).map(String);
       if (!allowed.includes(k)) err(x, sub(loc, 'answers', k), 'fact-answers', `Fact ${f.key} has an answer for "${k}", which is not one of its values (${allowed.join(', ') || 'none'}). The app words the unknown answer itself ("I'll check later").`);
     }
-    // Optional 3D, as on a card (owner, 2026-11-27): only an asked fact shows it.
+    // Optional 3D, as on a card: only an asked fact shows it.
     if (f.allow_unknown === false && f.type !== 'enum' && f.type !== 'boolean') err(x, loc, 'allow-unknown', `Fact ${f.key} is ${f.type}: only an enum or boolean fact can do without "I'll check later" (allow_unknown: false).`);
     if (has3dFields(f)) {
       checkScene(x, f, loc);

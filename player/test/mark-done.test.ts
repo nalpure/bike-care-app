@@ -1,6 +1,6 @@
 // A guide does not mark its job done by itself: at the end the app asks, and only a yes (`markDone`) clears
 // the to-do and writes the date. After a guide started from a diagnosis, "Did it fix it?" is that ask
-// (owner, 2026-11-29; "How a flow runs" in docs/architecture/content-model.md).
+// ("How a flow runs" in docs/architecture/content-model.md).
 
 import { describe, expect, it } from 'vitest';
 import { Journey } from '../../core/journey.js';

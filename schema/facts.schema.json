@@ -54,7 +54,7 @@
             "additionalProperties": { "$ref": "common.schema.json#/$defs/translated" }
           },
           "allow_unknown": {
-            "description": "false: the question offers only the fact's values, no \"I'll check later\" (owner, 2026-11-27, the barrel adjuster). The user must pick one; the help and the assistant are how to get on. Conditions and profiles then never use unknown for it. Default true.",
+            "description": "false: the question offers only the fact's values, no \"I'll check later\" (example: the barrel adjuster). The user must pick one; the help and the assistant are how to get on. Conditions and profiles then never use unknown for it. Default true.",
             "type": "boolean"
           },
           "ask": {
@@ -63,7 +63,7 @@
           },
           "safety": { "type": "boolean" },
           "focus": {
-            "description": "Optional 3D, as on a card (owner, 2026-11-27): the small parts the question marks in colour. A fact with any 3D field is asked with the 3D view, after every plain question of the flow; a fact without them stays a plain question.",
+            "description": "Optional 3D, as on a card: the small parts the question marks in colour. A fact with any 3D field is asked with the 3D view, after every plain question of the flow; a fact without them stays a plain question.",
             "type": "array",
             "items": { "$ref": "common.schema.json#/$defs/nodeName" }
           },

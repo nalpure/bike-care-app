@@ -3,7 +3,7 @@
 // no three.js: the lean, and where the wall stands (wall.ts builds it from the bike's meshes).
 //
 // The wall is a vertical plane at an angle to the bike, closest at the rear: the bar end and the left pedal stick
-// out much further than the tyre, so a wall parallel to the bike would touch them first (owner, 2026-11-26).
+// out much further than the tyre, so a wall parallel to the bike would touch them first.
 // `wallLine` finds the smallest angle at which the rear tyre touches the wall and every other point of the bike
 // stays WALL_GAP off it. Space: world (x along the bike, forward +; y up; z across, drive side +); plan is (x, z).
 

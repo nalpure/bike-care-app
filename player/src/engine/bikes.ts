@@ -24,7 +24,7 @@ export function formFacts(f: BikeForm): Record<string, Value> {
 const norm = (v: unknown) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 /**
- * Stub of the complete-bike lookup (owner decision 2026-11-20): matches the form against the
+ * Stub of the complete-bike lookup: matches the form against the
  * bundle's test bikes. Brand and model must match (case and spaces ignored); series and year
  * must match too when both the form and the bike have them. The real app searches a database,
  * then the web.

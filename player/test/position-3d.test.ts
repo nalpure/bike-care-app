@@ -1,4 +1,4 @@
-// Front and rear share one 3D name (owner, 2026-12-01): a card writes `<pos>_wheel`, and core fills the run's
+// Front and rear share one 3D name: a card writes `<pos>_wheel`, and core fills the run's
 // position in, so the 3D view only ever gets `front_wheel` or `rear_wheel`. No content has a position yet: the test
 // gives the shifting tutorial one in a copy of the bundle.
 

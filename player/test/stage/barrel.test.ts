@@ -60,7 +60,7 @@ describe('barrel adjusters (barrel.ts)', () => {
     for (const bar of ['drop', 'flat', 'riser'] as const) {
       expect(barrelPick(bar, 'derailleur'), bar).toEqual({ main: 'rear_barrel', marked: ['rear_barrel'] });
       expect(barrelPick(bar, 'shifter'), bar).toEqual({ main: 'front_barrel', marked: ['front_barrel'] });
-      // on flat and riser bars the adjuster on the cable is shown at the shifter (owner rule); on drop bars behind the bar
+      // on flat and riser bars the adjuster on the cable is shown at the shifter; on drop bars behind the bar
       expect(barrelPick(bar, 'inline'), bar).toEqual({ main: 'front_barrel', marked: ['front_barrel'] });
       for (const unknown of [undefined, 'unknown', '']) {
         expect(barrelPick(bar, unknown), bar).toEqual({ main: bar === 'drop' ? 'rear_barrel' : 'front_barrel', marked: both });
@@ -160,7 +160,7 @@ describe('barrel adjusters (barrel.ts)', () => {
           const ccw = direction === 'counterclockwise';
           expect(Math.sign(end.turns!.barrel_adjuster!), `${bar} ${fact} ${direction}`).toBe(ccw ? -1 : 1);
           expect(turning.arrow).toEqual({ node: 'barrel_adjuster', dir: ccw ? -1 : 1 });
-          // once a problem is tapped the pedals stop (owner, 2026-11-26), so the chain stays where it is
+          // once a problem is tapped the pedals stop, so the chain stays where it is
           for (let t = 0; t <= an.duration; t += 0.25) {
             expect(an.frame(t).crankSpeed ?? 0).toBe(0);
             expect(an.frame(t).derZ).toBeCloseTo(m.zOf(mid));
@@ -174,7 +174,7 @@ describe('barrel adjusters (barrel.ts)', () => {
     }
   });
 
-  it('barrel-tour: goes from close on the derailleur along the cable to close on the front barrel, both marked, holds there about 2 s and flies back to start again (owner, 2026-12-09)', () => {
+  it('barrel-tour: goes from close on the derailleur along the cable to close on the front barrel, both marked, holds there about 2 s and flies back to start again', () => {
     for (const { bar, facts } of BARS) {
       const m = new BikeModel(bikeSpec(facts), mat);
       const an = makeAnim({ clip: 'barrel-tour', caption: 'x' }, ctxFor(m))!;

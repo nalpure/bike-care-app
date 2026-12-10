@@ -309,7 +309,7 @@ describe('rules broken on purpose', () => {
     expect(errorsOf(r, 'outcomes-match-states').length, show(r)).toBe(2);
   });
 
-  it("a flow's questions name every fact it can ask, and only those, with 3D last (owner, 2026-11-27)", () => {
+  it("a flow's questions name every fact it can ask, and only those, with 3D last", () => {
     const r = sandbox()
       .edit(JOB, (d) => (d.flow.questions = ['drive.gear_type', 'bike.ebike', 'drive.barrel_adjuster']))
       .edit('content/diagnoses/gears-shift-badly.yaml', (d) => delete d.diagnosis.questions)
@@ -384,7 +384,7 @@ describe('rules broken on purpose', () => {
     expect(e[0].message).not.toContain('rear_derailleur');
   });
 
-  it('a 3D name the view has not built is an error, also as an entry in nodes.yaml (owner, 2026-12-07: no planned names)', () => {
+  it('a 3D name the view has not built is an error, also as an entry in nodes.yaml: no planned names', () => {
     const r = sandbox()
       .edit(JOB, (d) => (step(d, 'check-cable-tension').focus = ['brake_pad']))
       .edit('content/nodes.yaml', (d) => d.nodes.push({ ...d.nodes[0], id: 'brake_pad' }))
@@ -417,7 +417,7 @@ describe('rules broken on purpose', () => {
     expect(e[0].message).toContain('"chain"');
   });
 
-  it('the barrel position is asked by the tutorial only, with no unknown answer (owner, 2026-11-27)', () => {
+  it('the barrel position is asked by the tutorial only, with no unknown answer', () => {
     const r = runCheck(REPO, { write: false });
     const d = r.flows!.diagnoses.find((f) => f.id === 'gears-shift-badly')!;
     for (const p of d.paths) expect(p.combo.asked).not.toContain('drive.barrel_adjuster');

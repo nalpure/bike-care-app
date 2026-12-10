@@ -1,4 +1,4 @@
-// Back and the ends of a diagnosis and the routine check (owner, 2026-12-08, after testing): Back undoes the
+// Back and the ends of a diagnosis and the routine check: Back undoes the
 // answer it goes back over, the progress follows Back in every flow, a diagnosis ends on the most likely cause,
 // and the routine check can end early with what is left unchecked.
 

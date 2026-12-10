@@ -1,5 +1,5 @@
 // Every card carries its help texts (`why` and `how`, required on steps and checks), filled in like its text,
-// so the Help sheet of the card screen can show them (owner, 2026-12-07).
+// so the Help sheet of the card screen can show them.
 
 import { describe, expect, it } from 'vitest';
 import { check, content } from './bundle.js';

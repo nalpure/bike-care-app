@@ -56,7 +56,7 @@ export const ICON = {
   back: 'M15 5l-7 7 7 7',
   close: 'M6 6l12 12|M18 6L6 18',
   check: 'M5 12.5l4.5 4.5L19 7.5',
-  // a heart with a pulse: Care, the first tab (owner, 2026-12-08)
+  // a heart with a pulse: Care, the first tab
   care: 'M20.4 8.8A4.9 4.9 0 0 0 12 5.6a4.9 4.9 0 0 0-8.4 3.2c0 5.2 8.4 11 8.4 11s8.4-5.8 8.4-11z|M4.5 12.5h4l1.6-2.6 2.6 5 1.6-2.4h5.2',
   chevron: 'M9 5l7 7-7 7',
   // a bike from the side: two wheels, a diamond frame, saddle, fork and handlebar
@@ -67,9 +67,9 @@ export const ICON = {
   ask: 'M4 5h16v11H9l-5 4z|M9 10h.01M12 10h.01M15 10h.01',
   // two sparkles: the usual sign of an AI helper
   ai: 'M10 3.5l1.9 5.6 5.6 1.9-5.6 1.9L10 18.5l-1.9-5.6L2.5 11l5.6-1.9z|M18.5 3l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z|M18 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z',
-  // a circle with an i: "what is this?" on a tool tile (owner, 2026-12-08)
+  // a circle with an i: "what is this?" on a tool tile
   info: 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0|M12 11v5|M12 8h.01',
-  // a bare question mark, no circle (owner, 2026-12-08)
+  // a bare question mark, no circle
   help: 'M8.5 8.6a3.6 3.6 0 0 1 7 1.1c0 2.4-3.5 3.1-3.5 5.3|M12 19.5h.01',
   up: 'M5 15l7-7 7 7',
   down: 'M6 9l6 6 6-6',
@@ -78,7 +78,7 @@ export const ICON = {
   send: 'M4 12l16-8-6 16-2.5-6.5z|M11.5 13.5L20 4',
   /** a warning triangle: a finding that needs work */
   warn: 'M12 3l10 18H2z|M12 10v4|M12 17.5h.01',
-  /** the three kinds of flow (owner, 2026-12-07: each its own symbol) */
+  /** the three kinds of flow, each its own symbol */
   routine: 'M8 4h8v3H8z|M8 5.5H5.5V21h13V5.5H16|M8.5 13.5l2.5 2.5 4.5-5',
   diagnosis: 'M10.5 10.5m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0|M15 15l5 5',
   tutorial: 'M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17l3 3 5.5-5.5a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z',

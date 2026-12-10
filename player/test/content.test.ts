@@ -10,7 +10,7 @@ describe('Content', () => {
     expect(texts.frame).toEqual({ label: 'Frame', name: 'Frame', aliases: 'Main frame and rear triangle', about: 'Everything else is fixed to it.' });
   });
 
-  // The repair menu groups symptoms and tutorials by their area (owner, 2026-12-07), in the order areas first appear.
+  // The repair menu groups symptoms and tutorials by their area, in the order areas first appear.
   it('groups the symptoms and the tutorials by area', () => {
     expect(content.byArea(content.diagnoses())).toEqual([{ area: 'Gears and chain', items: content.diagnoses() }]);
     const tutorials = content.byArea(content.tutorialJobs());

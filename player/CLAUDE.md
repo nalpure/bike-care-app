@@ -3,7 +3,7 @@
 The web app that plays the content bundle (Vite, TypeScript, three.js, no UI framework, no backend). The flow logic is `../core/` (`core/CLAUDE.md`); each part has its own guide: `src/engine/` (storage, bikes, notes), `src/ui/` (screens, navigation, assistant), `src/stage/` (3D view).
 
 - Everything shown comes from the bundle (`vite.config.ts` serves the check's in-memory bundle as `/bundle.json`; nothing is read from `build/`). When it lacks something, add a request to `docs/requests.md` instead of hard-coding it. Neutral UI wording ("Which one?", "Do not ride") is fine.
-- **Colours** (owner, 2026-12-07): always dark, and every colour value only in `src/palette.css` (roles such as `--panel`, `--kind`, `--bad`; `test/palette.test.ts`). The open flow's kind is `data-kind` on `<html>` and makes `--kind` its colour; outside a flow `--kind` is Care (`--care`, the app's own colour). A button in Care is never a solid fill (owner, 2026-12-08): add it to the "Care buttons" rule in `src/styles.css`.
+- **Colours:** always dark, and every colour value only in `src/palette.css` (roles such as `--panel`, `--kind`, `--bad`; `test/palette.test.ts`). The open flow's kind is `data-kind` on `<html>` and makes `--kind` its colour; outside a flow `--kind` is Care (`--care`, the app's own colour). A button in Care is never a solid fill: add it to the "Care buttons" rule in `src/styles.css`.
 - `npm run dev` keeps the last good bundle when the content has errors and shows them in the terminal and the browser overlay; `npm run check` is not needed for the app.
 ## Developer tools
 
