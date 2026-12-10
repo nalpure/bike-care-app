@@ -33,9 +33,9 @@ async function garage(browser: Browser): Promise<Result> {
         { id: 'n1', name: 'New bike', added: '2026-12-01', findings: [], done: {}, facts: {} },
       ],
     };
-    await page.goto(URL);
+    await page.goto(`${URL}robots.txt`);
     await page.evaluate((d) => localStorage.setItem('bike-app/v2', JSON.stringify(d)), data);
-    await page.reload();
+    await page.goto(URL);
     await page.waitForFunction(() => !!(window as any).__app);
     await page.locator('.tabbar button[data-tab="garage"]').click();
     await click(page, 'bike-s1');
