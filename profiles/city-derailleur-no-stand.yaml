@@ -7,7 +7,8 @@ profile:
   bike_name: "Brightwater City 8"
   facts:
     bike.brand: "Brightwater"
-    bike.model: "City 8"
+    bike.model: "City"
+    bike.version: "8"
     bike.year: 2021
     bike.handlebar: flat
     bike.colour: "#2e7d32"

@@ -5,7 +5,7 @@ Read first: `docs/architecture/content-model.md` (the words). Every rule the che
 `npm run check` runs `tools/check.ts`, which runs `lib/run.ts` in four stages; a stage runs only when the stages before it found no errors:
 
 1. Load and schema (`lib/content.ts`, `jobfile.ts`, `schema.ts`, `yamlfile.ts`).
-2. References and static rules (`lib/refs.ts`).
+2. References and static rules (`lib/refs.ts`; the systems, bike models and components in `lib/bike-data.ts`).
 3. Expand, simulate, coverage, profile journeys (`lib/expand.ts`, `core/resolve.ts`, `lib/flows.ts`, `lib/journey-file.ts`).
 4. Output (`output.ts`, `render.ts`, `bundle.ts`).
 

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { UNKNOWN } from '../../core/conditions.js';
-import { fitProblem, lookupBike, numberProblem } from '../src/engine/bikes.js';
+import { bikeTitle, fitProblem, lookupBike, numberProblem } from '../src/engine/bikes.js';
 import { kmSince, serviceItems } from '../src/engine/service.js';
 import { Journey } from '../../core/journey.js';
 import { memoryKV, Store } from '../src/engine/store.js';
@@ -46,18 +46,43 @@ describe('store', () => {
     kv.set('bike-app/v1', JSON.stringify({ version: 1, bikes: [{ id: 'unknown', name: 'Unknown bike', facts: {}, findings: [] }], current: 'unknown' }));
     expect(new Store(kv, demos).garage()).toHaveLength(demos.length);
   });
+
+  it('moves a stored series (bike.line) into the model, and the old model into the version', () => {
+    const kv = memoryKV();
+    const bike = (id: string, facts: Record<string, string>) => ({ id, name: id, facts, findings: [], added: '2026-12-01', done: {} });
+    kv.set('bike-app/v2', JSON.stringify({
+      version: 2, tools: [], notes: [], noticeSeen: true, textOnly: false,
+      bikes: [
+        bike('old', { 'bike.brand': 'Corvana', 'bike.line': 'Strada', 'bike.model': 'SL 3' }),
+        bike('line-only', { 'bike.brand': 'Corvana', 'bike.line': 'Strada' }),
+        bike('new', { 'bike.brand': 'Corvana', 'bike.model': 'Strada', 'bike.version': 'SL 3' }),
+      ],
+    }));
+    const facts = new Store(kv, demos).garage().map((b) => b.facts);
+    expect(facts).toEqual([
+      { 'bike.brand': 'Corvana', 'bike.model': 'Strada', 'bike.version': 'SL 3' },
+      { 'bike.brand': 'Corvana', 'bike.model': 'Strada' },
+      { 'bike.brand': 'Corvana', 'bike.model': 'Strada', 'bike.version': 'SL 3' },
+    ]);
+  });
 });
 
 describe('complete-bike lookup (stub)', () => {
   it('finds a test bike by brand and model, ignoring case and spaces', () => {
-    expect(lookupBike(demos, { brand: 'corvana', model: 'sl3' })?.id).toBe('road-bike-stand');
-    expect(lookupBike(demos, { brand: 'Corvana', model: 'SL 3', line: 'Strada', year: 2020 })?.id).toBe('road-bike-stand');
+    expect(lookupBike(demos, { brand: 'corvana', model: 'strada' })?.id).toBe('road-bike-stand');
+    expect(lookupBike(demos, { brand: 'Corvana', model: 'Strada', version: 'SL 3', year: 2020 })?.id).toBe('road-bike-stand');
+    expect(lookupBike(demos, { brand: 'brightwater', model: 'city', version: '8' })?.id).toBe('city-derailleur-no-stand');
   });
 
-  it('finds nothing for another year, another series, or without a model', () => {
-    expect(lookupBike(demos, { brand: 'Corvana', model: 'SL 3', year: 2019 })).toBeUndefined();
-    expect(lookupBike(demos, { brand: 'Corvana', model: 'SL 3', line: 'Gravel' })).toBeUndefined();
+  it('finds nothing for another year, another version, or without a model', () => {
+    expect(lookupBike(demos, { brand: 'Corvana', model: 'Strada', year: 2019 })).toBeUndefined();
+    expect(lookupBike(demos, { brand: 'Corvana', model: 'Strada', version: 'SL 5' })).toBeUndefined();
     expect(lookupBike(demos, { brand: 'Corvana' })).toBeUndefined();
+  });
+
+  it('names a bike brand, model, version', () => {
+    expect(bikeTitle({ 'bike.brand': 'Corvana', 'bike.model': 'Strada', 'bike.version': 'SL 3', 'bike.year': 2020 })).toBe('Corvana Strada SL 3');
+    expect(bikeTitle({ 'bike.brand': 'Brightwater', 'bike.model': 'City' })).toBe('Brightwater City');
   });
 });
 

@@ -19,7 +19,7 @@ export interface NodeInfo {
 
 export const NODES: Record<string, NodeInfo> = {
   bike: {},
-  frame: { model_fact: ['bike.brand', 'bike.model', 'bike.line'] },
+  frame: { model_fact: ['bike.brand', 'bike.model', 'bike.version'] },
   fork: {},
   front_wheel: {},
   rear_wheel: {},

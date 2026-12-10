@@ -7,7 +7,8 @@ profile:
   bike_name: "Lindholm E-Tour 5"
   facts:
     bike.brand: "Lindholm"
-    bike.model: "E-Tour 5"
+    bike.model: "E-Tour"
+    bike.version: "5"
     bike.year: 2023
     bike.handlebar: riser
     geometry.wheel_bsd_mm: 622

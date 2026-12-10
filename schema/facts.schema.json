@@ -18,6 +18,53 @@
         "additionalProperties": false
       }
     },
+    "header": {
+      "description": "The facts that say which bike it is (brand, model, version, year, type, e-bike), shown above the bike's tabs. A fact here is in no system.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/factKey" }
+    },
+    "systems": {
+      "description": "The bike as systems (Frame, Gears, Brakes, ...), in display order. Each shows its values and its parts. A fact is in at most one system.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "label": { "$ref": "common.schema.json#/$defs/translated" },
+          "icon": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Icon id. The app draws the icon." },
+          "when": {
+            "description": "Optional: the system is shown only on bikes this matches (E-system: bike.ebike true). A fact not known does not hide it.",
+            "$ref": "common.schema.json#/$defs/condition"
+          },
+          "values": {
+            "description": "Facts shown as the system's values (\"Suspension: Suspension fork\").",
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "common.schema.json#/$defs/factKey" }
+          },
+          "parts": {
+            "description": "The slots: text facts that name the component in that place (\"Rear derailleur: Velox R11\"). content/components.yaml lists components by slot.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fact": { "$ref": "common.schema.json#/$defs/factKey" },
+                "when": {
+                  "description": "Optional: hides the slot when the bike's known values rule it out (no rear shock without full suspension). A fact not known does not hide it.",
+                  "$ref": "common.schema.json#/$defs/condition"
+                }
+              },
+              "required": ["fact"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["id", "label", "icon", "values", "parts"],
+        "additionalProperties": false
+      }
+    },
     "facts": {
       "type": "array",
       "items": {
@@ -89,6 +136,6 @@
       }
     }
   },
-  "required": ["fact_groups", "facts"],
+  "required": ["fact_groups", "header", "systems", "facts"],
   "additionalProperties": false
 }

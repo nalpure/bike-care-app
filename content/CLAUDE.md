@@ -25,6 +25,13 @@ Read first: `docs/architecture/content-model.md` (the words, and how a flow runs
 - **3D on a question** (example `drive.barrel_adjuster`): a fact found by looking may carry the card's 3D fields, checked like a card's. List it after every plain question (rule `questions-3d-last`). `allow_unknown: false` leaves out "I'll check later" (enum and boolean facts; the barrel question offers only its places); help and assistant are then the way on.
 - Every fact has a short `label` for the bike sheet. Its group is the key before the first dot and needs an entry in `fact_groups`. Number facts get `unit`, and `min` and `max` (plausible values, not safety values) or a fixed `values` list.
 
+## Bike models and components
+
+- `models.yaml` and `components.yaml` are fictional sample data (made-up brands and names, marked so in their headers) until a real database exists. Never add a real product.
+- They give only categories and counts (cable or electronic, 11 speeds, rim or disc), never safety values or which parts fit together (rule `catalog-fact`).
+- Keep a model's facts and its components' facts in agreement: a value they give differently stays open (not known) on every bike of that model.
+- A new slot is a text fact listed in one system's `parts` (`facts.yaml`); a component names that slot.
+
 ## Tools
 
 - List a tool on a step only when its text uses it (the build checks the name or a word in its `mentions`). Nothing "just in case".

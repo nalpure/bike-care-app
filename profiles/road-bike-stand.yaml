@@ -7,8 +7,8 @@ profile:
   bike_name: "Corvana Strada SL 3"
   facts:
     bike.brand: "Corvana"
-    bike.line: "Strada"
-    bike.model: "SL 3"
+    bike.model: "Strada"
+    bike.version: "SL 3"
     bike.year: 2020
     bike.handlebar: drop
     bike.colour: "#1f4e79"

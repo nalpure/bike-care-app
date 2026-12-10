@@ -1,0 +1,303 @@
+# Fictional sample bikes for the test build. Not real products; brands and names are made up.
+# A real bike database comes later.
+#
+# A user adds a bike by name: brand, model, version (optional), year. The entry is the source of
+# those four, so its facts never repeat them. `facts` hold what is true in every listed year,
+# `components` the component in each slot (content/components.yaml), `year_changes` what one year
+# does differently, `sizes` the geometry of each frame size as printed on the frame. Keep facts and
+# components in agreement: a value they give differently stays open until a flow asks for it.
+# Only categories and counts, never safety values (see components.yaml).
+#
+# The test bikes in profiles/ are among them: Corvana Strada SL 3 (road-bike-stand; its size "56"
+# is that profile's geometry), Brightwater City 8 (city-derailleur-no-stand), Lindholm E-Tour 5
+# (e-trekking-hub-gear).
+
+models:
+  # ------------------------------------------------------------ Corvana: road and gravel
+  - id: corvana-strada-sl3
+    brand: "Corvana"
+    model: "Strada"
+    version: "SL 3"
+    years: [2019, 2020, 2021, 2022, 2023]
+    note: "2023 moves to 12 speeds, so with the year not known the speeds stay open."
+    facts:
+      bike.category: road_gravel
+      bike.ebike: false
+      bike.handlebar: drop
+      drive.gear_type: derailleur
+      drive.shifting: mechanical
+      frame.suspension: rigid
+      brakes.kind: rim
+      brakes.actuation: cable
+      wheels.tyre_setup: tube
+      wheels.valve: presta
+      geometry.wheel_bsd_mm: 622
+    components:
+      frame.fork_model: corvana-carbon-fork
+      cockpit.handlebar_model: linnet-drop
+      cockpit.stem_model: linnet-stem
+      cockpit.saddle_model: linnet-sport
+      cockpit.seatpost_model: linnet-post
+      drive.shifter_model: velmar-r11-shifter
+      drive.rear_derailleur_model: velmar-r11-rd
+      drive.cassette_model: velmar-r11-cassette
+      drive.chain_model: velmar-r11-chain
+      drive.crankset_model: velmar-r-crankset
+      brakes.caliper_model: brennic-r-caliper
+      wheels.wheelset_model: ostra-road
+      wheels.tyre_model: ostra-swift
+    year_changes:
+      2023:
+        components:
+          drive.shifter_model: velmar-r12-shifter
+          drive.rear_derailleur_model: velmar-r12-rd
+          drive.cassette_model: velmar-r12-cassette
+          drive.chain_model: velmar-r12-chain
+    sizes:
+      "56":
+        geometry.stack_mm: 560
+        geometry.reach_mm: 385
+        geometry.head_tube_mm: 150
+        geometry.seat_tube_mm: 520
+        geometry.top_tube_mm: 550
+        geometry.chainstay_mm: 410
+        geometry.wheelbase_mm: 990
+        geometry.bb_drop_mm: 72
+        geometry.head_angle_deg: 73
+        geometry.seat_angle_deg: 73.5
+
+  - id: corvana-strada-sl5
+    brand: "Corvana"
+    model: "Strada"
+    version: "SL 5"
+    years: [2021, 2022, 2023]
+    facts:
+      bike.category: road_gravel
+      bike.ebike: false
+      bike.handlebar: drop
+      drive.gear_type: derailleur
+      drive.shifting: electronic
+      frame.suspension: rigid
+      brakes.kind: disc
+      brakes.actuation: hydraulic
+      wheels.tyre_setup: tubeless
+      wheels.valve: presta
+      geometry.wheel_bsd_mm: 622
+    components:
+      frame.fork_model: corvana-carbon-fork
+      cockpit.handlebar_model: linnet-drop
+      cockpit.stem_model: linnet-stem
+      cockpit.saddle_model: linnet-sport
+      cockpit.seatpost_model: linnet-post
+      drive.shifter_model: velmar-r12e-shifter
+      drive.rear_derailleur_model: velmar-r12e-rd
+      drive.cassette_model: velmar-r12-cassette
+      drive.chain_model: velmar-r12-chain
+      drive.crankset_model: velmar-r-crankset
+      brakes.caliper_model: brennic-hd2-caliper
+      brakes.rotor_model: brennic-rotor
+      wheels.wheelset_model: ostra-road
+      wheels.tyre_model: ostra-swift
+
+  - id: corvana-terra-2
+    brand: "Corvana"
+    model: "Terra"
+    version: "2"
+    years: [2022, 2023, 2024]
+    facts:
+      bike.category: road_gravel
+      bike.ebike: false
+      bike.handlebar: drop
+      drive.gear_type: derailleur
+      drive.shifting: mechanical
+      frame.suspension: rigid
+      brakes.kind: disc
+      brakes.actuation: cable
+      wheels.tyre_setup: tubeless
+      wheels.valve: presta
+      geometry.wheel_bsd_mm: 622
+    components:
+      frame.fork_model: corvana-carbon-fork
+      cockpit.handlebar_model: linnet-drop
+      cockpit.stem_model: linnet-stem
+      cockpit.saddle_model: linnet-sport
+      cockpit.seatpost_model: linnet-post
+      drive.shifter_model: velmar-g10-shifter
+      drive.rear_derailleur_model: velmar-g10-rd
+      drive.cassette_model: velmar-g10-cassette
+      drive.chain_model: velmar-g10-chain
+      drive.crankset_model: velmar-g-crankset
+      brakes.caliper_model: brennic-md-caliper
+      brakes.rotor_model: brennic-rotor
+      wheels.wheelset_model: ostra-gravel
+      wheels.tyre_model: ostra-grit
+
+  # ------------------------------------------------------------ Brightwater: city and trekking
+  - id: brightwater-city-8
+    brand: "Brightwater"
+    model: "City"
+    version: "8"
+    years: [2020, 2021, 2022]
+    note: "A derailleur despite being a city bike."
+    facts:
+      bike.category: trekking_city
+      bike.ebike: false
+      bike.handlebar: flat
+      drive.gear_type: derailleur
+      drive.shifting: mechanical
+      frame.suspension: rigid
+      brakes.kind: rim
+      brakes.actuation: cable
+      wheels.tyre_setup: tube
+      wheels.valve: dunlop
+      geometry.wheel_bsd_mm: 622
+    components:
+      frame.fork_model: brightwater-steel-fork
+      cockpit.handlebar_model: linnet-flat
+      cockpit.stem_model: linnet-stem
+      cockpit.saddle_model: linnet-comfort
+      cockpit.seatpost_model: linnet-post
+      drive.shifter_model: velmar-t8-shifter
+      drive.rear_derailleur_model: velmar-t8-rd
+      drive.cassette_model: velmar-t8-cassette
+      drive.chain_model: velmar-t8-chain
+      drive.crankset_model: velmar-t-crankset
+      brakes.lever_model: brennic-v-lever
+      brakes.caliper_model: brennic-v-caliper
+      wheels.wheelset_model: ostra-city
+      wheels.tyre_model: ostra-urban
+
+  - id: brightwater-city-3
+    brand: "Brightwater"
+    model: "City"
+    version: "3"
+    years: [2021, 2022, 2023]
+    facts:
+      bike.category: trekking_city
+      bike.ebike: false
+      bike.handlebar: flat
+      drive.gear_type: hub_gear
+      frame.suspension: rigid
+      brakes.kind: rim
+      brakes.actuation: cable
+      wheels.tyre_setup: tube
+      wheels.valve: dunlop
+      geometry.wheel_bsd_mm: 622
+    components:
+      frame.fork_model: brightwater-steel-fork
+      cockpit.handlebar_model: linnet-flat
+      cockpit.stem_model: linnet-stem
+      cockpit.saddle_model: linnet-comfort
+      cockpit.seatpost_model: linnet-post
+      drive.shifter_model: hollin-3-shifter
+      drive.hub_gear_model: hollin-3-hub
+      drive.chain_model: hollin-chain
+      drive.crankset_model: velmar-t-crankset
+      brakes.lever_model: brennic-v-lever
+      brakes.caliper_model: brennic-v-caliper
+      wheels.wheelset_model: ostra-city
+      wheels.tyre_model: ostra-urban
+
+  - id: brightwater-tour-comfort
+    brand: "Brightwater"
+    model: "Tour Comfort"
+    years: [2022, 2023, 2024]
+    facts:
+      bike.category: trekking_city
+      bike.ebike: false
+      bike.handlebar: riser
+      drive.gear_type: derailleur
+      drive.shifting: mechanical
+      frame.suspension: front
+      brakes.kind: disc
+      brakes.actuation: hydraulic
+      wheels.tyre_setup: tube
+      wheels.valve: schrader
+      geometry.wheel_bsd_mm: 584
+    components:
+      frame.fork_model: halden-t40
+      cockpit.handlebar_model: linnet-riser
+      cockpit.stem_model: linnet-stem
+      cockpit.saddle_model: linnet-comfort
+      cockpit.seatpost_model: linnet-post
+      drive.shifter_model: velmar-t9-shifter
+      drive.rear_derailleur_model: velmar-t9-rd
+      drive.cassette_model: velmar-t9-cassette
+      drive.chain_model: velmar-t9-chain
+      drive.crankset_model: velmar-t-crankset
+      brakes.lever_model: brennic-hd2-lever
+      brakes.caliper_model: brennic-hd2-caliper
+      brakes.rotor_model: brennic-rotor
+      wheels.wheelset_model: ostra-tour
+      wheels.tyre_model: ostra-trek
+
+  # ------------------------------------------------------------ Lindholm: e-trekking
+  - id: lindholm-e-tour-5
+    brand: "Lindholm"
+    model: "E-Tour"
+    version: "5"
+    years: [2022, 2023, 2024]
+    facts:
+      bike.category: trekking_city
+      bike.ebike: true
+      bike.handlebar: riser
+      drive.gear_type: hub_gear
+      frame.suspension: front
+      brakes.kind: disc
+      brakes.actuation: hydraulic
+      wheels.tyre_setup: tube
+      wheels.valve: schrader
+      geometry.wheel_bsd_mm: 622
+      esystem.motor: mid
+    components:
+      frame.fork_model: halden-t40
+      cockpit.handlebar_model: linnet-riser
+      cockpit.stem_model: linnet-stem
+      cockpit.saddle_model: linnet-comfort
+      cockpit.seatpost_model: linnet-post
+      drive.shifter_model: hollin-5-shifter
+      drive.hub_gear_model: hollin-5-hub
+      drive.chain_model: hollin-chain
+      brakes.lever_model: brennic-hd2-lever
+      brakes.caliper_model: brennic-hd2-caliper
+      brakes.rotor_model: brennic-rotor
+      wheels.wheelset_model: ostra-city
+      wheels.tyre_model: ostra-urban
+      esystem.motor_model: voltaro-m1
+      esystem.battery_model: voltaro-pack
+      esystem.display_model: voltaro-view
+
+  - id: lindholm-e-tour-7
+    brand: "Lindholm"
+    model: "E-Tour"
+    version: "7"
+    years: [2023, 2024]
+    facts:
+      bike.category: trekking_city
+      bike.ebike: true
+      bike.handlebar: riser
+      drive.gear_type: hub_gear
+      frame.suspension: front
+      brakes.kind: disc
+      brakes.actuation: hydraulic
+      wheels.tyre_setup: tube
+      wheels.valve: schrader
+      geometry.wheel_bsd_mm: 622
+      esystem.motor: mid
+    components:
+      frame.fork_model: halden-t40
+      cockpit.handlebar_model: linnet-riser
+      cockpit.stem_model: linnet-stem
+      cockpit.saddle_model: linnet-comfort
+      cockpit.seatpost_model: linnet-post
+      drive.shifter_model: hollin-8-shifter
+      drive.hub_gear_model: hollin-8-hub
+      drive.chain_model: hollin-chain
+      brakes.lever_model: brennic-hd4-lever
+      brakes.caliper_model: brennic-hd4-caliper
+      brakes.rotor_model: brennic-rotor
+      wheels.wheelset_model: ostra-city
+      wheels.tyre_model: ostra-urban
+      esystem.motor_model: voltaro-m2
+      esystem.battery_model: voltaro-pack
+      esystem.display_model: voltaro-view

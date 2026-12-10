@@ -1,7 +1,10 @@
 // The player resolves flows from the bundle the check builds in memory with the shared resolver (core/resolve.ts).
 // These tests make sure that gives exactly what the build tool expanded from the YAML files.
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import YAML from 'yaml';
 import { decide, UNKNOWN, type Value } from '../../core/conditions.js';
 import { enumerate, resolveDiagnosis, resolveTutorial } from '../lib/expand.js';
 import * as R from '../../core/resolve.js';
@@ -35,6 +38,15 @@ describe('shared resolver on the written bundle', () => {
       expect(b.facts['bike.brand'], b.id).toBeTruthy();
       for (const k of Object.keys(b.facts)) expect(ix.facts.has(k), k).toBe(true);
     }
+  });
+
+  it('carries the header, the systems, the bike models and the components as written in the YAML', () => {
+    const yaml = (rel: string) => YAML.parse(readFileSync(join(REPO, rel), 'utf8'), { version: '1.2' });
+    const facts = yaml('content/facts.yaml');
+    expect(bundle.header).toEqual(facts.header);
+    expect(bundle.systems).toEqual(facts.systems);
+    expect(bundle.models).toEqual(yaml('content/models.yaml').models);
+    expect(bundle.components).toEqual(yaml('content/components.yaml').components);
   });
 
   it('carries the 3D part texts for the app: one entry per node, both languages', () => {

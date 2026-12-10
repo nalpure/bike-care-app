@@ -10,6 +10,10 @@ The words content, the build tool and the app share, and how a flow runs. Every 
 | procedure | a shared run of cards, one implementation per fact or tool | `content/procedures.yaml` |
 | run choice | asked fresh in every run, never stored (`choice.hold_bike`) | `content/choices.yaml` |
 | tool, tool set, part | what the user needs; tools are owned, parts are bought | `content/tools.yaml` |
+| system | a section of the bike (Frame, Gears, Brakes, ...) with its values and its slots | `content/facts.yaml` (`systems`) |
+| slot | a place on the bike that holds a component: a text fact in a system's parts (`drive.rear_derailleur_model`); screens may call it a part | `content/facts.yaml` |
+| component | what sits in a slot, with the facts it implies (categories and counts only); fictional sample data | `content/components.yaml` |
+| bike model | a bike a user can add by name (brand, model, version, year), with its facts and components; fictional sample data | `content/models.yaml` |
 | state label | anything to undo before riding: what is apart, or a bike in a stand, hung or upside down (`sets`, `clears`, `forbidden_while`); its optional `scene` is its 3D look | `content/states.yaml` |
 | job | one fix: covers, shop route, service, and maybe a tutorial | `content/jobs/<job>.yaml` |
 | flow | a diagnosis, the routine check, or a tutorial (a job's `flow`) | `content/diagnoses/`, `content/checks/`, `content/jobs/` |
