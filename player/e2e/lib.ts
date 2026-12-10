@@ -225,9 +225,7 @@ export async function swipe(page: Page, from: [number, number], to: [number, num
 export async function openTutorialCard(page: Page): Promise<string> {
   const { Content } = await import('../../core/content.js');
   const { walkProfile, worldOf } = await import('../test/helpers.js');
-  const { encodeLink } = await import('../../core/link.js');
-  const bundle = JSON.parse(CHECK.bundle!);
-  const c = new Content(bundle);
+  const c = new Content(JSON.parse(CHECK.bundle!));
   const p = YAML.parse(readFileSync(join(REPO, 'profiles/road-bike-stand.yaml'), 'utf8')).profile;
   let rec: any;
   let want = '';
@@ -238,12 +236,32 @@ export async function openTutorialCard(page: Page): Promise<string> {
     want = `journey:card:${s.card.id}`;
   }, worldOf(p));
   if (!rec) throw new Error('the profile journey has no tutorial card with problem answers');
+  await openRecording(page, rec);
+  return want;
+}
+
+/**
+ * Opens a journey by its link: `act` drives a fresh journey from `world` and `start` (plain JSON, as `core/journey.ts`
+ * takes them) to the screen wanted. Returns that screen's view name.
+ */
+export async function openJourney(page: Page, world: any, start: any, act: (j: any) => void): Promise<string> {
+  const { Content } = await import('../../core/content.js');
+  const { Journey } = await import('../../core/journey.js');
+  const j = new Journey(new Content(JSON.parse(CHECK.bundle!)), world, start);
+  act(j);
+  const s = j.screen();
+  await openRecording(page, j.recording());
+  return `journey:${s.kind}:${s.kind === 'card' ? s.card.id : s.kind === 'question' ? s.key : ''}`;
+}
+
+/** Opens a recording by its link, on an empty garage with the notice seen. */
+async function openRecording(page: Page, rec: any): Promise<void> {
+  const { encodeLink } = await import('../../core/link.js');
   await page.goto(URL);
   await page.evaluate(() => localStorage.setItem('bike-app/v2', JSON.stringify({ version: 2, bikes: [], tools: [], notes: [], noticeSeen: true, textOnly: false })));
   await page.goto('about:blank');
-  await page.goto(encodeLink(URL, rec, bundle.content_hash));
+  await page.goto(encodeLink(URL, rec, JSON.parse(CHECK.bundle!).content_hash));
   await page.waitForFunction(() => !!(window as any).__app);
-  return want;
 }
 
 /** A crash's first line, where in the journey files it happened, and Playwright's call log (what it waited for). */
