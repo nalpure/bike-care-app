@@ -116,8 +116,8 @@ export function renderPick(app: App, v: PickView): HTMLElement {
       h('h1.h2q', 'Which bike is it?'),
       h('p.lead', 'As written on the frame or the receipt.'),
       field('brand', 'bike.brand', 'Brand', 'e.g. Corvana'),
-      field('model', 'bike.model', 'Model', 'e.g. SL 3'),
-      field('line', 'bike.line', 'Series', 'If there is one'),
+      field('model', 'bike.model', 'Model', 'e.g. Strada'),
+      field('version', 'bike.version', 'Version', 'If there is one, e.g. SL 3'),
       field('year', 'bike.year', 'Model year', 'e.g. 2021', 'number'),
       step.error ? h('div.note.bad', { role: 'alert', 'data-test': 'form-error' }, step.error) : null,
     ], [h('button.btn.primary.wide', { 'data-test': 'lookup', onclick: submit }, 'Look it up')]);

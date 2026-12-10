@@ -7,16 +7,16 @@ import type { DemoBike } from './store.js';
 export interface BikeForm {
   brand?: string;
   model?: string;
-  line?: string;
+  version?: string;
   year?: number;
 }
 
-/** The form as facts (bike.brand, bike.model, bike.line, bike.year), leaving out empty fields. */
+/** The form as facts (bike.brand, bike.model, bike.version, bike.year), leaving out empty fields. */
 export function formFacts(f: BikeForm): Record<string, Value> {
   const out: Record<string, Value> = {};
   if (f.brand?.trim()) out['bike.brand'] = f.brand.trim();
   if (f.model?.trim()) out['bike.model'] = f.model.trim();
-  if (f.line?.trim()) out['bike.line'] = f.line.trim();
+  if (f.version?.trim()) out['bike.version'] = f.version.trim();
   if (f.year !== undefined && Number.isFinite(f.year)) out['bike.year'] = f.year;
   return out;
 }
@@ -25,7 +25,7 @@ const norm = (v: unknown) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g
 
 /**
  * Stub of the complete-bike lookup: matches the form against the
- * bundle's test bikes. Brand and model must match (case and spaces ignored); series and year
+ * bundle's test bikes. Brand and model must match (case and spaces ignored); version and year
  * must match too when both the form and the bike have them. The real app searches a database,
  * then the web.
  */
@@ -34,15 +34,15 @@ export function lookupBike(demos: DemoBike[], f: BikeForm): DemoBike | undefined
   return demos.find((d) => {
     const x = d.facts;
     if (norm(x['bike.brand']) !== norm(f.brand) || norm(x['bike.model']) !== norm(f.model)) return false;
-    if (f.line?.trim() && x['bike.line'] !== undefined && norm(x['bike.line']) !== norm(f.line)) return false;
+    if (f.version?.trim() && x['bike.version'] !== undefined && norm(x['bike.version']) !== norm(f.version)) return false;
     if (f.year !== undefined && x['bike.year'] !== undefined && Number(x['bike.year']) !== f.year) return false;
     return true;
   });
 }
 
-/** A name from brand, series and model, e.g. "Corvana Strada SL 3"; empty when none is known. */
+/** A name from brand, model and version, e.g. "Corvana Strada SL 3"; empty when none is known. */
 export function bikeTitle(facts: Record<string, Value>): string {
-  return ['bike.brand', 'bike.line', 'bike.model'].map((k) => facts[k]).filter((v) => v !== undefined && String(v).trim()).join(' ');
+  return ['bike.brand', 'bike.model', 'bike.version'].map((k) => facts[k]).filter((v) => v !== undefined && String(v).trim()).join(' ');
 }
 
 /** Why a number does not fit the fact's min, max or fixed values; null when it fits. */

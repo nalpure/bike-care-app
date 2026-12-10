@@ -169,11 +169,11 @@ facts:
     safety: false
     note: "Detail fact. Entered in the garage."
 
-  - key: bike.line
-    label: { en: "Series", de: "Serie" }
+  - key: bike.version
+    label: { en: "Version", de: "Version" }
     type: text
     safety: false
-    note: "Detail fact: the model line or series some brands name between brand and model. Entered in the garage."
+    note: "Detail fact: the version some brands name after the model (\"SL 3\" in \"Corvana Strada SL 3\"). Entered in the garage."
 
   - key: bike.year
     label: { en: "Model year", de: "Modelljahr" }
