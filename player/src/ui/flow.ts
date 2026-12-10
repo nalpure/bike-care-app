@@ -254,7 +254,7 @@ function renderKeep(app: App, j: Journey, s: Extract<Screen, { kind: 'keep' }>):
 function renderMadeFor(app: App, s: Extract<Screen, { kind: 'made-for' }>): HTMLElement {
   return screenWith(top(app, app.bikeName, 'Before you start'), [
     h('h1.h2q', 'Made for your bike'),
-    h('p.lead', `These steps are picked for ${s.bike ? `your ${s.bike}` : 'your bike'}, from what we know about it:`),
+    h('p.lead', `These steps are picked for ${s.bike || 'your bike'}, from what we know about it:`),
     h('ul.list.madefor', { 'data-test': 'made-for-lines' }, s.lines.map((l) => h('li',
       h('div.li', { 'data-test': `made-${l.key}` },
         h('span.tx', h('b', `${l.label}: ${l.answer}`), h('span', l.from)),

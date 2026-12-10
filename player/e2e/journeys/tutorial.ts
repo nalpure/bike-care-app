@@ -128,7 +128,7 @@ async function madeFor(browser: Browser): Promise<Result> {
     expect(want === 'journey:made-for:', `the journey is not on "Made for your bike" (${want})`);
     expect(await view(page) === want, `the link did not open "Made for your bike" (${await view(page)})`);
     const lead = (await page.locator('.scroll .lead').innerText()).trim();
-    expect(lead === 'These steps are picked for your My Strada, from what we know about it:', `the lead reads "${lead}"`);
+    expect(lead === 'These steps are picked for My Strada, from what we know about it:', `the lead reads "${lead}"`);
     const gears = (await row('drive.gear_type').innerText()).replace(/\s+/g, ' ');
     expect(gears.includes('Gears: Chain and derailleur') && gears.includes('From the Corvana Strada SL 3 spec'), `the gear type row reads "${gears}"`);
     const barrel = (await row('drive.barrel_adjuster').innerText()).replace(/\s+/g, ' ');

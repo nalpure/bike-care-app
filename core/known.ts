@@ -159,14 +159,15 @@ export function dayText(date: string, today: string): string {
 
 /**
  * Where a known value came from, as one line: what the user told comes first, then the bike model (its components
- * came with it), then the components by name. "You said so in <flow>, 3 Dec", "You typed it" (in the garage),
- * "You told us earlier" (stored before sources were kept), "From the <model> spec", "From your <name> and <name>".
+ * came with it), then the components by name. "You said so in "<flow>", 3 Dec", "You set it here" (in the garage:
+ * typed, tapped or picked), "You told us earlier" (stored before sources were kept), "From the <model> spec",
+ * "From your <name> and <name>". The garage and "Made for your bike" both use this one wording.
  */
 export function sourceLine(from: Source[], names: SourceNames, today: string): string {
   const told = from.find((s) => s.kind === 'told');
   if (told?.kind === 'told') {
-    if (told.flow) return `You said so in ${names.flow(told.flow)}${told.date ? `, ${dayText(told.date, today)}` : ''}`;
-    return told.date ? 'You typed it' : 'You told us earlier';
+    if (told.flow) return `You said so in "${names.flow(told.flow)}"${told.date ? `, ${dayText(told.date, today)}` : ''}`;
+    return told.date ? 'You set it here' : 'You told us earlier';
   }
   const model = from.find((s) => s.kind === 'model');
   if (model?.kind === 'model') return `From the ${names.model(model.model)} spec`;

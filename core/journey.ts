@@ -14,7 +14,7 @@ import {
 } from './resolve.js';
 import type { Bundle, Content, Scene } from './content.js';
 import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult, type Told } from './garage.js';
-import { disagreement, knownBike, lostParts, modelName, sourceLine, type CatalogData, type Known, type SourceNames } from './known.js';
+import { disagreement, knownBike, lostParts, sourceLine, type CatalogData, type Known, type SourceNames } from './known.js';
 
 // ---------------------------------------------------------------- session
 
@@ -734,22 +734,9 @@ export class Journey {
     return { kind: 'question', key, fact: f, n: asked + 1, canBack: this.canBack, ...(stage ? { stage } : {}), ...(disagree ? { disagree } : {}) };
   }
 
-  /** The names the wording of sources needs (`sourceLine`, `disagreement`), from the bundle. */
+  /** The names the wording of sources needs (`sourceLine`, `disagreement`); the garage uses the same. */
   private names(): SourceNames {
-    const data = this.c.bundle as Bundle & CatalogData;
-    return {
-      model: (id) => {
-        const m = data.models?.find((x) => x.id === id);
-        return m ? modelName(m) : id;
-      },
-      component: (id) => data.components?.find((x) => x.id === id)?.name ?? id,
-      slot: (key) => (this.c.t(this.c.fact(key)?.label) || key).toLowerCase(),
-      flow: (id) => {
-        const t = this.c.ix.tutorials.get(id);
-        if (t) return this.c.jobTitle(t.job ?? id);
-        return this.c.ix.diagnoses.get(id)?.symptom ?? this.c.ix.checks.get(id)?.title ?? this.c.job(id)?.title ?? id;
-      },
-    };
+    return this.c.sourceNames();
   }
 
   /** A fact asked with the 3D view: it has any of focus, show, view, animation. */
