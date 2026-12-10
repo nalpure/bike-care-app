@@ -55,7 +55,107 @@ export interface CatalogData {
 
 export type KnownInput = { facts: Record<string, Value>; from?: Record<string, Told>; spec?: Bike['spec'] };
 
-export function knownBike(_data: CatalogData, _bike: KnownInput): Known {
-  void UNKNOWN;
-  return { values: {}, from: {}, open: {} };
+/**
+ * The verdict on a bike. A told fact wins outright; a told 'unknown' is ignored, except in a slot, where it
+ * means "the component here is not known" and drops the model's component. The model gives brand, model,
+ * version, year, its facts with the year's changes (no year: only what every listed year shares) and the size's
+ * geometry. A told name in a slot replaces the model's component there, and counts as the slot's component when
+ * it matches its name (case, spaces and punctuation ignored). Every source, the model and each component, is
+ * evidence: a key not told is known when all evidence agrees, and open when it differs.
+ */
+export function knownBike(data: CatalogData, bike: KnownInput): Known {
+  const comps = new Map((data.components ?? []).map((c) => [c.id, c]));
+  const slots = slotFacts(data);
+  const told: Record<string, Value> = {};
+  /** slot -> component id, and whether the user named it */
+  const inSlot = new Map<string, { id: string; told: boolean }>();
+  const evidence = new Map<string, Array<{ value: Value; source: Source }>>();
+  const give = (key: string, value: Value, source: Source) => {
+    if (!evidence.has(key)) evidence.set(key, []);
+    evidence.get(key)!.push({ value, source });
+  };
+
+  const spec = bike.spec;
+  const m = spec && (data.models ?? []).find((x) => x.id === spec.model);
+  const modelSrc: Source | undefined = m && { kind: 'model', model: m.id, ...(spec.year !== undefined ? { year: spec.year } : {}) };
+  if (m && modelSrc) {
+    give('bike.brand', m.brand, modelSrc);
+    give('bike.model', m.model, modelSrc);
+    if (m.version) give('bike.version', m.version, modelSrc);
+    if (spec.year !== undefined) give('bike.year', spec.year, modelSrc);
+    const { facts, components } = spec.year !== undefined ? ofYear(m, spec.year) : sameEveryYear(m);
+    for (const [k, v] of Object.entries(facts)) give(k, v, modelSrc);
+    for (const [slot, id] of Object.entries(components)) inSlot.set(slot, { id, told: false });
+    const size = spec.size !== undefined ? m.sizes?.[spec.size] : undefined;
+    for (const [k, v] of Object.entries(size ?? {})) give(k, v, { ...modelSrc, size: spec.size });
+  }
+
+  for (const [k, v] of Object.entries(bike.facts)) {
+    const unknown = String(v) === UNKNOWN;
+    if (!unknown) told[k] = v;
+    if (!slots.has(k)) continue;
+    // a told name, or 'unknown', in a slot replaces the model's component there
+    inSlot.delete(k);
+    const named = unknown ? undefined : (data.components ?? []).find((c) => c.slot === k && norm(c.name) === norm(String(v)));
+    if (named) inSlot.set(k, { id: named.id, told: true });
+  }
+
+  for (const [slot, { id, told: byUser }] of inSlot) {
+    const c = comps.get(id);
+    if (!c) continue;
+    const src: Source = { kind: 'component', slot, component: c.id };
+    if (!byUser && modelSrc) give(slot, c.name, modelSrc);
+    give(slot, c.name, src);
+    for (const [k, v] of Object.entries(c.facts ?? {})) give(k, v, src);
+  }
+
+  const out: Known = { values: {}, from: {}, open: {} };
+  for (const [k, v] of Object.entries(told)) {
+    out.values[k] = v;
+    const t = bike.from?.[k];
+    out.from[k] = [{ kind: 'told', ...(t?.date ? { date: t.date } : {}), ...(t?.flow ? { flow: t.flow } : {}) }];
+    const c = inSlot.get(k);
+    if (c?.told) out.from[k].push({ kind: 'component', slot: k, component: c.id });
+  }
+  for (const [k, list] of evidence) {
+    if (k in told) continue;
+    const groups: Array<{ value: Value; from: Source[] }> = [];
+    for (const { value, source } of list) {
+      const g = groups.find((x) => String(x.value) === String(value));
+      if (g) g.from.push(source);
+      else groups.push({ value, from: [source] });
+    }
+    if (groups.length === 1) {
+      out.values[k] = groups[0].value;
+      out.from[k] = groups[0].from;
+    } else {
+      out.open[k] = groups;
+    }
+  }
+  return out;
+}
+
+/** A name as compared with a component's: lower case, letters and digits only ("VELOX r-12" = "Velox R12"). */
+const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+/** Facts that name a component: the parts of every system, and every slot a model or component uses. */
+function slotFacts(data: CatalogData): Set<string> {
+  const out = new Set<string>();
+  for (const s of data.systems ?? []) for (const p of s.parts ?? []) out.add(p.fact);
+  for (const m of data.models ?? []) for (const k of Object.keys(m.components ?? {})) out.add(k);
+  for (const c of data.components ?? []) out.add(c.slot);
+  return out;
+}
+
+function ofYear(m: ModelEntry, year: number): { facts: Record<string, Value>; components: Record<string, string> } {
+  const ch = m.year_changes?.[String(year)];
+  return { facts: { ...m.facts, ...ch?.facts }, components: { ...m.components, ...ch?.components } };
+}
+
+/** The model's facts and components that are the same in every listed year. */
+function sameEveryYear(m: ModelEntry): { facts: Record<string, Value>; components: Record<string, string> } {
+  const all = m.years.length ? m.years.map((y) => ofYear(m, y)) : [ofYear(m, NaN)];
+  const shared = <T>(pick: (x: (typeof all)[number]) => Record<string, T>): Record<string, T> =>
+    Object.fromEntries(Object.entries(pick(all[0])).filter(([k, v]) => all.every((x) => k in pick(x) && String(pick(x)[k]) === String(v))));
+  return { facts: shared((x) => x.facts), components: shared((x) => x.components) };
 }
