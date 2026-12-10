@@ -2,6 +2,7 @@
 // app, and the helpers that drive the page.
 
 import { readFileSync } from 'node:fs';
+import { createServer, type AddressInfo } from 'node:net';
 import { join, resolve } from 'node:path';
 import { runCheck } from '../../tools/lib/run.js';
 import type { Browser, Page } from 'playwright';
@@ -15,8 +16,13 @@ const bi = process.argv.indexOf('--browser');
 /** The browser the tests run in: `--browser webkit`, else chromium. */
 export const BROWSER = bi >= 0 ? process.argv[bi + 1] ?? '' : 'chromium';
 export const SHOTS = join(REPO, BROWSER === 'webkit' ? 'scratch/shots/e2e-webkit' : 'scratch/shots/e2e');
-/** E2E_PORT: another port, when agents in other worktrees run their browser tests at the same time */
-export const PORT = Number(process.env.E2E_PORT ?? 4179);
+/** A free port, so test runs in several worktrees at once do not meet on one server; E2E_PORT picks one by hand. */
+export const PORT = process.env.E2E_PORT ? Number(process.env.E2E_PORT) : await new Promise<number>((done, fail) => {
+  const s = createServer().once('error', fail).listen(0, () => {
+    const { port } = s.address() as AddressInfo;
+    s.close(() => done(port));
+  });
+});
 export const URL = `http://localhost:${PORT}/`;
 
 export interface Result { id: string; ending: string; expected: string; error?: string }
