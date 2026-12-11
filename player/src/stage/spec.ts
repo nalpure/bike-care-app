@@ -71,8 +71,9 @@ export interface BikeSpec {
   seatD: V2;
   saddleH: V2;
   saddleRest: V2;
-  /** the stem, bar and grips as one rigid piece: library space -> bike space (see cockpitXf), and the spacers under the stem */
+  /** the stem: library space -> bike space (see cockpitXf); the flat bar, its grips and what sits on them (barXf); the spacers under the stem */
   xf: Xf;
+  barXf: Xf;
   spacer: number;
   /** handlebar clamp (the stem's), right shifter, highest point of the bar (the bike rests on it upside down) */
   C: V2;
@@ -96,6 +97,48 @@ export function cockpitXf(HT: V2, ha: number, spacer: number): Xf {
   const tx = HT[0] - Math.cos(ha) * spacer - (c * foot[0] - s * foot[1]);
   const ty = HT[1] + Math.sin(ha) * spacer - (s * foot[0] + c * foot[1]);
   return { c, s, tx, ty };
+}
+
+/**
+ * How far the library's flat bar is turned in the stem's clamp (radians, about z, positive turns forward into up and back).
+ * The source model holds its grips forward and up of the clamp; turned by this they sit backwards and up, as on most
+ * bikes: mirrored front to back, then 10 deg less, so they point a little more up. Drawing data.
+ */
+const BAR_ROLL = (() => {
+  const gx = (M.grip.axisIn[0] + M.grip.axisOut[0]) / 2 - M.stem.clamp[0];
+  const gy = (M.grip.axisIn[1] + M.grip.axisOut[1]) / 2 - M.stem.clamp[1];
+  return Math.PI - 2 * Math.atan2(gy, gx) - 10 * DEG;
+})();
+
+/** The flat bar, its grips, levers and shifter: library space -> bike space, the stem's xf after BAR_ROLL about the clamp. */
+export function barXf(xf: Xf): Xf {
+  const r = Math.atan2(xf.s, xf.c) + BAR_ROLL;
+  const [cx, cy] = M.stem.clamp;
+  const c = Math.cos(BAR_ROLL);
+  const s = Math.sin(BAR_ROLL);
+  // the clamp stays put: p -> xf(roll(p - clamp) + clamp), so the shift is xf of (clamp - roll(clamp))
+  const [tx, ty] = xfPt(xf, [cx - (c * cx - s * cy), cy - (s * cx + c * cy)]);
+  return { c: Math.cos(r), s: Math.sin(r), tx, ty };
+}
+
+/**
+ * The drive-side grip, drawn as a plain cylinder (the other is its mirror in z): its axis from the inner end `a` to the
+ * outer end `b`, measured on the library grip and placed by the bar's `bx`, and its radius, the library grip's at its
+ * highest point. Drawing data.
+ */
+export function gripAxis(bx: Xf): { a: V3; b: V3; r: number } {
+  const { axisIn, axisOut, gripIn, gripOut, rest } = M.grip;
+  const t = (rest[2] - gripIn) / (gripOut - gripIn);
+  const r = Math.hypot(rest[0] - (axisIn[0] + (axisOut[0] - axisIn[0]) * t), rest[1] - (axisIn[1] + (axisOut[1] - axisIn[1]) * t));
+  return { a: [...xfPt(bx, axisIn), gripIn], b: [...xfPt(bx, axisOut), gripOut], r };
+}
+
+/** The highest point of the grip's cylinder (x, y): its rest when the bike is flipped, on the rim of its higher end. */
+function gripTop(bx: Xf): V2 {
+  const { a, b, r } = gripAxis(bx);
+  const top = a[1] > b[1] ? a : b;
+  const dy = (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  return [top[0], top[1] + r * Math.sqrt(1 - dy * dy)];
 }
 
 /**
@@ -337,11 +380,12 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   // draw their own bar and levers.
   const spacer = bar === 'riser' ? 0.04 : 0;
   const xf = cockpitXf(HT, ha, spacer);
+  const bx = barXf(xf);
   const C: V2 = xfPt(xf, M.stem.clamp);
   // right shifter: the hood of a drop bar, or the trigger pod under a flat or riser bar (just below the bar)
-  const shift = xfPt(xf, M.shifter.at);
+  const shift = xfPt(bx, M.shifter.at);
   const S: V3 = bar === 'drop' ? [C[0] + 0.165, C[1] + 0.012, 0.21] : [shift[0], shift[1] - 0.05, M.shifter.z];
-  const barTop: V2 = bar === 'drop' ? [C[0] + 0.19, C[1] + 0.058] : xfPt(xf, M.grip.rest);
+  const barTop: V2 = bar === 'drop' ? [C[0] + 0.19, C[1] + 0.058] : gripTop(bx);
   const chainW = chainMm / 500;
   return {
     kind, bar, gears, colour,
@@ -360,7 +404,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
     zDrop: zs[0] + 0.0245,
     ST, HT, HB,
     seatD, saddleH, saddleRest,
-    xf, spacer,
+    xf, barXf: bx, spacer,
     C, S, barTop,
   };
 }

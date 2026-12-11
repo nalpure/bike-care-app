@@ -34,11 +34,21 @@ export function nearestSprocket(B: BikeSpec, z: number): number {
 /** mm to scene units (1 unit = 0.5 m). */
 const mm = (v: number) => v / 500;
 /**
+ * The turn (rad, about the bottom bracket) that puts the library crank's arms level at crank angle 0, the drive-side arm
+ * forward: the arms, the spider with the chainring's tabs, and the pedals' axles are turned by it. The chainring's teeth
+ * are not (they follow the chain, layChain). A function, so it is read after the module's imports are ready.
+ */
+function crankRest(): number {
+  return -Math.atan2(M.crank.pedalDrive[1], M.crank.pedalDrive[0]);
+}
+/** A point (x, y) turned by `a` about the origin. */
+const turn2 = (p: ArrayLike<number>, a: number): [number, number] => [Math.cos(a) * p[0] - Math.sin(a) * p[1], Math.sin(a) * p[0] + Math.cos(a) * p[1]];
+/**
  * The chainring is bolted to the library crank's spider: 5 tabs on the 5 arms (the first on the first arm), on a circle
  * 4 mm inside the arms' ends. Its back face lies on the spider's outer face (spec.ts: chain line). One look for every
  * tooth count; the bolt circle is a drawing value, not a fact about any chainring.
  */
-const TAB0 = M.crank.armAngles[0];
+const TAB0 = M.crank.armAngles[0] + crankRest();
 const BOLT_R = M.crank.spiderR - mm(4);
 /** Links beyond the longest taut length that the chain may have: room for the sag (layChain rounds to the taut length). */
 const SLACK_LINKS = 1;
@@ -54,18 +64,21 @@ export function buildCrankset(m: BikeModel): void {
   m.add('chainring', chainringGeo(B.chainring, RING_T, 5, BOLT_R, TAB0), [0, 0, zc], null, { flat: true });
   m.anchor('chainring', m.bike, [0, bby + B.rc + 0.01, zc]);
   m.part('crank', m.crankset);
-  // The library's crank arms (the spider without its ring), the spindle between them, and the pedals: each pedal
-  // hangs on its arm's end, so setCrank turns it back by the crank's angle and it stays level.
-  m.add('crank', libGeo('crank_arms'));
+  // The library's crank arms (the spider without its ring), turned level (crankRest), the spindle between them, and the
+  // pedals: each pedal hangs on its arm's end, so setCrank turns it back by the crank's angle and it stays level; in its
+  // hanger it is turned back about its axle by its measured tilt, so it lies flat.
+  const rest = crankRest();
+  m.add('crank', libGeo('crank_arms'), null, [0, 0, rest]);
   m.add('crank', new T.CylinderGeometry(0.02, 0.02, 0.178, 10), null, [HP, 0, 0]);
-  for (const [lib, axle] of [['pedal_drive', M.crank.pedalDrive], ['pedal_nondrive', M.crank.pedalNon]] as const) {
+  const pedals = [['pedal_drive', M.crank.pedalDrive, M.crank.pedalTilt[0]], ['pedal_nondrive', M.crank.pedalNon, M.crank.pedalTilt[1]]] as const;
+  for (const [lib, axle, tilt] of pedals) {
     const hang = new T.Group();
-    hang.position.set(axle[0], axle[1], 0);
+    hang.position.set(...turn2(axle, rest), 0);
     m.parts.get('crank')!.group.add(hang);
     m.pedals.push(hang);
-    m.add('crank', libGeo(lib), [-axle[0], -axle[1], 0], null, { k: 0.5, parent: hang });
+    m.add('crank', libGeo(lib), [...turn2([-axle[0], -axle[1]], -tilt), 0], [0, 0, -tilt], { k: 0.5, parent: hang });
   }
-  m.anchor('crank', m.crankset, [M.crank.pedalDrive[0], M.crank.pedalDrive[1], (M.crank.pedalDriveZ[0] + M.crank.pedalDriveZ[1]) / 2]);
+  m.anchor('crank', m.crankset, [...turn2(M.crank.pedalDrive, rest), (M.crank.pedalDriveZ[0] + M.crank.pedalDriveZ[1]) / 2]);
 
   // Sprockets: one block on the freehub. The block turns with the chain (layChain sets its angle so
   // the tooth gaps sit under the pins), not with the wheel: a wheel spun by hand freewheels.

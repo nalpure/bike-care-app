@@ -9,7 +9,7 @@ Real part shapes come from a CC BY model in `assets-src/`, split into pieces and
 - **Library names are pieces, not registry nodes:** the builder maps pieces to nodes.
 - **Add or change a part:** the `new-part` skill; credit, budget and commands are in `tools/assets/CLAUDE.md`.
 - **Which parts are library and which generated:**
-  - Library: derailleur (`rd_*`), crank arms, pedals, saddle, seat collar, stem, flat bar, grips.
+  - Library: derailleur (`rd_*`), crank arms, pedals, saddle, seat collar, stem, flat bar. The grips (`grip_*`) stay in the library only to be measured: the cockpit draws plain black cylinders on their axes.
   - Generated, because they depend on the bike's facts: frame, fork, wheels, sprockets, chainring, chain.
   - Generated, because there is no source yet: drop bar, hoods and brake levers, shifter, cables, stand, hook, kickstand, battery.
 - **Fixed size, placed per bike:** a library part keeps its real size on every bike; only its position follows the geometry (`spec.ts` mount maths, `bike.ts`, `cockpit.ts`, `drivetrain.ts`). The mounting points come from `mounts.ts`, never from numbers typed by eye.

@@ -11,6 +11,7 @@ import { PARK_HIDES, PARK_STEER, WALL_GAP, wallDist } from '../../src/stage/park
 import { wallFor } from '../../src/stage/wall.js';
 import { RING_T, xfPt } from '../../src/stage/spec.js';
 import { chainringGeo, sprocketGeo } from '../../src/stage/geo.js';
+import { libGeo } from '../../src/stage/library.js';
 
 const mat = new T.MeshStandardMaterial();
 
@@ -104,6 +105,27 @@ describe('library parts, placed per bike', () => {
     }
   });
 
+  it('at rest the crank arms are parallel to the ground; the pedals lie flat whatever the crank\'s angle', () => {
+    const m = new BikeModel(bikeSpec({ 'bike.category': 'trekking_city' }), mat);
+    m.setCrank(0);
+    m.bike.updateMatrixWorld(true);
+    for (const p of m.pedals) expect(new T.Vector3().setFromMatrixPosition(p.matrixWorld).y, 'pedal axle level with the bottom bracket (to 0.01 mm, as measured)').toBeCloseTo(m.spec.bby, 4);
+    for (const theta of [0, 1.1, -2.4]) {
+      m.setCrank(theta);
+      for (const lib of ['pedal_drive', 'pedal_nondrive'] as const) {
+        const geo = libGeo(lib);
+        let mesh: T.Mesh | null = null;
+        m.bike.traverse((o: any) => { if (o.isMesh && o.geometry === geo) mesh = o; });
+        m.bike.updateMatrixWorld(true);
+        const ys: number[] = [];
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) ys.push(new T.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh!.matrixWorld).y);
+        // a flat pedal is about 22 mm high in the side view; the source model holds it tilted, about 50 mm high
+        expect((Math.max(...ys) - Math.min(...ys)) * 500, `${lib} at crank ${theta}: height in mm`).toBeLessThan(25);
+      }
+    }
+  });
+
   it('the chain line is the crank\'s: the chainring lies on the spider, and the cassette is centred on it', () => {
     for (const facts of KINDS.filter((_, i) => i % 4 === 0)) {
       const B = bikeSpec(facts);
@@ -140,6 +162,25 @@ describe('library parts, placed per bike', () => {
         // the bar's centre is at the stem's clamp
         expect(B.C).toEqual(xfPt(B.xf, M.stem.clamp));
       }
+    }
+  });
+
+  it('a flat or riser bar is turned in the stem so its grips point backwards and up, the levers and shifter with them', () => {
+    const lib = [libGeo('grip_drive'), libGeo('grip_nondrive')];
+    for (const facts of [BUDGET[1].facts, BUDGET[2].facts, { 'bike.handlebar': 'flat', 'geometry.head_angle_deg': 74 }]) {
+      const m = new BikeModel(bikeSpec(facts), mat);
+      const { C, S } = m.spec;
+      m.bike.updateMatrixWorld(true);
+      // the grips are plain black cylinders, not the library's grips with their finger ridges
+      const grips: T.Mesh[] = [];
+      m.bike.traverse((o: any) => { if (o.isMesh) expect(lib.includes(o.geometry), 'library grip drawn').toBe(false); });
+      m.parts.get('handlebar')!.group.traverse((o: any) => { if (o.isMesh && o.material.userData.dark) grips.push(o); });
+      expect(grips.map((g) => g.geometry.type), 'two plain cylinders as grips').toEqual(['CylinderGeometry', 'CylinderGeometry']);
+      const box = new T.Box3().expandByObject(grips.find((g) => new T.Box3().expandByObject(g).getCenter(new T.Vector3()).z > 0)!);
+      const mid = box.getCenter(new T.Vector3());
+      expect(mid.x, `${JSON.stringify(facts)}: grip behind the stem's clamp`).toBeLessThan(C[0] - 0.03);
+      expect(mid.y, `${JSON.stringify(facts)}: grip above the stem's clamp`).toBeGreaterThan(C[1] + 0.03);
+      expect(S[0], `${JSON.stringify(facts)}: shifter behind the stem's clamp, on the turned bar`).toBeLessThan(C[0]);
     }
   });
 });

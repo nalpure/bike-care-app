@@ -1,7 +1,8 @@
-// The cockpit: the library stem, the bar (the library's flat bar with grips, or a generated drop bar with levers),
+// The cockpit: the library stem, the bar (the library's flat bar with plain cylinders as grips, or a generated drop bar with levers),
 // brake levers, the right shifter, and the gear cable that runs from the shifter to the derailleur (or hub, or gearbox).
-// Stem, bar and grips are one rigid piece placed by BikeSpec.xf (spec.ts: cockpitXf); the levers and the shifter sit at the
-// spots measured on the bar (mounts.ts).
+// The stem is placed by BikeSpec.xf (spec.ts: cockpitXf); the flat bar and its grips by BikeSpec.barXf, the same place turned
+// in the stem's clamp (grips backwards and up). The levers and the shifter sit at the spots measured on the bar (mounts.ts),
+// placed by barXf too.
 // Everything here but the cable is built in the steering hinge (BikeModel.steer, steerPose); the cable spans it: its points
 // on the cockpit follow the turn, those on the frame stay (layShiftCable).
 // Session area: E (other parts).
@@ -12,7 +13,7 @@ import { barrelTurn, buildWireTail, inlineRun, WIRE_R } from './derailleur.js';
 import { curveGeo, plate, tubeGeo } from './geo.js';
 import { libGeo, type LibName } from './library.js';
 import { MOUNTS as M } from './mounts.js';
-import { HP, stayPts, steerAxis, xfPt, type BikeSpec, type V3 } from './spec.js';
+import { gripAxis, HP, stayPts, steerAxis, xfPt, type BikeSpec, type V3, type Xf } from './spec.js';
 import type { BikeModel } from './bike.js';
 
 /**
@@ -30,15 +31,14 @@ export function steerPose(B: BikeSpec, a: number, pos = new T.Vector3(), quat = 
 /** Stem, bar, levers and the right shifter, in the steering hinge. */
 export function buildCockpit(m: BikeModel): void {
   const B = m.spec;
-  const { HT, C, S, xf } = B;
+  const { HT, C, S, xf, barXf: bx } = B;
   const hasShifter = B.gears !== 'single';
   m.part('handlebar', m.steer);
   m.part('brake_lever', m.steer);
   if (hasShifter) m.part('shifter_rear', m.steer);
-  const turn = Math.atan2(xf.s, xf.c);
-  /** a library part of the cockpit, in the cockpit's place */
-  const put = (lib: LibName, opt: { k?: number; dark?: boolean }) => m.add('handlebar', libGeo(lib), [xf.tx, xf.ty, 0], [0, 0, turn], opt);
-  put('stem', { k: 1 });
+  /** a library part of the cockpit, placed by `f` (the stem's xf or the bar's) */
+  const put = (lib: LibName, f: Xf, opt: { k?: number; dark?: boolean }) => m.add('handlebar', libGeo(lib), [f.tx, f.ty, 0], [0, 0, Math.atan2(f.s, f.c)], opt);
+  put('stem', xf, { k: 1 });
   if (B.spacer > 0) {
     // spacers under the stem (a riser bar): a stack on the steering axis, up to the stem's foot
     const foot = xfPt(xf, [M.stem.axisP[0] + M.stem.axisD[0] * M.stem.footT, M.stem.axisP[1] + M.stem.axisD[1] * M.stem.footT]);
@@ -64,10 +64,13 @@ export function buildCockpit(m: BikeModel): void {
     m.anchor('brake_lever', m.steer, [C[0] + 0.22, C[1] - 0.09, 0.21]);
   } else {
     // Flat and riser bars are the same library bar and grips (the riser on spacers, see bikeSpec).
-    put('bar_flat', { k: 1 });
-    put('grip_drive', { dark: true });
-    put('grip_nondrive', { dark: true });
-    const g = xfPt(xf, M.lever.at);
+    put('bar_flat', bx, { k: 1 });
+    // the grips: plain black cylinders on the library grips' axes, without their finger ridges
+    const grip = gripAxis(bx);
+    for (const sd of [1, -1]) {
+      m.add('handlebar', tubeGeo([grip.a[0], grip.a[1], sd * grip.a[2]], [grip.b[0], grip.b[1], sd * grip.b[2]], grip.r, 24), null, null, { dark: true });
+    }
+    const g = xfPt(bx, M.lever.at);
     for (const sd of [1, -1]) {
       // brake lever: a clamp on the bar just inboard of the grip, a body forward of the bar and a blade in front of the grip
       const lz = sd * M.lever.z;
@@ -78,7 +81,7 @@ export function buildCockpit(m: BikeModel): void {
     if (hasShifter) {
       // trigger shifter under the bar, inboard of the brake lever: the large lever for the thumb
       // (towards the rider) and the small release lever in front for the index finger
-      const sh = xfPt(xf, M.shifter.at);
+      const sh = xfPt(bx, M.shifter.at);
       m.add('shifter_rear', new T.CylinderGeometry(0.026, 0.026, 0.02, 12), [sh[0], sh[1], S[2]], [HP, 0, 0], { k: 0.5 });
       m.add('shifter_rear', new T.BoxGeometry(0.06, 0.036, 0.045), [S[0], S[1], S[2]], null, { k: 0.55 });
       const thumb = m.add('shifter_rear', new T.BoxGeometry(0.03, 1, 0.007), null, null, { k: 0.85 });

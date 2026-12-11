@@ -60,6 +60,20 @@ const pedalDrive = pedal('pedal_drive');
 const pedalNon = pedal('pedal_nondrive');
 say(`crank: pedal axles (${pedalDrive.map((v) => v.toFixed(1))}) and (${pedalNon.map((v) => v.toFixed(1))}) mm, arm length ${Math.hypot(...pedalDrive).toFixed(1)} mm`);
 const pedZ = [extent(pts('pedal_drive'), 2), extent(pts('pedal_nondrive'), 2)];
+// how far each pedal is tilted in the side view: the turn about z (in 0.5 deg steps) after which it is flattest
+const pedalTilt = (n: LibName): number => {
+  const q = pts(n);
+  let best = [0, Infinity];
+  for (let d = -90; d <= 90; d += 0.5) {
+    const r = (d * Math.PI) / 180;
+    const ys = q.map((p) => Math.sin(r) * p[0] + Math.cos(r) * p[1]);
+    const h = Math.max(...ys) - Math.min(...ys);
+    if (h < best[1]) best = [r, h];
+  }
+  return -best[0];
+};
+const pedTilt = [pedalTilt('pedal_drive'), pedalTilt('pedal_nondrive')];
+say(`crank: pedals tilted ${pedTilt.map((a) => ((a * 180) / Math.PI).toFixed(1)).join(' and ')} deg (nose up), flat after turning them back`);
 
 // ---------------------------------------------------------------- seat tube axis, collar, saddle head
 const cut = cfg.parts.saddle.cut as { point: P3; normal: P3 };
@@ -162,6 +176,8 @@ export const MOUNTS = {
     pedalNon: ${u2(pedalNon)} as M2,
     pedalDriveZ: [${pedZ[0].map(u).join(', ')}],
     pedalNonZ: [${pedZ[1].map(u).join(', ')}],
+    /** how far each pedal body is tilted about its axle (rad, counter-clockwise seen from the drive side): turned back by it, it lies flat */
+    pedalTilt: [${pedTilt.map((a) => a.toFixed(5)).join(', ')}],
   },
   /** the seat tube's axis (a point on it and the direction up the tube, backwards), the collar and the saddle's clamp on the post */
   seat: {

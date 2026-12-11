@@ -5,6 +5,7 @@
 // Measurement (mm):
 //   crank: spider outer face z 57.68 mm, clip radius 52 mm, 5 arms measured at -149.8, -77.1, -6.1, 66.9, 138.9 deg, 72 deg apart from -149.4
 //   crank: pedal axles (-64.8,-146.3) and (64.8,146.3) mm, arm length 160.0 mm
+//   crank: pedals tilted 22.0 and 24.5 deg (nose up), flat after turning them back
 //   seat: axis through (-173, 598.9) mm up 72.24 deg from horizontal (backwards); collar t -129.8..-114.0 mm, bore radius 13.9, outer 17.3
 //   saddle: clamp barrel t -0.0..13.9 mm from the cut (537 vertices), head at 6.9
 //   saddle: hook at (-75.1, 623.4), head (-175.1,605.5), top above the head y 652.6 (47.0 mm above), highest point (-289.0,665.7,19.3), x -293,-39
@@ -26,6 +27,8 @@ export const MOUNTS = {
     pedalNon: [0.1295, 0.29262] as M2,
     pedalDriveZ: [0.16215, 0.40227],
     pedalNonZ: [-0.37797, -0.13785],
+    /** how far each pedal body is tilted about its axle (rad, counter-clockwise seen from the drive side): turned back by it, it lies flat */
+    pedalTilt: [0.38397, 0.42761],
   },
   /** the seat tube's axis (a point on it and the direction up the tube, backwards), the collar and the saddle's clamp on the post */
   seat: {

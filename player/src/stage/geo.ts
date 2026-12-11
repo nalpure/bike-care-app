@@ -15,11 +15,11 @@ export const v3 = {
 };
 
 
-export function tubeGeo(a: V3, b: V3, r: number): T.BufferGeometry {
+export function tubeGeo(a: V3, b: V3, r: number, seg = 10): T.BufferGeometry {
   const A = new T.Vector3(...a);
   const B = new T.Vector3(...b);
   const len = A.distanceTo(B);
-  const g = new T.CylinderGeometry(r, r, len, 10);
+  const g = new T.CylinderGeometry(r, r, len, seg);
   g.translate(0, len / 2, 0);
   g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(UP, B.clone().sub(A).normalize())));
   g.translate(A.x, A.y, A.z);
