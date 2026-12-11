@@ -122,16 +122,23 @@ export function barXf(xf: Xf): Xf {
 }
 
 /**
- * The highest point of the turned bar's grip (x, y): its rest when the bike is flipped. The grip is round about its axis,
- * so its highest point is the axis point under the library's highest point, turned, plus the grip's radius there.
+ * The drive-side grip, drawn as a plain cylinder (the other is its mirror in z): its axis from the inner end `a` to the
+ * outer end `b`, measured on the library grip and placed by the bar's `bx`, and its radius, the library grip's at its
+ * highest point. Drawing data.
  */
-function gripTop(bx: Xf): V2 {
-  const { axisIn: a, axisOut: b, gripIn, gripOut, rest } = M.grip;
+export function gripAxis(bx: Xf): { a: V3; b: V3; r: number } {
+  const { axisIn, axisOut, gripIn, gripOut, rest } = M.grip;
   const t = (rest[2] - gripIn) / (gripOut - gripIn);
-  const axis: V2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  const r = Math.hypot(rest[0] - axis[0], rest[1] - axis[1]);
-  const p = xfPt(bx, axis);
-  return [p[0], p[1] + r];
+  const r = Math.hypot(rest[0] - (axisIn[0] + (axisOut[0] - axisIn[0]) * t), rest[1] - (axisIn[1] + (axisOut[1] - axisIn[1]) * t));
+  return { a: [...xfPt(bx, axisIn), gripIn], b: [...xfPt(bx, axisOut), gripOut], r };
+}
+
+/** The highest point of the grip's cylinder (x, y): its rest when the bike is flipped, on the rim of its higher end. */
+function gripTop(bx: Xf): V2 {
+  const { a, b, r } = gripAxis(bx);
+  const top = a[1] > b[1] ? a : b;
+  const dy = (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  return [top[0], top[1] + r * Math.sqrt(1 - dy * dy)];
 }
 
 /**

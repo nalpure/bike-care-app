@@ -1,4 +1,4 @@
-// The cockpit: the library stem, the bar (the library's flat bar with grips, or a generated drop bar with levers),
+// The cockpit: the library stem, the bar (the library's flat bar with plain cylinders as grips, or a generated drop bar with levers),
 // brake levers, the right shifter, and the gear cable that runs from the shifter to the derailleur (or hub, or gearbox).
 // The stem is placed by BikeSpec.xf (spec.ts: cockpitXf); the flat bar and its grips by BikeSpec.barXf, the same place turned
 // in the stem's clamp (grips backwards and up). The levers and the shifter sit at the spots measured on the bar (mounts.ts),
@@ -13,7 +13,7 @@ import { barrelTurn, buildWireTail, inlineRun, WIRE_R } from './derailleur.js';
 import { curveGeo, plate, tubeGeo } from './geo.js';
 import { libGeo, type LibName } from './library.js';
 import { MOUNTS as M } from './mounts.js';
-import { HP, stayPts, steerAxis, xfPt, type BikeSpec, type V3, type Xf } from './spec.js';
+import { gripAxis, HP, stayPts, steerAxis, xfPt, type BikeSpec, type V3, type Xf } from './spec.js';
 import type { BikeModel } from './bike.js';
 
 /**
@@ -65,8 +65,11 @@ export function buildCockpit(m: BikeModel): void {
   } else {
     // Flat and riser bars are the same library bar and grips (the riser on spacers, see bikeSpec).
     put('bar_flat', bx, { k: 1 });
-    put('grip_drive', bx, { dark: true });
-    put('grip_nondrive', bx, { dark: true });
+    // the grips: plain black cylinders on the library grips' axes, without their finger ridges
+    const grip = gripAxis(bx);
+    for (const sd of [1, -1]) {
+      m.add('handlebar', tubeGeo([grip.a[0], grip.a[1], sd * grip.a[2]], [grip.b[0], grip.b[1], sd * grip.b[2]], grip.r, 24), null, null, { dark: true });
+    }
     const g = xfPt(bx, M.lever.at);
     for (const sd of [1, -1]) {
       // brake lever: a clamp on the bar just inboard of the grip, a body forward of the bar and a blade in front of the grip
