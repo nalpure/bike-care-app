@@ -475,13 +475,16 @@ export class App {
         h('p', this.c.notice),
         h('p.s', 'Do not rely on these steps for brakes, wheels or anything else that keeps you safe. When in doubt, ask a bike shop.'),
         h('p.s', 'Spotted something odd? On any step, tap Help, then "Tell us". You find all notes in the Notes tab.'),
-        // The licence of the 3D parts (CC BY 4.0) requires this credit while library parts are in use; never drop it.
+        // Every model in the parts library (player/public/parts/CREDITS.txt) is credited here while its parts ship; never
+        // drop one. The touring bike's licence (CC BY 4.0) requires it; the hardtail is used with its creator's written permission.
         h('p.s', { 'data-test': 'credits' },
           '3D parts based on "Rigid Bike [Touring Bike]" (',
           h('a', { href: 'https://skfb.ly/pAzTT', target: '_blank', rel: 'noopener' }, 'https://skfb.ly/pAzTT'),
           ') by Mohamed Farhan, licensed under CC BY 4.0 (',
           h('a', { href: 'http://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener' }, 'http://creativecommons.org/licenses/by/4.0/'),
-          '). Changed: split into parts, simplified, re-oriented.'),
+          '), and on "fv1 - HARDTAIL by FEHE" (',
+          h('a', { href: 'https://grabcad.com/library/fv1-hardtail-by-fehe-1', target: '_blank', rel: 'noopener' }, 'https://grabcad.com/library/fv1-hardtail-by-fehe-1'),
+          ') by fehe, used with the creator\'s written permission. Changed: split into parts, simplified, re-oriented.'),
         // The fonts' licence (SIL OFL 1.1) travels with the files: their texts are in public/fonts/.
         h('p.s', { 'data-test': 'credits-fonts' },
           'Fonts, licensed under the SIL Open Font License 1.1: ',

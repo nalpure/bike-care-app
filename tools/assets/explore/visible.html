@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Page for visible.mjs: per top node of the scene, renders its parts in ID colours from many directions and counts each part's pixels. -->
+<script type="importmap">{ "imports": { "three": "/repo/node_modules/three/build/three.module.js", "three/addons/": "/repo/node_modules/three/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+THREE.ColorManagement.enabled = false;
+const q = new URLSearchParams(location.search);
+const gl = await new GLTFLoader().loadAsync('/repo/' + q.get('file'));
+const S = 512, N = +(q.get('n') || 80);
+const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+r.setSize(S, S);
+r.outputColorSpace = THREE.LinearSRGBColorSpace;
+const ctx = r.getContext(), buf = new Uint8Array(S * S * 4);
+gl.scene.updateMatrixWorld(true);
+const result = [];
+for (const root of [...gl.scene.children]) {
+  // one root alone: its parts in ID colours (id 0 is the background)
+  const scene = new THREE.Scene();
+  scene.add(root);
+  const meshes = [];
+  root.traverse((o) => { if (o.isMesh) { const id = meshes.length + 1; o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(((id >> 16) & 255) / 255, ((id >> 8) & 255) / 255, (id & 255) / 255), side: THREE.DoubleSide }); meshes.push(o); } });
+  const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), rad = box.getSize(new THREE.Vector3()).length() / 2;
+  const cam = new THREE.OrthographicCamera(-rad, rad, rad, -rad, rad / 100, rad * 10);
+  const counts = new Array(meshes.length + 1).fill(0);
+  for (let i = 0; i < N; i++) {
+    // directions spread evenly over the sphere (Fibonacci)
+    const y = 1 - (2 * (i + 0.5)) / N, rr = Math.sqrt(1 - y * y), t = i * Math.PI * (3 - Math.sqrt(5));
+    cam.position.copy(c).add(new THREE.Vector3(Math.cos(t) * rr, y, Math.sin(t) * rr).multiplyScalar(rad * 3));
+    cam.lookAt(c); cam.updateMatrixWorld();
+    r.render(scene, cam);
+    ctx.readPixels(0, 0, S, S, ctx.RGBA, ctx.UNSIGNED_BYTE, buf);
+    for (let p = 0; p < buf.length; p += 4) counts[(buf[p] << 16) | (buf[p + 1] << 8) | buf[p + 2]]++;
+  }
+  result.push({ root: root.userData.name ?? root.name, parts: meshes.map((m, i) => ({ name: m.userData.name ?? m.name, px: counts[i + 1], tris: m.geometry.index.count / 3 })) });
+}
+window.result = result;
+window.done = true;
+</script>

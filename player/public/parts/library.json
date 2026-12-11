@@ -1,6 +1,9 @@
 {
- "note": "Library space: scene units (1 unit = 0.5 m), x forward, y up, z to the drive side, origin at the source bottom bracket. Drawing data only.",
- "source": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+ "note": "Library space: scene units (1 unit = 0.5 m), x forward, y up, z to the drive side, origin at the touring source bottom bracket. Drawing data only.",
+ "models": {
+  "touring": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+  "hardtail": "assets-src/hardtail-by-fehe/source/cockpit.glb"
+ },
  "units": {
   "mmPerUnit": 500
  },
@@ -27,10 +30,30 @@
   "grip_drive": "as listed",
   "pedal_drive": "as listed"
  },
- "totalTriangles": 31876,
- "bytes": 349428,
+ "totalTriangles": 38194,
+ "bytes": 413504,
  "parts": {
   "rd_upper_body": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "___B-4___.STEP-1"
    ],
@@ -60,6 +83,26 @@
    ]
   },
   "rd_barrel": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "___B-5___.STEP-1"
    ],
@@ -89,6 +132,26 @@
    ]
   },
   "rd_link_outer": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "___B-7___.STEP-1"
    ],
@@ -118,6 +181,26 @@
    ]
   },
   "rd_link_inner": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "___B-8___.STEP-1"
    ],
@@ -147,6 +230,26 @@
    ]
   },
   "rd_lower_body": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "___B-6___.STEP-1"
    ],
@@ -176,6 +279,26 @@
    ]
   },
   "rd_cage_outer": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "___B-1___.STEP-1"
    ],
@@ -205,6 +328,26 @@
    ]
   },
   "rd_cage_inner": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "___B-3___.STEP-1"
    ],
@@ -234,6 +377,26 @@
    ]
   },
   "rd_pulley_upper": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "Deraileur Gear-4"
    ],
@@ -263,6 +426,26 @@
    ]
   },
   "rd_pulley_lower": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "Deraileur Gear-3"
    ],
@@ -292,6 +475,26 @@
    ]
   },
   "rd_hanger": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "Deraileur Mount-3"
    ],
@@ -321,6 +524,26 @@
    ]
   },
   "crank_arms": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "Crank Arms_1.STEP-1"
    ],
@@ -358,6 +581,26 @@
    ]
   },
   "pedal_drive": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "Generic Al Pedal_1.STEP-3"
    ],
@@ -387,6 +630,26 @@
    ]
   },
   "pedal_nondrive": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "Generic Al Pedal_1.STEP-2"
    ],
@@ -416,6 +679,26 @@
    ]
   },
   "saddle": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "Bike Saddle_1.STEP-1"
    ],
@@ -456,6 +739,26 @@
    ]
   },
   "seat_collar": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
    "source": [
     "Seat Post Clamp_1.STEP-1",
     "hex nut style 1_am_B18.2.4.1M - Hex nut, Style 1,  M5 x 0.8 --D",
@@ -487,6 +790,26 @@
    ]
   },
   "stem": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    -1.249431786395382,
+    -0.4302146220611949,
+    -1.50127798562078,
+    0,
+    -0.15351999920258863,
+    1.9471377663997536,
+    -0.43021637405451685,
+    0,
+    1.5541402192175844,
+    -0.15352490880805653,
+    -1.2494311831332676,
+    0,
+    0.25090527823791064,
+    0.08639534585788411,
+    0.7031153469245782,
+    1
+   ],
    "source": [
     "Chunky Stem_Predeterminado.STEP-1",
     "Top Cover.STEP-1",
@@ -524,6 +847,26 @@
    ]
   },
   "bar_flat": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    -1.249431786395382,
+    -0.4302146220611949,
+    -1.50127798562078,
+    0,
+    -0.15351999920258863,
+    1.9471377663997536,
+    -0.43021637405451685,
+    0,
+    1.5541402192175844,
+    -0.15352490880805653,
+    -1.2494311831332676,
+    0,
+    0.25090527823791064,
+    0.08639534585788411,
+    0.7031153469245782,
+    1
+   ],
    "source": [
     "Handlebar.STEP-1"
    ],
@@ -553,6 +896,26 @@
    ]
   },
   "grip_drive": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    -1.249431786395382,
+    -0.4302146220611949,
+    -1.50127798562078,
+    0,
+    -0.15351999920258863,
+    1.9471377663997536,
+    -0.43021637405451685,
+    0,
+    1.5541402192175844,
+    -0.15352490880805653,
+    -1.2494311831332676,
+    0,
+    0.25090527823791064,
+    0.08639534585788411,
+    0.7031153469245782,
+    1
+   ],
    "source": [
     "Handlebar Grip.STEP-2"
    ],
@@ -582,6 +945,26 @@
    ]
   },
   "grip_nondrive": {
+   "model": "touring",
+   "file": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
+   "matrix": [
+    -1.249431786395382,
+    -0.4302146220611949,
+    -1.50127798562078,
+    0,
+    -0.15351999920258863,
+    1.9471377663997536,
+    -0.43021637405451685,
+    0,
+    1.5541402192175844,
+    -0.15352490880805653,
+    -1.2494311831332676,
+    0,
+    0.25090527823791064,
+    0.08639534585788411,
+    0.7031153469245782,
+    1
+   ],
    "source": [
     "Handlebar Grip.STEP-1"
    ],
@@ -608,6 +991,153 @@
     57,
     49.9,
     166.5
+   ]
+  },
+  "brake_lever_drive": {
+   "model": "hardtail",
+   "file": "assets-src/hardtail-by-fehe/source/cockpit.glb",
+   "matrix": [
+    0.5276032025611168,
+    0.1802164177156896,
+    1.9207178094225545,
+    0,
+    -0.019515034665562953,
+    1.9916507760826916,
+    -0.18151129317818235,
+    0,
+    -1.9290552154018963,
+    0.029141532474086743,
+    0.5271591287417934,
+    0,
+    -0.11531492185587444,
+    -0.09892969363518334,
+    0.38795262516415285,
+    1
+   ],
+   "source": [
+    "fv1_hb_R brake lever assembly"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.05,
+   "trisBefore": 33615,
+   "trisAfter": 1671,
+   "box": {
+    "min": [
+     0.8259722590446472,
+     1.2049212455749512,
+     0.32190293073654175
+    ],
+    "max": [
+     1.0277364253997803,
+     1.2939726114273071,
+     0.5959681868553162
+    ]
+   },
+   "sizeMm": [
+    100.9,
+    44.5,
+    137
+   ]
+  },
+  "brake_lever_nondrive": {
+   "model": "hardtail",
+   "file": "assets-src/hardtail-by-fehe/source/cockpit.glb",
+   "matrix": [
+    -0.5141182447056679,
+    -0.1804456302749503,
+    1.9243497096358135,
+    0,
+    -0.019518856037033343,
+    1.9916479928363984,
+    0.18154141921267333,
+    0,
+    -1.9326927962611569,
+    0.02788632541985354,
+    -0.5137323312142321,
+    0,
+    -0.11131410548362242,
+    -0.09958501556410448,
+    -0.3802214019583824,
+    1
+   ],
+   "source": [
+    "fv1_hb_L brake assembly"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.05,
+   "trisBefore": 33617,
+   "trisAfter": 1669,
+   "box": {
+    "min": [
+     0.8318427801132202,
+     1.2088189125061035,
+     -0.6268791556358337
+    ],
+    "max": [
+     1.032173752784729,
+     1.2968026399612427,
+     -0.3528437614440918
+    ]
+   },
+   "sizeMm": [
+    100.2,
+    44,
+    137
+   ]
+  },
+  "shifter_trigger": {
+   "model": "hardtail",
+   "file": "assets-src/hardtail-by-fehe/source/cockpit.glb",
+   "matrix": [
+    0.5276032025611168,
+    0.1802164177156896,
+    1.9207178094225545,
+    0,
+    -0.019515034665562953,
+    1.9916507760826916,
+    -0.18151129317818235,
+    0,
+    -1.9290552154018963,
+    0.029141532474086743,
+    0.5271591287417934,
+    0,
+    -0.11531492185587444,
+    -0.09892969363518334,
+    0.38795262516415285,
+    1
+   ],
+   "source": [
+    "fv1_ts assembly"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.04,
+   "trisBefore": 75014,
+   "trisAfter": 2978,
+   "box": {
+    "min": [
+     0.8167831897735596,
+     1.1344473361968994,
+     0.34944242238998413
+    ],
+    "max": [
+     0.9452183246612549,
+     1.2938592433929443,
+     0.5829676985740662
+    ]
+   },
+   "sizeMm": [
+    64.2,
+    79.7,
+    116.8
    ]
   }
  }
