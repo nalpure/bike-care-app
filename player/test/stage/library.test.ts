@@ -73,7 +73,7 @@ describe('parts library', () => {
   it('stays within budget', () => {
     const total = LIB_NAMES.reduce((s, n) => s + tris(libGeo(n)), 0);
     expect(total).toBe(meta.totalTriangles);
-    expect(total).toBeLessThanOrEqual(35000);
+    expect(total).toBeLessThanOrEqual(45000);
     expect(statSync(resolve(dir, 'library.glb')).size).toBeLessThanOrEqual(1.5 * 1024 * 1024);
   });
 });

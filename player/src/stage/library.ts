@@ -10,7 +10,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 export const LIB_NAMES = ['rd_upper_body', 'rd_barrel', 'rd_link_outer', 'rd_link_inner', 'rd_lower_body',
   'rd_cage_outer', 'rd_cage_inner', 'rd_pulley_upper', 'rd_pulley_lower', 'rd_hanger',
   'crank_arms', 'pedal_drive', 'pedal_nondrive', 'saddle', 'seat_collar', 'stem', 'bar_flat',
-  'grip_drive', 'grip_nondrive'] as const;
+  'grip_drive', 'grip_nondrive', 'brake_lever_drive', 'brake_lever_nondrive', 'shifter_trigger'] as const;
 export type LibName = (typeof LIB_NAMES)[number];
 
 const CREASE = T.MathUtils.degToRad(35);

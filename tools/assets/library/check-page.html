@@ -17,8 +17,9 @@ const rt = new THREE.WebGLRenderTarget(S, S);
 async function load() {
   const meta = await (await fetch('/repo/player/public/parts/library.json')).json();
   const lib = await new GLTFLoader().loadAsync('/repo/player/public/parts/library.glb');
-  const src = await new GLTFLoader().loadAsync('/repo/' + meta.source);
-  return { meta, lib, src };
+  const srcs = {};
+  for (const file of Object.values(meta.models)) srcs[file] = await new GLTFLoader().loadAsync('/repo/' + file);
+  return { meta, lib, srcs };
 }
 
 /** library part as plain float geometry in library space (the loader's job in the app, same few lines) */
@@ -35,18 +36,8 @@ function libGeometry(lib, name) {
   return g;
 }
 
-function sourceMatrix(meta, front) {
-  const C = new THREE.Matrix4().set(0, 0, 2, 0, 0, 2, 0, 0, -2, 0, 0, 0, 0, 0, 0, 1);
-  if (!front) return C;
-  const a = new THREE.Vector3(...meta.steering.a), k = new THREE.Vector3(...meta.steering.axisDir);
-  const U = new THREE.Matrix4().makeTranslation(a.x, a.y, a.z)
-    .multiply(new THREE.Matrix4().makeRotationAxis(k, THREE.MathUtils.degToRad(meta.steering.angleDeg)))
-    .multiply(new THREE.Matrix4().makeTranslation(-a.x, -a.y, -a.z));
-  return U.multiply(C);
-}
-
-/** shows only the source meshes of one part, in library space; returns them */
-function showSource(src, meta, part) {
+/** shows only the source meshes of one part, in library space (the part's matrix from library.json); returns them */
+function showSource(src, part) {
   const byName = new Map();
   src.scene.traverse((o) => { if (o.userData.name !== undefined) byName.set(o.userData.name, o); else if (!byName.has(o.name)) byName.set(o.name, o); });
   src.scene.traverse((o) => { if (o.isMesh) o.visible = false; });
@@ -57,7 +48,7 @@ function showSource(src, meta, part) {
     o.traverse((m) => { if (m.isMesh && !part.drop.includes(m.material.name)) { m.visible = true; shown.push(m); } });
   }
   src.scene.matrixAutoUpdate = false;
-  src.scene.matrix.copy(sourceMatrix(meta, part.front));
+  src.scene.matrix.fromArray(part.matrix);
   src.scene.updateMatrixWorld(true);
   return shown;
 }
@@ -123,12 +114,13 @@ function shade(scene) {
 }
 
 window.runCheck = async (wantShots) => {
-  const { meta, lib, src } = await load();
+  const { meta, lib, srcs } = await load();
   const res = { parts: [], shots: {} };
   const geos = {};
   for (const [name, part] of Object.entries(meta.parts)) {
     geos[name] = libGeometry(lib, name);
-    const shown = showSource(src, meta, part);
+    const src = srcs[part.file];
+    const shown = showSource(src, part);
     const sb = new THREE.Box3(); for (const m of shown) sb.expandByObject(m, true);
     const lb = boxOfGeo(geos[name]);
     const libMesh = new THREE.Mesh(geos[name], black);

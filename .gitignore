@@ -3,10 +3,12 @@ node_modules/
 .DS_Store
 build/
 dist/
-# source models not used yet (large); only the touring bike's source is committed
+# source models not used yet (large); of the hardtail only the parts cut out for the library and the credit are committed
 assets-src/roadbike-bicycle-canyon-endurace-cf/
 assets-src/santa-cruz-v10-downhill-mountain-bicycle/
-assets-src/hardtail-by-fehe
+assets-src/hardtail-by-fehe/*
+!assets-src/hardtail-by-fehe/source/
+!assets-src/hardtail-by-fehe/credit.txt
 scratch/
 archive/
 prompts/

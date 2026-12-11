@@ -1,7 +1,7 @@
 # Parts library: which source nodes make which library part. Data only; tools/assets/library/build.ts reads it.
-# A later source model is another file of this shape. Node names are the ORIGINAL glTF names (not three.js names).
+# Node names are the ORIGINAL glTF names (not three.js names); a node brings the meshes below it too.
 #
-# source:     glTF file, relative to the repo root.
+# source:     glTF file of the touring bike, relative to the repo root. Its parts are where they sit on the touring bike.
 # error:      default meshoptimizer target error (relative to the part's size); a part may set its own.
 # steering:   the two nodes whose centres define the steering axis. Parts with `front: true` are turned back about it.
 # grips_mirror: the two parts that must come out as mirror images across the bike's middle plane; the angle is chosen for that.
@@ -11,6 +11,11 @@
 #   drop:     material names of primitives to leave out
 #   front:    true = steered in the source, turned straight before it is stored
 #   ratio:    share of triangles kept (1 = only weld)
+# models.<model>: a further source model (source, credit as above), whose parts are moved onto the touring bike's bar:
+#   fit.grip:  nodes of that model's grip (each holds one mesh per instance, left and right). Each part is moved so that
+#              the grip nearest it lies on the touring grip on the part's `side`: the axes on one line, the inner ends on
+#              one point, up kept up as far as the axes allow. So a lever keeps its distance from the grip and its angle.
+#   parts.<name>: as above plus `side` (drive or nondrive); no clip, cut or front. Names are unique across all models.
 #
 # These are drawing data (shapes only). They say nothing about compatibility (CLAUDE.md, safety values).
 
@@ -65,3 +70,15 @@ parts:
   bar_flat: { nodes: ['Handlebar.STEP-1'], front: true, ratio: 0.4 }
   grip_drive: { nodes: ['Handlebar Grip.STEP-2'], front: true, ratio: 0.04, error: 0.01 }
   grip_nondrive: { nodes: ['Handlebar Grip.STEP-1'], front: true, ratio: 0.04, error: 0.01 }
+
+models:
+  hardtail:
+    # made from the 398 MB STEP by tools/assets/explore/step-extract.mjs, then visible.mjs (calls in step-extract's header)
+    source: assets-src/hardtail-by-fehe/source/cockpit.glb
+    credit: assets-src/hardtail-by-fehe/credit.txt
+    fit:
+      grip: ['fv1_hb_handlebar grip', 'fv1_hb_g_clamp1']
+    parts:
+      brake_lever_drive: { nodes: ['fv1_hb_R brake lever assembly'], side: drive, ratio: 0.05, error: 0.01 }
+      brake_lever_nondrive: { nodes: ['fv1_hb_L brake assembly'], side: nondrive, ratio: 0.05, error: 0.01 }
+      shifter_trigger: { nodes: ['fv1_ts assembly'], side: drive, ratio: 0.04, error: 0.01 }
