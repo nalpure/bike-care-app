@@ -11,6 +11,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { layoutCirc } from './drivetrain.js';
 import { curveGeo, hullShape, seg, SEAT_R, slabGeo, toothOutline, UP } from './geo.js';
+import { shifterPort } from './grip.js';
 import { libGeo, type LibName } from './library.js';
 import { CAGE_DIR, CAGE_LEN, RdFit, RP_RD, type RdState } from './rd-fit.js';
 import { pulleySpin, RIG } from './rd-kin.js';
@@ -27,6 +28,8 @@ export interface Turn {
   pos: V3;
   axis: V3;
   len: number;
+  /** the radius of a barrel drawn to a measured size (the front barrel over the real shifter's knob) */
+  r?: number;
 }
 
 // ------------------------------------------------------------------ fit per bike
@@ -214,11 +217,16 @@ export function barrelTurn(B: BikeSpec, which: BarrelPart): Turn {
     const d = BAR.d.clone().transformDirection(st.pose.upper);
     return { pos: c.toArray() as V3, axis: d.toArray() as V3, len: BARREL_LEN };
   }
-  // on the trigger pod's inner end, pointing in and forward where the cable leaves
-  const ax: V3 = [0.45, 0, -0.89];
-  const tip: V3 = [B.S[0] + 0.012, B.S[1] + 0.004, B.S[2] - 0.0225];
-  return { pos: [tip[0] + ax[0] * 0.019, tip[1], tip[2] + ax[2] * 0.019], axis: [-ax[0], 0, -ax[2]], len: 0.038 };
+  // over the real shifter's own barrel knob, where the cable leaves it: the head (the housing's way out) at the knob's
+  // inner end, the ribbed body (the first 3/4, buildFrontBarrel) along the knob, a little wider, the thin stem in the shifter
+  const { a, b, r } = shifterPort(B.barXf);
+  const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const axis = [0, 1, 2].map((i) => (b[i] - a[i]) / d) as V3;
+  const len = d / 0.75;
+  return { pos: [0, 1, 2].map((i) => a[i] + axis[i] * len / 2) as V3, axis, len, r: r + KNOB_GAP };
 }
+/** how much wider than the real shifter's knob the front barrel is drawn, so the knob does not show through (0.3 mm) */
+const KNOB_GAP = 0.0006;
 
 // ------------------------------------------------------------------ shared geometry (library space)
 

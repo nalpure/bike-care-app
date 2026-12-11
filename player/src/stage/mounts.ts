@@ -12,6 +12,7 @@
 //   stem: steering axis from (428.0, 391.4) up 71.00 deg (head angle); stem t 168.8,237.2 mm, foot radius 23.5; bar clamp (414.0,605.9), bar radius 15.91 (603 vertices)
 //   bar: half width 391.9 mm; grips z 245.3..411.8, axis 431.0,634.2 -> 451.8,648.3; bar ring at z 60 414.0,606.0, 160 423.1,625.4; highest grip point (449.3,666.2,405.4)
 //   levers: bore middle -25.2 mm (drive), -9.9 mm (non-drive) along the grip's axis from its inner end, off the axis 0.39, 1.51 mm
+//   shifter: knob on the cable exit from (435.5,593.1,175.5) to (435.4,596.7,199.1), 23.9 mm long, radius 6.59 mm
 
 export type M2 = [number, number];
 export type M3 = [number, number, number];
@@ -76,10 +77,14 @@ export const MOUNTS = {
     /** the highest point of the grip (x, y, z): its rest when the bike is flipped */
     rest: [0.89855, 1.33248, 0.81077] as M3,
   },
-  /** just inboard of the grip: a brake lever's clamp, then the trigger shifter's (z, and the bar's centre line there) */
-  lever: { z: 0.46652, at: [0.85855, 1.26461] as M2 },
+  /** z and the bar's centre line there: the stand-in brake lever's clamp (where the real drive lever's is), and the
+   *  spot the shifter's tags point at, under the bar */
+  lever: { z: 0.44066, at: [0.85636, 1.26217] as M2 },
   /** the real brake levers (library, fitted beside the grips): the middle of each clamp's bore along its grip's axis
    *  (grip, axisIn at gripIn to axisOut at gripOut), from the grip's inner end, negative inboard */
   realLever: { drive: -0.05043, nondrive: -0.0198 },
+  /** the knob on the real shifter's cable exit (its own barrel adjuster), as fitted beside the drive grip: its inner end a
+   *  (where the housing leaves), its outer end b at the shifter's body, its largest radius */
+  shifterPort: { a: [0.87105, 1.1861, 0.3509] as M3, b: [0.8709, 1.19349, 0.39817] as M3, r: 0.01317 },
   shifter: { z: 0.41452, at: [0.85414, 1.25971] as M2 },
 } as const;

@@ -1,5 +1,6 @@
 // The flat bar's real trigger shifter (a library part from the hardtail): which bikes draw it, that it sits on the drive
-// grip as fitted beside the library grip, and that the front barrel adjuster and the gear cable start at its cable exit.
+// grip as fitted beside the library grip, and that the front barrel adjuster sits on its cable exit and the gear cable
+// leaves there.
 
 import * as T from 'three';
 import { describe, expect, it } from 'vitest';
@@ -83,11 +84,14 @@ describe('the flat bar\'s real trigger shifter', () => {
     }
   });
 
-  it('starts the gear cable at the knob\'s inner end, where the housing leaves the shifter', () => {
+  it('runs the gear cable out of the knob\'s inner end, where the housing leaves the shifter', () => {
     for (const f of GEARED.filter((x) => !x['brakes.actuation'])) {
       const m = real(f);
       const k = knob(m);
-      expect(new T.Vector3(...m.cable!.pts[0].p).distanceTo(k.a) * MM, `${JSON.stringify(f)}: cable start (mm)`).toBeLessThan(0.5);
+      // it starts inside, runs through the barrel and leaves at the knob's inner end
+      const [p0, p1] = m.cable!.pts.map((q) => new T.Vector3(...q.p));
+      expect(p1.distanceTo(k.a) * MM, `${JSON.stringify(f)}: the cable leaves at the knob's inner end (mm)`).toBeLessThan(0.5);
+      expect(p0.clone().sub(k.a).angleTo(k.b.clone().sub(k.a)) * T.MathUtils.RAD2DEG, `${JSON.stringify(f)}: from inside, along the knob`).toBeLessThan(0.5);
       m.dispose();
     }
   });

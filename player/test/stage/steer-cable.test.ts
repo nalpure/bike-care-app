@@ -28,14 +28,15 @@ describe('steering hinge: the shift cable', () => {
       const geoA = c.mesh.geometry;
       expect(disposed, `${label}: the old cable is disposed`).toBe(1);
       expect(m.cableRoute.length).toBe(c.pts.length);
-      // the first point stays where the cable starts: on the shifter (the hood of a drop bar), at the front barrel's head (flat, riser)
+      // the first point stays where the cable starts: on the shifter (the hood of a drop bar; on flat and riser bars inside
+      // the front barrel, the cable then leaving at its head)
       closeV(m.cableRoute[0], turned(route0[0], H), `${label}: first point`);
       closeV(inShifter(m.cableRoute[0]), first0, `${label}: first point on the shifter`);
       if (B.bar !== 'drop' && m.turns.has('front_barrel')) {
         const t = m.turns.get('front_barrel')!;
         // within 0.05 mm: the cable's head uses the barrel's axis as written (not quite unit), the barrel its normalised one
         const head = t.spin.parent!.localToWorld(new T.Vector3(0, -t.len / 2, 0));
-        expect(head.distanceTo(new T.Vector3(...m.cableRoute[0])), `${label}: at the front barrel's head`).toBeLessThan(1e-4);
+        expect(head.distanceTo(new T.Vector3(...m.cableRoute[1])), `${label}: out of the front barrel's head`).toBeLessThan(1e-4);
       }
       // cockpit points turn with the hinge, frame points stay exactly
       c.pts.forEach((q, i) => {
