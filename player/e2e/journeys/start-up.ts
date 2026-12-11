@@ -1,5 +1,5 @@
 // start-up: the built app opens on a phone, loads bundle.json, shows the home screen and the build's version.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
 import { URL, SHOTS, click, view, watchErrors, shot_fail, type E2eTest, type Result } from '../lib.js';
@@ -38,6 +38,12 @@ async function startUp(browser: Browser): Promise<Result> {
       if (!fontFiles.some((u) => u.startsWith(URL) && u.includes(name))) errors.push(`no font file of ${name} came from the app (${fontFiles.join(', ') || 'none'})`);
     }
     await page.screenshot({ path: join(dir, '00-notice.png') });
+    // Every model the 3D parts come from (one line each in the parts' CREDITS.txt) is credited on the notice: title and link.
+    const credits = await page.locator('[data-test="credits"]').innerText();
+    for (const line of readFileSync(join(import.meta.dirname, '../../public/parts/CREDITS.txt'), 'utf8').trim().split('\n')) {
+      const [, title, link] = /^"([^"]+)" \(([^)]+)\)/.exec(line) ?? [];
+      if (!title || !credits.includes(title) || !credits.includes(link)) errors.push(`the notice does not credit ${title ?? line} (${link})`);
+    }
     await click(page, 'notice-ok');
     if ((await view(page)) !== 'home') errors.push(`the first screen is not home (${await view(page)})`);
     await page.screenshot({ path: join(dir, '01-home.png') });
