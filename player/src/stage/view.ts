@@ -54,7 +54,7 @@ export interface Colours {
 /** Parts drawn as metal (silver), by part id. */
 const METAL = /chain|ring|cassette|cog|sprocket|pulley|cage|hub|rotor|crank|spoke|bolt|hanger|post|stem|bar|derailleur|knuckle|axle|caliper|pad|quick|screw|barrel|cable/;
 /** How much a part the card is not about steps back while another one is highlighted. */
-const DIM = 0.25;
+export const DIM = 0.25;
 /** How much a highlighted part glows in its colour. */
 export const GLOW = 0.22;
 
