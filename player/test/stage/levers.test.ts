@@ -5,41 +5,17 @@ import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import { BikeModel, bikeSpec } from '../../src/stage/bike.js';
 import { libGeo, type LibName } from '../../src/stage/library.js';
-import { MOUNTS as M } from '../../src/stage/mounts.js';
-import { gripAxis, type V3 } from '../../src/stage/spec.js';
-import { mat } from './helpers.js';
+import { drawnGrip, libGrip, libMeshes, mat } from './helpers.js';
 
 const MM = 500;
 const LEVERS: Array<[LibName, 1 | -1]> = [['brake_lever_drive', 1], ['brake_lever_nondrive', -1]];
 
-/** the meshes of `part` drawn with the library geometry `lib`, each with its matrix into bike space */
-function libMeshes(m: BikeModel, part: string, lib: LibName): T.Matrix4[] {
-  m.bike.updateMatrixWorld(true);
-  const toBike = m.bike.matrixWorld.clone().invert();
-  const out: T.Matrix4[] = [];
-  m.parts.get(part)?.group.traverse((o: any) => {
-    if (o.isMesh && o.geometry === libGeo(lib)) out.push(toBike.clone().multiply(o.matrixWorld));
-  });
-  return out;
-}
 /** the matrix of the one real lever `lib` on this bike */
 function lever(m: BikeModel, lib: LibName): T.Matrix4 {
   const fs = libMeshes(m, 'brake_lever', lib);
   expect(fs.length, `${m.spec.bar} bar: the real lever ${lib} is drawn once`).toBe(1);
   return fs[0];
 }
-
-/** a grip's axis: its inner end and the unit direction outwards; `up` is y made square to it */
-function frame(o: V3, b: V3) {
-  const a = new T.Vector3(...b).sub(new T.Vector3(...o)).normalize();
-  const up = new T.Vector3(0, 1, 0).addScaledVector(a, -a.y).normalize();
-  return { o: new T.Vector3(...o), a, up };
-}
-const libGrip = (sd: number) => frame([M.grip.axisIn[0], M.grip.axisIn[1], sd * M.grip.gripIn], [M.grip.axisOut[0], M.grip.axisOut[1], sd * M.grip.gripOut]);
-const drawnGrip = (m: BikeModel, sd: number) => {
-  const { a, b } = gripAxis(m.spec.barXf);
-  return frame([a[0], a[1], sd * a[2]], [b[0], b[1], sd * b[2]]);
-};
 
 /** the lever's clamp on the drawn grip's axis: its bore, the vertices within 13 mm of the axis (the hardtail's bar is
  *  22.2 mm there) inboard of 10 mm into the grip. Its middle along the axis (mm from the grip's inner end, negative

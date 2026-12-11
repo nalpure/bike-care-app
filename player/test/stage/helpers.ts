@@ -7,7 +7,10 @@ import { expect } from 'vitest';
 import type { AnimCtx } from '../../src/stage/anim.js';
 import { barrelPick } from '../../src/stage/barrel.js';
 import { BikeModel, bikeSpec, type BikeSpec } from '../../src/stage/bike.js';
+import { libGeo, type LibName } from '../../src/stage/library.js';
+import { MOUNTS as M } from '../../src/stage/mounts.js';
 import { partsOf } from '../../src/stage/registry.js';
+import { gripAxis, type V3 } from '../../src/stage/spec.js';
 import { shownParts, type VisCard } from '../../src/stage/visibility.js';
 
 export const mat = new T.MeshStandardMaterial();
@@ -115,3 +118,28 @@ export const closeM = (a: T.Matrix4, b: T.Matrix4, label: string) => a.elements.
 export const closeV = (a: ArrayLike<number>, b: ArrayLike<number>, label: string) => [0, 1, 2].forEach((i) => expect(a[i], label).toBeCloseTo(b[i], 9));
 export const pos = (o: T.Object3D) => new T.Vector3().setFromMatrixPosition(o.matrixWorld);
 export const turned = (p: ArrayLike<number>, H: T.Matrix4) => new T.Vector3(p[0], p[1], p[2]).applyMatrix4(H).toArray();
+
+// The real levers and shifter (levers.test.ts, shifter.test.ts)
+
+/** the meshes of `part` drawn with the library geometry `lib`, each with its matrix into bike space */
+export function libMeshes(m: BikeModel, part: string, lib: LibName): T.Matrix4[] {
+  m.bike.updateMatrixWorld(true);
+  const toBike = m.bike.matrixWorld.clone().invert();
+  const out: T.Matrix4[] = [];
+  m.parts.get(part)?.group.traverse((o: any) => {
+    if (o.isMesh && o.geometry === libGeo(lib)) out.push(toBike.clone().multiply(o.matrixWorld));
+  });
+  return out;
+}
+/** a grip's axis: its inner end and the unit direction outwards; `up` is y made square to it */
+function gripFrame(o: V3, b: V3) {
+  const a = new T.Vector3(...b).sub(new T.Vector3(...o)).normalize();
+  const up = new T.Vector3(0, 1, 0).addScaledVector(a, -a.y).normalize();
+  return { o: new T.Vector3(...o), a, up };
+}
+/** the library grip of side sd (1 drive, -1 non-drive), and the grip as drawn on this bike */
+export const libGrip = (sd: number) => gripFrame([M.grip.axisIn[0], M.grip.axisIn[1], sd * M.grip.gripIn], [M.grip.axisOut[0], M.grip.axisOut[1], sd * M.grip.gripOut]);
+export const drawnGrip = (m: BikeModel, sd: number) => {
+  const { a, b } = gripAxis(m.spec.barXf);
+  return gripFrame([a[0], a[1], sd * a[2]], [b[0], b[1], sd * b[2]]);
+};
