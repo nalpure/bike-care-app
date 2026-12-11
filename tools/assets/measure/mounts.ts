@@ -1,6 +1,7 @@
 // Measures where the library parts mount (crank spider and pedal axles, seat tube and saddle clamp, stem and bar clamp,
-// grips, lever and shifter spots, the points a flipped bike rests on) on the LIBRARY geometry, in library space, and writes
-// player/src/stage/mounts.ts. Run: npm run parts:mounts   (after npm run parts; it prints every number).
+// grips, lever and shifter spots, the real levers' clamps, the points a flipped bike rests on) on the LIBRARY geometry, in
+// library space, and the real shifter's cable knob on its source model; writes player/src/stage/mounts.ts.
+// Run: npm run parts:mounts   (after npm run parts; it prints every number).
 //
 // Library space: scene units (1 = 0.5 m), x forward, y up, z to the drive side, origin at the source's bottom bracket.
 // Everything is measured in mm (MM) and written in scene units. DRAWING DATA, not facts about any real part (CLAUDE.md, safety values).
@@ -8,6 +9,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import YAML from 'yaml';
 import { libGeo, loadLibrary, type LibName } from '../../../player/src/stage/library.js';
 
@@ -145,9 +148,70 @@ const lineAt = (z: number): [number, number] => {
 const gtop = gd.reduce((a, p) => (p[1] > a[1] ? p : a));
 const barW = extent(bar, 2)[1];
 say(`bar: half width ${barW.toFixed(1)} mm; grips z ${gripIn.toFixed(1)}..${gripOut.toFixed(1)}, axis ${g0.map((v) => v.toFixed(1))} -> ${g1.map((v) => v.toFixed(1))}; bar ring at z 60 ${b60.map((v) => v.toFixed(1))}, 160 ${b160.map((v) => v.toFixed(1))}; highest grip point (${gtop.map((v) => v.toFixed(1))})`);
-// a brake lever's clamp sits just inboard of the grip, the trigger shifter's further in
-const leverZ = gripIn - 12;
-const shiftZ = leverZ - 26;
+/**
+ * A real brake lever's clamp (fitted beside the grip of its side, sd 1 drive, -1 non-drive): its bore, the vertices within
+ * BORE mm of the grip's axis (M.grip: axisIn at gripIn to axisOut at gripOut) and inboard of 10 mm into the grip. Returns
+ * the middle of the bore's band along the axis, mm from the grip's inner end (negative inboard: the vertices of a
+ * simplified mesh are spread unevenly, so not their mean), and how far their centre is off the axis.
+ */
+const BORE = 13; // the hardtail's bar is 22.2 mm at the grips; the clamp's bolt boss starts further out
+const boreOf = (n: LibName, sd: number): { t: number; off: number } => {
+  const o: P3 = [g0[0], g0[1], sd * gripIn];
+  const d: P3 = [g1[0] - g0[0], g1[1] - g0[1], sd * (gripOut - gripIn)];
+  const l = Math.hypot(...d);
+  const a = d.map((v) => v / l);
+  const ts: number[] = [];
+  const c = [0, 0, 0];
+  for (const p of pts(n)) {
+    const q = [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
+    const t = q[0] * a[0] + q[1] * a[1] + q[2] * a[2];
+    const r = q.map((v, i) => v - t * a[i]);
+    if (Math.hypot(...r) < BORE && t < 10) { ts.push(t); r.forEach((v, i) => (c[i] += v)); }
+  }
+  if (ts.length < 50) throw new Error(`${n}: only ${ts.length} vertices of its bore`);
+  return { t: (Math.min(...ts) + Math.max(...ts)) / 2, off: Math.hypot(...c) / ts.length };
+};
+const boreD = boreOf('brake_lever_drive', 1);
+const boreN = boreOf('brake_lever_nondrive', -1);
+say(`levers: bore middle ${boreD.t.toFixed(1)} mm (drive), ${boreN.t.toFixed(1)} mm (non-drive) along the grip's axis from its inner end, off the axis ${boreD.off.toFixed(2)}, ${boreN.off.toFixed(2)} mm`);
+// the stand-in brake lever (hydraulic brakes) clamps where the real drive lever does, clear of the real shifter's clamp;
+// the spot under the bar the shifter's tags point at stays 38 mm inboard of the grip
+const leverZ = gripIn + boreD.t * ((gripOut - gripIn) / Math.hypot(g1[0] - g0[0], g1[1] - g0[1], gripOut - gripIn));
+const shiftZ = gripIn - 38;
+
+/**
+ * The knob on the real shifter's cable exit (its own barrel adjuster, source node PORT): the shifter part is merged, so
+ * the knob is measured on the source model, placed by the part's matrix in library.json. Its axis (the main axis of
+ * its vertices), its ends along it (a inboard, where the housing leaves; b at the shifter's body) and its largest radius.
+ */
+const PORT = 'fv1_ts_cableHConP';
+const portOf = async (): Promise<{ a: P3; b: P3; r: number }> => {
+  const part = meta.parts.shifter_trigger;
+  const buf = fs.readFileSync(path.join(root, part.file));
+  const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, '');
+  gltf.scene.updateMatrixWorld(true);
+  const A = new T.Matrix4().fromArray(part.matrix);
+  const q: T.Vector3[] = [];
+  const node = gltf.scene.getObjectByName(PORT);
+  if (!node) throw new Error(`${part.file}: no node ${PORT}`);
+  node.traverse((o: any) => {
+    if (!o.isMesh) return;
+    const p = o.geometry.getAttribute('position');
+    for (let i = 0; i < p.count; i++) q.push(new T.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(A).multiplyScalar(MM));
+  });
+  const c = q.reduce((s, p) => s.add(p), new T.Vector3()).divideScalar(q.length);
+  // the main axis: power iteration on the covariance, then pointing outwards (+z, the drive side)
+  const cov = [0, 1, 2].map((i) => [0, 1, 2].map((j) => q.reduce((s, p) => s + (p.getComponent(i) - c.getComponent(i)) * (p.getComponent(j) - c.getComponent(j)), 0)));
+  let v = new T.Vector3(0, 0, 1);
+  for (let k = 0; k < 60; k++) v = new T.Vector3(...[0, 1, 2].map((i) => cov[i][0] * v.x + cov[i][1] * v.y + cov[i][2] * v.z)).normalize();
+  if (v.z < 0) v.negate();
+  const t = q.map((p) => p.clone().sub(c).dot(v));
+  const r = Math.max(...q.map((p) => { const d = p.clone().sub(c); return d.addScaledVector(v, -d.dot(v)).length(); }));
+  const at = (s: number) => c.clone().addScaledVector(v, s).toArray() as P3;
+  return { a: at(Math.min(...t)), b: at(Math.max(...t)), r };
+};
+const port = await portOf();
+say(`shifter: knob on the cable exit from (${port.a.map((v) => v.toFixed(1))}) to (${port.b.map((v) => v.toFixed(1))}), ${Math.hypot(...port.b.map((v, i) => v - port.a[i])).toFixed(1)} mm long, radius ${port.r.toFixed(2)} mm`);
 
 // ---------------------------------------------------------------- write
 const u = (v: number) => Number((v / MM).toFixed(5));
@@ -224,8 +288,15 @@ export const MOUNTS = {
     /** the highest point of the grip (x, y, z): its rest when the bike is flipped */
     rest: ${u3(gtop)} as M3,
   },
-  /** just inboard of the grip: a brake lever's clamp, then the trigger shifter's (z, and the bar's centre line there) */
+  /** z and the bar's centre line there: the stand-in brake lever's clamp (where the real drive lever's is), and the
+   *  spot the shifter's tags point at, under the bar */
   lever: { z: ${u(leverZ)}, at: ${u2(lineAt(leverZ))} as M2 },
+  /** the real brake levers (library, fitted beside the grips): the middle of each clamp's bore along its grip's axis
+   *  (grip, axisIn at gripIn to axisOut at gripOut), from the grip's inner end, negative inboard */
+  realLever: { drive: ${u(boreD.t)}, nondrive: ${u(boreN.t)} },
+  /** the knob on the real shifter's cable exit (its own barrel adjuster), as fitted beside the drive grip: its inner end a
+   *  (where the housing leaves), its outer end b at the shifter's body, its largest radius */
+  shifterPort: { a: ${u3(port.a)} as M3, b: ${u3(port.b)} as M3, r: ${u(port.r)} },
   shifter: { z: ${u(shiftZ)}, at: ${u2(lineAt(shiftZ))} as M2 },
 } as const;
 `;

@@ -1,8 +1,9 @@
 // The cockpit: the library stem, the bar (the library's flat bar with plain cylinders as grips, or a generated drop bar with levers),
 // brake levers, the right shifter, and the gear cable that runs from the shifter to the derailleur (or hub, or gearbox).
 // The stem is placed by BikeSpec.xf (spec.ts: cockpitXf); the flat bar and its grips by BikeSpec.barXf, the same place turned
-// in the stem's clamp (grips backwards and up). The levers and the shifter sit at the spots measured on the bar (mounts.ts),
-// placed by barXf too.
+// in the stem's clamp (grips backwards and up). The real brake levers and trigger shifter (library, fitted beside the
+// grips) are placed by gripFit (grip.ts); the stand-in levers (hydraulic brakes) sit at the spot measured on the bar
+// (mounts.ts), placed by barXf too. On flat and riser bars the gear cable starts at the real shifter's cable exit.
 // Everything here but the cable is built in the steering hinge (BikeModel.steer, steerPose); the cable spans it: its points
 // on the cockpit follow the turn, those on the frame stay (layShiftCable).
 // Session area: E (other parts).
@@ -10,7 +11,8 @@
 import * as T from 'three';
 import { frontPlace } from './barrel.js';
 import { barrelTurn, buildWireTail, inlineRun, WIRE_R } from './derailleur.js';
-import { curveGeo, plate, tubeGeo } from './geo.js';
+import { curveGeo, tubeGeo } from './geo.js';
+import { gripFit } from './grip.js';
 import { libGeo, type LibName } from './library.js';
 import { MOUNTS as M } from './mounts.js';
 import { gripAxis, HP, stayPts, steerAxis, xfPt, type BikeSpec, type V3, type Xf } from './spec.js';
@@ -71,26 +73,28 @@ export function buildCockpit(m: BikeModel): void {
       m.add('handlebar', tubeGeo([grip.a[0], grip.a[1], sd * grip.a[2]], [grip.b[0], grip.b[1], sd * grip.b[2]], grip.r, 24), null, null, { dark: true });
     }
     const g = xfPt(bx, M.lever.at);
-    for (const sd of [1, -1]) {
+    let tag: V3 = [g[0] + 0.07, g[1], M.lever.z + 0.06];
+    if (!B.hydraulic) {
+      // the real brake levers (cable levers), clamped as they are fitted beside the library grip; the non-drive one,
+      // which its model has 15 mm further out, slid to the drive one's distance from the grip
+      const slide = M.realLever.drive - M.realLever.nondrive;
+      for (const [lib, sd, s] of [['brake_lever_drive', 1, 0], ['brake_lever_nondrive', -1, slide]] as const) {
+        m.add('brake_lever', libGeo(lib), null, null, { k: 0.6 }).applyMatrix4(gripFit(bx, sd, s));
+      }
+      // tags point at the middle of the drive-side lever
+      const pos = libGeo('brake_lever_drive').getAttribute('position') as T.BufferAttribute;
+      tag = new T.Box3().setFromBufferAttribute(pos).getCenter(new T.Vector3()).applyMatrix4(gripFit(bx, 1)).toArray() as V3;
+    } else for (const sd of [1, -1]) {
       // brake lever: a clamp on the bar just inboard of the grip, a body forward of the bar and a blade in front of the grip
       const lz = sd * M.lever.z;
       m.add('brake_lever', new T.CylinderGeometry(0.027, 0.027, 0.024, 12), [g[0], g[1], lz], [HP, 0, 0], { k: 0.5 });
       m.add('brake_lever', new T.BoxGeometry(0.055, 0.026, 0.02), [g[0] + 0.03, g[1] + 0.004, lz], null, { k: 0.5 });
       m.add('brake_lever', curveGeo([[g[0] + 0.052, g[1] + 0.0, lz + sd * 0.004], [g[0] + 0.07, g[1] - 0.008, lz + sd * 0.045], [g[0] + 0.075, g[1] - 0.016, lz + sd * 0.1]], 0.0075, 16), null, null, { k: 1.15 });
     }
-    if (hasShifter) {
-      // trigger shifter under the bar, inboard of the brake lever: the large lever for the thumb
-      // (towards the rider) and the small release lever in front for the index finger
-      const sh = xfPt(bx, M.shifter.at);
-      m.add('shifter_rear', new T.CylinderGeometry(0.026, 0.026, 0.02, 12), [sh[0], sh[1], S[2]], [HP, 0, 0], { k: 0.5 });
-      m.add('shifter_rear', new T.BoxGeometry(0.06, 0.036, 0.045), [S[0], S[1], S[2]], null, { k: 0.55 });
-      const thumb = m.add('shifter_rear', new T.BoxGeometry(0.03, 1, 0.007), null, null, { k: 0.85 });
-      plate(thumb, [S[0] - 0.02, S[1] - 0.012, S[2] + 0.005], [S[0] - 0.065, S[1] - 0.022, S[2] + 0.04], [0, 1, 0]);
-      const trig = m.add('shifter_rear', new T.BoxGeometry(0.018, 1, 0.006), null, null, { k: 0.85 });
-      plate(trig, [S[0] + 0.022, S[1] - 0.008, S[2] + 0.004], [S[0] + 0.042, S[1] - 0.026, S[2] + 0.03], [1, 0, 0]);
-      m.add('shifter_rear', new T.BoxGeometry(0.004, 0.016, 0.026), [S[0] - 0.031, S[1] + 0.004, S[2]], null, { dark: true });
-    }
-    m.anchor('brake_lever', m.steer, [g[0] + 0.07, g[1], M.lever.z + 0.06]);
+    // the real trigger shifter (on hub and gearbox bikes too), as it is fitted beside the drive grip, next to the real
+    // lever; its own barrel knob is covered by the turnable front barrel (buildFrontBarrel)
+    if (hasShifter) m.add('shifter_rear', libGeo('shifter_trigger'), null, null, { k: 0.6 }).applyMatrix4(gripFit(bx, 1));
+    m.anchor('brake_lever', m.steer, tag);
   }
   if (hasShifter) m.anchor('shifter_rear', m.steer, [S[0], S[1] + 0.05, S[2]]);
 }
@@ -153,8 +157,9 @@ export function buildShiftCable(m: BikeModel): void {
     const { a, b } = inlineRun(B);
     start = [...bar([S[0] - 0.035, S[1] - 0.02, S[2] - 0.005], [C[0] + 0.07, C[1] - 0.012, 0.2], a, bt.pos, b), free([HB[0] + 0.02, HB[1] + 0.01, 0.07])];
   } else {
-    const head: V3 = [bt.pos[0] - bt.axis[0] * bt.len / 2, bt.pos[1], bt.pos[2] - bt.axis[2] * bt.len / 2];
-    start = [...bar(head, [head[0] + 0.02, head[1] - 0.03, head[2] - 0.17]), free([hx + 0.1, hy - 0.05, 0.09])];
+    // from inside the real shifter through the front barrel, out of its head where the housing leaves (barrelTurn)
+    const head: V3 = [0, 1, 2].map((i) => bt.pos[i] - bt.axis[i] * bt.len / 2) as V3;
+    start = [...bar(bt.pos, head, [head[0] + 0.02, head[1] - 0.03, head[2] - 0.17]), free([hx + 0.1, hy - 0.05, 0.09])];
   }
   const pts: CablePt[] = B.bar === 'drop'
     ? [...start, ...frame([HB[0] * 0.7, dt(0.7)[1], 0.06], dt(0.35), [0.05, bby - 0.07, 0.05], along(cs[2], cs[4], 0.1, 0.035, 0.02), along(cs[2], cs[4], 0.6, 0.035, 0.022), ...loop, end)]
@@ -185,7 +190,7 @@ function buildFrontBarrel(m: BikeModel): void {
   const spin = m.turnable('front_barrel', bt, m.steer);
   const L = bt.len;
   if (frontPlace(B.bar) === 'shifter') {
-    const br = 0.011;
+    const br = bt.r ?? 0.011;
     m.add('front_barrel', new T.CylinderGeometry(br, br, L * 0.75, 12), [0, -L * 0.125, 0], null, { parent: spin, flat: true });
     for (const y of [-0.3, 0, 0.3]) m.add('front_barrel', new T.CylinderGeometry(br + 0.0018, br + 0.0018, 0.003, 12), [0, -L * 0.125 + y * L * 0.75, 0], null, { parent: spin, k: 0.8, flat: true });
     m.add('front_barrel', new T.CylinderGeometry(br * 0.55, br * 0.55, L * 0.25, 8), [0, L * 0.375, 0], null, { parent: spin, k: 1.2 });

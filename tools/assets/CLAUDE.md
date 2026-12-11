@@ -6,7 +6,7 @@ Everything that turns a source 3D model into the parts the player draws. Nothing
 | --- | --- |
 | `npm run parts` | build the library from `library/library.yaml` and the source model into `player/public/parts/` |
 | `npm run parts:check` | render every part and its source nodes as silhouettes from 6 directions, print overlap and box difference, check the budget (45k triangles, 1.5 MB); fails on a bad shape. `-- --shots` writes a PNG per part to `scratch/parts-check/` |
-| `npm run parts:mounts` | measure the mounting points (crank, pedals, saddle, seat collar, stem, bar, grips) on the built library; run `parts` first |
+| `npm run parts:mounts` | measure the mounting points (crank, pedals, saddle, seat collar, stem, bar, grips, the real levers' clamps) on the built library, and the real shifter's cable knob on its source; run `parts` first |
 | `npm run parts:rig` | measure the derailleur rig on the source model (about 25 s); only when the derailleur pieces or their source change |
 
 - **Source models:** realistic parts come from CC BY models, or from a model whose creator gave written permission (the hardtail); the app credits every model it uses (title, creator, link, licence or permission, "modified"; each model's `credit.txt`). A model stays out of git (`.gitignore`) until it is used; of a huge one only the parts cut out for the library are committed.

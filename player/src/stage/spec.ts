@@ -38,6 +38,8 @@ export interface BikeSpec {
   forkKind: 'susp' | 'rigid';
   gears: 'derailleur' | 'hub' | 'single' | 'gearbox';
   motor: boolean;
+  /** brakes.actuation is hydraulic: a flat or riser bar keeps its stand-in levers (the library's are cable levers) */
+  hydraulic: boolean;
   kickstand: boolean;
   /** frame colour from bike.colour (#rrggbb), or null for the theme's part colour */
   colour: string | null;
@@ -75,7 +77,8 @@ export interface BikeSpec {
   xf: Xf;
   barXf: Xf;
   spacer: number;
-  /** handlebar clamp (the stem's), right shifter, highest point of the bar (the bike rests on it upside down) */
+  /** handlebar clamp (the stem's), right shifter (on flat and riser bars only the spot its tags point at: the real
+   *  shifter is placed by gripFit, grip.ts), highest point of the bar (the bike rests on it upside down) */
   C: V2;
   S: V3;
   barTop: V2;
@@ -289,6 +292,10 @@ export function geometryOf(facts: Record<string, unknown>): Partial<Record<keyof
  * - drive.gear_type: hub_gear, gearbox, single_speed -> one sprocket; else a rear derailleur.
  *   drive.rear_speeds (5..13) sets the number of sprockets; unknown -> 8.
  * - bike.ebike -> motor and down-tube battery. bike.colour (#rrggbb) -> frame colour.
+ * - Flat and riser bars carry the library's real brake levers, which are cable levers; with
+ *   brakes.actuation hydraulic they keep the generated stand-in levers. Every other brake (coaster
+ *   brakes too) gets the real ones. Every flat and riser bar with gears (hub and gearbox too)
+ *   carries the library's real trigger shifter; single speed bikes have none.
  * - Bottom bracket height: 70 mm below the axles on road bikes, 65 mm on city bikes, 45 mm on
  *   mountain bikes, unless geometry.bb_drop_mm is known.
  * - geometry.*: stack and reach place the head tube, with the head angle and head tube length;
@@ -382,7 +389,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const xf = cockpitXf(HT, ha, spacer);
   const bx = barXf(xf);
   const C: V2 = xfPt(xf, M.stem.clamp);
-  // right shifter: the hood of a drop bar, or the trigger pod under a flat or riser bar (just below the bar)
+  // right shifter: the hood of a drop bar, or a spot just below a flat or riser bar by the real trigger shifter
   const shift = xfPt(bx, M.shifter.at);
   const S: V3 = bar === 'drop' ? [C[0] + 0.165, C[1] + 0.012, 0.21] : [shift[0], shift[1] - 0.05, M.shifter.z];
   const barTop: V2 = bar === 'drop' ? [C[0] + 0.19, C[1] + 0.058] : gripTop(bx);
@@ -390,6 +397,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   return {
     kind, bar, gears, colour,
     forkKind: mtb ? 'susp' : 'rigid',
+    hydraulic: facts['brakes.actuation'] === 'hydraulic',
     motor: ebike === true || ebike === 'true',
     kickstand: kind === 'city',
     rx, huby, rt, FX, bby,
