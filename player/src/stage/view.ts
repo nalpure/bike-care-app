@@ -48,6 +48,7 @@ export interface Colours {
   contour: T.Color;
   paint: T.Color;
   metal: T.Color;
+  rim: T.Color;
   alloy: T.Color;
   rubber: T.Color;
 }
@@ -71,16 +72,18 @@ export function restColour(partId: string, mat: T.MeshStandardMaterial, C: Colou
   if (!u.look) {
     u.look = u.dark || (/wheel|tyre|tire/.test(partId) && u.k < 0.6) ? 'rubber'
       : u.tint === 'frame' ? 'frame'
-        : ALLOY.has(partId) ? 'alloy'
-          : METAL.test(partId) || u.tint === 'rims' ? 'metal' : 'paint';
-    const [rough, metal] = u.look === 'rubber' ? [0.88, 0] : u.look === 'metal' ? [0.32, 0.15] : u.look === 'alloy' ? [0.42, 0.15] : u.look === 'frame' ? [0.3, 0.1] : [0.5, 0.1];
+        : u.tint === 'rims' ? 'rim'
+          : ALLOY.has(partId) ? 'alloy'
+            : METAL.test(partId) ? 'metal' : 'paint';
+    const [rough, metal] = u.look === 'rubber' ? [0.88, 0] : u.look === 'metal' || u.look === 'rim' ? [0.32, 0.15] : u.look === 'alloy' ? [0.42, 0.15] : u.look === 'frame' ? [0.3, 0.1] : [0.5, 0.1];
     mat.roughness = rough;
     mat.metalness = metal;
   }
   switch (u.look) {
     case 'rubber': return out.copy(C.rubber);
     case 'frame': return out.copy(frameCol ?? C.paint);
-    case 'metal': return out.copy(C.metal).multiplyScalar(Math.min(1, 0.75 + 0.25 * u.k));
+    case 'metal': return out.copy(C.metal).multiplyScalar(Math.min(1.15, 0.75 + 0.25 * u.k));
+    case 'rim': return out.copy(C.rim).multiplyScalar(Math.min(1, 0.75 + 0.25 * u.k));
     case 'alloy': return out.copy(C.alloy).multiplyScalar(Math.min(1, 0.75 + 0.25 * u.k));
     default: return out.copy(C.paint).multiplyScalar(0.8 + 0.3 * u.k);
   }
@@ -101,7 +104,7 @@ export class ViewScene {
 
   /** grey until the stage reads the palette (`setColours`) */
   readonly COL: Colours = {
-    kind: new T.Color(0xaaaaaa), bad: new T.Color(0xcc4444), contour: new T.Color(0xcccccc), paint: new T.Color(0x666666), metal: new T.Color(0x999999), alloy: new T.Color(0x3a3a3a), rubber: new T.Color(0x181818),
+    kind: new T.Color(0xaaaaaa), bad: new T.Color(0xcc4444), contour: new T.Color(0xcccccc), paint: new T.Color(0x666666), metal: new T.Color(0xdddddd), rim: new T.Color(0x999999), alloy: new T.Color(0x3a3a3a), rubber: new T.Color(0x181818),
   };
   private tmpCol = new T.Color();
   private hotTmp = new T.Color();
@@ -189,6 +192,7 @@ export class ViewScene {
     set(C.contour, '--contour');
     set(C.paint, '--m-paint');
     set(C.metal, '--m-metal');
+    set(C.rim, '--m-rim');
     set(C.alloy, '--m-alloy');
     set(C.rubber, '--m-rubber');
     (this.grid.material as T.LineBasicMaterial).color.copy(C.paint);
