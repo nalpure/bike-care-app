@@ -33,9 +33,9 @@ async function garage(browser: Browser): Promise<Result> {
         { id: 'n1', name: 'New bike', added: '2026-12-01', findings: [], done: {}, facts: {} },
       ],
     };
-    await page.goto(URL);
+    await page.goto(`${URL}robots.txt`);
     await page.evaluate((d) => localStorage.setItem('bike-app/v2', JSON.stringify(d)), data);
-    await page.reload();
+    await page.goto(URL);
     await page.waitForFunction(() => !!(window as any).__app);
     await page.locator('.tabbar button[data-tab="garage"]').click();
     await click(page, 'bike-s1');
@@ -67,6 +67,7 @@ async function garage(browser: Browser): Promise<Result> {
     await click(page, 'system-frame');
     expect(await count('[data-test^="colour-"]') === 0, 'preset colour swatches are still there');
     await page.locator('[data-test="colour"]').fill('#2e7d32');
+    await page.locator('[data-test="colour"]').blur(); // the picker closes (player/CLAUDE.md, browser tests)
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('bike-app/v2')!).bikes[0].facts['bike.colour'] === '#2e7d32', null, { timeout: 3000 }).catch(() => undefined);
     const s1 = await stored('s1');
     expect(s1.facts['bike.colour'] === '#2e7d32' && !!s1.from?.['bike.colour']?.date && !s1.from['bike.colour'].flow, `the picked colour was not stored as typed today (${JSON.stringify([s1.facts['bike.colour'], s1.from?.['bike.colour']])})`);
