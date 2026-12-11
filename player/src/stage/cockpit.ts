@@ -1,7 +1,8 @@
 // The cockpit: the library stem, the bar (the library's flat bar with plain cylinders as grips, or a generated drop bar with levers),
 // brake levers, the right shifter, and the gear cable that runs from the shifter to the derailleur (or hub, or gearbox).
 // The stem is placed by BikeSpec.xf (spec.ts: cockpitXf); the flat bar and its grips by BikeSpec.barXf, the same place turned
-// in the stem's clamp (grips backwards and up). The levers and the shifter sit at the spots measured on the bar (mounts.ts),
+// in the stem's clamp (grips backwards and up). The real brake levers (library, fitted beside the grips) are placed by
+// gripFit; the stand-in levers (hydraulic brakes) and the shifter sit at the spots measured on the bar (mounts.ts),
 // placed by barXf too.
 // Everything here but the cable is built in the steering hinge (BikeModel.steer, steerPose); the cable spans it: its points
 // on the cockpit follow the turn, those on the frame stay (layShiftCable).
@@ -26,6 +27,27 @@ export function steerPose(B: BikeSpec, a: number, pos = new T.Vector3(), quat = 
   quat.setFromAxisAngle(new T.Vector3(...d), a);
   pos.copy(P).sub(P.applyQuaternion(quat));
   return { pos, quat };
+}
+
+/**
+ * Library space -> bike space for a part fitted beside a library grip (the real brake levers; side 1 drive, -1 non-drive):
+ * the library grip's frame (its inner end, its axis outwards, up made square to the axis) onto the drawn grip's, on the
+ * bar turned by barXf. So the part keeps its place along and around the grip and its angle to the ground, whatever the
+ * bar's turn and the head angle. Neither the stem's xf (clamp askew to the turned grip) nor barXf (the part turned with
+ * the bar, pointing up) does that. `slide` moves the part along the grip's axis first (scene units, outwards positive).
+ */
+export function gripFit(bx: Xf, side: 1 | -1, slide = 0): T.Matrix4 {
+  const frame = (o: V3, b: V3) => {
+    const O = new T.Vector3(...o);
+    const a = new T.Vector3(...b).sub(O).normalize();
+    const up = new T.Vector3(0, 1, 0).addScaledVector(a, -a.y).normalize();
+    return new T.Matrix4().makeBasis(a, up, a.clone().cross(up)).setPosition(O);
+  };
+  const g = gripAxis(bx);
+  const { axisIn, axisOut, gripIn, gripOut } = M.grip;
+  const lib = frame([axisIn[0], axisIn[1], side * gripIn], [axisOut[0], axisOut[1], side * gripOut]);
+  const drawn = frame([g.a[0], g.a[1], side * g.a[2]], [g.b[0], g.b[1], side * g.b[2]]);
+  return drawn.multiply(new T.Matrix4().makeTranslation(slide, 0, 0)).multiply(lib.invert());
 }
 
 /** Stem, bar, levers and the right shifter, in the steering hinge. */
@@ -71,7 +93,18 @@ export function buildCockpit(m: BikeModel): void {
       m.add('handlebar', tubeGeo([grip.a[0], grip.a[1], sd * grip.a[2]], [grip.b[0], grip.b[1], sd * grip.b[2]], grip.r, 24), null, null, { dark: true });
     }
     const g = xfPt(bx, M.lever.at);
-    for (const sd of [1, -1]) {
+    let tag: V3 = [g[0] + 0.07, g[1], M.lever.z + 0.06];
+    if (!B.hydraulic) {
+      // the real brake levers (cable levers), clamped as they are fitted beside the library grip; the non-drive one,
+      // which its model has 15 mm further out, slid to the drive one's distance from the grip
+      const slide = M.realLever.drive - M.realLever.nondrive;
+      for (const [lib, sd, s] of [['brake_lever_drive', 1, 0], ['brake_lever_nondrive', -1, slide]] as const) {
+        m.add('brake_lever', libGeo(lib), null, null, { k: 0.6 }).applyMatrix4(gripFit(bx, sd, s));
+      }
+      // tags point at the middle of the drive-side lever
+      const pos = libGeo('brake_lever_drive').getAttribute('position') as T.BufferAttribute;
+      tag = new T.Box3().setFromBufferAttribute(pos).getCenter(new T.Vector3()).applyMatrix4(gripFit(bx, 1)).toArray() as V3;
+    } else for (const sd of [1, -1]) {
       // brake lever: a clamp on the bar just inboard of the grip, a body forward of the bar and a blade in front of the grip
       const lz = sd * M.lever.z;
       m.add('brake_lever', new T.CylinderGeometry(0.027, 0.027, 0.024, 12), [g[0], g[1], lz], [HP, 0, 0], { k: 0.5 });
@@ -90,7 +123,7 @@ export function buildCockpit(m: BikeModel): void {
       plate(trig, [S[0] + 0.022, S[1] - 0.008, S[2] + 0.004], [S[0] + 0.042, S[1] - 0.026, S[2] + 0.03], [1, 0, 0]);
       m.add('shifter_rear', new T.BoxGeometry(0.004, 0.016, 0.026), [S[0] - 0.031, S[1] + 0.004, S[2]], null, { dark: true });
     }
-    m.anchor('brake_lever', m.steer, [g[0] + 0.07, g[1], M.lever.z + 0.06]);
+    m.anchor('brake_lever', m.steer, tag);
   }
   if (hasShifter) m.anchor('shifter_rear', m.steer, [S[0], S[1] + 0.05, S[2]]);
 }

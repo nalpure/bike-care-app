@@ -148,6 +148,32 @@ say(`bar: half width ${barW.toFixed(1)} mm; grips z ${gripIn.toFixed(1)}..${grip
 // a brake lever's clamp sits just inboard of the grip, the trigger shifter's further in
 const leverZ = gripIn - 12;
 const shiftZ = leverZ - 26;
+/**
+ * A real brake lever's clamp (fitted beside the grip of its side, sd 1 drive, -1 non-drive): its bore, the vertices within
+ * BORE mm of the grip's axis (M.grip: axisIn at gripIn to axisOut at gripOut) and inboard of 10 mm into the grip. Returns
+ * the middle of the bore's band along the axis, mm from the grip's inner end (negative inboard: the vertices of a
+ * simplified mesh are spread unevenly, so not their mean), and how far their centre is off the axis.
+ */
+const BORE = 13; // the hardtail's bar is 22.2 mm at the grips; the clamp's bolt boss starts further out
+const boreOf = (n: LibName, sd: number): { t: number; off: number } => {
+  const o: P3 = [g0[0], g0[1], sd * gripIn];
+  const d: P3 = [g1[0] - g0[0], g1[1] - g0[1], sd * (gripOut - gripIn)];
+  const l = Math.hypot(...d);
+  const a = d.map((v) => v / l);
+  const ts: number[] = [];
+  const c = [0, 0, 0];
+  for (const p of pts(n)) {
+    const q = [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
+    const t = q[0] * a[0] + q[1] * a[1] + q[2] * a[2];
+    const r = q.map((v, i) => v - t * a[i]);
+    if (Math.hypot(...r) < BORE && t < 10) { ts.push(t); r.forEach((v, i) => (c[i] += v)); }
+  }
+  if (ts.length < 50) throw new Error(`${n}: only ${ts.length} vertices of its bore`);
+  return { t: (Math.min(...ts) + Math.max(...ts)) / 2, off: Math.hypot(...c) / ts.length };
+};
+const boreD = boreOf('brake_lever_drive', 1);
+const boreN = boreOf('brake_lever_nondrive', -1);
+say(`levers: bore middle ${boreD.t.toFixed(1)} mm (drive), ${boreN.t.toFixed(1)} mm (non-drive) along the grip's axis from its inner end, off the axis ${boreD.off.toFixed(2)}, ${boreN.off.toFixed(2)} mm`);
 
 // ---------------------------------------------------------------- write
 const u = (v: number) => Number((v / MM).toFixed(5));
@@ -226,6 +252,9 @@ export const MOUNTS = {
   },
   /** just inboard of the grip: a brake lever's clamp, then the trigger shifter's (z, and the bar's centre line there) */
   lever: { z: ${u(leverZ)}, at: ${u2(lineAt(leverZ))} as M2 },
+  /** the real brake levers (library, fitted beside the grips): the middle of each clamp's bore along its grip's axis
+   *  (grip, axisIn at gripIn to axisOut at gripOut), from the grip's inner end, negative inboard */
+  realLever: { drive: ${u(boreD.t)}, nondrive: ${u(boreN.t)} },
   shifter: { z: ${u(shiftZ)}, at: ${u2(lineAt(shiftZ))} as M2 },
 } as const;
 `;

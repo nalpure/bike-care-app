@@ -38,6 +38,8 @@ export interface BikeSpec {
   forkKind: 'susp' | 'rigid';
   gears: 'derailleur' | 'hub' | 'single' | 'gearbox';
   motor: boolean;
+  /** brakes.actuation is hydraulic: a flat or riser bar keeps its stand-in levers (the library's are cable levers) */
+  hydraulic: boolean;
   kickstand: boolean;
   /** frame colour from bike.colour (#rrggbb), or null for the theme's part colour */
   colour: string | null;
@@ -289,6 +291,9 @@ export function geometryOf(facts: Record<string, unknown>): Partial<Record<keyof
  * - drive.gear_type: hub_gear, gearbox, single_speed -> one sprocket; else a rear derailleur.
  *   drive.rear_speeds (5..13) sets the number of sprockets; unknown -> 8.
  * - bike.ebike -> motor and down-tube battery. bike.colour (#rrggbb) -> frame colour.
+ * - Flat and riser bars carry the library's real brake levers, which are cable levers; with
+ *   brakes.actuation hydraulic they keep the generated stand-in levers. Every other brake (coaster
+ *   brakes too) gets the real ones.
  * - Bottom bracket height: 70 mm below the axles on road bikes, 65 mm on city bikes, 45 mm on
  *   mountain bikes, unless geometry.bb_drop_mm is known.
  * - geometry.*: stack and reach place the head tube, with the head angle and head tube length;
@@ -390,6 +395,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   return {
     kind, bar, gears, colour,
     forkKind: mtb ? 'susp' : 'rigid',
+    hydraulic: facts['brakes.actuation'] === 'hydraulic',
     motor: ebike === true || ebike === 'true',
     kickstand: kind === 'city',
     rx, huby, rt, FX, bby,

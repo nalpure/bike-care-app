@@ -11,6 +11,7 @@
 //   saddle: hook at (-75.1, 623.4), head (-175.1,605.5), top above the head y 652.6 (47.0 mm above), highest point (-289.0,665.7,19.3), x -293,-39
 //   stem: steering axis from (428.0, 391.4) up 71.00 deg (head angle); stem t 168.8,237.2 mm, foot radius 23.5; bar clamp (414.0,605.9), bar radius 15.91 (603 vertices)
 //   bar: half width 391.9 mm; grips z 245.3..411.8, axis 431.0,634.2 -> 451.8,648.3; bar ring at z 60 414.0,606.0, 160 423.1,625.4; highest grip point (449.3,666.2,405.4)
+//   levers: bore middle -25.2 mm (drive), -9.9 mm (non-drive) along the grip's axis from its inner end, off the axis 0.39, 1.51 mm
 
 export type M2 = [number, number];
 export type M3 = [number, number, number];
@@ -77,5 +78,8 @@ export const MOUNTS = {
   },
   /** just inboard of the grip: a brake lever's clamp, then the trigger shifter's (z, and the bar's centre line there) */
   lever: { z: 0.46652, at: [0.85855, 1.26461] as M2 },
+  /** the real brake levers (library, fitted beside the grips): the middle of each clamp's bore along its grip's axis
+   *  (grip, axisIn at gripIn to axisOut at gripOut), from the grip's inner end, negative inboard */
+  realLever: { drive: -0.05043, nondrive: -0.0198 },
   shifter: { z: 0.41452, at: [0.85414, 1.25971] as M2 },
 } as const;
