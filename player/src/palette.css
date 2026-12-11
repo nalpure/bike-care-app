@@ -20,7 +20,9 @@
 
   /* ---- 3D materials (the bike, never a screen) */
   --m-paint: #59616C;     /* a frame without its own colour, plastic and painted parts */
-  --m-metal: #D4DBE2;     /* chain, sprockets, derailleur, bolts, rims */
+  --m-metal: #D4DBE2;     /* chain, sprockets, derailleur, bolts */
+  --m-rim: #9AA2AB;       /* rims */
+  --m-alloy: #B4BCC5;     /* satin silver: stem and bar, levers, shifters, seat post, cranks and pedals */
   --m-rubber: #15171A;    /* tyres, grips, cable housing */
 
   /* ---- roles: what screens use */
@@ -42,6 +44,8 @@
   /* 3D view: background, outlines a clip draws */
   --stage: var(--c-bg);
   --stage2: var(--c-surface);
+  /* the soft light behind the bike, the same in every flow: dark parts stand out from it */
+  --stage-glow: rgba(255,255,255,.17);
   --contour: var(--c-body);
   color-scheme: dark;
 }

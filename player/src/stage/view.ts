@@ -23,18 +23,29 @@ export const fovFor = (aspect: number) => (2 * Math.atan(BASE_TAN * Math.max(1, 
 /**
  * Adds the stage's lights to a scene. The prototype ran on three r128 without colour management and with legacy
  * light units; light intensities are scaled by pi to keep that look (the renderer turns colour management off).
- * Lit like a product shot: a warm key light from above and the front-left, a cool light
- * from behind on the right that draws the edges, little flat light, so faces turned different ways differ.
+ * Lit like a product shot from every angle: a fixed sky light (tops lighter than undersides) and a little even light,
+ * and three lights that move with the camera, so every view keeps its shading: a warm main light from above left, a
+ * weak side light from the right and a cool light from behind the bike that draws the outline (it lifts the black
+ * saddle off the dark background). Main and side light sit about 50 degrees off the line of sight: closer, shiny faces
+ * turned to the camera shine the light straight back (the sprockets glared white at 40). Adds the camera to the scene.
  */
-export function addLights(sc: T.Scene): void {
-  sc.add(new T.AmbientLight(0xffffff, 0.2 * Math.PI));
-  sc.add(new T.HemisphereLight(0xffffff, 0x1a1d22, 0.45 * Math.PI));
-  const sun = new T.DirectionalLight(0xfff6ee, 1.35 * Math.PI);
-  sun.position.set(-2, 4, 5);
-  sc.add(sun);
-  const rim = new T.DirectionalLight(0xa9c4ff, 0.9 * Math.PI);
-  rim.position.set(2.5, 2.5, -4);
-  sc.add(rim);
+export function addLights(sc: T.Scene, cam: T.Camera): void {
+  sc.add(new T.AmbientLight(0xffffff, 0.18 * Math.PI));
+  sc.add(new T.HemisphereLight(0xffffff, 0x1a1d22, 0.25 * Math.PI));
+  // in the camera's frame: x right, y up, the camera looks along -z at about the bike's distance
+  const aim = new T.Object3D();
+  aim.position.set(0, 0, -4);
+  cam.add(aim);
+  const put = (colour: number, k: number, x: number, y: number, z: number) => {
+    const l = new T.DirectionalLight(colour, k * Math.PI);
+    l.position.set(x, y, z);
+    l.target = aim;
+    cam.add(l);
+  };
+  put(0xfff6ee, 0.95, -3.3, 3.4, -0.1);
+  put(0xe6ecff, 0.35, 4, 0, -0.8);
+  put(0xa9c4ff, 0.75, 1.5, 3, -9);
+  sc.add(cam);
 }
 
 /**
@@ -48,27 +59,34 @@ export interface Colours {
   contour: T.Color;
   paint: T.Color;
   metal: T.Color;
+  rim: T.Color;
+  alloy: T.Color;
   rubber: T.Color;
 }
 
-/** Parts drawn as metal (silver), by part id. */
+/** Parts drawn as black alloy, as on most bikes: stem and bar, levers, shifters, seat post, cranks with their pedals. */
+const ALLOY = new Set(['handlebar', 'brake_lever', 'shifter_rear', 'seat_post', 'crank']);
+/** Parts drawn as metal (silver), by part id; ALLOY is looked at first. */
 const METAL = /chain|ring|cassette|cog|sprocket|pulley|cage|hub|rotor|crank|spoke|bolt|hanger|post|stem|bar|derailleur|knuckle|axle|caliper|pad|quick|screw|barrel|cable/;
 /** How much a part the card is not about steps back while another one is highlighted. */
-const DIM = 0.25;
+export const DIM = 0.25;
 /** How much a highlighted part glows in its colour. */
 export const GLOW = 0.22;
 
 /**
- * A material's colour at rest: rubber, metal, the frame's own paint (or grey paint), grey paint for the rest.
- * Sets roughness and metalness once per material. The shade `userData.k` keeps pieces of one part apart.
+ * A material's colour at rest: rubber, black alloy, metal, the frame's own paint (or grey paint), grey paint for the rest.
+ * Sets roughness and metalness once per material. The shade `userData.k` keeps pieces of one part apart; on alloy and
+ * metal it only darkens, so no piece is lighter than its finish (the highlight stays the lightest thing in view).
  */
 export function restColour(partId: string, mat: T.MeshStandardMaterial, C: Colours, frameCol: T.Color | null, out: T.Color): T.Color {
   const u = mat.userData;
   if (!u.look) {
     u.look = u.dark || (/wheel|tyre|tire/.test(partId) && u.k < 0.6) ? 'rubber'
       : u.tint === 'frame' ? 'frame'
-        : METAL.test(partId) || u.tint === 'rims' ? 'metal' : 'paint';
-    const [rough, metal] = u.look === 'rubber' ? [0.88, 0] : u.look === 'metal' ? [0.32, 0.15] : u.look === 'frame' ? [0.3, 0.1] : [0.5, 0.1];
+        : u.tint === 'rims' ? 'rim'
+          : ALLOY.has(partId) ? 'alloy'
+            : METAL.test(partId) ? 'metal' : 'paint';
+    const [rough, metal] = u.look === 'rubber' ? [0.88, 0] : u.look === 'metal' || u.look === 'rim' ? [0.5, 0.15] : u.look === 'alloy' ? [0.42, 0.15] : u.look === 'frame' ? [0.3, 0.1] : [0.5, 0.1];
     mat.roughness = rough;
     mat.metalness = metal;
   }
@@ -76,6 +94,8 @@ export function restColour(partId: string, mat: T.MeshStandardMaterial, C: Colou
     case 'rubber': return out.copy(C.rubber);
     case 'frame': return out.copy(frameCol ?? C.paint);
     case 'metal': return out.copy(C.metal).multiplyScalar(Math.min(1.15, 0.75 + 0.25 * u.k));
+    case 'rim': return out.copy(C.rim).multiplyScalar(Math.min(1, 0.75 + 0.25 * u.k));
+    case 'alloy': return out.copy(C.alloy).multiplyScalar(Math.min(1, 0.75 + 0.25 * u.k));
     default: return out.copy(C.paint).multiplyScalar(0.8 + 0.3 * u.k);
   }
 }
@@ -95,7 +115,7 @@ export class ViewScene {
 
   /** grey until the stage reads the palette (`setColours`) */
   readonly COL: Colours = {
-    kind: new T.Color(0xaaaaaa), bad: new T.Color(0xcc4444), contour: new T.Color(0xcccccc), paint: new T.Color(0x666666), metal: new T.Color(0xdddddd), rubber: new T.Color(0x181818),
+    kind: new T.Color(0xaaaaaa), bad: new T.Color(0xcc4444), contour: new T.Color(0xcccccc), paint: new T.Color(0x666666), metal: new T.Color(0xdddddd), rim: new T.Color(0x999999), alloy: new T.Color(0x3a3a3a), rubber: new T.Color(0x181818),
   };
   private tmpCol = new T.Color();
   private hotTmp = new T.Color();
@@ -153,7 +173,7 @@ export class ViewScene {
 
   constructor() {
     const s = this.scene;
-    addLights(s);
+    addLights(s, this.camera);
     s.add(this.holder);
     this.holder.add(this.root);
     const gm = this.grid.material as T.LineBasicMaterial;
@@ -183,6 +203,8 @@ export class ViewScene {
     set(C.contour, '--contour');
     set(C.paint, '--m-paint');
     set(C.metal, '--m-metal');
+    set(C.rim, '--m-rim');
+    set(C.alloy, '--m-alloy');
     set(C.rubber, '--m-rubber');
     (this.grid.material as T.LineBasicMaterial).color.copy(C.paint);
     this.standMat.color.copy(C.paint).multiplyScalar(0.7);
