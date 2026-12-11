@@ -105,6 +105,27 @@ describe('library parts, placed per bike', () => {
     }
   });
 
+  it('at rest the crank arms are parallel to the ground; the pedals lie flat whatever the crank\'s angle', () => {
+    const m = new BikeModel(bikeSpec({ 'bike.category': 'trekking_city' }), mat);
+    m.setCrank(0);
+    m.bike.updateMatrixWorld(true);
+    for (const p of m.pedals) expect(new T.Vector3().setFromMatrixPosition(p.matrixWorld).y, 'pedal axle level with the bottom bracket').toBeCloseTo(m.spec.bby, 6);
+    for (const theta of [0, 1.1, -2.4]) {
+      m.setCrank(theta);
+      for (const lib of ['pedal_drive', 'pedal_nondrive'] as const) {
+        const geo = libGeo(lib);
+        let mesh: T.Mesh | null = null;
+        m.bike.traverse((o: any) => { if (o.isMesh && o.geometry === geo) mesh = o; });
+        m.bike.updateMatrixWorld(true);
+        const ys: number[] = [];
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) ys.push(new T.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh!.matrixWorld).y);
+        // a flat pedal is about 22 mm high in the side view; the source model holds it tilted, about 50 mm high
+        expect((Math.max(...ys) - Math.min(...ys)) * 500, `${lib} at crank ${theta}: height in mm`).toBeLessThan(25);
+      }
+    }
+  });
+
   it('the chain line is the crank\'s: the chainring lies on the spider, and the cassette is centred on it', () => {
     for (const facts of KINDS.filter((_, i) => i % 4 === 0)) {
       const B = bikeSpec(facts);
