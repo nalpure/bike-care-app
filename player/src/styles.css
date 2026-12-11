@@ -147,12 +147,11 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .app { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 .stage {
   position: relative; flex: 0 0 clamp(170px, 40%, 380px); min-height: 0; border-radius: 14px; overflow: hidden;
-  background: radial-gradient(ellipse at 50% 35%, var(--stage2), var(--stage));
   border: 1px solid var(--line);
 }
-/* In a flow, a very soft light in the flow's colour behind the bike. CSS only: costs nothing per frame. */
-[data-kind] .stage {
-  background: radial-gradient(ellipse 55% 50% at 50% 48%, color-mix(in srgb, var(--kind) 10%, transparent), transparent 75%), radial-gradient(ellipse at 50% 35%, var(--stage2), var(--stage));
+/* A soft neutral light behind the bike, in every 3D view and garage picture (CSS only: costs nothing per frame). */
+.stage, .bikecard .thumb {
+  background: radial-gradient(ellipse 55% 50% at 50% 48%, var(--stage-glow), transparent 75%), radial-gradient(ellipse at 50% 35%, var(--stage2), var(--stage));
 }
 .stage .ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center; color: var(--ink2); }
 .stage .ph .tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
@@ -275,7 +274,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 /* Garage list: a picture of the bike next to its name. */
 .bikecard { flex-direction: row; align-items: center; gap: 12px; }
 .bikecard .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.bikecard .thumb { flex: none; width: 112px; height: 70px; object-fit: contain; }
+.bikecard .thumb { flex: none; width: 112px; height: 70px; object-fit: contain; border-radius: 10px; }
 .bikecard .note { padding: 6px 10px; font-size: 13px; }
 
 /* Bike page: preview, tabs and what each tab shows. In landscape the preview stays on the left. */
