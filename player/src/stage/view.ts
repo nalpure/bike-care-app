@@ -86,7 +86,7 @@ export function restColour(partId: string, mat: T.MeshStandardMaterial, C: Colou
         : u.tint === 'rims' ? 'rim'
           : ALLOY.has(partId) ? 'alloy'
             : METAL.test(partId) ? 'metal' : 'paint';
-    const [rough, metal] = u.look === 'rubber' ? [0.88, 0] : u.look === 'metal' || u.look === 'rim' ? [0.32, 0.15] : u.look === 'alloy' ? [0.42, 0.15] : u.look === 'frame' ? [0.3, 0.1] : [0.5, 0.1];
+    const [rough, metal] = u.look === 'rubber' ? [0.88, 0] : u.look === 'metal' || u.look === 'rim' ? [0.5, 0.15] : u.look === 'alloy' ? [0.42, 0.15] : u.look === 'frame' ? [0.3, 0.1] : [0.5, 0.1];
     mat.roughness = rough;
     mat.metalness = metal;
   }
