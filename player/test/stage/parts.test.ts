@@ -11,6 +11,7 @@ import { PARK_HIDES, PARK_STEER, WALL_GAP, wallDist } from '../../src/stage/park
 import { wallFor } from '../../src/stage/wall.js';
 import { RING_T, xfPt } from '../../src/stage/spec.js';
 import { chainringGeo, sprocketGeo } from '../../src/stage/geo.js';
+import { libGeo } from '../../src/stage/library.js';
 
 const mat = new T.MeshStandardMaterial();
 
@@ -140,6 +141,22 @@ describe('library parts, placed per bike', () => {
         // the bar's centre is at the stem's clamp
         expect(B.C).toEqual(xfPt(B.xf, M.stem.clamp));
       }
+    }
+  });
+
+  it('a flat or riser bar is turned in the stem so its grips point backwards and up, the levers and shifter with them', () => {
+    const grip = libGeo('grip_drive');
+    for (const facts of [BUDGET[1].facts, BUDGET[2].facts, { 'bike.handlebar': 'flat', 'geometry.head_angle_deg': 74 }]) {
+      const m = new BikeModel(bikeSpec(facts), mat);
+      const { C, S } = m.spec;
+      m.bike.updateMatrixWorld(true);
+      const box = new T.Box3();
+      m.parts.get('handlebar')!.group.traverse((o: any) => { if (o.isMesh && o.geometry === grip) box.expandByObject(o); });
+      const mid = box.getCenter(new T.Vector3());
+      expect(box.isEmpty(), 'grip drawn').toBe(false);
+      expect(mid.x, `${JSON.stringify(facts)}: grip behind the stem's clamp`).toBeLessThan(C[0] - 0.03);
+      expect(mid.y, `${JSON.stringify(facts)}: grip above the stem's clamp`).toBeGreaterThan(C[1] + 0.03);
+      expect(S[0], `${JSON.stringify(facts)}: shifter behind the stem's clamp, on the turned bar`).toBeLessThan(C[0]);
     }
   });
 });
