@@ -23,18 +23,29 @@ export const fovFor = (aspect: number) => (2 * Math.atan(BASE_TAN * Math.max(1, 
 /**
  * Adds the stage's lights to a scene. The prototype ran on three r128 without colour management and with legacy
  * light units; light intensities are scaled by pi to keep that look (the renderer turns colour management off).
- * Lit like a product shot: a warm key light from above and the front-left, a cool light
- * from behind on the right that draws the edges, little flat light, so faces turned different ways differ.
+ * Lit like a product shot from every angle: a fixed sky light (tops lighter than undersides) and a little even light,
+ * and three lights that move with the camera, so every view keeps its shading: a warm main light from above left, a
+ * weak side light from the right and a cool light from behind the bike that draws the outline (it lifts the black
+ * saddle off the dark background). Main and side light sit about 50 degrees off the line of sight: closer, shiny faces
+ * turned to the camera shine the light straight back (the sprockets glared white at 40). Adds the camera to the scene.
  */
-export function addLights(sc: T.Scene): void {
-  sc.add(new T.AmbientLight(0xffffff, 0.2 * Math.PI));
-  sc.add(new T.HemisphereLight(0xffffff, 0x1a1d22, 0.45 * Math.PI));
-  const sun = new T.DirectionalLight(0xfff6ee, 1.35 * Math.PI);
-  sun.position.set(-2, 4, 5);
-  sc.add(sun);
-  const rim = new T.DirectionalLight(0xa9c4ff, 0.9 * Math.PI);
-  rim.position.set(2.5, 2.5, -4);
-  sc.add(rim);
+export function addLights(sc: T.Scene, cam: T.Camera): void {
+  sc.add(new T.AmbientLight(0xffffff, 0.18 * Math.PI));
+  sc.add(new T.HemisphereLight(0xffffff, 0x1a1d22, 0.25 * Math.PI));
+  // in the camera's frame: x right, y up, the camera looks along -z at about the bike's distance
+  const aim = new T.Object3D();
+  aim.position.set(0, 0, -4);
+  cam.add(aim);
+  const put = (colour: number, k: number, x: number, y: number, z: number) => {
+    const l = new T.DirectionalLight(colour, k * Math.PI);
+    l.position.set(x, y, z);
+    l.target = aim;
+    cam.add(l);
+  };
+  put(0xfff6ee, 0.95, -3.3, 3.4, -0.1);
+  put(0xe6ecff, 0.35, 4, 0, -0.8);
+  put(0xa9c4ff, 0.75, 1.5, 3, -9);
+  sc.add(cam);
 }
 
 /**
@@ -162,7 +173,7 @@ export class ViewScene {
 
   constructor() {
     const s = this.scene;
-    addLights(s);
+    addLights(s, this.camera);
     s.add(this.holder);
     this.holder.add(this.root);
     const gm = this.grid.material as T.LineBasicMaterial;
