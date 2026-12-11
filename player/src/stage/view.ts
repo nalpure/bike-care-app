@@ -48,10 +48,13 @@ export interface Colours {
   contour: T.Color;
   paint: T.Color;
   metal: T.Color;
+  alloy: T.Color;
   rubber: T.Color;
 }
 
-/** Parts drawn as metal (silver), by part id. */
+/** Parts drawn as black alloy, as on most bikes: stem and bar, levers, shifters, seat post, cranks with their pedals. */
+const ALLOY = new Set(['handlebar', 'brake_lever', 'shifter_rear', 'seat_post', 'crank']);
+/** Parts drawn as metal (silver), by part id; ALLOY is looked at first. */
 const METAL = /chain|ring|cassette|cog|sprocket|pulley|cage|hub|rotor|crank|spoke|bolt|hanger|post|stem|bar|derailleur|knuckle|axle|caliper|pad|quick|screw|barrel|cable/;
 /** How much a part the card is not about steps back while another one is highlighted. */
 export const DIM = 0.25;
@@ -59,23 +62,26 @@ export const DIM = 0.25;
 export const GLOW = 0.22;
 
 /**
- * A material's colour at rest: rubber, metal, the frame's own paint (or grey paint), grey paint for the rest.
- * Sets roughness and metalness once per material. The shade `userData.k` keeps pieces of one part apart.
+ * A material's colour at rest: rubber, black alloy, metal, the frame's own paint (or grey paint), grey paint for the rest.
+ * Sets roughness and metalness once per material. The shade `userData.k` keeps pieces of one part apart; on alloy and
+ * metal it only darkens, so no piece is lighter than its finish (the highlight stays the lightest thing in view).
  */
 export function restColour(partId: string, mat: T.MeshStandardMaterial, C: Colours, frameCol: T.Color | null, out: T.Color): T.Color {
   const u = mat.userData;
   if (!u.look) {
     u.look = u.dark || (/wheel|tyre|tire/.test(partId) && u.k < 0.6) ? 'rubber'
       : u.tint === 'frame' ? 'frame'
-        : METAL.test(partId) || u.tint === 'rims' ? 'metal' : 'paint';
-    const [rough, metal] = u.look === 'rubber' ? [0.88, 0] : u.look === 'metal' ? [0.32, 0.15] : u.look === 'frame' ? [0.3, 0.1] : [0.5, 0.1];
+        : ALLOY.has(partId) ? 'alloy'
+          : METAL.test(partId) || u.tint === 'rims' ? 'metal' : 'paint';
+    const [rough, metal] = u.look === 'rubber' ? [0.88, 0] : u.look === 'metal' ? [0.32, 0.15] : u.look === 'alloy' ? [0.42, 0.15] : u.look === 'frame' ? [0.3, 0.1] : [0.5, 0.1];
     mat.roughness = rough;
     mat.metalness = metal;
   }
   switch (u.look) {
     case 'rubber': return out.copy(C.rubber);
     case 'frame': return out.copy(frameCol ?? C.paint);
-    case 'metal': return out.copy(C.metal).multiplyScalar(Math.min(1.15, 0.75 + 0.25 * u.k));
+    case 'metal': return out.copy(C.metal).multiplyScalar(Math.min(1, 0.75 + 0.25 * u.k));
+    case 'alloy': return out.copy(C.alloy).multiplyScalar(Math.min(1, 0.75 + 0.25 * u.k));
     default: return out.copy(C.paint).multiplyScalar(0.8 + 0.3 * u.k);
   }
 }
@@ -95,7 +101,7 @@ export class ViewScene {
 
   /** grey until the stage reads the palette (`setColours`) */
   readonly COL: Colours = {
-    kind: new T.Color(0xaaaaaa), bad: new T.Color(0xcc4444), contour: new T.Color(0xcccccc), paint: new T.Color(0x666666), metal: new T.Color(0xdddddd), rubber: new T.Color(0x181818),
+    kind: new T.Color(0xaaaaaa), bad: new T.Color(0xcc4444), contour: new T.Color(0xcccccc), paint: new T.Color(0x666666), metal: new T.Color(0x999999), alloy: new T.Color(0x3a3a3a), rubber: new T.Color(0x181818),
   };
   private tmpCol = new T.Color();
   private hotTmp = new T.Color();
@@ -183,6 +189,7 @@ export class ViewScene {
     set(C.contour, '--contour');
     set(C.paint, '--m-paint');
     set(C.metal, '--m-metal');
+    set(C.alloy, '--m-alloy');
     set(C.rubber, '--m-rubber');
     (this.grid.material as T.LineBasicMaterial).color.copy(C.paint);
     this.standMat.color.copy(C.paint).multiplyScalar(0.7);
