@@ -45,7 +45,7 @@
   --stage: var(--c-bg);
   --stage2: var(--c-surface);
   /* the soft light behind the bike, the same in every flow: dark parts stand out from it */
-  --stage-glow: rgba(255,255,255,.14);
+  --stage-glow: rgba(255,255,255,.17);
   --contour: var(--c-body);
   color-scheme: dark;
 }
