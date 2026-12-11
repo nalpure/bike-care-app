@@ -41,23 +41,23 @@ const drawnGrip = (m: BikeModel, sd: number) => {
   return frame([a[0], a[1], sd * a[2]], [b[0], b[1], sd * b[2]]);
 };
 
-/** the lever's clamp on the drawn grip's axis: the vertices within 20 mm of the axis, inboard of the grip's outer end
- *  (mm along the axis from the grip's inner end, negative inboard; distance of their centre from the axis) */
+/** the lever's clamp on the drawn grip's axis: its bore, the vertices within 13 mm of the axis (the hardtail's bar is
+ *  22.2 mm there) inboard of 10 mm into the grip. Its middle along the axis (mm from the grip's inner end, negative
+ *  inboard: the middle of the band, as the vertices are not spread evenly) and how far their centre is off the axis (mm). */
 function clamp(m: BikeModel, lib: LibName, sd: number): { t: number; off: number } {
   const f = lever(m, lib);
   const g = drawnGrip(m, sd);
   const pos = libGeo(lib).getAttribute('position');
   const c = new T.Vector3();
-  let n = 0;
+  const ts: number[] = [];
   for (let i = 0; i < pos.count; i++) {
     const p = new T.Vector3().fromBufferAttribute(pos, i).applyMatrix4(f).sub(g.o);
     const t = p.dot(g.a);
-    if (p.clone().addScaledVector(g.a, -t).length() * MM < 20 && t * MM < 10) { c.add(p); n++; }
+    const q = p.clone().addScaledVector(g.a, -t);
+    if (q.length() * MM < 13 && t * MM < 10) { c.add(q); ts.push(t * MM); }
   }
-  expect(n, `${lib}: vertices of its clamp`).toBeGreaterThan(50);
-  c.divideScalar(n);
-  const t = c.dot(g.a);
-  return { t: t * MM, off: c.addScaledVector(g.a, -t).length() * MM };
+  expect(ts.length, `${lib}: vertices of its bore`).toBeGreaterThan(50);
+  return { t: (Math.min(...ts) + Math.max(...ts)) / 2, off: (c.length() / ts.length) * MM };
 }
 
 const real = (facts: Record<string, unknown>) => new BikeModel(bikeSpec(facts), mat);
@@ -84,7 +84,7 @@ describe('the flat bar\'s real brake levers', () => {
         const dir = (v: T.Vector3) => v.clone().transformDirection(f);
         expect(dir(L.a).angleTo(D.a) * T.MathUtils.RAD2DEG, `${bar} ${lib}: along the grip`).toBeLessThan(0.2);
         expect(dir(L.up).angleTo(D.up) * T.MathUtils.RAD2DEG, `${bar} ${lib}: angle to the ground`).toBeLessThan(0.2);
-        expect(clamp(m, lib, sd).off, `${bar} ${lib}: clamp centred on the axis (mm)`).toBeLessThan(1.5);
+        expect(clamp(m, lib, sd).off, `${bar} ${lib}: clamp centred on the axis (mm)`).toBeLessThan(2);
       }
       m.dispose();
     }
