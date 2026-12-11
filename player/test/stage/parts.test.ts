@@ -145,15 +145,18 @@ describe('library parts, placed per bike', () => {
   });
 
   it('a flat or riser bar is turned in the stem so its grips point backwards and up, the levers and shifter with them', () => {
-    const grip = libGeo('grip_drive');
+    const lib = [libGeo('grip_drive'), libGeo('grip_nondrive')];
     for (const facts of [BUDGET[1].facts, BUDGET[2].facts, { 'bike.handlebar': 'flat', 'geometry.head_angle_deg': 74 }]) {
       const m = new BikeModel(bikeSpec(facts), mat);
       const { C, S } = m.spec;
       m.bike.updateMatrixWorld(true);
-      const box = new T.Box3();
-      m.parts.get('handlebar')!.group.traverse((o: any) => { if (o.isMesh && o.geometry === grip) box.expandByObject(o); });
+      // the grips are plain black cylinders, not the library's grips with their finger ridges
+      const grips: T.Mesh[] = [];
+      m.bike.traverse((o: any) => { if (o.isMesh) expect(lib.includes(o.geometry), 'library grip drawn').toBe(false); });
+      m.parts.get('handlebar')!.group.traverse((o: any) => { if (o.isMesh && o.material.userData.dark) grips.push(o); });
+      expect(grips.map((g) => g.geometry.type), 'two plain cylinders as grips').toEqual(['CylinderGeometry', 'CylinderGeometry']);
+      const box = new T.Box3().expandByObject(grips.find((g) => new T.Box3().expandByObject(g).getCenter(new T.Vector3()).z > 0)!);
       const mid = box.getCenter(new T.Vector3());
-      expect(box.isEmpty(), 'grip drawn').toBe(false);
       expect(mid.x, `${JSON.stringify(facts)}: grip behind the stem's clamp`).toBeLessThan(C[0] - 0.03);
       expect(mid.y, `${JSON.stringify(facts)}: grip above the stem's clamp`).toBeGreaterThan(C[1] + 0.03);
       expect(S[0], `${JSON.stringify(facts)}: shifter behind the stem's clamp, on the turned bar`).toBeLessThan(C[0]);
