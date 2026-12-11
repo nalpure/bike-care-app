@@ -58,11 +58,11 @@ describe('the finish of each part', () => {
   };
   /** the finish of each lit piece of every part, and its colour at rest, on every kind of bike */
   const looks = build().map((m) => {
-    const out: Array<{ part: string; look: string; c: T.Color }> = [];
+    const out: Array<{ part: string; look: string; c: T.Color; rough: number }> = [];
     for (const p of m.parts.values()) {
       for (const mat of p.mats) {
         const c = restColour(p.id, mat, COL, null, new T.Color());
-        if (!mat.userData.dark) out.push({ part: p.id, look: mat.userData.look, c });
+        if (!mat.userData.dark) out.push({ part: p.id, look: mat.userData.look, c, rough: mat.roughness });
       }
     }
     return { bike: name(m), out };
@@ -77,6 +77,11 @@ describe('the finish of each part', () => {
     const wrong = looks.flatMap(({ bike, out }) => out.filter((x) => ['chain', 'cassette', 'chainring', 'rear_derailleur'].includes(x.part) && x.look !== 'metal').map((x) => `${bike}: ${x.part} ${x.look}`));
     expect([...new Set(wrong)]).toEqual([]);
     for (const { bike, out } of looks) expect(out.some((x) => /wheel/.test(x.part) && x.look === 'rim'), `${bike}: rims`).toBe(true);
+  });
+
+  it('silver metal and rims are satin, not glossy: a flat face (a sprocket, a chain plate) does not flash white at one angle', () => {
+    const glossy = looks.flatMap(({ bike, out }) => out.filter((x) => (x.look === 'metal' || x.look === 'rim') && x.rough < 0.5).map((x) => `${bike}: ${x.part} ${x.look} ${x.rough}`));
+    expect([...new Set(glossy)]).toEqual([]);
   });
 
   it('no rim or alloy piece is lighter than its finish in palette.css', () => {
