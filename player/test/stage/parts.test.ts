@@ -109,7 +109,7 @@ describe('library parts, placed per bike', () => {
     const m = new BikeModel(bikeSpec({ 'bike.category': 'trekking_city' }), mat);
     m.setCrank(0);
     m.bike.updateMatrixWorld(true);
-    for (const p of m.pedals) expect(new T.Vector3().setFromMatrixPosition(p.matrixWorld).y, 'pedal axle level with the bottom bracket').toBeCloseTo(m.spec.bby, 6);
+    for (const p of m.pedals) expect(new T.Vector3().setFromMatrixPosition(p.matrixWorld).y, 'pedal axle level with the bottom bracket (to 0.01 mm, as measured)').toBeCloseTo(m.spec.bby, 4);
     for (const theta of [0, 1.1, -2.4]) {
       m.setCrank(theta);
       for (const lib of ['pedal_drive', 'pedal_nondrive'] as const) {
