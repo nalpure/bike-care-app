@@ -16,6 +16,15 @@
 - Every Next in a flow is `.btn.next`. A choice that leads to another flow wears that flow's colour and chip (`.card.handover` with `data-kind`); a flow's end echoes its intro (`echoIntro`).
 - A question whose screen has `stage` hosts the 3D view like the exit screen (`main.app.exitapp.qapp`, `data-test="question-3d"`); in text-only mode it is a plain question.
 
+## Bike page
+
+- `bike.ts` is the frame, each `bike-*.ts` one screen under the picture, `bike-sheet.ts` the sheet that asks for one fact. What is open (`BikeState`) lives in the app's view, so a guide started here comes back to the same place; `#root[data-view]` is `bike:<id>` for the main screen, else `bike:<id>:<screen or system>`. What a line says, which rows and questions Service has and where a job leads: `src/engine/service-page.ts`, `systems.ts`, `months.ts`.
+- `App.render` updates the open page in place (`patchBike`). Never replace the frame's elements or a field in use: the flight, the scroll position, a half-typed number and an open date picker would be lost. Put rebuilt elements in with `swap`.
+- A redraw after a field's `change` or `blur` goes through `later`: that event comes in the middle of the next tap, and a redraw at once replaces the button before its click.
+- A key press that closes a field or the sheet and moves the focus to a button needs `preventDefault`, or the same press clicks that button.
+- The main screen has to fit 390 x 664 and 320 x 568 without scrolling; the picture gives way (`fit`). It is checked by `extras/bike-page`.
+- Service is never shown in a system, and a system's rows keep the order of the bundle, so an answer moves none.
+
 ## Card screen
 
 - Glass buttons over the 3D view have no blur: a blur over the moving 3D view costs every frame.
@@ -37,6 +46,8 @@
 
 ## Known gaps
 
+- The mark on the bike page's chain stands for service as a whole: it also sits on the chain when another job is due.
+- With "Pick a day" on an iPhone the question stays until the date picker closes, as Safari reports every day the wheel passes.
 - A turn of the card's 3D view that starts in the first 24 px of the left edge also swipes back.
 - The edge swipe works from the first 24 px of the left edge only. Safari on iOS has its own edge swipe there; the app keeps a history entry so that swipe also goes back in the app, and ignores a browser back within 0.7 s of its own swipe. Chrome on Android uses a system gesture the page never sees; it goes through the same history entry.
 - Moving between cards works with touch, touchpad and wheel over the text, the keys and the mouse's pager, not over the 3D view and not with a mouse drag. Headless Chrome does not snap after CDP touch events, so the column also settles by itself 0.35 s after a touch ends (`settle`); the e2e test relies on that. No browser test plays the mouse wheel (the emulated phone gets no wheel events).
