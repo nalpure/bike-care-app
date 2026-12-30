@@ -5,7 +5,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
-import { URL, SHOTS, click, swipe, view, shot_fail, crashed, type E2eTest, type Result } from '../lib.js';
+import { URL, SHOTS, click, swipe, view, shot_fail, standsStill, crashed, type E2eTest, type Result } from '../lib.js';
 
 async function garage(browser: Browser): Promise<Result> {
   const id = 'extras/garage';
@@ -180,6 +180,16 @@ async function garageList(browser: Browser): Promise<Result> {
     expect(await page.getByRole('button', { name: /^Corvana Strada SL 3 150 km a week · \d+ facts known Service due$/ }).count() === 1, 'a row is not one button named by the bike, its line and its light');
     expect((await page.locator('[data-test="add-bike"]').textContent()) === 'Add another bike', 'the button below the bikes is not "Add another bike"');
     expect(!(await collisions()), `390 px: ${await collisions()}`);
+    // The assistant button rests clear of the service lights and of "Add another bike".
+    await standsStill(page, '[data-test="assistant"]');
+    const under = await page.evaluate(() => {
+      const a = document.querySelector('.assist')!.getBoundingClientRect();
+      return [...document.querySelectorAll('.bikerow .light, [data-test="add-bike"]')].filter((e) => {
+        const b = e.getBoundingClientRect();
+        return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      }).map((e) => e.textContent).join(', ');
+    });
+    expect(!under, `the assistant button covers "${under}"`);
     await shot('01-three-bikes');
 
     // Swiping a row to the left still reveals Delete; a tap closes it, the next one opens the bike.
