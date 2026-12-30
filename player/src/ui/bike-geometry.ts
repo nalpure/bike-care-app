@@ -58,7 +58,7 @@ export function geometryPart(p: Page): GeometryPart {
   const update = () => {
     for (const x of pages) x.draw();
     const missing = all.filter((m) => p.known.values[m.key] === undefined).length;
-    note.textContent = p.picture ? geometryNote(app.stage.drawsTable?.(p.known.values) ?? true, missing) : '';
+    note.textContent = p.picture ? geometryNote(app.stage.ownGeometry?.(p.known.values) ?? true, missing) : '';
   };
   update();
   mark();

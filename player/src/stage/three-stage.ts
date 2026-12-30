@@ -18,7 +18,6 @@ import { makeAnim, type Anim, type AnimCtx, type Frame } from './anim.js';
 import { bikeSpec, type BikeSpec, type Part } from './bike.js';
 import { BikePage } from './bike-page.js';
 import { spotsFor } from './looks.js';
-import { drawnAsTyped } from './measures.js';
 import { StageRenderer } from './renderer.js';
 import { visTargets } from './visibility.js';
 import { BARREL_FACT, barrelPick } from './barrel.js';
@@ -520,11 +519,6 @@ export class ThreeStage implements Stage {
     this.setControls('card');
     this.applyFocus();
     this.resize();
-  }
-
-  /** Whether the bike page draws the typed geometry as typed; false: a typical bike, as the numbers are incomplete or do not fit together. */
-  drawsTable(facts: Record<string, unknown>): boolean {
-    return drawnAsTyped(facts);
   }
 
   /** The answers of a fact that have a place on this bike, for the numbered dots (looks.ts); none without WebGL. */

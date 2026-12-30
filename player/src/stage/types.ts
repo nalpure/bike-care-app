@@ -79,11 +79,9 @@ export interface Stage {
   /** The bike page's view inside host; called again on every redraw of the page. Only the 3D stage has it, and what follows. */
   bikePage?(facts: Record<string, unknown>, host: HTMLElement, scene: BikeScene): void;
   endBikePage?(): void;
-  /** whether the typed geometry is drawn as typed; false: the numbers do not fit together or are incomplete, and a typical bike is drawn */
-  drawsTable?(facts: Record<string, unknown>): boolean;
   /** the answers of a fact that have a place on this bike (for `spots`); empty: none, so no numbers */
   spotsFor?(facts: Record<string, unknown>, fact: string, answers: string[]): string[];
-  /** Whether these facts hold a complete geometry table that the bike is drawn from (else it has the standard shape of its kind). */
+  /** Whether the bike is drawn from its own geometry table; false: the numbers are incomplete or do not fit together (or the drawn fork), and a typical bike is drawn. */
   ownGeometry?(facts: Record<string, unknown>): boolean;
   /** A still picture (PNG data URL) of a bike for lists; null when it cannot be drawn. */
   snapshot?(facts: Record<string, unknown>, width?: number, height?: number, name?: string): string | null;

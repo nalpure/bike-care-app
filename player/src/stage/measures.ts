@@ -2,7 +2,7 @@
 // Pure (no three.js): a measure is points in the bike's side plane, so a test can check that the line is as long as
 // the number says.
 
-import { bikeSpec, GEOMETRY_RANGES, type BikeSpec, type V2 } from './spec.js';
+import { type BikeSpec, type V2 } from './spec.js';
 
 export interface Measure {
   /** the line; an angle's line starts at the angle's corner */
@@ -57,14 +57,4 @@ export function measureOn(B: BikeSpec, fact: string): Measure | undefined {
 export function drawnSize(m: Measure): number {
   if (m.arc) return (Math.abs(m.arc.from - m.arc.to) * 180) / Math.PI;
   return Math.hypot(m.b[0] - m.a[0], m.b[1] - m.a[1]) * 500;
-}
-
-/** Whether the bike drawn from these facts has the geometry they say (spec.ts draws a table as a whole or not at all). */
-export function drawnAsTyped(facts: Record<string, unknown>): boolean {
-  const B = bikeSpec(facts);
-  return Object.keys(GEOMETRY_RANGES).every((k) => {
-    const v = facts[`geometry.${k}`];
-    const typed = v === undefined || v === null || v === '' ? NaN : Number(v);
-    return Math.abs(drawnSize(MEASURES[k](B)) - typed) < 0.5;
-  });
 }
