@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UNKNOWN } from '../../core/conditions.js';
-import { bikeTitle, fitProblem, numberProblem } from '../src/engine/bikes.js';
+import { bikeTitle, fitProblem, fittingValue, numberProblem } from '../src/engine/bikes.js';
 import { bikeStatus, serviceItems } from '../src/engine/service.js';
 import { Journey } from '../../core/journey.js';
 import { memoryKV, Store, today } from '../src/engine/store.js';
@@ -104,6 +104,14 @@ describe('geometry fit', () => {
     expect(fitProblem(road, 'geometry.reach_mm', 520, lab)).toMatch(/top_tube_mm must be clearly longer than geometry.reach_mm/);
     expect(fitProblem({ 'geometry.chainstay_mm': 520 }, 'geometry.wheelbase_mm', 900, lab)).toMatch(/wheelbase_mm must be clearly longer/);
     expect(fitProblem({}, 'geometry.reach_mm', 520, lab)).toBeNull();
+  });
+  it('a slider stops at the last number that fits the others, and goes anywhere while they are not known', () => {
+    const near = { 'geometry.top_tube_mm': 500, 'geometry.reach_mm': 380 };
+    expect(fittingValue(near, 'geometry.reach_mm', 440)).toBe(440);
+    expect(fittingValue(near, 'geometry.reach_mm', 480)).toBe(450);
+    expect(fittingValue({ 'geometry.reach_mm': 470 }, 'geometry.top_tube_mm', 480)).toBe(520);
+    expect(fittingValue({}, 'geometry.reach_mm', 520)).toBe(520);
+    expect(fittingValue(near, 'geometry.head_angle_deg', 70.5)).toBe(70.5);
   });
 });
 
