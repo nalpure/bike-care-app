@@ -56,8 +56,8 @@ export interface Page {
   /** stores a told value (undefined clears it), closes the sheet and redraws */
   set(key: string, v: Value | undefined): void;
   redraw(): void;
-  /** only the 3D view: the measure changed under the finger */
-  drawStage(): void;
+  /** only the 3D view: the measure changed under the finger; `sliding`: the open measure's number while its slider moves, not stored yet */
+  drawStage(sliding?: number): void;
   /** the answers of the open sheet that have a numbered dot on the bike, in the order of their numbers */
   spots(key: string): string[];
 }

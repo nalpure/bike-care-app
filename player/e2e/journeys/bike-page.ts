@@ -1,6 +1,6 @@
 // extras/bike-page: the bike page's main screen and its systems: it fits the phone, a ring opens a system, a fact is
 // asked in a sheet with numbered dots on the bike, every way to close the sheet, Back at every level, rename and delete.
-// extras/bike-geometry: one measure per page, turned by the finger, over the bike, the arrows, dots and keys; typing one.
+// extras/bike-geometry: one measure per page, turned by the finger, over the bike, the arrows, dots and keys; typing one, sliding one.
 // extras/bike-text-only: the page without a picture.
 import type { Browser, Page } from 'playwright';
 import { click, finger, inWebkit, onGarage, swipe, view, type E2eTest, type Result } from '../lib.js';
@@ -231,12 +231,44 @@ const geometry = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   expect(await text('value-geometry.reach_mm') === '386 mm' && (await stored('s1')).facts['geometry.reach_mm'] === 386, 'a typed reach is not kept');
   expect(await at() === 0, 'typing turned the page');
 
+  // Sliding: the knob follows the finger, the number and the bike with it; it is kept when the finger lifts.
+  const slider = page.locator('[data-test="slide-geometry.reach_mm"]');
+  expect(await slider.count() === 1, 'a measure has no slider');
+  if (await slider.count()) {
+    const knob = async () => {
+      const b = (await page.locator('[data-test="measure-geometry.reach_mm"] .scale i').boundingBox())!;
+      return [b.x + b.width / 2, b.y + b.height / 2] as const;
+    };
+    const reach = async () => (await stored('s1')).facts['geometry.reach_mm'];
+    const [x, y] = await knob();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 20, y, { steps: 5 });
+    const shown = await text('value-geometry.reach_mm');
+    expect(parseInt(shown) > 386, `the number does not follow the knob (${shown})`);
+    expect(await until((t) => document.querySelector('.mlabel')?.textContent === t, shown), 'the bike does not wear the number under the finger');
+    expect(await reach() === 386, 'a number is kept before the finger lifts');
+    expect(Math.abs((await knob())[0] - x - 20) < 4, 'the knob is not under the finger');
+    await page.mouse.up();
+    expect(await reach() === parseInt(shown), `letting go at ${shown} keeps ${await reach()}`);
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await reach() === parseInt(shown) + 1, 'an arrow key does not move the knob by one');
+    expect(await at() === 0, 'sliding turned the page');
+    await shot('03-slid');
+    // beside the knob the bar is no control: a swipe that starts there must not change the number
+    const [kx, ky] = await knob();
+    await page.mouse.click(kx + 100, ky);
+    expect(await reach() === parseInt(shown) + 1, 'a tap beside the knob changes the number');
+  }
+
   await click(page, 'bike-back');
   await click(page, 'bike-back');
   await click(page, 'bike-n1');
   await click(page, 'ring-geometry');
   expect(await text('value-geometry.reach_mm') === 'Add', 'an unknown measure does not say "Add"');
   expect(/^Add all the numbers .* typical bike\.$/.test(await text('geometry-note')), `a new bike's Geometry says "${await text('geometry-note')}"`);
+  expect(await page.locator('[data-test="slide-geometry.reach_mm"]').getAttribute('aria-valuetext') === 'Not known', 'the slider of an unknown measure claims a number');
   await shot('02-new-bike');
 });
 

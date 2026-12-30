@@ -50,6 +50,7 @@
 .bk-hint { color: var(--ink2); font-size: 15px; line-height: 1.4; margin-top: 6px; }
 .bk-fine { color: var(--ink2); font-size: 13px; margin-top: 8px; }
 .bk-why { color: var(--bad); font-size: 15px; line-height: 1.35; margin-top: 8px; }
+.pg .bk-why { margin: 0 0 12px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* main */
@@ -162,9 +163,17 @@
 .bikepage input::-webkit-inner-spin-button { appearance: none; -webkit-appearance: none; }
 .bk-from { color: var(--ink2); font-size: 14px; line-height: 1.35; }
 .bk-from:empty, .bk-note:empty { display: none; }
-.pg .scale { position: relative; height: 6px; border-radius: 3px; background: var(--line); margin: 14px auto 40px; max-width: 420px; display: flex; justify-content: space-between; }
-.scale i { position: absolute; top: -6px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--care); transition: left .4s; }
-.scale span { margin-top: 12px; font-size: 14px; line-height: 1.3; color: var(--ink2); }
+.pg .scale { position: relative; height: 6px; border-radius: 3px; background: var(--line); margin: 20px auto 46px; max-width: 420px; display: flex; justify-content: space-between; }
+/* The knob that is seen is the <i>; the range input over it is invisible. Only its thumb takes the finger (44 px), so a swipe
+   that starts on the bar turns the page. The input is half a thumb wider on each side: the thumb's middle is on the knob. */
+.scale i { position: absolute; top: -10px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: var(--care); pointer-events: none; transition: left .4s; }
+.scale i.none { background: var(--panel); border: 2px dashed var(--faint); }
+.scale.sliding i { transition: none; box-shadow: 0 0 0 8px var(--tint-line); }
+.bikepage .scale input { position: absolute; top: -19px; left: -22px; width: calc(100% + 44px); height: 44px; margin: 0; padding: 0; appearance: none; -webkit-appearance: none; background: none; opacity: 0; pointer-events: none; touch-action: pan-y; }
+.scale input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 44px; height: 44px; pointer-events: auto; touch-action: pan-y; cursor: grab; }
+.scale input::-moz-range-thumb { width: 44px; height: 44px; border: 0; pointer-events: auto; cursor: grab; }
+.scale input:focus-visible + i { outline: 2px solid var(--care); outline-offset: 3px; }
+.scale span { margin-top: 18px; font-size: 14px; line-height: 1.3; color: var(--ink2); }
 .pg .say { color: var(--ink-body); max-width: 34ch; margin: 0 auto; text-wrap: pretty; }
 .bk-note { margin: 10px 26px 0; color: var(--care); font-size: 15px; line-height: 1.35; text-align: center; text-wrap: pretty; }
 .bk-geometry .nav { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; padding-inline: 12px; }

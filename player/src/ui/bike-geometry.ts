@@ -2,10 +2,10 @@
 // the dots and the arrow keys. The bike holds still and the 3D view draws the open measure on it (stage/bike-page.ts).
 // The pages stay in place at a redraw: a swipe or a number being typed goes on.
 
-import { fitProblem, numberProblem } from '../engine/bikes.js';
+import { fitProblem, fittingValue, numberProblem } from '../engine/bikes.js';
 import { geometryNote, shownValue } from '../engine/systems.js';
 import { h, icon, ICON } from '../dom.js';
-import { label, source, title, type Page, type Part } from './bike-parts.js';
+import { label, later, source, title, type Page, type Part } from './bike-parts.js';
 
 export interface GeometryPart extends Part {
   /** turns to the page `by` pages on */
@@ -15,7 +15,11 @@ export interface GeometryPart extends Part {
 export function geometryPart(p: Page): GeometryPart {
   const { app, s } = p;
   const all = app.c.measures();
-  const pages = all.map((m) => measurePage(p, m));
+  const say = (values: Page['known']['values']) => {
+    const missing = all.filter((m) => values[m.key] === undefined).length;
+    note.textContent = p.picture ? geometryNote(app.stage.ownGeometry?.(values) ?? true, missing) : '';
+  };
+  const pages = all.map((m) => measurePage(p, m, say));
   const strip = h('div.pages', { tabindex: 0, role: 'group', 'aria-label': 'Measures, one per page', 'data-test': 'measures' }, pages.map((x) => x.el));
   const note = h('p.bk-note', { role: 'status', 'data-test': 'geometry-note' });
   const prev = h('button.arrow', { 'aria-label': 'Previous measure', 'data-test': 'measure-prev', onclick: () => turn(-1) }, icon(ICON.back)) as HTMLButtonElement;
@@ -57,8 +61,7 @@ export function geometryPart(p: Page): GeometryPart {
 
   const update = () => {
     for (const x of pages) x.draw();
-    const missing = all.filter((m) => p.known.values[m.key] === undefined).length;
-    note.textContent = p.picture ? geometryNote(app.stage.ownGeometry?.(p.known.values) ?? true, missing) : '';
+    say(p.known.values);
   };
   update();
   mark();
@@ -73,31 +76,84 @@ export function geometryPart(p: Page): GeometryPart {
   };
 }
 
-function measurePage(p: Page, m: any): { el: HTMLElement; draw(): void } {
+/** `say`: brings the note about the picture up to date with these values */
+function measurePage(p: Page, m: any, say: (values: Page['known']['values']) => void): { el: HTMLElement; draw(): void } {
   const { app } = p;
   const { key, measure, min, max } = m;
   const why = h('p.bk-why', { role: 'alert', 'data-test': 'measure-error', hidden: true });
   const from = h('p.bk-from');
   const value = h('div.val');
   const dot = h('i');
+  const unit = m.unit === 'deg' ? 'degrees' : m.unit;
+  const slider = h('input', {
+    type: 'range', min, max, step: m.unit === 'deg' ? 0.1 : 1, 'aria-label': `${label(app, key)} in ${unit}`, 'data-test': `slide-${key}`,
+  }) as HTMLInputElement;
+  const scale = h('div.scale', slider, dot, h('span', app.c.t(measure.low)), h('span', app.c.t(measure.high)));
+  /** the number under the finger, not stored yet */
+  let sliding: number | null = null;
   let field: HTMLInputElement | null = null;
+
+  const place = (v: number) => { dot.style.left = `${((v - min) / (max - min)) * 100}%`; };
+
+  // While it slides only the knob, the number and the picture move; the slider's own value stays the finger's, also where
+  // the knob stops short of it: a value written into it now would cost the browser's `change` at the end.
+  const slide = () => {
+    const to = Number(slider.value);
+    const v = fittingValue(p.known.values, key, to);
+    field = null;
+    sliding = v;
+    scale.classList.add('sliding');
+    place(v);
+    dot.classList.remove('none');
+    slider.setAttribute('aria-valuetext', shownValue(app.c, key, v));
+    number(shownValue(app.c, key, v));
+    from.textContent = '';
+    why.textContent = v === to ? '' : fitProblem(p.known.values, key, to, (k) => label(app, k));
+    why.hidden = v === to;
+    p.drawStage(v);
+    say({ ...p.known.values, [key]: v });
+  };
+  /** The finger lifted, or a key was pressed: the number is kept. Runs twice after a finger (`pointerup`, `change`). */
+  const letGo = () => {
+    if (sliding === null) return;
+    const v = sliding;
+    const reason = why.hidden ? '' : why.textContent;
+    sliding = null;
+    scale.classList.remove('sliding');
+    // (a knob put back where it was tells the bike nothing new)
+    if (v !== p.known.values[key]) p.set(key, v);
+    else p.redraw();
+    why.textContent = reason;
+    why.hidden = !reason;
+  };
+  slider.addEventListener('input', slide);
+  slider.addEventListener('change', letGo);
+  // the browser says no `change` when the knob is back where it began
+  for (const type of ['pointerup', 'pointercancel']) slider.addEventListener(type, () => later(letGo));
+
+  const number = (text: string) => value.replaceChildren(h('span', label(app, key)), h('button.num', { 'data-test': `value-${key}`, onclick: type }, text));
 
   const draw = () => {
     const v = p.known.values[key];
-    dot.hidden = v === undefined;
-    dot.style.left = `${((Number(v) - min) / (max - min)) * 100}%`;
+    // a number not known: an empty knob in the middle, to be pulled to where it belongs
+    const at = v === undefined ? (min + max) / 2 : Number(v);
+    dot.classList.toggle('none', v === undefined);
+    if (sliding === null) {
+      place(at);
+      slider.value = String(at);
+      slider.setAttribute('aria-valuetext', v === undefined ? 'Not known' : shownValue(app.c, key, v));
+    }
     from.textContent = field ? source(p, key) : '';
     if (field) return;
     why.hidden = true;
-    value.replaceChildren(h('span', label(app, key)),
-      h('button.num', { 'data-test': `value-${key}`, onclick: type }, v === undefined ? 'Add' : shownValue(app.c, key, v)));
+    if (sliding === null) number(v === undefined ? 'Add' : shownValue(app.c, key, v));
   };
 
   const type = () => {
     const v = p.known.values[key];
     const inp = h('input', {
       type: 'number', inputmode: 'decimal', step: 'any', value: v === undefined ? '' : String(v), enterkeyhint: 'done',
-      'aria-label': `${label(app, key)} in ${m.unit === 'deg' ? 'degrees' : m.unit}`, 'data-test': `type-${key}`,
+      'aria-label': `${label(app, key)} in ${unit}`, 'data-test': `type-${key}`,
     }) as HTMLInputElement;
     field = inp;
     value.replaceChildren(h('span', label(app, key)), inp);
@@ -145,8 +201,9 @@ function measurePage(p: Page, m: any): { el: HTMLElement; draw(): void } {
   draw();
   return {
     el: h('section.pg', { 'data-test': `measure-${key}` },
-      h('h2', app.c.t(measure.feel)), value, why, from,
-      h('div.scale', dot, h('span', app.c.t(measure.low)), h('span', app.c.t(measure.high))),
+      h('h2', app.c.t(measure.feel)), value, from,
+      // the reason below the slider: above, it would push the knob away from the finger
+      scale, why,
       h('p.say', app.c.t(measure.text))),
     draw,
   };

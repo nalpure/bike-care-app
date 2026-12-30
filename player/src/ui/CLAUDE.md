@@ -22,6 +22,7 @@
 - `App.render` updates the open page in place (`patchBike`). Never replace the frame's elements or a field in use: the flight, the scroll position, a half-typed number and an open date picker would be lost. Put rebuilt elements in with `swap`.
 - A redraw after a field's `change` or `blur` goes through `later`: that event comes in the middle of the next tap, and a redraw at once replaces the button before its click.
 - A key press that closes a field or the sheet and moves the focus to a button needs `preventDefault`, or the same press clicks that button.
+- A measure's slider (`bike-geometry.ts`): only the knob takes the finger, the rest of the bar belongs to the page swipe. Never write the range input's value while it slides (the browser then drops its `change`); a slide is stored when the finger lifts.
 - The main screen has to fit 390 x 664 and 320 x 568 without scrolling; the picture gives way (`fit`). It is checked by `extras/bike-page`.
 - Service is never shown in a system, and a system's rows keep the order of the bundle, so an answer moves none.
 
