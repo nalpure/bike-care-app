@@ -1,7 +1,10 @@
-# The browser tests (npm run test:e2e, player/e2e/run.ts) in headless Chromium and in WebKit. They take minutes, so
-# they run only on pull requests and pushes to main that change what the built app or its tests are made of.
+# The browser tests (npm run test:e2e, player/e2e/run.ts) in headless Chromium and in WebKit, each browser's tests in
+# three parts, every part on its own machine: the 3D view is drawn by the CPU, so parts on one machine would slow each
+# other down. Each test's time is in the log; a part much slower than the others means one test to speed up or split.
+# They take minutes, so they run only on pull requests and pushes to main that change what the built app or its tests
+# are made of.
 # The server sends the test build's headers (player/public/_headers), so the app also runs under its
-# Content-Security-Policy here. On a failure the screenshots of both browsers are an artifact of the run.
+# Content-Security-Policy here. A part that fails keeps its screenshots as an artifact of the run.
 name: Browser tests
 
 on:
@@ -37,8 +40,14 @@ concurrency:
 
 jobs:
   browser:
+    name: ${{ matrix.browser }} ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false # a failure in one part must not hide those in the others
+      matrix:
+        browser: [chromium, webkit]
+        part: ['1/3', '2/3', '3/3']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,15 +55,11 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
-      - id: chromium
-        run: npm run test:e2e
-      # WebKit also when Chromium failed, on the app Chromium built
-      - if: ${{ !cancelled() && steps.chromium.outcome != 'skipped' }}
-        run: npm run test:e2e -- --no-build --browser webkit
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:e2e -- --browser ${{ matrix.browser }} --shard ${{ matrix.part }}
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.browser }}-${{ strategy.job-index }}
           path: scratch/shots/
           if-no-files-found: ignore

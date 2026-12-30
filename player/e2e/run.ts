@@ -36,6 +36,10 @@
 //                                     words (`start-up`, `navigation`, `road-bike-stand/`), for re-runs while fixing
 //   npm run test:e2e -- --skip quick  all but the tests whose id contains one of the words (printed as skipped);
 //                                     for CI, where a test is known to fail for a reason outside the app
+//   npm run test:e2e -- --shard 1/3   every third test, from the first (2/3: from the second); CI runs the parts on
+//                                     a machine each. Leaves the other parts' screenshots alone.
+//                                     On one machine it does not help Chromium: its 3D view, drawn in software,
+//                                     already takes every core. WebKit's parts can run side by side (--no-build)
 //   npm run test:e2e -- --browser webkit
 //                                     the same tests in Playwright's WebKit, the engine of Safari (once per machine:
 //                                     `npx playwright install webkit`); screenshots in scratch/shots/e2e-webkit/
@@ -80,6 +84,12 @@ async function main(): Promise<void> {
   const si = args.indexOf('--skip');
   const skip = si >= 0 ? (args[si + 1] ?? '').split(',').filter(Boolean) : [];
   const wanted = (id: string) => !only || only.some((w) => id.includes(w));
+  const hi = args.indexOf('--shard');
+  const [part, parts] = hi >= 0 ? (args[hi + 1] ?? '').split('/').map(Number) : [1, 1];
+  if (!Number.isInteger(part) || !Number.isInteger(parts) || part < 1 || part > parts) {
+    console.error('--shard needs a part, e.g. --shard 1/3');
+    process.exit(2);
+  }
   const engine = BROWSER;
   if (engine !== 'chromium' && engine !== 'webkit') {
     console.error('--browser is chromium (the default) or webkit');
@@ -90,7 +100,7 @@ async function main(): Promise<void> {
     const b = spawnSync(process.execPath, [join(REPO, 'node_modules/vite/bin/vite.js'), 'build', '--config', 'player/vite.config.ts', '--logLevel', 'warn'], { cwd: REPO, stdio: 'inherit' });
     if (b.status) process.exit(b.status);
   }
-  const tests = await loadTests();
+  const tests = (await loadTests()).filter((_, i) => i % parts === part - 1);
   const server = spawn(process.execPath, [join(REPO, 'node_modules/vite/bin/vite.js'), 'preview', '--config', 'player/vite.config.ts', '--port', String(PORT), '--strictPort'], { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'] });
   // Kept to explain a server that does not start (a missing dist/, a taken port); otherwise never printed.
   let serverSays = '';
@@ -133,7 +143,7 @@ async function main(): Promise<void> {
     return ctx;
   };
   const results: Result[] = [];
-  if (!only) rmSync(SHOTS, { recursive: true, force: true });
+  if (!only && parts === 1) rmSync(SHOTS, { recursive: true, force: true });
   try {
     for (let i = 0; i < 50 && !up; i++) {
       try {
@@ -148,7 +158,10 @@ async function main(): Promise<void> {
       else if (engine === 'webkit' && t.notInWebkit) skipped.push(`skip ${t.id}: ${t.notInWebkit}`);
       else {
         blocked.length = 0;
+        const t0 = performance.now();
         const rs = [await t.run(browser)].flat();
+        // Printed at once: a run that hangs shows where, and the times show what to split or speed up.
+        console.log(`${((performance.now() - t0) / 1000).toFixed(1).padStart(6)} s  ${t.id}`);
         const csp = [...new Set(blocked)];
         if (csp.length) for (const r of rs) r.error = [r.error, `the Content-Security-Policy blocked ${csp.join('; ')}`].filter(Boolean).join('; ');
         results.push(...rs);
@@ -165,7 +178,7 @@ async function main(): Promise<void> {
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${r.id}: ${r.ending}${ok ? '' : ` (expected: ${r.expected})${r.error ? ` error: ${r.error}` : ''}`}`);
   }
-  console.log(`\n${results.length - failed} of ${results.length} browser tests pass in ${engine}. Screenshots in ${relative(REPO, SHOTS).replaceAll('\\', '/')}/.`);
+  console.log(`\n${results.length - failed} of ${results.length} browser tests pass in ${engine}${parts > 1 ? ` (part ${part} of ${parts})` : ''}. Screenshots in ${relative(REPO, SHOTS).replaceAll('\\', '/')}/.`);
   if (only) console.log(`Only the tests matching ${only.join(', ')}: run the whole set once before you commit.`);
   if (!results.length) {
     console.log('No test matched.');
