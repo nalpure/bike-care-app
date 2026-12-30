@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const here = path.join(root, 'tools/assets/library');
 const shots = process.argv.includes('--shots');
 
-const MIN_OVERLAP = 0.97, MAX_BOX_MM = 0.5, MAX_MIRROR_MM = 1, MAX_TRIS = 45000, MAX_BYTES = 1.5 * 1024 * 1024;
+const MIN_OVERLAP = 0.97, MAX_BOX_MM = 0.5, MAX_MIRROR_MM = 1, MAX_TRIS = 90_000, MAX_BYTES = 1.5 * 1024 * 1024;
 
 const types: Record<string, string> = { '.js': 'text/javascript', '.html': 'text/html', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.json': 'application/json', '.bin': 'application/octet-stream', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const srv = http.createServer((q, s) => {

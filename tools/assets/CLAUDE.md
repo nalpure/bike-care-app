@@ -5,12 +5,12 @@ Everything that turns a source 3D model into the parts the player draws. Nothing
 | Command | What it does |
 | --- | --- |
 | `npm run parts` | build the library from `library/library.yaml` and the source model into `player/public/parts/` |
-| `npm run parts:check` | render every part and its source nodes as silhouettes from 6 directions, print overlap and box difference, check the budget (45k triangles, 1.5 MB); fails on a bad shape. `-- --shots` writes a PNG per part to `scratch/parts-check/` |
+| `npm run parts:check` | render every part and its source nodes as silhouettes from 6 directions, print overlap and box difference, check the budget (90k triangles, 1.5 MB); fails on a bad shape. `-- --shots` writes a PNG per part to `scratch/parts-check/` |
 | `npm run parts:mounts` | measure the mounting points (crank, pedals, saddle, seat collar, stem, bar, grips, the real levers' clamps) on the built library, and the real shifter's cable knob and the fork on their sources; run `parts` first |
 | `npm run parts:rig` | measure the derailleur rig on the source model (about 25 s); only when the derailleur pieces or their source change |
 
 - **Source models:** realistic parts come from CC BY models, or from a model whose creator gave written permission (the hardtail); the app credits every model it uses (title, creator, link, licence or permission, "modified"; each model's `credit.txt`). A model stays out of git (`.gitignore`) until it is used; of a huge one only the parts cut out for the library are committed.
-- **The budget** (45k triangles in the library) is a guard for the library alone; the real limit for a phone is the whole bike's, 150k, in `player/test/stage/parts.test.ts`. The touring grips (about 5.8k of it) are not drawn (`library.md`); they are measured and are the fit's targets.
+- **The budget** (90k triangles in the library) is a guard for the library alone (a bike draws only the parts it has); the real limit for a phone is the whole bike's, 150k, in `player/test/stage/parts.test.ts`. The touring grips (about 5.8k of it) are not drawn (`library.md`); they are measured and are the fit's targets.
 - **Check before you write.** Need a node list, a size, a view, a bounding box? Use `explore/`. Need a new measurement? Read `measure/rd.ts` first: it already finds axes, pins and pulleys. Add to these files instead of writing a new script next to them.
 - **Generated files** (`mounts.ts`, `rd-rig.ts`, `player/public/parts/*`; overview.md) are regenerated, not edited: after any change to `library.yaml` run `npm run parts`, then `parts:mounts`, then `parts:rig` if the derailleur nodes changed.
 - Never read a `.gltf`, `.glb` or `.bin` into context. Use the tools and print numbers.
