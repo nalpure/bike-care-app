@@ -19,6 +19,18 @@ const sheetGone = () => !document.querySelector('[data-test="sheet"]');
 const focusOn = (test: string) => (document.activeElement as HTMLElement | null)?.dataset.test === test;
 const viewIs = (v: string) => document.querySelector<HTMLElement>('#root')!.dataset.view === v;
 
+/** The picture gives way and the assistant finds its place a frame or two after a new size or screen: waits until both rest. */
+async function settled(page: Page): Promise<void> {
+  await page.evaluate(() => { (window as any).__was = ''; });
+  await page.waitForFunction(() => {
+    const w = window as any;
+    const now = [document.querySelector('.bk-stage')!.clientHeight, document.querySelector('.assist')!.getBoundingClientRect().top].join();
+    w.__n = w.__was === now ? (w.__n ?? 0) + 1 : 0;
+    w.__was = now;
+    return w.__n > 8;
+  }, undefined, { polling: 'raf' });
+}
+
 /** What of the main screen is cut off, covers something, or is too small to touch. */
 const layout = (page: Page) => page.evaluate(() => {
   const bad: string[] = [];
@@ -45,15 +57,7 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
     expect(await page.locator('[data-test="rings"] .ring').count() === rings, `${bike} does not show ${rings} rings`);
     for (const [width, height] of [[390, 780], [390, 664], [320, 568]]) {
       await page.setViewportSize({ width, height });
-      // the picture gives way and the assistant finds its place a frame or two after the new size
-      await page.evaluate(() => { (window as any).__was = ''; });
-      await page.waitForFunction(() => {
-        const w = window as any;
-        const now = [document.querySelector('.bk-stage')!.clientHeight, document.querySelector('.assist')!.getBoundingClientRect().top].join();
-        w.__n = w.__was === now ? (w.__n ?? 0) + 1 : 0;
-        w.__was = now;
-        return w.__n > 8;
-      }, undefined, { polling: 'raf' });
+      await settled(page);
       const bad = await layout(page);
       expect(!bad, `${bike} at ${width} x ${height}: ${bad}`);
       await shot(`01-main-${bike}-${width}x${height}`);
@@ -170,6 +174,13 @@ const geometry = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   await click(page, 'bike-s1');
   await click(page, 'ring-geometry');
   expect(await page.locator('.pg').count() === 10 && await page.locator('[data-test="measure-geometry.wheel_bsd_mm"]').count() === 0, 'Geometry does not have its ten measures');
+  await settled(page);
+  const covers = await page.evaluate(() => {
+    const a = document.querySelector('.assist')!.getBoundingClientRect();
+    const scale = document.querySelector('.pg .scale')!.getBoundingClientRect();
+    return a.left < scale.right && a.right > scale.left && a.top < scale.bottom && a.bottom > scale.top;
+  });
+  expect(!covers, 'the assistant covers the scale of a measure');
   expect(await text('geometry-note') === '', `a complete table says "${await text('geometry-note')}"`);
   await shot('01-reach');
 

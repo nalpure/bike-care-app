@@ -141,7 +141,7 @@ describe('how a value is answered', () => {
 describe('what Geometry says about its picture', () => {
   it('nothing when it is drawn as typed, else that a typical bike is shown and why', () => {
     expect(geometryNote(true, 0)).toBe('');
-    expect(geometryNote(false, 0)).toBe('These numbers do not fit together. The picture shows a typical bike.');
+    expect(geometryNote(false, 0)).toBe('The app cannot draw a bike from these numbers. The picture shows a typical bike.');
     expect(geometryNote(false, 3)).toBe('Add all the numbers to see your own frame. The picture shows a typical bike.');
   });
 });

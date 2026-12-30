@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { answerServiced, clearJob, moveDay, undoJob, type Bike, type Finding } from '../../core/garage.js';
-import { keepOrder, leadOf, ridingLine, serviceLine, serviceRows, serviceScreen } from '../src/engine/service-page.js';
+import { chainMark, keepOrder, leadOf, ridingLine, serviceLine, serviceRows, serviceScreen } from '../src/engine/service-page.js';
 import { content as c } from './bundle.js';
 
 const jobs = [...c.ix.jobs.values()];
@@ -24,6 +24,22 @@ const label = (f: Finding) => c.inspection(f.inspection)?.states.find((s: any) =
 const line = (b: Bike) => serviceLine(b, jobs, TODAY, label);
 const keys = (b: Bike) => serviceRows(b, jobs, TODAY).map((r) => r.key);
 const row = (b: Bike, key: string) => serviceRows(b, jobs, TODAY).find((r) => r.key === key)!;
+
+describe('the mark on the chain', () => {
+  const mark = (b: Bike) => chainMark(b, jobs, TODAY);
+
+  it('shows a km clock that is soon or due', () => {
+    expect(mark(bike())).toBeUndefined();
+    expect(mark(bike({ done: { [CHAIN]: ['2026-05-20'], [GEARS]: ['2026-06-10'] } }))).toBe('soon');
+    expect(mark(bike({ done: { [CHAIN]: ['2026-06-10'], [GEARS]: ['2026-01-02'] } }))).toBe('due');
+  });
+
+  it('is not there for what a check found: the chain may be fine, and do not ride is said in the line', () => {
+    expect(mark(bike({ findings: [crooked] }))).toBeUndefined();
+    expect(mark(bike({ findings: [{ ...crooked, urgency: 'soon' }] }))).toBeUndefined();
+    expect(mark(bike({ done: { [CHAIN]: ['2026-01-10'], [GEARS]: ['2026-06-10'] }, findings: [crooked] }))).toBeUndefined();
+  });
+});
 
 describe('the service line on the main screen', () => {
   it('names the job that is due soonest and when', () => {
