@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { UNKNOWN } from '../../core/conditions.js';
 import { bikeTitle, fitProblem, numberProblem } from '../src/engine/bikes.js';
-import { kmSince, serviceItems } from '../src/engine/service.js';
+import { bikeStatus, kmSince, serviceItems } from '../src/engine/service.js';
 import { Journey } from '../../core/journey.js';
 import { memoryKV, Store } from '../src/engine/store.js';
 import { content } from './bundle.js';
@@ -117,6 +117,38 @@ describe('service lights', () => {
     expect(light(bike({ kmPerWeek: 1, findings: [f('soon')] }))).toBe('yellow');
     expect(light(bike({ kmPerWeek: 1, findings: [f('do_not_ride')] }))).toBe('red');
     expect(light(bike({ kmPerWeek: 1, findings: [{ ...f('soon'), cleared: '2026-01-03' }] }))).toBe('green');
+  });
+});
+
+describe('the service light of a bike in the garage list', () => {
+  const jobs = [...c.ix.jobs.values()];
+  // 4 weeks in the garage; chain-care is due every 300 km, adjust-rear-shifting every 1500 km
+  const status = (extra: object = {}, js: any[] = jobs) =>
+    bikeStatus({ id: 'x', name: 'X', facts: {}, findings: [], added: '2026-01-01', done: {}, ...extra } as any, js, '2026-01-29');
+  const f = (urgency?: string, job: string | undefined = 'chain-care') => ({ inspection: 'i', state: 's', job, urgency, source: 't', date: '2026-01-02' });
+
+  it('is the worst of its jobs', () => {
+    expect(status({ kmPerWeek: 50 })).toBe('none');
+    expect(status({ kmPerWeek: 57 })).toBe('soon');
+    expect(status({ kmPerWeek: 75 })).toBe('due');
+  });
+  it('is never green without the km per week, also when one job is green by its to-do item', () => {
+    expect(status()).toBe('unknown');
+    expect(status({ findings: [f(undefined, 'derailleur-check-at-shop')] })).toBe('unknown');
+  });
+  it('shows a finding also without the km per week', () => {
+    expect(status({ findings: [f('soon')] })).toBe('soon');
+  });
+  it('do not ride stands above everything, until the finding is cleared', () => {
+    expect(status({ findings: [f('do_not_ride')] })).toBe('stop');
+    expect(status({ kmPerWeek: 75, findings: [f('soon'), f('do_not_ride')] })).toBe('stop');
+    // a finding that leads to a diagnosis has no job
+    expect(status({ kmPerWeek: 1, findings: [{ ...f('do_not_ride'), job: undefined }] })).toBe('stop');
+    expect(status({ kmPerWeek: 1, findings: [{ ...f('do_not_ride'), cleared: '2026-01-03' }] })).toBe('none');
+  });
+  it('without any service job: nothing due only when the km per week are known', () => {
+    expect(status({ kmPerWeek: 0 }, [])).toBe('none');
+    expect(status({}, [])).toBe('unknown');
   });
 });
 

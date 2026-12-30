@@ -19,9 +19,22 @@ describe('the backdrop behind the bike', () => {
     expect(a > 0 && a <= 0.2, `--stage-glow is "${glow}"`).toBe(true);
   });
 
-  it('every 3D view and every garage picture has the glow', () => {
+  it('every 3D view has the glow', () => {
     expect(background('.stage')).toContain('var(--stage-glow)');
-    expect(background('.bikecard .thumb')).toContain('var(--stage-glow)');
+  });
+
+  it('a garage picture has the glow and nothing else behind it: it is gone before the edge, so no box shows', () => {
+    const bg = background('.bikerow .thumb');
+    expect(bg).toContain('var(--stage-glow)');
+    expect(bg.match(/gradient\(/g)).toHaveLength(1);
+    expect(bg).not.toMatch(/--stage2|--panel/);
+    const [rx, ry, x, y] = bg.match(/ellipse ([\d.]+)% ([\d.]+)% at ([\d.]+)% ([\d.]+)%/)!.slice(1).map(Number);
+    expect(bg.trim()).toMatch(/transparent 100%\)$/);
+    expect(rx <= Math.min(x, 100 - x) && ry <= Math.min(y, 100 - y), `the glow reaches the edge: ${bg}`).toBe(true);
+  });
+
+  it('"soon" is a filled dot in the Care orange', () => {
+    expect(background('.dot.yellow')).toContain('var(--care)');
   });
 
   it('no 3D view is tinted in the flow\'s colour', () => {

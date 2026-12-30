@@ -80,6 +80,13 @@ export function serviceItems(bike: Bike, jobs: any[], today: string): ServiceIte
   return items.sort((a, b) => RANK[b.light] - RANK[a.light]);
 }
 
+/** The one service light of a bike in the garage list. stop: do not ride; unknown: no km per week, so nothing can be said. */
+export type BikeStatus = 'stop' | 'due' | 'soon' | 'none' | 'unknown';
+
+export function bikeStatus(_bike: Bike, _jobs: any[], _today: string): BikeStatus {
+  return 'unknown';
+}
+
 /** Items that make the bike show a red banner. */
 export function redItems(bike: Bike, jobs: any[], today: string): ServiceItem[] {
   return serviceItems(bike, jobs, today).filter((i) => i.light === 'red');
