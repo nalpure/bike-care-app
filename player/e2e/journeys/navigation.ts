@@ -99,8 +99,17 @@ async function navigation(browser: Browser): Promise<Result> {
     expect((await fab.getAttribute('data-side')) === 'left', 'the assistant button moved to another side on the garage screen');
     // One element on every screen, so it does not slide in from its default place on a new screen.
     expect(await page.evaluate(() => document.querySelector('.assist') === (window as any).__fab), 'a new screen made a new assistant button');
-    const addBike = await care('[data-test="add-bike"]');
-    expect(!addBike, `not a tinted button in the Care colour: ${addBike}`);
+    // "Add a bike" is an outline in Care, dashed, with nothing filled.
+    const addBike = await page.evaluate(() => {
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--care)';
+      document.body.append(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      const s = getComputedStyle(document.querySelector('[data-test="add-bike"]')!);
+      return s.color === c && s.borderTopStyle === 'dashed' && s.backgroundColor === 'rgba(0, 0, 0, 0)' && s.backgroundImage === 'none' ? '' : `${s.color}, border ${s.borderTopStyle}, on ${s.backgroundColor} ${s.backgroundImage}`;
+    });
+    expect(!addBike, `"Add a bike" is not a dashed outline in the Care colour: ${addBike}`);
 
     // A card: the text box is a column of cards (ui/flow.ts). Swipe up for the next step; the 3D view does not count.
     await page.locator('.tabbar button', { hasText: 'Care' }).click();

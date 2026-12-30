@@ -20,7 +20,8 @@
 //                                covers the screen with its help and Focus / Bike, closing it resets the view
 //   journeys/ends.ts             a problem answer: a diagnosis's most likely cause, the routine check's two ways on
 //   journeys/garage.ts           the bike page: systems with what is known, a system's values, parts and sources,
-//                                the frame colour, a typed part name, a new bike
+//                                the frame colour, a typed part name, a new bike; the garage list: one row per
+//                                bike with its service light, swipe to delete, narrow and landscape
 //   journeys/add-bike.ts         adding a bike by name, field by field, in the garage and before a flow
 //
 // The server (`vite preview`) sends the headers the test build's host sends (dist/_headers), and anything their

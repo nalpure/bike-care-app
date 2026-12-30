@@ -4,10 +4,11 @@ import { UNKNOWN } from '../../../core/conditions.js';
 import { roughMinutes } from '../../../core/journey.js';
 import { noteLines, noteMeta, notesText } from '../engine/notes.js';
 import { todos, type Bike } from '../../../core/garage.js';
-import type { Note } from '../engine/store.js';
+import { bikeStatus, type BikeStatus, type Light } from '../engine/service.js';
+import { today, type Note } from '../engine/store.js';
 import type { App } from './app.js';
 import { h, icon, ICON, KIND } from '../dom.js';
-import { redBanner, verdict } from './bike.js';
+import { verdict } from './bike.js';
 import { newAdd } from './addbike.js';
 import { swipeRow } from './swipe.js';
 import { APP_VERSION } from '../version.js';
@@ -122,31 +123,48 @@ function areas(groups: Array<{ area: string; items: any[] }>, list: (items: any[
 
 // ---------------------------------------------------------------- garage
 
-/** Pictures drawn once per bike and its facts; drawing is cheap but a list redraws often. */
+/** Pictures drawn once per bike and its facts: a list redraws often, and drawing one takes a moment. */
 const thumbs = new Map<string, string | null>();
 
-/** The bike's picture (garage and "Which bike is it?"), or null without the 3D stage. */
+/** The bike's picture (garage and "Which bike is it?"), or null without the 3D stage. Drawn sharp for the garage's 350 px. */
 export function thumb(app: App, b: Bike): HTMLElement | null {
   if (!app.stage.snapshot) return null;
   const key = JSON.stringify([b.id, b.name, b.facts, b.spec]);
   if (!thumbs.has(key)) {
     if (thumbs.size > 40) thumbs.clear();
-    thumbs.set(key, app.stage.snapshot(verdict(app, b).values, 240, 150, b.name));
+    const k = Math.min(3, Math.max(2, window.devicePixelRatio));
+    thumbs.set(key, app.stage.snapshot(verdict(app, b).values, 350 * k, 219 * k, b.name));
   }
   const url = thumbs.get(key);
-  return url ? h('img.thumb', { src: url, alt: '', width: 120, height: 75 }) : null;
+  // not draggable: a mouse dragging the picture itself would cancel the row's swipe
+  return url ? h('img.thumb', { src: url, alt: '', width: 120, height: 75, draggable: 'false' }) : null;
 }
 
+/** The service light: the dot's colour and its words. */
+const STATUS: Record<BikeStatus, { dot: Light; text: string }> = {
+  stop: { dot: 'red', text: 'Do not ride' },
+  due: { dot: 'red', text: 'Service due' },
+  soon: { dot: 'yellow', text: 'Service soon' },
+  none: { dot: 'green', text: 'Nothing due' },
+  unknown: { dot: 'unknown', text: 'Add km per week' },
+};
+
 export function renderGarage(app: App): HTMLElement {
-  const card = (b: Bike) => {
-    const count = todos(b).length;
+  const jobs = [...app.c.ix.jobs.values()];
+  const row = (b: Bike) => {
+    const known = Object.values(verdict(app, b).values).filter((v) => String(v) !== UNKNOWN).length;
+    const about = [
+      b.kmPerWeek !== undefined && `${b.kmPerWeek} km a week`,
+      known > 0 && `${known} ${known === 1 ? 'fact' : 'facts'} known`,
+    ].filter(Boolean).join(' · ');
+    const light = STATUS[bikeStatus(b, jobs, today())];
     return swipeRow(
-      h('button.card.bikecard', { onclick: () => app.go({ k: 'bike', id: b.id }), 'data-test': `bike-${b.id}` },
+      h('button.bikerow', { onclick: () => app.go({ k: 'bike', id: b.id }), 'data-test': `bike-${b.id}` },
         thumb(app, b),
-        h('span.tx',
-          h('div.top', h('b.t', b.name), count ? h('span.badge', `${count} to do`) : null),
-          h('span.s', bikeSummary(app, b)),
-          redBanner(app, b),
+        h('span.nm', h('b', b.name), icon(ICON.chevron)),
+        h('span.ln',
+          about ? h('span.about', about) : null,
+          h('span.light', { class: light.dot }, h('span.dot', { class: light.dot }), light.text),
         ),
       ),
       h('button.del', { 'aria-label': `Delete ${b.name}`, 'data-test': `delete-${b.id}`, onclick: () => app.confirmDelete(b) }, icon(ICON.trash), 'Delete'),
@@ -157,9 +175,8 @@ export function renderGarage(app: App): HTMLElement {
   return h('section.screen',
     brand(app, 'Garage'),
     h('div.scroll',
-      h('p.lead', bikes.length ? 'Your bikes. Swipe a bike to the left to delete it.' : 'No bikes yet. Add yours by its name; the app learns the rest as you use it.'),
-      h('div.bikes', bikes.map(card)),
-      h('button.btn.primary.wide', { onclick: () => app.go({ k: 'add', s: newAdd() }), 'data-test': 'add-bike' }, 'Add a bike'),
+      bikes.length ? h('div.bikes', bikes.map(row)) : h('p.lead', 'No bikes yet. Add yours by its name; the app learns the rest as you use it.'),
+      h('button.addbike', { onclick: () => app.go({ k: 'add', s: newAdd() }), 'data-test': 'add-bike' }, icon(ICON.plus), bikes.length ? 'Add another bike' : 'Add a bike'),
       h('button.link', { 'data-test': 'reset-garage', onclick: () => app.openOverlay({
         k: 'confirm',
         title: 'Reset the test garage?',

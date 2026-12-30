@@ -110,7 +110,6 @@ button.card { width: 100%; text-align: left; }
 .card .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .card b.t { font-family: var(--f-display); font-size: 22px; line-height: 1.05; }
 .card .s { font-size: 14px; color: var(--ink2); }
-.bikes { display: flex; flex-direction: column; gap: 10px; }
 .note { border-radius: 10px; padding: 10px 12px; font-size: 14px; background: color-mix(in srgb, var(--kind) 16%, var(--panel)); border: 1px solid color-mix(in srgb, var(--kind) 45%, var(--line)); }
 .note.bad { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
 .section { display: flex; flex-direction: column; gap: 8px; }
@@ -149,8 +148,8 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
   position: relative; flex: 0 0 clamp(170px, 40%, 380px); min-height: 0; border-radius: 14px; overflow: hidden;
   border: 1px solid var(--line);
 }
-/* A soft neutral light behind the bike, in every 3D view and garage picture (CSS only: costs nothing per frame). */
-.stage, .bikecard .thumb {
+/* A soft neutral light behind the bike, in every 3D view (CSS only: costs nothing per frame); the garage list has its own. */
+.stage {
   background: radial-gradient(ellipse 55% 50% at 50% 48%, var(--stage-glow), transparent 75%), radial-gradient(ellipse at 50% 35%, var(--stage2), var(--stage));
 }
 .stage .ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center; color: var(--ink2); }
@@ -234,10 +233,10 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .assist svg { width: 28px; height: 28px; stroke: currentColor; fill: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
 .assist .ai { position: absolute; right: -6px; top: -8px; background: var(--ink); color: var(--bg); font: 700 10px/1 var(--f-mono); letter-spacing: .04em; padding: 3px 5px; border-radius: 6px; }
 
-/* Garage rows: swipe left to reveal the delete button behind the card. */
-.swipe { position: relative; border-radius: 14px; overflow: hidden; }
+/* Garage rows: swipe left to reveal the delete button behind the row. */
+.swipe { position: relative; overflow: hidden; }
 .swipe .front { position: relative; z-index: 1; }
-.swipe .behind { position: absolute; inset: 0; display: flex; justify-content: flex-end; background: var(--bad); border-radius: 14px; }
+.swipe .behind { position: absolute; inset: 0; display: flex; justify-content: flex-end; background: var(--bad); }
 .swipe .del { width: 96px; border: 0; background: none; color: var(--on-bad); font-weight: 700; font-size: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .swipe .del svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .swipe:not(.open):not(.dragging) .behind { visibility: hidden; }
@@ -271,11 +270,32 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 }
 @media (prefers-reduced-motion: reduce) { .slot { transition: none; } .progress i { transition: none; } .assist { transition: none; } }
 
-/* Garage list: a picture of the bike next to its name. */
-.bikecard { flex-direction: row; align-items: center; gap: 12px; }
-.bikecard .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.bikecard .thumb { flex: none; width: 112px; height: 70px; object-fit: contain; border-radius: 10px; }
-.bikecard .note { padding: 6px 10px; font-size: 13px; }
+/* Garage list: each bike straight on the background, a thin line under it. Opaque, so the red Delete behind it stays hidden. */
+.bikes > .swipe { border-bottom: 1px solid var(--line); }
+.bikerow { width: 100%; border: 0; background: var(--bg); padding: 0 0 16px; text-align: left; display: flex; flex-direction: column; gap: 3px; }
+.bikerow:focus-visible { outline-offset: -2px; }
+/*
+ * The snapshot has empty margins, the bike a little left of its middle: the box cuts the margins above and below, as
+ * far as the tallest frame leaves room (stack 720 mm), and moves the bike to the middle. The light is centred on the
+ * bike and gone before the box ends, so the box is never seen.
+ */
+.bikerow .thumb {
+  align-self: center; width: min(100%, 350px); height: auto; aspect-ratio: 350 / 166; object-fit: cover; object-position: 50% 33%; translate: 3% 0;
+  background: radial-gradient(ellipse 47% 46% at 47% 54%, var(--stage-glow), color-mix(in srgb, var(--stage-glow) 45%, transparent) 45%, transparent 100%);
+}
+.bikerow .nm { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.bikerow b { min-width: 0; overflow-wrap: anywhere; font-family: var(--f-display); font-weight: 700; font-size: 25px; line-height: 1.05; }
+.bikerow svg { flex: none; width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* what is known on the left, the service light on the right; on a narrow phone the light goes under it */
+.bikerow .ln { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; font-size: 15px; line-height: 1.3; color: var(--ink2); }
+.light { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.light.red { color: var(--bad); }
+.light.yellow { color: var(--care); }
+.light.green { color: var(--ink-body); }
+.light .dot { width: 10px; height: 10px; }
+.light .dot.unknown { background: none; border: 2px solid currentColor; }
+.addbike { width: 100%; min-height: 60px; flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1.5px dashed color-mix(in srgb, var(--care) 42%, var(--bg)); border-radius: 16px; background: none; color: var(--care); font-size: 17px; font-weight: 600; }
+.addbike svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
 
 /* Bike page: preview, tabs and what each tab shows. In landscape the preview stays on the left. */
 .bikepage { display: flex; flex-direction: column; gap: 14px; }
@@ -353,7 +373,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .schematic .sc-t { font: 700 84px var(--f-body); fill: var(--ink); paint-order: stroke; stroke: var(--panel); stroke-width: 18px; }
 .dot { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--line); }
 .dot.green { background: var(--c-routine); }
-.dot.yellow { background: none; box-shadow: inset 0 0 0 3px var(--c-routine); }
+.dot.yellow { background: var(--care); }
 .dot.red { background: var(--bad); }
 .inl { display: flex; gap: 8px; }
 .inl .text { flex: 1; min-width: 0; }

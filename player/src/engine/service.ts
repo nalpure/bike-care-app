@@ -80,6 +80,21 @@ export function serviceItems(bike: Bike, jobs: any[], today: string): ServiceIte
   return items.sort((a, b) => RANK[b.light] - RANK[a.light]);
 }
 
+/** The one service light of a bike in the garage list. stop: do not ride; unknown: no km per week, so nothing can be said. */
+export type BikeStatus = 'stop' | 'due' | 'soon' | 'none' | 'unknown';
+
+/**
+ * The worst of the bike's service items. An open finding that says not to ride counts even without a job (it may lead
+ * to a diagnosis). Without the km per week the answer is never "nothing due", whatever the items say.
+ */
+export function bikeStatus(bike: Bike, jobs: any[], today: string): BikeStatus {
+  if (bike.findings.some((f) => !f.cleared && f.urgency === 'do_not_ride')) return 'stop';
+  const light = serviceItems(bike, jobs, today)[0]?.light;
+  if (light === 'red') return 'due';
+  if (light === 'yellow') return 'soon';
+  return Number.isFinite(bike.kmPerWeek) ? 'none' : 'unknown';
+}
+
 /** Items that make the bike show a red banner. */
 export function redItems(bike: Bike, jobs: any[], today: string): ServiceItem[] {
   return serviceItems(bike, jobs, today).filter((i) => i.light === 'red');
