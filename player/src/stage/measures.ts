@@ -53,6 +53,10 @@ export function measureOn(B: BikeSpec, fact: string): Measure | undefined {
   return Object.hasOwn(MEASURES, key) ? MEASURES[key](B) : undefined;
 }
 
+/** The number each measure has on the drawn bike, estimated or not, by fact. */
+export const drawnNumbers = (B: BikeSpec): Record<string, number> =>
+  Object.fromEntries(Object.entries(MEASURES).map(([k, on]) => [`geometry.${k}`, drawnSize(on(B))]));
+
 /** What the drawn measure says: mm, or degrees for an angle. */
 export function drawnSize(m: Measure): number {
   if (m.arc) return (Math.abs(m.arc.from - m.arc.to) * 180) / Math.PI;

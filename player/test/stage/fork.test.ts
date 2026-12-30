@@ -113,9 +113,12 @@ describe('suspension fork on the bike', () => {
     expect(bikeSpec({ ...OWN, 'frame.fork_travel_mm': 80 })).toEqual(B);
   });
 
-  it('draws the standard mountain bike when the fork cannot reach the table\'s length', () => {
+  it('draws the closest bike when the fork cannot reach the table\'s length, with the fork at the end of its reach', () => {
     const tall = { ...OWN, 'geometry.stack_mm': 720, 'geometry.head_tube_mm': 80, 'geometry.wheelbase_mm': 1275 };
-    expect(bikeSpec(tall)).toEqual(bikeSpec(MTB));
+    const B = bikeSpec(tall);
+    expect(B.fit, 'no fork is 672 mm long').toBe('contradiction');
+    expect(M.fork.slideOut - B.forkSlide, 'the fork is not slid out').toBeLessThan(0.01);
+    expect((B.HT[1] - B.bby) * MM, 'the front is not nearly as tall').toBeGreaterThan(680);
   });
 
   it('meets the head tube and the front axle, and clears the tyre, at every length and wheel size', () => {

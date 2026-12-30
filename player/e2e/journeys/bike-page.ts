@@ -323,9 +323,48 @@ const geometry = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   await click(page, 'bike-n1');
   await click(page, 'ring-geometry');
   expect(await text('value-geometry.reach_mm') === 'Add', 'an unknown measure does not say "Add"');
-  expect(/^Add all the numbers .* typical bike\.$/.test(await text('geometry-note')), `a new bike's Geometry says "${await text('geometry-note')}"`);
+  expect(/estimates the measures you have not added/.test(await text('geometry-note')), `a new bike's Geometry says "${await text('geometry-note')}"`);
   expect(await page.locator('[data-test="slide-geometry.reach_mm"]').getAttribute('aria-valuetext') === 'Not known', 'the slider of an unknown measure claims a number');
   await shot('02-new-bike');
+
+  // A blank measure's knob is grey and stands where the bike is drawn; pulled, it is the bike's own number, and only that one.
+  await click(page, 'dot-geometry.head_angle_deg');
+  await comes(5, 'a dot');
+  await settled(page);
+  const blank = page.locator('[data-test="measure-geometry.head_angle_deg"] .scale i');
+  const grey = () => blank.evaluate((e) => e.classList.contains('none'));
+  const left = () => blank.evaluate((e) => parseFloat((e as HTMLElement).style.left));
+  expect(await grey(), 'the knob of a blank measure is not grey');
+  // the standard city bike's 70.5 degrees, on a scale from 62 to 76
+  expect(Math.abs(await left() - 60.7) < 0.5, `the knob of a blank measure is at ${await left()} %, not where the bike is drawn`);
+  const box = (await blank.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2, { steps: 6 });
+  expect(!await grey(), 'the knob stays grey under the finger');
+  await page.mouse.up();
+  const facts = (await stored('n1')).facts;
+  expect(Object.keys(facts).filter((k) => k.startsWith('geometry.')).join() === 'geometry.head_angle_deg', `pulling one knob stores ${Object.keys(facts)}`);
+  expect(!await grey(), 'a number that was added has a grey knob');
+  expect(await text('value-geometry.wheelbase_mm') === 'Add', 'another measure claims a number');
+  const wheelbase = await page.locator('[data-test="measure-geometry.wheelbase_mm"] .scale i').evaluate((e) => parseFloat((e as HTMLElement).style.left));
+  // 1090 mm on a scale from 900 to 1400 is 38 %
+  expect(wheelbase > 39, `the wheelbase's grey knob does not follow the bike (${wheelbase} %)`);
+  await shot('04-one-number');
+
+  // Numbers no bike can have together: they are kept, and the page asks to check them.
+  for (const [i, key, n] of [[0, 'reach_mm', 330], [7, 'chainstay_mm', 390], [4, 'wheelbase_mm', 1400]] as const) {
+    await click(page, `dot-geometry.${key}`);
+    await comes(i, 'a dot');
+    await settled(page);
+    await click(page, `value-geometry.${key}`);
+    await page.locator(`[data-test="type-geometry.${key}"]`).fill(String(n));
+    await page.keyboard.press('Enter');
+  }
+  expect(/^These numbers do not fit together/.test(await text('geometry-note')), `impossible numbers say "${await text('geometry-note')}"`);
+  expect(await text('value-geometry.wheelbase_mm') === '1400 mm', 'the number that was typed is not kept');
+  await settled(page);
+  await shot('05-contradiction');
 });
 
 const textOnly = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/bike-text-only', [ROAD], async ({ page, expect, shot, text }) => {

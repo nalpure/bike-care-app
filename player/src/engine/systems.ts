@@ -129,8 +129,9 @@ export function answerParts(text: string): [string, string] {
   return m ? [m[1], m[2]] : [text, ''];
 }
 
-/** What Geometry says under a picture that is not the user's own frame; `missing`: how many measures are not known. */
-export function geometryNote(drawnAsTyped: boolean, missing: number): string {
-  if (drawnAsTyped) return '';
-  return `${missing ? 'Add all the numbers to see your own frame.' : 'The app cannot draw a bike from these numbers.'} The picture shows a typical bike.`;
+/** What Geometry says under a picture that is not all the user's own frame; `missing`: how many measures are not known. */
+export function geometryNote(fit: 'typed' | 'closest' | 'contradiction', missing: number): string {
+  if (fit === 'closest') return 'The app cannot draw this bike exactly. The picture shows the closest one.';
+  if (fit === 'contradiction') return 'These numbers do not fit together. Check them for a typo. The picture shows the closest bike.';
+  return missing ? `The picture estimates the measure${missing > 1 ? 's' : ''} you have not added.` : '';
 }

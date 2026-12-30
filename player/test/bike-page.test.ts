@@ -139,10 +139,14 @@ describe('how a value is answered', () => {
 });
 
 describe('what Geometry says about its picture', () => {
-  it('nothing when it is drawn as typed, else that a typical bike is shown and why', () => {
-    expect(geometryNote(true, 0)).toBe('');
-    expect(geometryNote(false, 0)).toBe('The app cannot draw a bike from these numbers. The picture shows a typical bike.');
-    expect(geometryNote(false, 3)).toBe('Add all the numbers to see your own frame. The picture shows a typical bike.');
+  it('nothing when every number is drawn, else what is estimated, or that the closest bike is shown and why', () => {
+    expect(geometryNote('typed', 0)).toBe('');
+    for (const missing of [0, 3]) {
+      expect(geometryNote('closest', missing)).toBe('The app cannot draw this bike exactly. The picture shows the closest one.');
+      expect(geometryNote('contradiction', missing)).toBe('These numbers do not fit together. Check them for a typo. The picture shows the closest bike.');
+    }
+    expect(geometryNote('typed', 3)).toBe('The picture estimates the measures you have not added.');
+    expect(geometryNote('typed', 1)).toBe('The picture estimates the measure you have not added.');
   });
 });
 

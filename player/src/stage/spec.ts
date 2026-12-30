@@ -3,6 +3,8 @@
 // Session area: shared by everything; session C (cassette, chain line) and E (frame, bar) edit here.
 
 import { MOUNTS as M } from './mounts.js';
+import { nearest } from './nearest.js';
+import type { Fit } from './types.js';
 
 export const TAU = Math.PI * 2;
 export const HP = Math.PI / 2;
@@ -29,8 +31,8 @@ export type V3 = [number, number, number];
 export interface BikeSpec {
   kind: 'city' | 'road' | 'mountain';
   bar: 'drop' | 'riser' | 'flat';
-  /** drawn from the bike's own geometry table, not from the standard one of its kind */
-  ownTable: boolean;
+  /** how the known geometry numbers and the drawn bike fit (`Fit`) */
+  fit: Fit;
   forkKind: 'susp' | 'rigid';
   /** suspension fork: how far its lower half is slid out from the library's rest (longer fork; negative: in), and where the library fork goes */
   forkSlide: number;
@@ -251,7 +253,7 @@ export interface GeometryTable {
 
 /**
  * Plausible ranges for the geometry facts, from published geometry tables of road, gravel, city, trekking and
- * mountain bikes. A table with a value outside its range is not used.
+ * mountain bikes. Facts with a value outside its range are not used, and an estimate stays inside.
  */
 export const GEOMETRY_RANGES: Record<string, [number, number]> = {
   stack_mm: [450, 720],
@@ -264,10 +266,12 @@ export const GEOMETRY_RANGES: Record<string, [number, number]> = {
   wheelbase_mm: [900, 1400],
   bb_drop_mm: [0, 90],
 };
+/** the same for the effective top tube, which follows from a table (`topTube`) */
+const TOP_TUBE_RANGE: [number, number] = [480, 700];
 const WHEELS = [559, 584, 622];
 
 /**
- * The standard bike of each kind, drawn when the bike's own table is not usable. Drawing data: typical proportions, no
+ * The standard bike of each kind: what is drawn of a bike without geometry facts, and where an estimate starts. Drawing data: typical proportions, no
  * real model's. They are drawn on 622 wheels unless the bike's wheel size is known.
  */
 const STANDARD: Record<BikeSpec['kind'], GeometryTable> = {
@@ -299,17 +303,22 @@ function mountainTable(travel: number): GeometryTable {
   };
 }
 
-/** The bike's own geometry table, or null unless every value is known and in its range. */
-function ownTable(facts: Record<string, unknown>): GeometryTable | null {
+/** The geometry numbers that are known, those out of their range at its end; `inRange` false: there was one, or one that is no number. */
+function knownNumbers(facts: Record<string, unknown>): { numbers: Partial<GeometryTable>; inRange: boolean } {
   const t: Record<string, number> = {};
+  let inRange = true;
   for (const [k, [lo, hi]] of Object.entries(GEOMETRY_RANGES)) {
     const v = facts[`geometry.${k}`];
-    const x = known(v) ? Number(v) : NaN;
-    if (!(x >= lo && x <= hi)) return null;
-    t[k] = x;
+    if (!known(v)) continue;
+    const x = Number(v);
+    if (!(x >= lo && x <= hi)) inRange = false;
+    if (Number.isFinite(x)) t[k] = Math.max(lo, Math.min(hi, x));
   }
-  return t as unknown as GeometryTable;
+  return { numbers: t, inRange };
 }
+
+/** The effective (level) top tube of a table. */
+const topTube = (t: GeometryTable) => t.reach_mm + t.stack_mm / Math.tan(t.seat_angle_deg * DEG);
 
 type FramePoints = Pick<BikeSpec, 'rx' | 'huby' | 'rt' | 'FX' | 'bby' | 'ST' | 'HT' | 'HB' | 'DT'>;
 
@@ -334,32 +343,139 @@ function framePoints(t: GeometryTable, rt: number): FramePoints {
 }
 
 /**
- * The suspension fork in a frame: its lower half slides until the axle is at the wheel's height (null: out of its reach).
+ * The suspension fork in a frame: its lower half slides until the axle is at the wheel's height, also beyond its reach (`slideRoom`).
  * Its offset is the part's own, so the front axle may end up a little off the table's wheelbase.
  */
-function suspend(P: FramePoints): { P: FramePoints; slide: number } | null {
+function hang(P: FramePoints): { P: FramePoints; slide: number } {
   const { d } = steerAxis(P);
   const length = (P.HB[1] - P.huby - d[0] * M.fork.offset) / d[1];
-  const slide = length - M.fork.length;
-  if (slide < -M.fork.slideIn - 1e-9 || slide > M.fork.slideOut + 1e-9) return null;
-  return { P: { ...P, FX: P.HB[0] - d[0] * length + d[1] * M.fork.offset }, slide };
+  return { P: { ...P, FX: P.HB[0] - d[0] * length + d[1] * M.fork.offset }, slide: length - M.fork.length };
+}
+
+/** How far a slide is from both ends of the fork's reach; below 0: out of it. */
+const slideRoom = (slide: number): number[] => [slide + M.fork.slideIn, M.fork.slideOut - slide];
+
+/** `hang`, or null when the fork does not reach. */
+function suspend(P: FramePoints): { P: FramePoints; slide: number } | null {
+  const fork = hang(P);
+  return slideRoom(fork.slide).every((r) => r >= -1e-9) ? fork : null;
 }
 
 /**
  * Whether a table's values belong together: the fork it implies is one that exists (offset 25 to 70 mm; crown at most
- * 230 mm above the tyre), and the tyres clear the frame, the crown and the battery (drawn or not).
+ * 230 mm above the tyre), and the tyres clear the frame, the crown and the battery (drawn or not). Each number is the
+ * room left in one of these; the values fit when none is below 0.
  */
-function fits(P: FramePoints): boolean {
+function room(P: FramePoints): number[] {
   const { d } = steerAxis(P);
   const front: V2 = [P.FX, P.huby];
   const w: V2 = [P.FX - P.HB[0], P.huby - P.HB[1]];
   const offset = w[0] * d[1] - w[1] * d[0];
   const crown: V2 = [P.HB[0] - d[0] * 0.04, P.HB[1] - d[1] * 0.04];
   const gap = Math.hypot(front[0] - crown[0], front[1] - crown[1]) - 0.022 - P.rt;
-  return offset >= 0.05 && offset <= 0.14 && gap > 0.01 && gap < 0.46
-    && distSeg(front, [0, P.bby], P.DT) - 0.034 > P.rt + 0.01
-    && distSeg(front, ...batteryLine(P)) - 0.05 > P.rt + 0.005
-    && distSeg([P.rx, P.huby], [0, P.bby], P.ST) - 0.034 > P.rt + 0.01;
+  return [
+    offset - 0.05, 0.14 - offset, gap - 0.01, 0.46 - gap,
+    distSeg(front, [0, P.bby], P.DT) - 0.034 - P.rt - 0.01,
+    distSeg(front, ...batteryLine(P)) - 0.05 - P.rt - 0.005,
+    distSeg([P.rx, P.huby], [0, P.bby], P.ST) - 0.034 - P.rt - 0.01,
+  ];
+}
+/**
+ * The same for any real bike, whatever its tyres, tubes and battery: only what the numbers say about the fork and the bare
+ * rim (its radius `rim`). The fork's axle is 0 to 100 mm in front of the steering axis and at most 650 mm below the head
+ * tube (usual: 40 to 60, and 370 to 610); the rim is clear of the head tube and of the bottom bracket. Nothing about the
+ * tubes between them: real ones are bent around the wheels.
+ */
+function realRoom(P: FramePoints, rim: number): number[] {
+  const { d } = steerAxis(P);
+  const w: V2 = [P.FX - P.HB[0], P.huby - P.HB[1]];
+  const offset = w[0] * d[1] - w[1] * d[0];
+  const length = -(w[0] * d[0] + w[1] * d[1]);
+  return [offset, 0.2 - offset, 1.3 - length, Math.hypot(w[0], w[1]) - rim, Math.hypot(P.FX, P.huby - P.bby) - rim];
+}
+const fits = (P: FramePoints) => room(P).every((r) => r >= 0);
+
+/**
+ * A frame by the sizes of its parts: seven numbers of the table and the fork's length and offset (mm). Stack and wheelbase
+ * follow from them. In these terms a change stays where it belongs: a flatter head angle moves the front wheel forward,
+ * with the same fork.
+ */
+const PARTS = ['chainstay_mm', 'bb_drop_mm', 'reach_mm', 'head_tube_mm', 'head_angle_deg', 'seat_angle_deg', 'seat_tube_mm'] as const;
+/** How readily each gives way in an estimate, then the fork's length and offset: roughly how much real frames differ in it. Drawing data. */
+const GIVE = [12, 8, 20, 25, 1.5, 1, 30, 15, 4];
+/** The same for the numbers that follow from the parts, where they are known but have to give way. */
+const GIVE_FOLLOWING = { stack_mm: 25, wheelbase_mm: 25, top_tube_mm: 20 };
+/** A known number that has to give way does so this much less readily than one that is not known. */
+const KNOWN = 0.1;
+/** How far (mm) the effective top tube may be from what the table's other numbers make of it: tables round and measure differently. */
+const TOP_TUBE_OFF = 30;
+/**
+ * How far a known number may be drawn from what it says and still count as drawn (mm, and degrees for an angle). Published
+ * tables are rounded, and real forks and tyres differ from the drawn ones: they ask for up to 5 mm. A few pixels on a phone.
+ */
+const NEARLY = { mm: 10, deg: 1 };
+
+function toParts(t: GeometryTable): number[] {
+  const [c, s] = [Math.cos(t.head_angle_deg * DEG), Math.sin(t.head_angle_deg * DEG)];
+  // from the head tube's bottom to the front axle: forward, and down
+  const x = t.wheelbase_mm - Math.sqrt(t.chainstay_mm ** 2 - t.bb_drop_mm ** 2) - t.reach_mm - t.head_tube_mm * c;
+  const y = t.stack_mm - t.bb_drop_mm - t.head_tube_mm * s;
+  return [...PARTS.map((k) => t[k]), x * c + y * s, x * s - y * c];
+}
+
+function fromParts(x: number[]): GeometryTable {
+  const [chainstay_mm, bb_drop_mm, reach_mm, head_tube_mm, head_angle_deg, seat_angle_deg, seat_tube_mm, length, offset] = x;
+  const [c, s] = [Math.cos(head_angle_deg * DEG), Math.sin(head_angle_deg * DEG)];
+  return {
+    chainstay_mm, bb_drop_mm, reach_mm, head_tube_mm, head_angle_deg, seat_angle_deg, seat_tube_mm,
+    stack_mm: bb_drop_mm + (length + head_tube_mm) * s - offset * c,
+    wheelbase_mm: Math.sqrt(chainstay_mm ** 2 - bb_drop_mm ** 2) + reach_mm + (head_tube_mm + length) * c + offset * s,
+  };
+}
+
+/**
+ * The table nearest to the standard one that has the known numbers as they are, stays in the ranges and fits together;
+ * null when there is none. `susp`: with the library's suspension fork. `loose`: the known numbers may give way too, each as
+ * little as it can: the closest bike when they cannot be one. `limits`: the
+ * limits it keeps to (`room`, `realRoom`).
+ */
+function estimate(numbers: Partial<GeometryTable>, top: number | undefined, standard: GeometryTable, rt: number, susp: boolean, loose = false, limits = room): GeometryTable | null {
+  const from = toParts(standard);
+  const give = GIVE.slice();
+  // the suspension fork is a part with one offset: an estimate leaves it (nearly) alone
+  if (susp) give[8] = 1;
+  PARTS.forEach((k, i) => {
+    const v = numbers[k];
+    if (v === undefined) return;
+    from[i] = v;
+    give[i] = loose ? give[i] * KNOWN : 0;
+  });
+  // the top tube follows when the numbers it is made of are all known; bikeSpec then checks it as in a complete table
+  const topFree = top !== undefined && [numbers.reach_mm, numbers.stack_mm, numbers.seat_angle_deg].includes(undefined);
+  const free = (Object.keys(GEOMETRY_RANGES) as Array<keyof GeometryTable>).filter((k) => loose || numbers[k] === undefined);
+  // what follows from the parts and is known: a condition; loose: one with a number of its own for how far it is missed
+  const follows: Array<[(t: GeometryTable) => number, number, number]> = [];
+  if (numbers.stack_mm !== undefined) follows.push([(t) => t.stack_mm, numbers.stack_mm, GIVE_FOLLOWING.stack_mm]);
+  if (numbers.wheelbase_mm !== undefined) follows.push([(t) => t.wheelbase_mm, numbers.wheelbase_mm, GIVE_FOLLOWING.wheelbase_mm]);
+  if (topFree) follows.push([topTube, top!, GIVE_FOLLOWING.top_tube_mm]);
+  const missed = from.length;
+  if (loose) for (const [, , g] of follows) {
+    from.push(0);
+    give.push(g * KNOWN);
+  }
+  const x = nearest(from, give, (p) => {
+    const t = fromParts(p);
+    const equal = follows.map(([of, v], i) => of(t) - v - (loose ? p[missed + i] : 0));
+    // half a mm to spare: the result is checked again, with rounding
+    const P = framePoints(t, rt);
+    const fork = susp ? hang(P) : null;
+    const atLeast = [...limits(P), ...(fork ? [...room(fork.P), ...slideRoom(fork.slide)] : [])].map((r) => r * 500 - 0.5);
+    for (const k of free) atLeast.push(t[k] - GEOMETRY_RANGES[k][0], GEOMETRY_RANGES[k][1] - t[k]);
+    if (top === undefined) atLeast.push(topTube(t) - TOP_TUBE_RANGE[0], TOP_TUBE_RANGE[1] - topTube(t));
+    else if (loose && !topFree) atLeast.push(TOP_TUBE_OFF - 0.5 - (topTube(t) - top), TOP_TUBE_OFF - 0.5 + (topTube(t) - top));
+    return { equal, atLeast };
+  });
+  return x && { ...fromParts(x), ...(loose ? {} : numbers) };
 }
 
 /**
@@ -397,11 +513,12 @@ function fits(P: FramePoints): boolean {
  *   brakes.actuation hydraulic they keep the generated stand-in levers. Every other brake (coaster
  *   brakes too) gets the real ones. Every flat and riser bar with gears (hub and gearbox too)
  *   carries the library's real trigger shifter; single speed bikes have none.
- * - geometry.*: all or nothing. A complete table (every key of GeometryTable) whose values belong together (`fits`, and the
- *   effective top tube where known) is drawn exactly as it says; anything else gets the kind's STANDARD table, never a mix.
- *   The wheel size alone always counts: it changes the wheels and the ground, not the frame.
- * - The suspension fork's length: a table of the bike's own decides it (a table it cannot reach is not used); else
- *   frame.fork_travel_mm shapes the standard mountain bike (mountainTable); else the fork is as long as its model.
+ * - geometry.*: every known number is drawn as it is, and the rest is estimated: the kind's STANDARD table, changed as little
+ *   as the known numbers ask for (`estimate`). Numbers that cannot be one bike (`fits`, the ranges, the effective top tube)
+ *   give way as little as they can: the closest bike that can be drawn. The wheel size always counts: it changes the wheels and the ground, not the frame.
+ *   Nothing of an estimate is stored or shown as a number: the same facts always give the same bike.
+ * - The suspension fork's length: frame.fork_travel_mm shapes the standard mountain bike (mountainTable), else the fork is
+ *   as long as its model; known geometry numbers may slide it from there (and give way where it cannot reach).
  */
 export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const cat = facts['bike.category'];
@@ -433,23 +550,39 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   // the tyre's radius: 28 mm wide on road bikes, 58 on mountain bikes (wider ones do not clear the seat tube of common tables), 45 otherwise
   const tt = road ? 0.028 : mtb ? 0.058 : 0.045;
 
-  // ---- geometry: the bike's own table, or the standard one
+  // ---- geometry: the known numbers and an estimate of the rest, or the standard table
   const bsd = Number(facts['geometry.wheel_bsd_mm']);
   const rt = (WHEELS.includes(bsd) ? bsd : 622) / 1000 + 2 * tt;
-  const own = ownTable(facts);
-  const ownPoints = own && framePoints(own, rt);
-  // the effective top tube follows from the others; one that is far off says the table mixes two bikes
-  const topTube = facts['geometry.top_tube_mm'];
-  const topFits = own && (!known(topTube) || Math.abs(own.reach_mm + own.stack_mm / Math.tan(own.seat_angle_deg * DEG) - Number(topTube)) < 30);
   const susp = mtb && facts['frame.suspension'] !== 'rigid';
-  const ownFork = susp && ownPoints ? suspend(ownPoints) : null;
-  const usable = ownPoints && topFits && fits(ownPoints) && (!susp || (ownFork && fits(ownFork.P)));
   const travel = Number(facts['frame.fork_travel_mm']);
   const standard = susp && travel >= 60 && travel <= 220 ? mountainTable(travel) : STANDARD[kind];
-  const ha = (usable ? own : standard).head_angle_deg * DEG;
-  const base = usable ? ownPoints : framePoints(standard, rt);
-  const fork = susp ? (usable ? ownFork : suspend(base)) : null;
+  const { numbers, inRange } = knownNumbers(facts);
+  const top = known(facts['geometry.top_tube_mm']) ? Number(facts['geometry.top_tube_mm']) : undefined;
+  const count = Object.keys(numbers).length;
+  const own = !inRange ? null
+    : count === Object.keys(GEOMETRY_RANGES).length ? numbers as GeometryTable
+      : count || top !== undefined ? estimate(numbers, top, standard, rt, susp) : standard;
+  const ownPoints = own && framePoints(own, rt);
+  // the effective top tube follows from the others; one that is far off says the table mixes two bikes
+  const topFits = own && (top === undefined || Math.abs(topTube(own) - top) < TOP_TUBE_OFF);
+  const ownFork = susp && ownPoints ? suspend(ownPoints) : null;
+  const usable = ownPoints && topFits && fits(ownPoints) && (!susp || (ownFork && fits(ownFork.P)));
+  const drawn = usable ? own : estimate(numbers, top, standard, rt, susp, true) ?? standard;
+  const ha = drawn.head_angle_deg * DEG;
+  const base = framePoints(drawn, rt);
+  const fork = susp ? suspend(base) : null;
   const P = fork?.P ?? base;
+  const nearly = (t: GeometryTable) => (Object.keys(numbers) as Array<keyof GeometryTable>).every((k) => Math.abs(t[k] - numbers[k]!) <= (k.endsWith('_deg') ? NEARLY.deg : NEARLY.mm))
+    && (top === undefined || Math.abs(topTube(t) - top) < TOP_TUBE_OFF);
+  /** whether a real bike could have these numbers (`realRoom`; the smallest rim when the wheels are not known) */
+  const possible = () => {
+    const rim = (WHEELS.includes(bsd) ? bsd : WHEELS[0]) / 1000;
+    const t = estimate(numbers, top, standard, rt, false, true, (Q) => realRoom(Q, rim));
+    return !!t && nearly(t);
+  };
+  const fit: Fit = !inRange ? 'contradiction'
+    : usable || nearly({ ...drawn, wheelbase_mm: (P.FX - P.rx) * 500 }) ? 'typed'
+      : possible() ? 'closest' : 'contradiction';
   const { bby, ST, HT } = P;
   // Seat post continues the seat tube: the library collar sits on its top, the post comes out as far as the library's
   // (122 mm from the collar to the saddle's clamp; 20 mm more on a road bike) and the saddle's clamp (the library saddle,
@@ -474,7 +607,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const chainW = chainMm / 500;
   return {
     kind, bar, gears, colour,
-    ownTable: !!usable,
+    fit,
     forkKind: fork ? 'susp' : 'rigid',
     forkSlide: fork?.slide ?? 0,
     forkXf: steerXf(M.fork.seat, P.HB, ha),
