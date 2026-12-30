@@ -1,12 +1,11 @@
-// Adding a bike by name, field by field (engine/addbike.ts) over the bundle's fictional catalog: each field offers
+// Adding a bike by name, field by field (engine/addbike.ts) over the made-up catalog of tools/test/catalog: each field offers
 // only what exists under the one above, typed text is kept, and a match is stored as the catalog model.
 
 import { describe, expect, it } from 'vitest';
 import { choose, defaultName, fields, isNew, match, newBike, nextField, NO_VERSION, NOT_SURE, options, ready, sizes, specOf, toldFacts, type Named } from '../src/engine/addbike.js';
-import { bundleText } from './bundle.js';
+import { sampleBundle } from './bundle.js';
 
-const bundle = JSON.parse(bundleText);
-const models = bundle.models;
+const models = sampleBundle.models;
 const strada: Named = { brand: 'Corvana', model: 'Strada', version: 'SL 3' };
 const DAY = '2026-12-09';
 
