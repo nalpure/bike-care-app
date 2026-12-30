@@ -1,328 +1,336 @@
-// The bike page: a 3D preview, the bike's name and a line saying who it is, then three tabs: Components (one
-// row per system of the bundle; a row opens the system with its values and parts), Geometry (a table and a 2D
-// drawing) and Service (a traffic light per job). Everything shown is what is known about the bike (`knownBike`,
-// core/known.ts: what the user told, its catalog model, the components in its slots); what a row shows and which
-// parts a system has are decided in engine/systems.ts. Labels, systems, ranges, jobs and intervals come from the bundle.
+// The bike page: the bike in 3D on top, one screen under it, the rings that lead to the bike's systems, a sheet that asks
+// for one fact. This file is the frame around the screens (ui/bike-*.ts): what is open, Back, the picture and its height.
+//
+// The frame's elements stay on the page while the bike page is open (`patchBike`), like the card column's: a redraw
+// changes only what differs, so the 3D view, a glide, the scroll position, the focus and a number being typed live on.
 
 import { decide, type Value } from '../../../core/conditions.js';
-import { knownBike, sourceLine, type CatalogData, type Known } from '../../../core/known.js';
-import { fitProblem, numberProblem } from '../engine/bikes.js';
-import { paceNow, setPace } from '../engine/rides.js';
-import { redItems, serviceItems, type Light, type ServiceItem } from '../engine/service.js';
-import { headerLine, shownValue, systemsOf, systemView } from '../engine/systems.js';
-import { todos, type Bike } from '../../../core/garage.js';
-import { today } from '../engine/store.js';
-import type { App } from './app.js';
-import { h, icon, ICON, SYSTEM_ICON } from '../dom.js';
-import { renderSchematic } from './schematic.js';
+import type { Bike } from '../../../core/garage.js';
+import type { Known } from '../../../core/known.js';
+import { answerWay, shownValue, systemsOf } from '../engine/systems.js';
+import { h, icon, ICON } from '../dom.js';
+import type { App, View } from './app.js';
+import { geometryPart, type GeometryPart } from './bike-geometry.js';
+import { lineOf, mainPart } from './bike-main.js';
+import { later, newState, rings, swap, verdict, type BikeState, type Page, type Part } from './bike-parts.js';
+import { ridingPart } from './bike-riding.js';
+import { servicePart } from './bike-service.js';
+import { pullDown, sheetContent } from './bike-sheet.js';
+import { ABOUT, systemPart } from './bike-system.js';
 
-export type BikeTab = 'components' | 'geometry' | 'service';
+type BikeView = Extract<View, { k: 'bike' }>;
 
-const TABS: Array<[BikeTab, string]> = [
-  ['components', 'Components'],
-  ['geometry', 'Geometry'],
-  ['service', 'Service'],
-];
+/** Screens that show the whole bike, small: their content matters more. */
+const SMALL = new Set(['service', 'riding']);
+/** A finger that moved further (px) did not tap. */
+const TAP = 8;
+/** Landscape phones and wide screens: the picture left, the screen right (styles.css has the same condition). */
+const WIDE = '(min-width: 560px) and (orientation: landscape), (min-width: 860px)';
 
-/** The page's own system for the header facts (who the bike is), opened from the line under the name. */
-const ABOUT = 'about';
+const stateOf = (view: BikeView): BikeState => (view.s ??= newState());
 
-/** What the page has open. Kept while the user stays on the same bike. */
-const ui = { id: '', tab: 'components' as BikeTab, system: null as string | null, edit: null as string | null, sel: null as string | null };
+/** The name of the open screen, for `#root[data-view]`: `bike:<id>`, `bike:<id>:gears`. */
+export const bikeKey = (view: BikeView): string => ['bike', view.id, stateOf(view).at].filter(Boolean).join(':');
 
-/** The values the stage was last asked to preview, so a redraw of the page does not restart the 3D view. */
-let previewSig = '';
-export function endPreview(app: App): void {
-  previewSig = '';
+/** What Back does: the sheet or the menu closes first, then one screen up, then `leave` (the garage). */
+export function bikeBack(app: App, view: BikeView, leave: () => void): () => void {
+  const s = stateOf(view);
+  if (s.sheet || s.menu) {
+    return () => {
+      s.sheet = null;
+      s.menu = false;
+      app.render();
+    };
+  }
+  if (s.at === null) return leave;
+  return () => open?.go(s.at === 'riding' ? 'service' : null);
+}
+
+/** Escape closes the sheet or the menu, nothing else. */
+export function bikeEscape(app: App, view: BikeView): void {
+  const s = stateOf(view);
+  if (s.sheet || s.menu) bikeBack(app, view, () => {})();
+}
+
+let open: BikePageView | null = null;
+
+const hasPicture = (app: App) => !!app.stage.bikePage && !app.store.data.textOnly;
+
+/** The page of the view's bike, made anew and still empty until `bikeShown`; null when the garage has no such bike. */
+export function renderBike(app: App, view: BikeView): HTMLElement | null {
+  leaveBike(app);
+  if (!app.store.bike(view.id)) return null;
+  open = new BikePageView(app, view, hasPicture(app));
+  return open.el;
+}
+
+/** The new page is in the document: it can measure itself, so it draws now. */
+export const bikeShown = (): void => open?.enter();
+
+/** Brings the page that is on the screen up to date in place; false: it is another bike's, or not there. */
+export function patchBike(app: App, view: BikeView): boolean {
+  if (!open || open.view !== view || !open.el.isConnected || open.picture !== hasPicture(app) || !app.store.bike(view.id)) return false;
+  open.update();
+  return true;
+}
+
+/** Another screen opens: the 3D view is free again (a card takes it by itself). */
+export function leaveBike(app: App): void {
+  open?.gone();
+  open = null;
   app.stage.endBikePage?.();
 }
 
-/** Back on the bike page: from a system to the list of systems, else `leave` (the garage). */
-export function bikeBack(app: App, leave: () => void): () => void {
-  return () => {
-    if (ui.system === null) return leave();
-    ui.system = null;
-    ui.edit = null;
-    app.render();
-  };
-}
+class BikePageView implements Page {
+  readonly s: BikeState;
+  bike!: Bike;
+  known!: Known;
+  systems: any[] = [];
+  readonly el: HTMLElement;
 
-/** The frame's colour while none is set: the 3D view's plain paint (palette.css, --m-paint). */
-const PLAIN_PAINT = '#59616c';
+  private part: Part | null = null;
+  /** the screen `part` shows; undefined: none yet */
+  private at: string | null | undefined;
+  private row: string | null = null;
+  private sheet: HTMLElement | null = null;
+  private sheetKey: string | null = null;
+  /** where a press began while the sheet was open */
+  private press: { x: number; y: number } | null = null;
+  private wide = matchMedia(WIDE);
+  private size = new ResizeObserver(() => {
+    this.fit();
+    this.part?.shown?.();
+  });
 
-const label = (app: App, key: string) => app.c.t(app.c.fact(key)?.label) || key;
-/** What is known about a bike: what was told, its catalog model and its components. Every bike screen reads this, never `bike.facts` alone. */
-export const verdict = (app: App, b: Bike): Known => knownBike(app.c.bundle as CatalogData, b);
+  private backText = h('span');
+  private back = h('button.bk-back', { 'data-test': 'bike-back', onclick: () => this.app.goBack() }, icon(ICON.back), this.backText);
+  private more = h('button.bk-more', {
+    'aria-label': 'More', 'aria-controls': 'bike-menu', 'data-test': 'bike-menu',
+    onclick: () => {
+      this.s.menu = !this.s.menu;
+      this.redraw();
+    },
+  }, icon(ICON.more));
+  private menu = h('div.bk-menu', { id: 'bike-menu' },
+    h('button', { 'data-test': 'bike-rename', onclick: () => this.rename() }, 'Rename'),
+    h('button.bad', { 'data-test': 'remove-bike', onclick: () => this.remove() }, 'Delete this bike'));
+  private host = h('div.bk-stage.still', { 'data-test': 'preview' });
+  private panel = h('div.bk-panel', { 'data-test': 'bike-panel' });
+  private dock = h('nav.bk-dock', { 'aria-label': 'Parts of the bike', 'data-test': 'dock' });
+  private side = h('div.bk-side', this.panel, this.dock);
 
-/** The grey line under a known value or part: where it came from (the same wording as "Made for your bike"). */
-function source(app: App, known: Known, key: string): HTMLElement | null {
-  const s = sourceLine(known.from[key] ?? [], app.c.sourceNames(), today());
-  return s ? h('p.src', { 'data-test': `src-${key}` }, s) : null;
-}
-
-// ---------------------------------------------------------------- red banner
-
-/** One line when a job is overdue or a finding says not to ride; null when nothing is red. */
-export function redText(app: App, b: Bike): string | null {
-  const items = redItems(b, [...app.c.ix.jobs.values()], today());
-  if (!items.length) return null;
-  return items.map((i) => app.c.jobTitle(i.job)).join(', ');
-}
-
-export function redBanner(app: App, b: Bike): HTMLElement | null {
-  const t = redText(app, b);
-  return t ? h('div.note.bad', { role: 'status', 'data-test': 'red-banner' }, h('b', 'Needs attention: '), t) : null;
-}
-
-// ---------------------------------------------------------------- editing one value
-
-/** Sets a told value (the store dates it); undefined clears what the user set, so the model's value shows again. */
-function setter(app: App, b: Bike, key: string) {
-  return (v: Value | undefined) => {
-    app.store.setFact(b, key, v);
-    ui.edit = null;
-    app.render();
-  };
-}
-
-function editor(app: App, b: Bike, known: Known, key: string): HTMLElement {
-  const f = app.c.fact(key) ?? { key };
-  const set = setter(app, b, key);
-  const told = b.facts[key] !== undefined;
-  const cur = known.values[key];
-  const clear = told ? h('button.btn', { onclick: () => set(undefined), 'data-test': 'fact-clear' }, 'Clear') : null;
-  const values = app.c.factValues(key);
-  if (values.length) {
-    return h('div.field',
-      h('div.chips', { role: 'group', 'aria-label': label(app, key) },
-        values.map((v) => h('button.cb', { 'aria-pressed': String(String(cur) === String(v)), onclick: () => set(v), 'data-test': `fact-${key}-${v}` }, app.c.valueText(key, v))),
-      ),
-      clear);
+  constructor(readonly app: App, readonly view: BikeView, readonly picture: boolean) {
+    this.s = stateOf(view);
+    this.el = h(picture ? 'section.screen.bikepage' : 'section.screen.bikepage.plain',
+      h('div.bk-view', h('div.bk-top', this.back, this.more, this.menu), picture ? this.host : null),
+      this.side);
+    this.panel.addEventListener('scroll', () => { this.s.scroll = this.panel.scrollTop; });
+    this.el.addEventListener('focusout', (e) => (e.target as HTMLElement).matches('input') && later(this.redraw));
+    this.el.addEventListener('pointerdown', this.pressed, true);
+    this.el.addEventListener('click', this.clicked);
   }
-  const isNum = f.type === 'number';
-  const err = h('div.note.bad', { role: 'alert', 'data-test': 'fact-error', hidden: true });
-  const inp = h('input.text', {
-    value: cur === undefined ? '' : String(cur), type: isNum ? 'number' : 'text',
-    inputmode: isNum ? 'decimal' : undefined, step: isNum ? 'any' : undefined, maxlength: isNum ? undefined : 60,
-    'aria-label': label(app, key), 'data-test': `fact-${key}`,
-  }) as HTMLInputElement;
-  const save = () => {
-    const raw = inp.value.trim();
-    if (raw === '') return set(undefined);
-    if (!isNum) return set(raw);
-    const n = Number(raw);
-    const why = numberProblem(f, n) ?? (key.startsWith('geometry.') ? fitProblem(known.values, key, n, (k) => label(app, k)) : null);
-    if (why) {
-      err.textContent = `${label(app, key)}: ${why}`;
-      err.hidden = false;
+
+  /** The page is in the document: only now its sizes are known. */
+  enter(): void {
+    this.update();
+    this.size.observe(this.el);
+    void document.fonts?.ready.then(() => this.fit());
+  }
+
+  gone(): void {
+    this.size.disconnect();
+  }
+
+  // ------------------------------------------------------------------ Page
+
+  redraw = (): void => {
+    // a redraw that waited for the end of a tap may come after the page was left
+    if (open === this) this.app.render();
+  };
+
+  go(at: string | null): void {
+    Object.assign(this.s, newState(at), { measure: this.s.measure });
+    this.redraw();
+  }
+
+  set(key: string, v: Value | undefined): void {
+    this.app.store.setFact(this.bike, key, v);
+    this.s.sheet = null;
+    this.redraw();
+  }
+
+  spots(key: string): string[] {
+    const { c, stage } = this.app;
+    const answers = answerWay(c.fact(key) ?? { key }, c.factValues(key), c).values.map(String);
+    return (this.picture && stage.spotsFor?.(this.known.values, key, answers)) || [];
+  }
+
+  drawStage(): void {
+    if (!this.picture) return;
+    const { app, s, known } = this;
+    const look = s.at === ABOUT || SMALL.has(s.at ?? '') ? null : s.at;
+    const measure = look === 'geometry' ? app.c.measures()[s.measure]?.key : undefined;
+    const answers = s.sheet ? this.spots(s.sheet) : [];
+    const tone = s.at === null ? lineOf(this).tone : 'none';
+    app.stage.bikePage!(known.values, this.host, {
+      name: this.bike.name,
+      look,
+      measure,
+      measureText: measure && (known.values[measure] === undefined ? '?' : shownValue(app.c, measure, known.values[measure])),
+      spots: s.sheet && answers.length ? { fact: s.sheet, answers } : undefined,
+      mark: tone === 'stop' || tone === 'due' ? 'due' : tone === 'soon' ? 'soon' : undefined,
+      onSystem: (id) => {
+        // while the sheet is open a tap on the bike closes it (`clicked`)
+        if (!s.sheet && !SMALL.has(s.at ?? '') && id !== s.at && this.systems.some((x) => x.id === id)) this.go(id);
+      },
+      onSpot: (v) => s.sheet && this.set(s.sheet, v),
+      onMark: () => this.go('service'),
+      onSwipe: (dir) => (this.part as GeometryPart | null)?.turn?.(dir),
+    });
+  }
+
+  // ------------------------------------------------------------------ redraw
+
+  update(): void {
+    const { app, s } = this;
+    this.bike = app.store.bike(this.view.id)!;
+    this.known = verdict(app, this.bike);
+    this.systems = systemsOf(app.c.bundle.systems ?? [], this.known, decide);
+    // an answer can take a system away (no e-bike after all)
+    if (s.at !== null && !['geometry', ABOUT, ...SMALL].includes(s.at) && !this.systems.some((x) => x.id === s.at)) s.at = null;
+
+    const focus = document.activeElement as HTMLElement | null;
+    const had = focus && this.el.contains(focus) ? focus.dataset.key ?? focus.dataset.test : undefined;
+    const before = this.sheetKey;
+    const turned = this.at !== s.at;
+
+    this.backText.textContent = s.at === null ? 'Garage' : s.at === 'riding' ? 'Service' : this.bike.name;
+    this.back.setAttribute('aria-label', `Back to ${this.backText.textContent}`);
+    this.showMenu();
+    if (turned) this.turn();
+    else this.part!.update();
+    this.dock.hidden = s.at === null || SMALL.has(s.at);
+    rings(this.dock, this, true);
+    this.drawSheet();
+    this.fit();
+    this.drawStage();
+    if (turned) {
+      this.part!.shown?.();
+      this.panel.scrollTop = s.scroll;
+    }
+    if (s.row !== this.row) {
+      this.row = s.row;
+      if (s.row && !turned) this.panel.querySelector('.open')?.scrollIntoView({ block: 'nearest' });
+    }
+    this.focusOn(had, turned, before);
+  }
+
+  /** Another screen comes into the panel. */
+  private turn(): void {
+    const first = this.at === undefined;
+    const at = this.s.at;
+    this.at = at;
+    this.part = at === null ? mainPart(this)
+      : at === 'geometry' ? geometryPart(this)
+        : at === 'service' ? servicePart(this)
+          : at === 'riding' ? ridingPart(this)
+            : systemPart(this);
+    if (!first) this.part.el.classList.add('enter');
+    this.panel.replaceChildren(this.part.el);
+  }
+
+  /** A redraw or a new screen took the focused element away: the focus goes on to what stands for it now. */
+  private focusOn(had: string | undefined, turned: boolean, sheetBefore: string | null): void {
+    const find = (key: string) => this.el.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"], [data-test="${CSS.escape(key)}"]`);
+    const focus = (e: HTMLElement | null) => e?.focus({ preventScroll: true });
+    if (this.s.naming) {
+      const name = this.panel.querySelector<HTMLInputElement>('.bk-name');
+      if (document.activeElement === name) return;
+      focus(name);
+      name?.select();
+    } else if (this.sheetKey && this.sheetKey !== sheetBefore) {
+      const field = this.sheet!.querySelector<HTMLInputElement>('input.text');
+      focus(field ?? this.sheet);
+      field?.select();
+    } else if (sheetBefore && !this.sheetKey) focus(find(`row-${sheetBefore}`));
+    else if (had && !this.el.contains(document.activeElement)) focus((turned ? null : find(had)) ?? this.panel.querySelector('.bk-title'));
+  }
+
+  private drawSheet(): void {
+    const key = this.s.sheet;
+    const close = () => {
+      this.s.sheet = null;
+      this.redraw();
+    };
+    if (this.sheet && key && key === this.sheetKey) swap(this.sheet.firstElementChild as HTMLElement, sheetContent(this, key, close));
+    else if (key !== this.sheetKey) {
+      this.sheet?.remove();
+      this.sheet = key ? h('div.bk-sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title', tabindex: -1, 'data-test': 'sheet' }, sheetContent(this, key, close)) : null;
+      this.sheetKey = key;
+      if (this.sheet) {
+        pullDown(this.sheet, close);
+        this.side.append(this.sheet);
+      }
+    }
+    this.panel.inert = this.dock.inert = !!key;
+  }
+
+  private showMenu(): void {
+    this.menu.hidden = !this.s.menu;
+    this.more.setAttribute('aria-expanded', String(this.s.menu));
+  }
+
+  // ------------------------------------------------------------------ the finger
+
+  private pressed = (e: PointerEvent): void => {
+    const on = e.target as HTMLElement;
+    this.press = this.s.sheet ? { x: e.clientX, y: e.clientY } : null;
+    if (this.s.menu && !this.menu.contains(on) && !this.more.contains(on)) {
+      this.s.menu = false;
+      this.showMenu();
+    }
+  };
+
+  /** A tap beside the open sheet closes it. The click, not the finger's lift: until then the rows under it are inert. */
+  private clicked = (e: MouseEvent): void => {
+    const { press } = this;
+    this.press = null;
+    const on = e.target as HTMLElement;
+    if (!press || !this.s.sheet || this.sheet!.contains(on) || on.closest('.bk-top, .spot')) return;
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP) return;
+    this.s.sheet = null;
+    this.redraw();
+  };
+
+  private rename(): void {
+    Object.assign(this.s, newState(), { measure: this.s.measure, naming: true });
+    this.redraw();
+  }
+
+  private remove(): void {
+    this.s.menu = false;
+    this.app.confirmDelete(this.bike, () => { this.app.view = { k: 'garage' }; });
+  }
+
+  // ------------------------------------------------------------------ the picture's height
+
+  /** The picture takes what the screen under it leaves free, within bounds; on the main screen it gives way first. */
+  private fit(): void {
+    if (!this.picture || !this.el.clientHeight) return;
+    if (this.wide.matches) {
+      this.host.style.height = '';
       return;
     }
-    set(n);
-  };
-  inp.addEventListener('keydown', (e) => e.key === 'Enter' && save());
-  inp.addEventListener('input', () => (err.hidden = true));
-  return h('div.field', inp, err, h('div.row2', clear, h('button.btn.primary', { onclick: save, 'data-test': 'fact-save' }, 'Save')));
-}
-
-/** A line "Label ... value" with where it came from under it; a tap opens the editor. A value not known is quiet. */
-function valueRow(app: App, b: Bike, known: Known, key: string, onOpen?: (key: string) => void): HTMLElement {
-  if (key === 'bike.colour') return colourRow(app, b, known, key);
-  const open = ui.edit === key;
-  const v = known.values[key];
-  const f = app.c.fact(key);
-  return h(v === undefined ? 'div.frow.quiet' : 'div.frow', { 'data-test': `row-${key}` },
-    h('button.fline', {
-      'aria-expanded': String(open),
-      onclick: () => {
-        ui.edit = open ? null : key;
-        onOpen?.(key);
-        app.render();
-      },
-    }, h('span.fl', label(app, key)), h('span.fv', v === undefined ? 'Add' : shownValue(app.c, key, v))),
-    v === undefined ? null : source(app, known, key),
-    open ? h('div.fedit', f?.help ? h('p.s', app.c.t(f.help)) : null, editor(app, b, known, key)) : null,
-  );
-}
-
-/** The frame colour: one swatch that opens the device's full colour picker. */
-function colourRow(app: App, b: Bike, known: Known, key: string): HTMLElement {
-  const cur = known.values[key];
-  const ok = cur !== undefined && /^#[0-9a-f]{6}$/i.test(String(cur));
-  const pick = h('input.swatch', { type: 'color', value: ok ? String(cur).toLowerCase() : PLAIN_PAINT, 'aria-label': label(app, key), 'data-test': 'colour' }) as HTMLInputElement;
-  pick.addEventListener('change', () => setter(app, b, key)(pick.value.toLowerCase()));
-  return h('div.frow', { 'data-test': `row-${key}` },
-    h('label.fline', h('span.fl', label(app, key)), h('span.fv', ok ? '' : 'Pick a colour'), pick),
-    ok ? source(app, known, key) : null,
-  );
-}
-
-/** A part: its name with where it came from (a tap edits it), or a quiet field to type its name. */
-function partRow(app: App, b: Bike, known: Known, key: string): HTMLElement {
-  if (known.values[key] !== undefined) return valueRow(app, b, known, key);
-  const inp = h('input.text.partin', { placeholder: 'Type its name', maxlength: 60, 'aria-label': label(app, key), 'data-test': `part-${key}` }) as HTMLInputElement;
-  const save = () => inp.value.trim() && setter(app, b, key)(inp.value.trim());
-  inp.addEventListener('change', save);
-  inp.addEventListener('keydown', (e) => e.key === 'Enter' && inp.blur());
-  return h('div.frow.quiet', { 'data-test': `row-${key}` }, h('label.fline', h('span.fl', label(app, key)), inp));
-}
-
-// ---------------------------------------------------------------- tabs
-
-function systemDefs(app: App): any[] {
-  return app.c.bundle.systems ?? [];
-}
-
-function systemIcon(s: any): SVGSVGElement {
-  return icon(SYSTEM_ICON[s.icon] ?? ICON.garage);
-}
-
-function systemPage(app: App, b: Bike, known: Known, s: any): HTMLElement {
-  const v = systemView(s, known, decide, app.c);
-  const known1 = v.values.filter((x) => x.known);
-  const rest = v.values.filter((x) => !x.known);
-  return h('div.syspage', { 'data-test': `system-page-${s.id}` },
-    h('button.link.back', { 'data-test': 'system-back', onclick: () => { ui.system = null; ui.edit = null; app.render(); } }, icon(ICON.back), 'All components'),
-    h('h2.h2g', s.icon ? systemIcon(s) : null, app.c.t(s.label) || s.id),
-    known1.length ? h('div.group', known1.map((x) => valueRow(app, b, known, x.key))) : null,
-    v.parts.length ? [h('h3.h3s', 'Parts'), h('div.group', v.parts.map((p) => partRow(app, b, known, p.key)))] : null,
-    rest.length ? [known1.length || v.parts.length ? h('h3.h3s.quiet', 'More') : null, h('div.group', rest.map((x) => valueRow(app, b, known, x.key)))] : null,
-  );
-}
-
-function components(app: App, b: Bike, known: Known): HTMLElement {
-  if (ui.system === ABOUT) {
-    return systemPage(app, b, known, { id: ABOUT, label: 'About this bike', values: app.c.bundle.header ?? [], parts: [] });
+    const { at } = this.s;
+    const all = this.el.clientHeight;
+    const pad = getComputedStyle(this.panel);
+    const need = this.part!.el.offsetHeight + parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom);
+    const free = all - need - this.dock.offsetHeight;
+    const [low, high] = at === null ? [0.16, 0.56] : SMALL.has(at) ? [0.2, 0.27] : at === 'geometry' ? [0.28, 0.42] : [0.36, 0.42];
+    const height = `${Math.round(Math.max(low * all, Math.min(high * all, free)))}px`;
+    if (this.host.style.height === height) return;
+    this.host.style.height = height;
+    // the first height is simply there; later ones glide
+    if (this.host.classList.contains('still')) requestAnimationFrame(() => requestAnimationFrame(() => this.host.classList.remove('still')));
   }
-  const shown = systemsOf(systemDefs(app), known, decide);
-  const open = shown.find((s) => s.id === ui.system);
-  if (open) return systemPage(app, b, known, open);
-  const views = shown.map((s) => ({ s, v: systemView(s, known, decide, app.c) }));
-  const empty = views.every(({ v }) => !v.summary && !v.colour);
-  return h('div.gcards',
-    empty ? h('p.s.learn', { 'data-test': 'learns' }, 'The app learns your bike as you fix it: when a guide needs to know something, it asks once and keeps the answer here.') : null,
-    views.map(({ s, v }) => {
-      const dot = v.colour ? h('span.cdot', { 'aria-hidden': 'true' }) : null;
-      if (dot) dot.style.backgroundColor = v.colour!;
-      return h(v.summary || v.colour ? 'button.gcard' : 'button.gcard.quiet', { 'data-test': `system-${s.id}`, onclick: () => { ui.system = s.id; ui.edit = null; app.render(); } },
-        h('span.gic', systemIcon(s)),
-        h('span.tx', h('b', app.c.t(s.label) || s.id), v.summary || dot ? h('span.s', { 'data-test': `summary-${s.id}` }, dot, v.summary) : null),
-        h('span.chev', icon(ICON.back)),
-      );
-    }));
-}
-
-/** Facts a system shows (wheel size is under Wheels) are not repeated under Geometry. */
-function geometry(app: App, b: Bike, known: Known): HTMLElement {
-  const inSystem = new Set(systemDefs(app).flatMap((s) => s.values ?? []));
-  const keys = [...app.c.ix.facts.keys()].filter((k) => k.startsWith('geometry.') && !inSystem.has(k));
-  const drawing = h('div.sc', renderSchematic(known.values, ui.sel, (k) => label(app, k)));
-  return h('div.geo',
-    h('div.geoview', drawing, h('p.s', 'Tap a row to see what it measures. Values not known yet are drawn as typical ones.'),
-      app.stage.ownGeometry?.(known.values) ? h('p.s', { 'data-test': 'geometry-used' }, 'The 3D bike is drawn from these measurements.') : null),
-    h('div.group', keys.map((k) => valueRow(app, b, known, k, (key) => { ui.sel = key; }))),
-  );
-}
-
-const LIGHT_TEXT: Record<Light, string> = { green: 'OK', yellow: 'Soon', red: 'Overdue', unknown: 'Not known' };
-
-function serviceRow(app: App, b: Bike, i: ServiceItem): HTMLElement {
-  const job = app.c.job(i.job);
-  const go = () => {
-    const t = job?.tutorial && app.c.ix.tutorials.has(job.tutorial) ? { tutorial: job.tutorial } : { job: i.job };
-    app.start(i.todos[0] ? { job: i.job, urgency: i.todos[0].urgency, params: i.todos[0].pos ? { pos: i.todos[0].pos } : {} } : t, b);
-  };
-  const sub = i.light === 'unknown'
-    ? (paceNow(b) === undefined ? 'Enter how far you ride to see this.' : 'Not known when this was last done.')
-    : i.why || (i.km !== undefined && i.interval ? `about ${i.km} km since last time (every ${i.interval} km)` : '');
-  return h('li', h('button.li', { 'data-test': `service-${i.job}`, onclick: go },
-    h('span.dot', { class: i.light, 'aria-hidden': 'true' }),
-    h('span.tx', h('b', app.c.jobTitle(i.job)), sub ? h('span', sub) : null),
-    h('span.badge', { class: i.light === 'red' ? 'warn' : '', 'data-light': i.light }, LIGHT_TEXT[i.light]),
-  ));
-}
-
-function service(app: App, b: Bike): HTMLElement {
-  const jobs = [...app.c.ix.jobs.values()];
-  const items = serviceItems(b, jobs, today());
-  const km = h('input.text', {
-    type: 'number', inputmode: 'numeric', min: 0, max: 5000, placeholder: 'e.g. 150', value: paceNow(b) ?? '',
-    'aria-label': 'Kilometres per month, roughly', 'data-test': 'km-month',
-  }) as HTMLInputElement;
-  const save = () => {
-    const n = Number(km.value);
-    if (km.value.trim() === '' || !Number.isFinite(n) || n < 0 || n > 5000) return app.toast('Enter a distance between 0 and 5000 km.');
-    setPace(b, Math.round(n), today());
-    app.store.save();
-    app.render();
-  };
-  km.addEventListener('keydown', (e) => e.key === 'Enter' && save());
-  const unverified = jobs.some((j) => j.service && /^<.*>$/.test(String(j.service.source ?? '')));
-  return h('div',
-    h('div.field',
-      h('label', 'Kilometres per month, roughly'),
-      h('div.inl', km, h('button.btn.primary', { onclick: save, 'data-test': 'km-save' }, 'Save')),
-      h('p.s', 'Used to estimate the distance since each job was last done.'),
-    ),
-    items.length
-      ? h('ul.list', { 'data-test': 'service-list' }, items.map((i) => serviceRow(app, b, i)))
-      : h('div.note', 'No service items yet.'),
-    unverified ? h('p.s', 'The service distances in this test build are placeholders and not checked. Follow the maker\'s advice for your bike.') : null,
-  );
-}
-
-// ---------------------------------------------------------------- the page
-
-export function renderBike(app: App, id: string, back: () => void): HTMLElement | null {
-  const b = app.store.bike(id);
-  if (!b) return null;
-  if (ui.id !== id) Object.assign(ui, { id, tab: 'components', system: null, edit: null, sel: null });
-  const known = verdict(app, b);
-
-  const nameInput = h('input.text', { value: b.name, maxlength: 32, placeholder: 'Name this bike', 'aria-label': 'Bike name', 'data-test': 'bike-name' }) as HTMLInputElement;
-  nameInput.addEventListener('change', () => {
-    b.name = nameInput.value.trim() || b.name;
-    app.store.save();
-    app.render();
-  });
-  const who = headerLine(app.c.bundle.header ?? [], known, app.c, b.name);
-  const about = () => { ui.tab = 'components'; ui.system = ABOUT; ui.edit = null; app.render(); };
-  const header = h(who ? 'button.hdline' : 'button.hdline.quiet', { 'data-test': 'header', onclick: about }, who || 'Add brand, model and type');
-
-  const pv = h('div.pv', { 'data-test': 'preview' });
-  const sig = JSON.stringify([b.id, known.values]);
-  if (app.stage.bikePage) {
-    if (sig !== previewSig) {
-      app.stage.bikePage(known.values, pv, { name: b.name, look: null });
-      previewSig = sig;
-    } else {
-      pv.append(app.stage.el);
-    }
-  }
-  const open = todos(b);
-
-  const tabs = h('div.tabs2', { role: 'tablist' }, TABS.map(([k, text]) =>
-    h('button', {
-      role: 'tab', 'aria-selected': String(ui.tab === k), 'data-test': `tab-${k}`,
-      onclick: () => { ui.tab = k; ui.edit = null; ui.system = null; app.render(); },
-    }, text)));
-  const body = ui.tab === 'components' ? components(app, b, known) : ui.tab === 'geometry' ? geometry(app, b, known) : service(app, b);
-
-  return h('section.screen',
-    h('div.wh', h('button.ib', { 'aria-label': 'Back', onclick: bikeBack(app, back) }, icon(ICON.back)), h('div.t', h('small', 'Garage'), h('b', b.name))),
-    h('div.scroll',
-      h('div.bikepage',
-        h('div.bp-top',
-          pv,
-          h('div.field', h('label', 'Name'), nameInput, header),
-        ),
-        h('div.bp-main',
-          redBanner(app, b),
-          open.length && ui.tab !== 'service' ? h('div.note', `${open.length === 1 ? 'One to-do item' : `${open.length} to-do items`}. See Service.`) : null,
-          tabs,
-          h('div.tabbody', { 'data-tab': ui.tab }, body),
-          h('button.link', { 'data-test': 'remove-bike', onclick: () => app.confirmDelete(b, () => (app.view = { k: 'garage' })) }, 'Delete this bike'),
-        ),
-      ),
-    ),
-  );
 }

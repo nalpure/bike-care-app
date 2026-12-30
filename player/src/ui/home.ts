@@ -5,11 +5,11 @@ import { roughMinutes } from '../../../core/journey.js';
 import { noteLines, noteMeta, notesText } from '../engine/notes.js';
 import { todos, type Bike } from '../../../core/garage.js';
 import { paceNow } from '../engine/rides.js';
-import { bikeStatus, type BikeStatus, type Light } from '../engine/service.js';
+import { bikeStatus, STATUS } from '../engine/service.js';
 import { today, type Note } from '../engine/store.js';
 import type { App } from './app.js';
 import { h, icon, ICON, KIND } from '../dom.js';
-import { verdict } from './bike.js';
+import { verdict } from './bike-parts.js';
 import { newAdd } from './addbike.js';
 import { swipeRow } from './swipe.js';
 import { APP_VERSION } from '../version.js';
@@ -140,15 +140,6 @@ export function thumb(app: App, b: Bike): HTMLElement | null {
   // not draggable: a mouse dragging the picture itself would cancel the row's swipe
   return url ? h('img.thumb', { src: url, alt: '', width: 120, height: 75, draggable: 'false' }) : null;
 }
-
-/** The service light: the dot's colour and its words. */
-const STATUS: Record<BikeStatus, { dot: Light; text: string }> = {
-  stop: { dot: 'red', text: 'Do not ride' },
-  due: { dot: 'red', text: 'Service due' },
-  soon: { dot: 'yellow', text: 'Service soon' },
-  none: { dot: 'green', text: 'Nothing due' },
-  unknown: { dot: 'unknown', text: 'Service not known yet' },
-};
 
 export function renderGarage(app: App): HTMLElement {
   const jobs = [...app.c.ix.jobs.values()];

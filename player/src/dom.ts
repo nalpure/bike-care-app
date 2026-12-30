@@ -65,6 +65,12 @@ export const ICON = {
   back: 'M15 5l-7 7 7 7',
   close: 'M6 6l12 12|M18 6L6 18',
   plus: 'M12 5v14|M5 12h14',
+  minus: 'M5 12h14',
+  // three dots: a menu
+  more: 'M5 12h.01|M12 12h.01|M19 12h.01',
+  pencil: 'M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z',
+  // a ruler: the bike's geometry
+  ruler: 'M3 16.5L16.5 3 21 7.5 7.5 21z|M7 12.5l2 2|M10 9.5l3 3|M13 6.5l2 2',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   // a heart with a pulse: Care, the first tab
   care: 'M20.4 8.8A4.9 4.9 0 0 0 12 5.6a4.9 4.9 0 0 0-8.4 3.2c0 5.2 8.4 11 8.4 11s8.4-5.8 8.4-11z|M4.5 12.5h4l1.6-2.6 2.6 5 1.6-2.4h5.2',

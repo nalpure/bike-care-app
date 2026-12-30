@@ -42,17 +42,18 @@ function urgencyLight(u?: string): Light {
 }
 
 /**
- * One item per job that has a service interval or an open to-do item. A to-do item with urgency
- * `soon` makes the job at least yellow, `do_not_ride` red. Items are sorted worst first.
+ * One item per job that has a service interval or an open to-do item, or was done today (so that can be taken back).
+ * A to-do item with urgency `soon` makes the job at least yellow, `do_not_ride` red. Items are sorted worst first.
  */
 export function serviceItems(bike: Bike, jobs: any[], today: string): ServiceItem[] {
   const todos = bike.findings.filter((f) => f.job && !f.cleared);
-  const ids = new Set<string>([...jobs.filter((j) => j.service?.interval_km).map((j) => j.id), ...todos.map((f) => f.job!)]);
+  const ids = new Set<string>([...jobs.filter((j) => j.service?.interval_km).map((j) => j.id), ...todos.map((f) => f.job!),
+    ...jobs.map((j) => j.id).filter((id) => bike.done[id]?.includes(today))]);
   const items: ServiceItem[] = [];
   for (const id of ids) {
     const def = jobs.find((j) => j.id === id);
     const interval: number | undefined = def?.service?.interval_km;
-    const mine = todos.filter((f) => f.job === id);
+    const mine = todos.filter((f) => f.job === id).sort((a, b) => Number(b.urgency === 'do_not_ride') - Number(a.urgency === 'do_not_ride'));
     const km = interval ? clockOf(bike, id, today) : undefined;
     let light: Light = interval && km === undefined ? 'unknown' : 'green';
     const why: string[] = [];
@@ -73,7 +74,7 @@ export function serviceItems(bike: Bike, jobs: any[], today: string): ServiceIte
   return items.sort((a, b) => RANK[b.light] - RANK[a.light]);
 }
 
-/** The one service light of a bike in the garage list. stop: do not ride; unknown: some job's clock is not known. */
+/** The one service light of a bike (garage list, the bike page's Service). stop: do not ride; unknown: some job's clock is not known. */
 export type BikeStatus = 'stop' | 'due' | 'soon' | 'none' | 'unknown';
 
 /**
@@ -89,7 +90,11 @@ export function bikeStatus(bike: Bike, jobs: any[], today: string): BikeStatus {
   return paceNow(bike) === undefined || items.some((i) => i.interval && i.km === undefined) ? 'unknown' : 'none';
 }
 
-/** Items that make the bike show a red banner. */
-export function redItems(bike: Bike, jobs: any[], today: string): ServiceItem[] {
-  return serviceItems(bike, jobs, today).filter((i) => i.light === 'red');
-}
+/** The status in words, with the light of its dot. */
+export const STATUS: Record<BikeStatus, { dot: Light; text: string }> = {
+  stop: { dot: 'red', text: 'Do not ride' },
+  due: { dot: 'red', text: 'Service due' },
+  soon: { dot: 'yellow', text: 'Service soon' },
+  none: { dot: 'green', text: 'Nothing due' },
+  unknown: { dot: 'unknown', text: 'Service not known yet' },
+};

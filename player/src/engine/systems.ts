@@ -1,5 +1,6 @@
-// The bike page as data: which systems and parts a bike shows, a system's short summary and the bike's header
-// line (where a value came from is `sourceLine` in core/known.ts, shared with "Made for your bike"). Pure; the screen (ui/bike.ts) draws it. The
+// The bike page as data: which systems and parts a bike shows, how much of them is known, a system's short summary (for
+// adding a bike), the line under the bike's name and how a value is answered (where it came from is `sourceLine` in
+// core/known.ts, shared with "Made for your bike"). Pure; the screens (ui/bike*.ts, ui/addbike.ts) draw it. The
 // verdict on the bike (`knownBike`, core/known.ts) and the condition check (`decide`, core/conditions.ts) are
 // handed in by the screen, as the engine runs no core code itself.
 
@@ -77,53 +78,59 @@ export function shownValue(texts: Texts, key: string, v: Value): string {
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 /**
- * Who the bike is, in one line from the header facts that are known: text facts in a row make one name
- * ("Corvana Strada SL 3"), a yes says the fact's label ("E-bike"), a no is left out, the rest read as shown.
- * Pieces are joined by " · "; the name is left out when the bike is called that already. '' when nothing is known.
+ * The line under the bike's name: what kind of bike it is ("Road or gravel bike", "E-bike"), or its model when the bike
+ * is called something else, then its year and how many facts are known. While no header fact is known it asks for them.
  */
-export function headerLine(header: string[], known: Known, texts: Texts, name = ''): string {
-  const pieces: string[] = [];
-  let words: string[] = [];
-  const flush = () => {
-    if (words.length) pieces.push(words.join(' '));
-    words = [];
-  };
-  for (const key of header) {
+export function aboutLine(header: string[], known: Known, texts: Texts, name: string, facts: number): string {
+  const names: string[] = [];
+  const kind: string[] = [];
+  const numbers: string[] = [];
+  const told = header.filter((k) => known.values[k] !== undefined);
+  if (!told.length) return 'Add brand, model and type';
+  for (const key of told) {
     const v = known.values[key];
-    if (v === undefined) continue;
     const f = texts.fact(key);
-    if (f?.type === 'text') {
-      words.push(String(v));
-      continue;
-    }
-    flush();
-    if (f?.type === 'boolean') {
-      if (String(v) === 'true') pieces.push(texts.t(f.label) || key);
-      continue;
-    }
-    pieces.push(shownValue(texts, key, v));
+    if (f?.type === 'text') names.push(String(v));
+    else if (f?.type === 'number') numbers.push(shownValue(texts, key, v));
+    else if (f?.type !== 'boolean') kind.push(shownValue(texts, key, v));
+    else if (String(v) === 'true') kind.push(texts.t(f.label) || key);
   }
-  flush();
-  if (pieces.length && name && norm(pieces[0]) === norm(name)) pieces.shift();
-  return pieces.join(' · ');
+  const model = names.join(' ');
+  const who = [...(model && norm(model) !== norm(name) ? [model] : kind), ...numbers].join(', ');
+  return [who, `${facts} ${facts === 1 ? 'fact' : 'facts'} known`].filter(Boolean).join(' · ');
 }
 
-export function aboutLine(_header: string[], _known: Known, _texts: Texts, _name: string, _facts: number): string {
-  return '';
+/** How many of these facts are known: a system's ring. */
+export function knownShare(keys: string[], known: Known): { known: number; of: number } {
+  return { known: keys.filter((k) => known.values[k] !== undefined).length, of: keys.length };
 }
 
-export function knownShare(_keys: string[], _known: Known): { known: number; of: number } {
-  return { known: 0, of: 0 };
+/** The largest range of whole numbers offered as buttons (the sprockets at the rear). */
+const FEW = 15;
+
+/**
+ * How the user gives a fact's value: `list` its answers one below the other, `numbers` side by side (every answer is
+ * a short number, or the fact is a count with few steps), else a typed number or text.
+ */
+export function answerWay(fact: any, values: Value[], texts: Texts): { way: 'list' | 'numbers' | 'number' | 'text'; values: Value[] } {
+  if (values.length) {
+    const short = values.every((v) => /^\d{1,3}$/.test(texts.valueText(fact.key, v)));
+    return { way: short ? 'numbers' : 'list', values };
+  }
+  if (fact?.type !== 'number') return { way: 'text', values: [] };
+  const { min, max, unit } = fact;
+  if (unit || min === undefined || max === undefined || max - min >= FEW) return { way: 'number', values: [] };
+  return { way: 'numbers', values: Array.from({ length: max - min + 1 }, (_, i) => min + i) };
 }
 
-export function answerWay(_fact: any, _values: Value[], _texts: Texts): { way: 'list' | 'numbers' | 'number' | 'text'; values: Value[] } {
-  return { way: 'text', values: [] };
-}
-
+/** An answer and its remark in brackets: "27.5 inch, 650B (584 mm)". */
 export function answerParts(text: string): [string, string] {
-  return [text, ''];
+  const m = /^(.+?) \((.+)\)$/.exec(text);
+  return m ? [m[1], m[2]] : [text, ''];
 }
 
-export function geometryNote(_drawn: boolean, _missing: number): string {
-  return '';
+/** What Geometry says under a picture that is not the user's own frame; `missing`: how many measures are not known. */
+export function geometryNote(drawnAsTyped: boolean, missing: number): string {
+  if (drawnAsTyped) return '';
+  return `${missing ? 'Add all the numbers to see your own frame.' : 'These numbers do not fit together.'} The picture shows a typical bike.`;
 }

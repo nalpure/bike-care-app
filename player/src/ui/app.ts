@@ -11,7 +11,8 @@ import { today, type Store } from '../engine/store.js';
 import { h, icon, ICON } from '../dom.js';
 import { currentLink } from './dev.js';
 import { answerSheet, moveCard, patchCard, renderJourney, toolSheet } from './flow.js';
-import { bikeBack, endPreview, renderBike } from './bike.js';
+import { bikeBack, bikeEscape, bikeKey, bikeShown, leaveBike, patchBike, renderBike } from './bike.js';
+import type { BikeState } from './bike-parts.js';
 import { renderDoor, renderGarage, renderHome, renderNotes, renderShopTab, type DoorKind } from './home.js';
 import { placeSoon, assistantButton } from './assistant.js';
 import { attachEdgeBack } from './edge.js';
@@ -25,7 +26,8 @@ export type View =
   /** behind a door on Care: the routine checks, the symptoms or the guides */
   | { k: 'door'; kind: DoorKind }
   | { k: 'garage' }
-  | { k: 'bike'; id: string }
+  /** `s`: what the page has open; without it, its main screen (ui/bike.ts) */
+  | { k: 'bike'; id: string; s?: BikeState }
   /** the garage's "Add a bike": brand, model, version, year, then size and colour (ui/addbike.ts) */
   | { k: 'add'; s: AddState }
   | { k: 'shop' }
@@ -103,7 +105,7 @@ export class App {
       case 'pick':
         return () => pickBack(this, this.view as Extract<View, { k: 'pick' }>);
       case 'bike':
-        return bikeBack(this, () => this.go({ k: 'garage' }));
+        return bikeBack(this, this.view, () => this.go({ k: 'garage' }));
       case 'add':
         return () => addBack(this, (this.view as Extract<View, { k: 'add' }>).s);
       case 'door':
@@ -329,6 +331,7 @@ export class App {
       }
       return;
     }
+    if (this.view.k === 'bike' && e.key === 'Escape') bikeEscape(this, this.view);
     if (this.view.k !== 'journey' || !this.journey) return;
     const target = e.target as HTMLElement;
     if (target && /^(INPUT|TEXTAREA)$/.test(target.tagName)) return;
@@ -356,10 +359,17 @@ export class App {
       placeSoon(this);
       return;
     }
+    // The bike page stays in place too, also under an overlay.
+    if (this.view.k === 'bike' && patchBike(this, this.view)) {
+      this.root.dataset.view = this.viewKey();
+      this.root.querySelector(':scope > .modal')?.remove();
+      this.finish();
+      return;
+    }
     const keepScroll = this.root.querySelector<HTMLElement>('.scroll')?.scrollTop ?? 0;
     const sameView = this.root.dataset.view === this.viewKey();
     // The bike page owns the 3D stage while it is open; any other screen lets it go (a card takes it by itself).
-    if (this.view.k !== 'bike' && this.view.k !== 'journey') endPreview(this);
+    if (this.view.k !== 'bike') leaveBike(this);
     this.root.replaceChildren();
     this.root.dataset.view = this.viewKey();
     let screen: HTMLElement;
@@ -371,7 +381,7 @@ export class App {
         screen = renderGarage(this);
         break;
       case 'bike':
-        screen = renderBike(this, this.view.id, () => this.go({ k: 'garage' })) ?? renderGarage(this);
+        screen = renderBike(this, this.view) ?? renderGarage(this);
         break;
       case 'add':
         screen = renderAdd(this, this.view.s);
@@ -393,19 +403,24 @@ export class App {
         break;
     }
     this.root.append(screen);
-    // A door's list, like the screens of a flow and the form that adds a bike, has no tab bar (design board R2Checkups).
-    const inJourney = this.view.k === 'journey' || this.view.k === 'pick' || this.view.k === 'door' || this.view.k === 'add';
-    if (!inJourney) this.root.append(this.tabbar());
+    if (this.view.k === 'bike') bikeShown();
+    // A door's list, like the screens of a flow, the form that adds a bike and the bike page, has no tab bar.
+    if (['home', 'garage', 'shop', 'notes'].includes(this.view.k)) this.root.append(this.tabbar());
     this.root.append(assistantButton(this));
+    this.finish();
+    if (sameView) {
+      const sc = this.root.querySelector<HTMLElement>('.scroll');
+      if (sc) sc.scrollTop = keepScroll;
+    }
+  }
+
+  /** What every redraw ends with: the overlay, the assistant's place, a history entry for Back. */
+  private finish(): void {
     if (this.overlay) this.root.append(this.renderOverlay());
     placeSoon(this);
     if (this.backTarget() && !this.sentinel) {
       history.pushState({ bikeApp: 1 }, '');
       this.sentinel = true;
-    }
-    if (sameView) {
-      const sc = this.root.querySelector<HTMLElement>('.scroll');
-      if (sc) sc.scrollTop = keepScroll;
     }
   }
 
@@ -417,12 +432,12 @@ export class App {
     if (this.view.k === 'pick') return `pick:${this.view.step.k}`;
     if (this.view.k === 'door') return `door:${this.view.kind}`;
     if (this.view.k === 'add') return `add:${this.view.s.step}`;
-    return this.view.k === 'bike' ? `bike:${this.view.id}` : this.view.k;
+    return this.view.k === 'bike' ? bikeKey(this.view) : this.view.k;
   }
 
   private tabbar(): HTMLElement {
     const tab = (k: View['k'], label: string, ic: string) =>
-      h('button', { 'data-tab': k, 'aria-current':this.view.k === k || (k === 'garage' && this.view.k === 'bike') ? 'page' : 'false', onclick: () => this.go({ k } as View) }, icon(ic), label);
+      h('button', { 'data-tab': k, 'aria-current': this.view.k === k ? 'page' : 'false', onclick: () => this.go({ k } as View) }, icon(ic), label);
     return h('nav.tabbar', { 'aria-label': 'Main' },
       tab('home', 'Care', ICON.care),
       tab('garage', 'Garage', ICON.garage),
