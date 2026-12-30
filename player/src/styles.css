@@ -586,7 +586,7 @@ body:has(.okwash) .q .opt[aria-pressed="true"] { animation: okpress .45s ease-ou
 }
 .stage3d.onpage .gl { cursor: grab; }
 .stage3d.onpage .fabs, .stage3d.onpage .cap, .stage3d.onpage .tags3d, .stage3d.onpage .stnote { display: none; }
-.pageover { position: absolute; inset: 0; pointer-events: none; }
+.pageover { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .pageover .measure { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .pageover .mline { stroke: var(--care); stroke-width: 3.5; }
 .pageover .under { stroke: var(--bg); stroke-width: 8; opacity: .75; }

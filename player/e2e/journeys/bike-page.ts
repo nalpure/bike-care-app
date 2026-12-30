@@ -1,5 +1,5 @@
 // extras/bike-page: the bike page's main screen and its systems: it fits the phone, a ring opens a system, a fact is
-// asked in a sheet with numbered dots on the bike, every way to close the sheet, Back at every level, rename and delete.
+// asked in a sheet with numbered dots on the bike, which zooms and turns, every way to close the sheet, Back at every level, rename and delete.
 // extras/bike-geometry: one measure per page, turned by the finger, over the bike, the arrows, dots and keys; typing one, sliding one.
 // extras/bike-text-only: the page without a picture.
 import type { Browser, Page } from 'playwright';
