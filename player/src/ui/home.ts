@@ -4,6 +4,7 @@ import { UNKNOWN } from '../../../core/conditions.js';
 import { roughMinutes } from '../../../core/journey.js';
 import { noteLines, noteMeta, notesText } from '../engine/notes.js';
 import { todos, type Bike } from '../../../core/garage.js';
+import { paceNow } from '../engine/rides.js';
 import { bikeStatus, type BikeStatus, type Light } from '../engine/service.js';
 import { today, type Note } from '../engine/store.js';
 import type { App } from './app.js';
@@ -146,18 +147,20 @@ const STATUS: Record<BikeStatus, { dot: Light; text: string }> = {
   due: { dot: 'red', text: 'Service due' },
   soon: { dot: 'yellow', text: 'Service soon' },
   none: { dot: 'green', text: 'Nothing due' },
-  unknown: { dot: 'unknown', text: 'Add km per week' },
+  unknown: { dot: 'unknown', text: 'Service not known yet' },
 };
 
 export function renderGarage(app: App): HTMLElement {
   const jobs = [...app.c.ix.jobs.values()];
   const row = (b: Bike) => {
     const known = Object.values(verdict(app, b).values).filter((v) => String(v) !== UNKNOWN).length;
+    const pace = paceNow(b);
     const about = [
-      b.kmPerWeek !== undefined && `${b.kmPerWeek} km a week`,
+      pace !== undefined && `${pace} km a month`,
       known > 0 && `${known} ${known === 1 ? 'fact' : 'facts'} known`,
     ].filter(Boolean).join(' · ');
-    const light = STATUS[bikeStatus(b, jobs, today())];
+    const status = bikeStatus(b, jobs, today());
+    const light = status === 'unknown' && pace === undefined ? { ...STATUS.unknown, text: 'Add km per month' } : STATUS[status];
     return swipeRow(
       h('button.bikerow', { onclick: () => app.go({ k: 'bike', id: b.id }), 'data-test': `bike-${b.id}` },
         thumb(app, b),

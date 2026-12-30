@@ -7,6 +7,7 @@
 import { decide, type Value } from '../../../core/conditions.js';
 import { knownBike, sourceLine, type CatalogData, type Known } from '../../../core/known.js';
 import { fitProblem, numberProblem } from '../engine/bikes.js';
+import { paceNow, setPace } from '../engine/rides.js';
 import { redItems, serviceItems, type Light, type ServiceItem } from '../engine/service.js';
 import { headerLine, shownValue, systemsOf, systemView } from '../engine/systems.js';
 import { todos, type Bike } from '../../../core/garage.js';
@@ -231,7 +232,7 @@ function serviceRow(app: App, b: Bike, i: ServiceItem): HTMLElement {
     app.start(i.todos[0] ? { job: i.job, urgency: i.todos[0].urgency, params: i.todos[0].pos ? { pos: i.todos[0].pos } : {} } : t, b);
   };
   const sub = i.light === 'unknown'
-    ? 'Enter how far you ride to see this.'
+    ? (paceNow(b) === undefined ? 'Enter how far you ride to see this.' : 'Not known when this was last done.')
     : i.why || (i.km !== undefined && i.interval ? `about ${i.km} km since last time (every ${i.interval} km)` : '');
   return h('li', h('button.li', { 'data-test': `service-${i.job}`, onclick: go },
     h('span.dot', { class: i.light, 'aria-hidden': 'true' }),
@@ -244,13 +245,13 @@ function service(app: App, b: Bike): HTMLElement {
   const jobs = [...app.c.ix.jobs.values()];
   const items = serviceItems(b, jobs, today());
   const km = h('input.text', {
-    type: 'number', inputmode: 'numeric', min: 0, max: 2000, placeholder: 'e.g. 40', value: b.kmPerWeek ?? '',
-    'aria-label': 'Kilometres per week, roughly', 'data-test': 'km-week',
+    type: 'number', inputmode: 'numeric', min: 0, max: 5000, placeholder: 'e.g. 150', value: paceNow(b) ?? '',
+    'aria-label': 'Kilometres per month, roughly', 'data-test': 'km-month',
   }) as HTMLInputElement;
   const save = () => {
     const n = Number(km.value);
-    if (km.value.trim() === '' || !Number.isFinite(n) || n < 0 || n > 2000) return app.toast('Enter a distance between 0 and 2000 km.');
-    b.kmPerWeek = Math.round(n);
+    if (km.value.trim() === '' || !Number.isFinite(n) || n < 0 || n > 5000) return app.toast('Enter a distance between 0 and 5000 km.');
+    setPace(b, Math.round(n), today());
     app.store.save();
     app.render();
   };
@@ -258,9 +259,9 @@ function service(app: App, b: Bike): HTMLElement {
   const unverified = jobs.some((j) => j.service && /^<.*>$/.test(String(j.service.source ?? '')));
   return h('div',
     h('div.field',
-      h('label', 'Kilometres per week, roughly'),
+      h('label', 'Kilometres per month, roughly'),
       h('div.inl', km, h('button.btn.primary', { onclick: save, 'data-test': 'km-save' }, 'Save')),
-      h('p.s', `Used to estimate the distance since each job was last done (since ${b.added}, the day the bike was added, if never).`),
+      h('p.s', 'Used to estimate the distance since each job was last done.'),
     ),
     items.length
       ? h('ul.list', { 'data-test': 'service-list' }, items.map((i) => serviceRow(app, b, i)))

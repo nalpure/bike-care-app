@@ -360,7 +360,7 @@ export class Journey {
     this.atStart = { ...this.fromSpec, ...(w.bike?.facts ?? {}) };
     this.ownTutorial = 'tutorial' in start ? start.tutorial : undefined;
     this.bike = w.bike
-      ? { ...w.bike, facts, findings: clone(w.bike.findings), done: { ...w.bike.done } }
+      ? { ...w.bike, facts, findings: clone(w.bike.findings), done: clone(w.bike.done) }
       : { id: 'unknown', name: 'Unknown bike', facts, findings: [], added: '', done: {} };
     this.st = { stage: { k: 'closed' }, found: [], minutes: 0 };
     if ('diagnosis' in start) this.st.stage = { k: 'diag', id: start.diagnosis, params: start.params ?? {}, i: 0, started: false };
@@ -451,7 +451,7 @@ export class Journey {
   garage(): GarageResult {
     const bike = this.base || this.newBike !== undefined
       ? {
-          facts: this.saved(), from: { ...this.base?.from, ...this.keptFrom }, findings: clone(this.bike.findings), done: { ...this.bike.done },
+          facts: this.saved(), from: { ...this.base?.from, ...this.keptFrom }, findings: clone(this.bike.findings), done: clone(this.bike.done),
           ...(!this.base && this.origin.spec ? { spec: clone(this.origin.spec) } : {}),
         }
       : null;
@@ -520,7 +520,7 @@ export class Journey {
       st: JSON.stringify(this.st),
       facts: JSON.stringify(this.bike.facts),
       findings: JSON.stringify(this.bike.findings),
-      done: JSON.stringify(this.bike.done ?? {}),
+      done: JSON.stringify(this.bike.done),
       session: JSON.stringify(this.session),
       tools: JSON.stringify(this.tools),
     });

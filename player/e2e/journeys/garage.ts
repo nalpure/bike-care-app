@@ -1,7 +1,7 @@
 // extras/garage: the bike page. A bike added as a catalog model shows its systems with what is known; a system
 // opens with its values, its parts and where each came from; a part's name is typed; the frame colour is one swatch
 // that opens the colour picker; a new bike is almost empty and says the app learns it as you fix it.
-// extras/garage-list: the garage's list: one row per bike with its picture, km per week, facts known and service light.
+// extras/garage-list: the garage's list: one row per bike with its picture, km per month, facts known and service light.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
@@ -128,15 +128,17 @@ async function garageList(browser: Browser): Promise<Result> {
   page.on('pageerror', (e) => errors.push(e.message));
   const expect = (ok: boolean, what: string) => ok || errors.push(what);
   const shot = (name: string) => page.screenshot({ path: join(dir, `${name}.png`) });
-  // Ten weeks in the garage; the chain is due every 300 km.
+  // Everything was done ten weeks ago, the day the bike was added; the chain is due every 300 km.
   const added = new Date(Date.now() - 70 * 86400000).toISOString().slice(0, 10);
-  const bike = (id: string, name: string, extra: object = {}) => ({ id, name, added, findings: [], done: {}, facts: {}, ...extra });
+  const bike = (id: string, name: string, extra: object = {}) => ({ id, name, added, findings: [], done: { 'chain-care': [added], 'adjust-rear-shifting': [added] }, facts: {}, ...extra });
+  const pace = (km: number) => [{ from: added, km }];
   const finding = (urgency: string) => ({ inspection: 'x', state: 'y', job: 'chain-care', urgency, source: 'z', date: added });
-  const due = bike('due', 'Corvana Strada SL 3', { kmPerWeek: 150, spec: { model: 'corvana-strada-sl3', year: 2022 } });
-  const soon = bike('soon', 'Brightwater City 8', { kmPerWeek: 25, facts: { 'bike.colour': '#2e7d32' } });
-  const none = bike('none', 'Lindholm E-Tour 5', { kmPerWeek: 5, facts: { 'bike.colour': '#59616c', 'drive.gear_type': 'derailleur' } });
-  const stop = bike('stop', 'The very long name of a bike that somebody typed', { kmPerWeek: 150, facts: { 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical' }, findings: [finding('do_not_ride')] });
+  const due = bike('due', 'Corvana Strada SL 3', { pace: pace(600), spec: { model: 'corvana-strada-sl3', year: 2022 } });
+  const soon = bike('soon', 'Brightwater City 8', { pace: pace(110), facts: { 'bike.colour': '#2e7d32' } });
+  const none = bike('none', 'Lindholm E-Tour 5', { pace: pace(20), facts: { 'bike.colour': '#59616c', 'drive.gear_type': 'derailleur' } });
+  const stop = bike('stop', 'The very long name of a bike that somebody typed', { pace: pace(600), facts: { 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical' }, findings: [finding('do_not_ride')] });
   const fresh = bike('fresh', 'My bike');
+  const used = bike('used', 'Bought used', { pace: pace(20), done: {} });
   const open = async (bikes: object[]) => {
     await page.goto(`${URL}robots.txt`);
     await page.evaluate((bikes) => localStorage.setItem('bike-app/v2', JSON.stringify({ version: 2, tools: [], notes: [], noticeSeen: true, textOnly: false, bikes })), bikes);
@@ -168,9 +170,9 @@ async function garageList(browser: Browser): Promise<Result> {
     await open([due, soon, none]);
     const facts = await page.evaluate(() => document.querySelector('[data-test="bike-due"] .about')?.textContent?.match(/· (\d+) facts known$/)?.[1]);
     expect(Number(facts) > 5, `the bike added as a catalog model does not count its facts (${facts})`);
-    await says('due', `150 km a week · ${facts} facts known`, 'Service due');
-    await says('soon', '25 km a week · 1 fact known', 'Service soon');
-    await says('none', '5 km a week · 2 facts known', 'Nothing due');
+    await says('due', `600 km a month · ${facts} facts known`, 'Service due');
+    await says('soon', '110 km a month · 1 fact known', 'Service soon');
+    await says('none', '20 km a month · 2 facts known', 'Nothing due');
     // A row is the bike on the background: no card, no second background behind the picture, no badge, banner or hint.
     const boxes = await page.evaluate(() => {
       const bg = getComputedStyle(document.body).backgroundColor;
@@ -181,7 +183,7 @@ async function garageList(browser: Browser): Promise<Result> {
     });
     expect(boxes === 0, `${boxes} bikes are drawn as a card, not on the background`);
     expect(await page.locator('.bikes .badge, [data-test="red-banner"], .scroll > .lead').count() === 0, 'the list still has a badge, the red banner or the swipe hint');
-    expect(await page.getByRole('button', { name: /^Corvana Strada SL 3 150 km a week · \d+ facts known Service due$/ }).count() === 1, 'a row is not one button named by the bike, its line and its light');
+    expect(await page.getByRole('button', { name: /^Corvana Strada SL 3 600 km a month · \d+ facts known Service due$/ }).count() === 1, 'a row is not one button named by the bike, its line and its light');
     expect((await page.locator('[data-test="add-bike"]').textContent()) === 'Add another bike', 'the button below the bikes is not "Add another bike"');
     expect(!(await collisions()), `390 px: ${await collisions()}`);
     // The assistant button rests clear of the service lights and of "Add another bike".
@@ -212,10 +214,11 @@ async function garageList(browser: Browser): Promise<Result> {
     await click(page, 'bike-due');
     expect(await view(page) === 'bike:due', `a tap on the row does not open the bike (${await view(page)})`);
 
-    // Do not ride; a bike without km per week: a hollow ring and no green light.
-    await open([stop, fresh]);
-    await says('stop', '150 km a week · 2 facts known', 'Do not ride');
-    await says('fresh', null, 'Add km per week');
+    // Do not ride; a bike without km per month, and one never serviced: a hollow ring and no green light.
+    await open([stop, fresh, used]);
+    await says('stop', '600 km a month · 2 facts known', 'Do not ride');
+    await says('fresh', null, 'Add km per month');
+    await says('used', '20 km a month', 'Service not known yet');
     await shot('03-stop-and-new');
     await page.setViewportSize({ width: 320, height: 640 });
     expect(!(await collisions()), `320 px: ${await collisions()}`);

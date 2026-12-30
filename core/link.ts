@@ -2,6 +2,7 @@
 // (`Journey.recording()`), the content hash it was made with, and a version. No DOM; no compression.
 // The query string is left out on purpose: `?dev` (ui/dev.ts) must not travel to testers.
 
+import { doneDays } from './garage.js';
 import type { Recording } from './journey.js';
 
 const PREFIX = '#r=';
@@ -37,7 +38,11 @@ export function decodeLink(hash: string): { hash: string; recording: Recording }
     const { world, start, log } = d;
     if (!isObject(world) || !isObject(start) || !Array.isArray(log)) return null;
     if (!log.every((a) => Array.isArray(a) && typeof a[0] === 'string')) return null;
-    return { hash: d.h, recording: { world, start, log } as unknown as Recording };
+    const recording = { world, start, log } as unknown as Recording;
+    // A link made when a bike kept one day per job: the one place an old recording enters.
+    const { bike } = recording.world;
+    if (bike) bike.done = doneDays(bike.done);
+    return { hash: d.h, recording };
   } catch {
     return null;
   }

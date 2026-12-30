@@ -128,6 +128,11 @@ export class Store {
       b.findings ??= [];
       b.done ??= {};
       b.added ??= today();
+      // A bike saved with one day per job (the day it was last done), and with km per week instead of per month.
+      const old = b as { done: Record<string, string | string[]>; kmPerWeek?: number };
+      for (const [job, days] of Object.entries(old.done)) if (typeof days === 'string') old.done[job] = [days];
+      if (Number.isFinite(old.kmPerWeek)) b.pace ??= [{ from: b.added, km: Math.round((old.kmPerWeek! * 52) / 12 / 5) * 5 }];
+      delete old.kmPerWeek;
       // A bike saved with bike.line (a series named before the model; the fact no longer exists): its series
       // is the model and its model the version (bike.version, named after the model: "Corvana Strada SL 3").
       const f = b.facts ?? {};
@@ -200,7 +205,7 @@ export class Store {
       Object.assign(bike.facts, g.bike.facts);
       if (Object.keys(g.bike.from).length) bike.from = { ...bike.from, ...g.bike.from };
       bike.findings = JSON.parse(JSON.stringify(g.bike.findings));
-      bike.done = { ...g.bike.done };
+      bike.done = JSON.parse(JSON.stringify(g.bike.done));
     }
     this.data.tools = [...g.tools];
     this.save();
