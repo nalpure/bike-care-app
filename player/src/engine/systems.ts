@@ -132,5 +132,5 @@ export function answerParts(text: string): [string, string] {
 /** What Geometry says under a picture that is not the user's own frame; `missing`: how many measures are not known. */
 export function geometryNote(drawnAsTyped: boolean, missing: number): string {
   if (drawnAsTyped) return '';
-  return `${missing ? 'Add all the numbers to see your own frame.' : 'These numbers do not fit together.'} The picture shows a typical bike.`;
+  return `${missing ? 'Add all the numbers to see your own frame.' : 'The app cannot draw a bike from these numbers.'} The picture shows a typical bike.`;
 }

@@ -46,7 +46,7 @@
 
 ## Known gaps
 
-- The mark on the bike page's chain stands for service as a whole: it also sits on the chain when another job is due.
+- The mark on the bike page's chain stands for every km clock: it also sits on the chain when the gears are due.
 - With "Pick a day" on an iPhone the question stays until the date picker closes, as Safari reports every day the wheel passes.
 - A turn of the card's 3D view that starts in the first 24 px of the left edge also swipes back.
 - The edge swipe works from the first 24 px of the left edge only. Safari on iOS has its own edge swipe there; the app keeps a history entry so that swipe also goes back in the app, and ignores a browser back within 0.7 s of its own swipe. Chrome on Android uses a system gesture the page never sees; it goes through the same history entry.

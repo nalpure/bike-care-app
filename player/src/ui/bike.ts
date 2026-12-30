@@ -7,12 +7,14 @@
 import { decide, type Value } from '../../../core/conditions.js';
 import type { Bike } from '../../../core/garage.js';
 import type { Known } from '../../../core/known.js';
+import { chainMark } from '../engine/service-page.js';
+import { today } from '../engine/store.js';
 import { answerWay, shownValue, systemsOf } from '../engine/systems.js';
 import { h, icon, ICON } from '../dom.js';
 import type { App, View } from './app.js';
 import { placeSoon } from './assistant.js';
 import { geometryPart, type GeometryPart } from './bike-geometry.js';
-import { lineOf, mainPart } from './bike-main.js';
+import { mainPart } from './bike-main.js';
 import { later, newState, rings, swap, verdict, type BikeState, type Page, type Part } from './bike-parts.js';
 import { ridingPart } from './bike-riding.js';
 import { servicePart } from './bike-service.js';
@@ -174,14 +176,13 @@ class BikePageView implements Page {
     const look = s.at === ABOUT || SMALL.has(s.at ?? '') ? null : s.at;
     const measure = look === 'geometry' ? app.c.measures()[s.measure]?.key : undefined;
     const answers = s.sheet ? this.spots(s.sheet) : [];
-    const tone = s.at === null ? lineOf(this).tone : 'none';
     app.stage.bikePage!(known.values, this.host, {
       name: this.bike.name,
       look,
       measure,
       measureText: measure && (known.values[measure] === undefined ? '?' : shownValue(app.c, measure, known.values[measure])),
       spots: s.sheet && answers.length ? { fact: s.sheet, answers } : undefined,
-      mark: tone === 'stop' || tone === 'due' ? 'due' : tone === 'soon' ? 'soon' : undefined,
+      mark: s.at === null ? chainMark(this.bike, [...app.c.ix.jobs.values()], today()) : undefined,
       onSystem: (id) => {
         // while the sheet is open a tap on the bike closes it (`clicked`)
         if (!s.sheet && !SMALL.has(s.at ?? '') && id !== s.at && this.systems.some((x) => x.id === id)) this.go(id);

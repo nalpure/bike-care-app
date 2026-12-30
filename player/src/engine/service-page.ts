@@ -102,6 +102,16 @@ export function serviceLine(bike: Bike, jobs: any[], today: string, found: (f: F
 }
 
 /**
+ * The mark on the bike's chain: a km clock that is soon or due. Not for what a check found (the chain may be fine), and
+ * none while the bike must not be ridden: the line says so.
+ */
+export function chainMark(bike: Bike, jobs: any[], today: string): 'soon' | 'due' | undefined {
+  if (bikeStatus(bike, jobs, today) === 'stop') return undefined;
+  const clocks = serviceRows(bike, jobs, today).map((r) => r.clock);
+  return clocks.includes('red') ? 'due' : clocks.includes('yellow') ? 'soon' : undefined;
+}
+
+/**
  * Where "Show me how" leads: a finding opens its job, as the to-do list on Care does; a job without a finding its guide,
  * or the job's screen. A finding that names no job leads to the diagnosis its check names, else to the check again.
  * `to`: what the content has for this row.

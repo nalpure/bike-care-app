@@ -15,7 +15,7 @@ export function foundText(app: App, f: Finding): string {
   return app.c.inspection(f.inspection)?.states.find((x: any) => x.id === f.state)?.label ?? '';
 }
 
-export const lineOf = (p: Page): ServiceLine => serviceLine(p.bike, [...p.app.c.ix.jobs.values()], today(), (f) => foundText(p.app, f));
+const lineOf = (p: Page): ServiceLine => serviceLine(p.bike, [...p.app.c.ix.jobs.values()], today(), (f) => foundText(p.app, f));
 
 export function mainPart(p: Page): Part {
   return builtPart(() => {
