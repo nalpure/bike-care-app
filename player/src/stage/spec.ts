@@ -253,11 +253,11 @@ export interface GeometryTable {
 
 /**
  * Plausible ranges for the geometry facts, from published geometry tables of road, gravel, city, trekking and
- * mountain bikes. Facts with a value outside its range are not used, and an estimate stays inside.
+ * mountain bikes. A number outside its range counts as the end of it, and an estimate stays inside. The same ranges as in content/facts.yaml.
  */
 export const GEOMETRY_RANGES: Record<string, [number, number]> = {
   stack_mm: [450, 720],
-  reach_mm: [330, 520],
+  reach_mm: [330, 535],
   head_tube_mm: [80, 260],
   head_angle_deg: [62, 76],
   seat_angle_deg: [68, 79],
@@ -304,17 +304,18 @@ function mountainTable(travel: number): GeometryTable {
 }
 
 /** The geometry numbers that are known, those out of their range at its end; `inRange` false: there was one, or one that is no number. */
-function knownNumbers(facts: Record<string, unknown>): { numbers: Partial<GeometryTable>; inRange: boolean } {
+function knownNumbers(facts: Record<string, unknown>): { numbers: Partial<GeometryTable>; top: number | undefined; inRange: boolean } {
   const t: Record<string, number> = {};
   let inRange = true;
-  for (const [k, [lo, hi]] of Object.entries(GEOMETRY_RANGES)) {
+  for (const [k, [lo, hi]] of Object.entries({ ...GEOMETRY_RANGES, top_tube_mm: TOP_TUBE_RANGE })) {
     const v = facts[`geometry.${k}`];
     if (!known(v)) continue;
     const x = Number(v);
     if (!(x >= lo && x <= hi)) inRange = false;
     if (Number.isFinite(x)) t[k] = Math.max(lo, Math.min(hi, x));
   }
-  return { numbers: t, inRange };
+  const { top_tube_mm: top, ...numbers } = t;
+  return { numbers, top, inRange };
 }
 
 /** The effective (level) top tube of a table. */
@@ -556,8 +557,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const susp = mtb && facts['frame.suspension'] !== 'rigid';
   const travel = Number(facts['frame.fork_travel_mm']);
   const standard = susp && travel >= 60 && travel <= 220 ? mountainTable(travel) : STANDARD[kind];
-  const { numbers, inRange } = knownNumbers(facts);
-  const top = known(facts['geometry.top_tube_mm']) ? Number(facts['geometry.top_tube_mm']) : undefined;
+  const { numbers, top, inRange } = knownNumbers(facts);
   const count = Object.keys(numbers).length;
   const own = !inRange ? null
     : count === Object.keys(GEOMETRY_RANGES).length ? numbers as GeometryTable

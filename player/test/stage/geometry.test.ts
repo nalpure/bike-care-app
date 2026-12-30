@@ -139,7 +139,9 @@ describe('bike builder: geometry and clearance', () => {
     let seed = 3;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (const [name, category, t] of PUBLISHED) for (let i = 0; i < 40; i++) {
-      const off = Object.fromEntries(Object.entries(t).filter(() => i % 2 || rnd() < 0.7).map(([k, v]) => [k, v + (rnd() - 0.5) * (k.endsWith('_deg') ? 1 : 6)]));
+      // (within the ranges: the longest reach is the end of its own)
+      const most = (k: string) => GEOMETRY_RANGES[k]?.[1] ?? Infinity;
+      const off = Object.fromEntries(Object.entries(t).filter(() => i % 2 || rnd() < 0.7).map(([k, v]) => [k, Math.min(most(k), v + (rnd() - 0.5) * (k.endsWith('_deg') ? 1 : 6))]));
       const f = { 'bike.category': category, 'bike.ebike': i % 3 === 0, ...(i % 4 ? { 'geometry.wheel_bsd_mm': i % 4 === 1 ? 584 : 622 } : {}), ...facts(off) };
       expect(bikeSpec(f).fit, `${name}: ${JSON.stringify(f)}`).not.toBe('contradiction');
     }

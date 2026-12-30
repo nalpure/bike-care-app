@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UNKNOWN } from '../../core/conditions.js';
-import { bikeTitle, fitProblem, fittingValue, numberProblem } from '../src/engine/bikes.js';
+import { bikeTitle, numberProblem } from '../src/engine/bikes.js';
 import { bikeStatus, serviceItems } from '../src/engine/service.js';
 import { Journey } from '../../core/journey.js';
 import { memoryKV, Store, today } from '../src/engine/store.js';
@@ -91,27 +91,6 @@ describe('number facts', () => {
     expect(numberProblem(c.fact('geometry.head_angle_deg'), 80)).toBe('Must be between 62 and 76°.');
     expect(numberProblem(c.fact('geometry.stack_mm'), 560)).toBeNull();
     expect(numberProblem(c.fact('geometry.wheel_bsd_mm'), 600)).toMatch(/^Choose one of 559, 584, 622/);
-  });
-});
-
-describe('geometry fit', () => {
-  const road = demos.find((d) => d.id === 'road-bike-stand')!.facts;
-  const lab = (k: string) => k;
-  it('accepts the test bike as it is', () => {
-    for (const [k, v] of Object.entries(road)) if (k.startsWith('geometry.')) expect(fitProblem(road, k, Number(v), lab)).toBeNull();
-  });
-  it('refuses a reach about as long as the top tube, and a wheelbase barely longer than the chainstay', () => {
-    expect(fitProblem(road, 'geometry.reach_mm', 520, lab)).toMatch(/top_tube_mm must be clearly longer than geometry.reach_mm/);
-    expect(fitProblem({ 'geometry.chainstay_mm': 520 }, 'geometry.wheelbase_mm', 900, lab)).toMatch(/wheelbase_mm must be clearly longer/);
-    expect(fitProblem({}, 'geometry.reach_mm', 520, lab)).toBeNull();
-  });
-  it('a slider stops at the last number that fits the others, and goes anywhere while they are not known', () => {
-    const near = { 'geometry.top_tube_mm': 500, 'geometry.reach_mm': 380 };
-    expect(fittingValue(near, 'geometry.reach_mm', 440)).toBe(440);
-    expect(fittingValue(near, 'geometry.reach_mm', 480)).toBe(450);
-    expect(fittingValue({ 'geometry.reach_mm': 470 }, 'geometry.top_tube_mm', 480)).toBe(520);
-    expect(fittingValue({}, 'geometry.reach_mm', 520)).toBe(520);
-    expect(fittingValue(near, 'geometry.head_angle_deg', 70.5)).toBe(70.5);
   });
 });
 

@@ -129,8 +129,16 @@ export function answerParts(text: string): [string, string] {
   return m ? [m[1], m[2]] : [text, ''];
 }
 
-/** What Geometry says under a picture that is not all the user's own frame; `missing`: how many measures are not known. */
-export function geometryNote(fit: 'typed' | 'closest' | 'contradiction', missing: number): string {
+/**
+ * What Geometry says about the numbers and a picture that is not all the user's own frame. `fit`: undefined without a picture;
+ * `missing`: how many measures are not known; `outside`: the names of those with a number outside their fact's range.
+ */
+export function geometryNote(fit: 'typed' | 'closest' | 'contradiction' | undefined, missing: number, outside: string[] = []): string {
+  if (outside.length) {
+    const [names, are, them] = outside.length > 1 ? [`${outside.slice(0, -1).join(', ')} and ${outside.at(-1)}`, 'are', 'them'] : [outside[0], 'is', 'it'];
+    return `${names} ${are} outside what bikes have. Check ${them} for a typo.${fit ? ' The picture shows the closest bike.' : ''}`;
+  }
+  if (!fit) return '';
   if (fit === 'closest') return 'The app cannot draw this bike exactly. The picture shows the closest one.';
   if (fit === 'contradiction') return 'These numbers do not fit together. Check them for a typo. The picture shows the closest bike.';
   return missing ? `The picture estimates the measure${missing > 1 ? 's' : ''} you have not added.` : '';

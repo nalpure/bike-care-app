@@ -267,10 +267,10 @@ facts:
     type: number
     unit: mm
     min: 330
-    max: 520
+    max: 535
     safety: false
     measure:
-      feel: { en: "How far you lean forward", de: "Wie weit du dich nach vorn beugst" }
+      feel: { en: "How far the frame reaches forward", de: "Wie weit der Rahmen nach vorn reicht" }
       text:
         en: "From above the pedals to the front of the frame. The longer it is, the more you stretch to the handlebar."
         de: "Von über den Pedalen bis zur Vorderseite des Rahmens. Je länger, desto weiter streckst du dich zum Lenker."
@@ -318,8 +318,8 @@ facts:
     measure:
       feel: { en: "How tall the frame is", de: "Wie hoch der Rahmen ist" }
       text:
-        en: "From the pedals up to where the seat post goes in. Shops often name frame sizes after it."
-        de: "Von den Pedalen hinauf bis dahin, wo die Sattelstütze im Rahmen steckt. Läden benennen Rahmengrößen oft danach."
+        en: "From the pedals up to where the seat post goes in. The bike's frame size is often a different number."
+        de: "Von den Pedalen hinauf bis dahin, wo die Sattelstütze im Rahmen steckt. Die Rahmengröße des Rads ist oft eine andere Zahl."
       low: { en: "Small", de: "Klein" }
       high: { en: "Tall", de: "Hoch" }
 
