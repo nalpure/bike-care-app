@@ -261,14 +261,7 @@ facts:
   # Ranges: typical manufacturer geometry tables for road, gravel, mountain, trekking and city
   # bikes in sizes XS to XXL, kept in line with GEOMETRY_RANGES in player/src/stage/spec.ts.
   # Cargo bikes can fall outside wheelbase and chainstay.
-  - key: geometry.stack_mm
-    label: { en: "Stack", de: "Stack" }
-    type: number
-    unit: mm
-    min: 450
-    max: 720
-    safety: false
-
+  # A fact with `measure` is a page of the bike page's Geometry, in this order: what a rider feels most comes first.
   - key: geometry.reach_mm
     label: { en: "Reach", de: "Reach" }
     type: number
@@ -276,22 +269,28 @@ facts:
     min: 330
     max: 520
     safety: false
+    measure:
+      feel: { en: "How far you lean forward", de: "Wie weit du dich nach vorn beugst" }
+      text:
+        en: "From above the pedals to the front of the frame. The longer it is, the more you stretch to the handlebar."
+        de: "Von über den Pedalen bis zur Vorderseite des Rahmens. Je länger, desto weiter streckst du dich zum Lenker."
+      low: { en: "Compact", de: "Kompakt" }
+      high: { en: "Stretched", de: "Gestreckt" }
 
-  - key: geometry.head_tube_mm
-    label: { en: "Head tube", de: "Steuerrohr" }
+  - key: geometry.stack_mm
+    label: { en: "Stack", de: "Stack" }
     type: number
     unit: mm
-    min: 80
-    max: 260
+    min: 450
+    max: 720
     safety: false
-
-  - key: geometry.seat_tube_mm
-    label: { en: "Seat tube", de: "Sitzrohr" }
-    type: number
-    unit: mm
-    min: 330
-    max: 640
-    safety: false
+    measure:
+      feel: { en: "How upright you sit", de: "Wie aufrecht du sitzt" }
+      text:
+        en: "How high the front of the frame is above the pedals. The higher it is, the more upright you sit."
+        de: "Wie hoch die Vorderseite des Rahmens über den Pedalen liegt. Je höher, desto aufrechter sitzt du."
+      low: { en: "Low", de: "Tief" }
+      high: { en: "Upright", de: "Aufrecht" }
 
   - key: geometry.top_tube_mm
     label: { en: "Top tube (effective)", de: "Oberrohr (effektiv)" }
@@ -301,14 +300,28 @@ facts:
     max: 700
     safety: false
     note: "Effective (horizontal) top tube length."
+    measure:
+      feel: { en: "The room between saddle and bar", de: "Der Platz zwischen Sattel und Lenker" }
+      text:
+        en: "Measured level, from the seat tube to the front of the frame, even when the tube itself slopes."
+        de: "Waagerecht gemessen, vom Sitzrohr bis zur Vorderseite des Rahmens, auch wenn das Rohr selbst schräg verläuft."
+      low: { en: "Short", de: "Kurz" }
+      high: { en: "Long", de: "Lang" }
 
-  - key: geometry.chainstay_mm
-    label: { en: "Chainstay", de: "Kettenstrebe" }
+  - key: geometry.seat_tube_mm
+    label: { en: "Seat tube", de: "Sitzrohr" }
     type: number
     unit: mm
-    min: 390
-    max: 520
+    min: 330
+    max: 640
     safety: false
+    measure:
+      feel: { en: "How tall the frame is", de: "Wie hoch der Rahmen ist" }
+      text:
+        en: "From the pedals up to where the seat post goes in. Shops often name frame sizes after it."
+        de: "Von den Pedalen hinauf bis dahin, wo die Sattelstütze im Rahmen steckt. Läden benennen Rahmengrößen oft danach."
+      low: { en: "Small", de: "Klein" }
+      high: { en: "Tall", de: "Hoch" }
 
   - key: geometry.wheelbase_mm
     label: { en: "Wheelbase", de: "Radstand" }
@@ -317,6 +330,73 @@ facts:
     min: 900
     max: 1400
     safety: false
+    measure:
+      feel: { en: "How calm it rides", de: "Wie ruhig es fährt" }
+      text:
+        en: "From the middle of one wheel to the middle of the other. Longer feels steadier, shorter turns more easily."
+        de: "Von der Mitte des einen Laufrads zur Mitte des anderen. Länger fährt ruhiger, kürzer lenkt sich leichter um Kurven."
+      low: { en: "Nimble", de: "Wendig" }
+      high: { en: "Steady", de: "Ruhig" }
+
+  - key: geometry.head_angle_deg
+    label: { en: "Head angle", de: "Lenkwinkel" }
+    type: number
+    unit: deg
+    min: 62
+    max: 76
+    safety: false
+    measure:
+      feel: { en: "How quickly it steers", de: "Wie schnell es lenkt" }
+      text:
+        en: "How much the fork leans back. A steeper fork steers quicker, a flatter one feels calmer."
+        de: "Wie stark die Gabel nach hinten geneigt ist. Eine steilere Gabel lenkt schneller, eine flachere fühlt sich ruhiger an."
+      low: { en: "Calm", de: "Ruhig" }
+      high: { en: "Quick", de: "Schnell" }
+
+  - key: geometry.seat_angle_deg
+    label: { en: "Seat angle", de: "Sitzwinkel" }
+    type: number
+    unit: deg
+    min: 68
+    max: 79
+    safety: false
+    measure:
+      feel: { en: "How far you sit behind the pedals", de: "Wie weit du hinter den Pedalen sitzt" }
+      text:
+        en: "How much the seat tube leans back. A steeper one brings you further forward over the pedals."
+        de: "Wie stark das Sitzrohr nach hinten geneigt ist. Ein steileres bringt dich weiter nach vorn über die Pedale."
+      low: { en: "Further back", de: "Weiter hinten" }
+      high: { en: "Further forward", de: "Weiter vorn" }
+
+  - key: geometry.chainstay_mm
+    label: { en: "Chainstay", de: "Kettenstrebe" }
+    type: number
+    unit: mm
+    min: 390
+    max: 520
+    safety: false
+    measure:
+      feel: { en: "How close the rear wheel sits", de: "Wie nah das Hinterrad sitzt" }
+      text:
+        en: "From the pedals to the middle of the rear wheel."
+        de: "Von den Pedalen bis zur Mitte des Hinterrads."
+      low: { en: "Short", de: "Kurz" }
+      high: { en: "Long", de: "Lang" }
+
+  - key: geometry.head_tube_mm
+    label: { en: "Head tube", de: "Steuerrohr" }
+    type: number
+    unit: mm
+    min: 80
+    max: 260
+    safety: false
+    measure:
+      feel: { en: "The short tube at the front", de: "Das kurze Rohr vorn" }
+      text:
+        en: "The tube the fork turns in. It is part of what makes the front high or low."
+        de: "Das Rohr, in dem sich die Gabel dreht. Es bestimmt mit, ob das Rad vorn hoch oder tief ist."
+      low: { en: "Short", de: "Kurz" }
+      high: { en: "Long", de: "Lang" }
 
   - key: geometry.bb_drop_mm
     label: { en: "BB drop", de: "Tretlagerabsenkung" }
@@ -326,22 +406,13 @@ facts:
     max: 90
     safety: false
     note: "Bottom bracket drop: how far the bottom bracket sits below the wheel axles."
-
-  - key: geometry.head_angle_deg
-    label: { en: "Head angle", de: "Lenkwinkel" }
-    type: number
-    unit: deg
-    min: 62
-    max: 76
-    safety: false
-
-  - key: geometry.seat_angle_deg
-    label: { en: "Seat angle", de: "Sitzwinkel" }
-    type: number
-    unit: deg
-    min: 68
-    max: 79
-    safety: false
+    measure:
+      feel: { en: "How low the pedals hang", de: "Wie tief die Pedale hängen" }
+      text:
+        en: "How far the middle of the pedals sits below the middle of the wheels."
+        de: "Wie weit die Mitte der Pedale unter der Mitte der Laufräder liegt."
+      low: { en: "Higher", de: "Höher" }
+      high: { en: "Lower", de: "Tiefer" }
 
   - key: geometry.wheel_bsd_mm
     label: { en: "Wheel size", de: "Laufradgröße" }

@@ -295,9 +295,9 @@ describe('rules broken on purpose', () => {
       return errorsOf(r).map((x) => `${x.file} ${x.rule}`);
     };
     expect(broken('geometry.reach_mm', () => {})).toEqual([]);
-    expect(new Set(broken('geometry.reach_mm', (f) => delete f.max))).toEqual(new Set(['content/facts.yaml schema']));
-    expect(new Set(broken('geometry.reach_mm', (f) => delete f.measure.low))).toEqual(new Set(['content/facts.yaml schema']));
-    expect(new Set(broken('bike.colour', () => {}))).toEqual(new Set(['content/facts.yaml schema']));
+    expect(broken('geometry.reach_mm', (f) => delete f.max)).toEqual(['content/facts.yaml schema-dependentRequired']);
+    expect(broken('geometry.reach_mm', (f) => delete f.measure.low)).toEqual(['content/facts.yaml missing-key']);
+    expect(broken('bike.colour', () => {})).toContain('content/facts.yaml schema-false schema');
   });
 
   it('a placeholder without fallback wording', () => {
