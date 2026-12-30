@@ -136,7 +136,8 @@ export function thumb(app: App, b: Bike): HTMLElement | null {
     thumbs.set(key, app.stage.snapshot(verdict(app, b).values, 350 * k, 219 * k, b.name));
   }
   const url = thumbs.get(key);
-  return url ? h('img.thumb', { src: url, alt: '', width: 120, height: 75 }) : null;
+  // not draggable: a mouse dragging the picture itself would cancel the row's swipe
+  return url ? h('img.thumb', { src: url, alt: '', width: 120, height: 75, draggable: 'false' }) : null;
 }
 
 /** The service light: the dot's colour and its words. */

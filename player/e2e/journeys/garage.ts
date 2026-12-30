@@ -5,7 +5,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
-import { URL, SHOTS, click, swipe, view, shot_fail, standsStill, crashed, type E2eTest, type Result } from '../lib.js';
+import { URL, SHOTS, click, view, shot_fail, standsStill, crashed, type E2eTest, type Result } from '../lib.js';
 
 async function garage(browser: Browser): Promise<Result> {
   const id = 'extras/garage';
@@ -196,7 +196,11 @@ async function garageList(browser: Browser): Promise<Result> {
     const r = (await page.locator('[data-test="bike-due"]').boundingBox())!;
     const y = r.y + r.height / 2;
     expect(!(await page.locator('[data-test="delete-due"]').isVisible()), 'Delete shows before the swipe');
-    await swipe(page, [300, y], [120, y]);
+    // with the mouse: the row listens to pointer events, and in WebKit `swipe` plays touch events only
+    await page.mouse.move(300, y);
+    await page.mouse.down();
+    await page.mouse.move(120, y, { steps: 8 });
+    await page.mouse.up();
     await page.locator('[data-test="row-due"].open').waitFor({ timeout: 3000 }).catch(() => errors.push('a swipe to the left does not reveal Delete'));
     await shot('02-delete');
     await page.locator('[data-test="bike-due"]').click({ position: { x: 150, y: 60 } });
