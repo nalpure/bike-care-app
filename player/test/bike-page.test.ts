@@ -141,8 +141,8 @@ describe('how a value is answered', () => {
 describe('what Geometry says about its picture', () => {
   it('nothing when every number is drawn, else what is estimated, or that the closest bike is shown and why', () => {
     expect(geometryNote(true, 0)).toBe('');
-    expect(geometryNote(false, 0)).toBe('No bike can be drawn with exactly these numbers. The picture shows the closest one.');
-    expect(geometryNote(false, 3)).toBe('No bike can be drawn with exactly these numbers. The picture shows the closest one.');
+    expect(geometryNote(false, 0)).toBe('No bike can be drawn with these numbers. The picture shows the closest one.');
+    expect(geometryNote(false, 3)).toBe('No bike can be drawn with these numbers. The picture shows the closest one.');
     expect(geometryNote(true, 3)).toBe('The picture estimates the measures you have not added.');
     expect(geometryNote(true, 1)).toBe('The picture estimates the measure you have not added.');
   });

@@ -101,6 +101,16 @@ describe('bike builder: geometry and clearance', () => {
     }
   });
 
+  it('takes published tables as they are printed, with their rounding and forks the app does not have', () => {
+    for (const [name, category, t] of PUBLISHED) {
+      const B = bikeSpec({ 'bike.category': category, ...facts(t) });
+      expect(B.asTyped, `${name}: says no bike can be drawn with these numbers`).toBe(true);
+      const { top_tube_mm, ...table } = t;
+      const drawn = tableDrawn(B);
+      for (const [k, v] of Object.entries(table)) expect(Math.abs(drawn[k] - v), `${name}: ${k} is ${v}, drawn ${drawn[k]}`).toBeLessThan(k.endsWith('_deg') ? 1 : 10);
+    }
+  });
+
   it('a chainstay too short for the wheel is drawn as short as the wheel allows', () => {
     const at = (mm: number) => tableDrawn(bikeSpec({ 'bike.category': 'mtb', 'geometry.chainstay_mm': mm }));
     const shortest = at(399).chainstay_mm;
@@ -183,6 +193,17 @@ const TABLES: Array<[string, string, Record<string, number>]> = [
   ['mountain, long and slack', 'mtb', { stack_mm: 640, reach_mm: 480, head_tube_mm: 110, seat_tube_mm: 430, chainstay_mm: 435, wheelbase_mm: 1238, bb_drop_mm: 60, head_angle_deg: 65, seat_angle_deg: 77 }],
 ];
 const facts = (t: Record<string, unknown>) => Object.fromEntries(Object.entries(t).map(([k, v]) => [`geometry.${k}`, v]));
+
+/** Tables as published for real bikes, one or more sizes of each kind. */
+const PUBLISHED: Array<[string, string, Record<string, number>]> = [
+  ['race bike 56', 'road_gravel', { stack_mm: 565, reach_mm: 395, head_tube_mm: 157, head_angle_deg: 73.5, seat_angle_deg: 73.5, seat_tube_mm: 494, top_tube_mm: 563, chainstay_mm: 410, wheelbase_mm: 991, bb_drop_mm: 72 }],
+  ['city bike XXS', 'trekking_city', { stack_mm: 536, reach_mm: 373, head_tube_mm: 121, head_angle_deg: 69.5, seat_angle_deg: 73.5, seat_tube_mm: 360, top_tube_mm: 532, chainstay_mm: 440, wheelbase_mm: 1036, bb_drop_mm: 70 }],
+  ['city bike XL', 'trekking_city', { stack_mm: 633, reach_mm: 414, head_tube_mm: 217, head_angle_deg: 71, seat_angle_deg: 73.5, seat_tube_mm: 530, top_tube_mm: 602, chainstay_mm: 440, wheelbase_mm: 1096, bb_drop_mm: 70 }],
+  ['cross country M', 'mtb', { stack_mm: 598, reach_mm: 450, head_tube_mm: 95, head_angle_deg: 65.9, seat_angle_deg: 75.5, seat_tube_mm: 410, top_tube_mm: 605, chainstay_mm: 435, wheelbase_mm: 1179, bb_drop_mm: 44 }],
+  ['cross country XL', 'mtb', { stack_mm: 628, reach_mm: 500, head_tube_mm: 130, head_angle_deg: 65.9, seat_angle_deg: 75.5, seat_tube_mm: 500, top_tube_mm: 662, chainstay_mm: 435, wheelbase_mm: 1243, bb_drop_mm: 42 }],
+  ['downhill S2', 'mtb', { stack_mm: 632, reach_mm: 426, head_tube_mm: 105, head_angle_deg: 62.8, seat_angle_deg: 78.2, seat_tube_mm: 394, chainstay_mm: 448, wheelbase_mm: 1249, bb_drop_mm: 25 }],
+  ['downhill S3', 'mtb', { stack_mm: 632, reach_mm: 446, head_tube_mm: 105, head_angle_deg: 62.8, seat_angle_deg: 76.8, seat_tube_mm: 420, chainstay_mm: 448, wheelbase_mm: 1269, bb_drop_mm: 25 }],
+];
 
 /** The numbers of `t` are the ones drawn. A suspension fork keeps its own offset: the wheelbase may be a little off. */
 function expectDrawn(B: BikeSpec, category: string, t: Record<string, number>, label: string): void {
