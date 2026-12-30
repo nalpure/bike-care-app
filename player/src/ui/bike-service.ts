@@ -53,14 +53,16 @@ function askPace(p: Page): HTMLElement {
   const save = () => {
     const n = Number(inp.value);
     if (inp.value.trim() === '' || !(n >= 0 && n <= MAX_KM)) return p.app.toast(`Enter a distance between 0 and ${MAX_KM} km.`);
-    // left, so the redraw takes the question away
-    inp.blur();
-    change(p, () => setPace(p.bike, Math.round(n), today()));
+    setPace(p.bike, Math.round(n), today());
+    p.app.store.save();
+    later(p.redraw);
   };
-  inp.addEventListener('keydown', (e) => e.key === 'Enter' && save());
+  // leaving the field saves too: the next question is one tap away
+  inp.addEventListener('change', save);
+  inp.addEventListener('keydown', (e) => e.key === 'Enter' && inp.blur());
   return h('section.bk-ask', { 'data-test': 'ask-pace' },
     h('h2', 'How much do you ride?'), h('p', 'A rough distance is enough. You can change it any time.'),
-    h('div.inl', { 'data-test': 'km-line' }, inp, h('span.unit', 'km a month'), h('button.btn.primary', { 'data-test': 'km-save', onclick: save }, 'Save')));
+    h('div.inl', { 'data-test': 'km-line' }, inp, h('span.unit', 'km a month'), h('button.btn.primary', { 'data-test': 'km-save', onclick: () => !inp.value && save() }, 'Save')));
 }
 
 function askServiced(p: Page, jobs: string[]): HTMLElement {

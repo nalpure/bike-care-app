@@ -24,7 +24,7 @@
 .bk-stage.still { transition: none; }
 .bk-top { position: absolute; z-index: 3; top: 4px; left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); display: flex; justify-content: space-between; pointer-events: none; }
 .bk-top > * { pointer-events: auto; }
-.plain .bk-top { position: relative; padding-top: 4px; top: 0; }
+.plain .bk-top { position: relative; inset: 0; padding: 4px 8px 0; }
 .bikepage .bk-back, .bikepage .bk-more { min-width: 44px; min-height: 44px; display: flex; align-items: center; gap: 4px; color: var(--ink-body); font-weight: 600; }
 .bk-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bikepage .bk-back { min-width: 0; max-width: calc(100% - 60px); padding-right: 10px; }
@@ -55,7 +55,7 @@
 /* main */
 .bk-name { width: 100%; font: 700 34px/1.02 var(--f-display); background: none; border: 0; border-bottom: 2px solid var(--care); border-radius: 0; padding: 0 0 2px; }
 .bikepage .bk-name:focus-visible { outline: 0; }
-.bikepage .bk-about { max-width: 100%; min-height: 44px; margin: -7px 0; color: var(--ink2); font-size: 15px; line-height: 1.35; }
+.bikepage .bk-about { max-width: 100%; min-height: 44px; padding: 10px 0; margin: -5px 0 -8px; color: var(--ink2); font-size: 15px; line-height: 1.35; }
 .bk-head { margin-bottom: 14px; }
 .bikepage .bk-svc { width: 100%; min-height: 62px; display: flex; align-items: center; gap: 13px; padding: 9px 14px 9px 16px; border-radius: 16px; background: var(--panel); }
 .bk-svc > svg { flex: none; width: 18px; height: 18px; color: var(--ink2); }
@@ -86,6 +86,12 @@
 .ring.empty[aria-pressed="true"] .track { stroke: var(--care); }
 .bk-dock { flex: none; display: flex; justify-content: space-between; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border-top: 1px solid var(--line); }
 .bikepage .bk-dock.four .ring { font-size: 12px; }
+@media (max-width: 370px) {
+  .bk-dock { padding-inline: 4px; }
+  .bikepage .bk-dock .ring { font-size: 12px; }
+  .bikepage .bk-dock.four .ring { font-size: 10.5px; letter-spacing: -.01em; }
+  .bk-dock.four .ring svg { width: 40px; height: 40px; }
+}
 
 /* a system: one calm list */
 .bikepage .bk-fact { width: 100%; min-height: 54px; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); cursor: pointer; }
@@ -131,6 +137,8 @@
 .bikepage .bk-answers.numbers [aria-pressed="true"] { background: var(--tint); box-shadow: inset 0 0 0 1.5px var(--care); }
 .bk-nr { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--care); color: var(--bg); font: 700 17px/1 var(--f-display); }
 .bk-field { padding: 8px 0 14px; }
+.bk-field .inl { align-items: center; }
+.bk-field .unit { color: var(--ink2); }
 .bikepage input.text { background: var(--bg); font-weight: 600; }
 .bikepage .btn { min-height: 46px; padding: 0 18px; text-align: center; }
 .bikepage .btn.primary { border: 1px solid var(--tint-line); background: var(--tint); color: var(--care); }
@@ -256,6 +264,11 @@
   .bk-side { flex: 1 1 0; min-width: 0; position: relative; }
   .bk-panel { padding-top: 14px; }
   .bk-sheet { max-height: 86%; }
+}
+/* the main screen fits a phone on its side */
+@media (orientation: landscape) and (max-height: 400px) {
+  .bk-panel { padding-block: 8px; }
+  .bk-grid { gap: 10px 0; margin-top: 14px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .bk-part.enter > * { animation: bk-in .32s ease-out; }

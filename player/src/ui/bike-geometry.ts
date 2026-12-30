@@ -129,6 +129,8 @@ function measurePage(p: Page, m: any): { el: HTMLElement; draw(): void } {
     inp.addEventListener('input', () => { why.hidden = true; });
     inp.addEventListener('keydown', (e) => {
       const done = e.key === 'Enter' ? save() : e.key === 'Escape';
+      // the focus goes to the button below: the same press must not click it
+      if (e.key === 'Enter') e.preventDefault();
       if (e.key === 'Escape') {
         e.stopPropagation();
         close();

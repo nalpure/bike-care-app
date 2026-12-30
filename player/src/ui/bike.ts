@@ -10,6 +10,7 @@ import type { Known } from '../../../core/known.js';
 import { answerWay, shownValue, systemsOf } from '../engine/systems.js';
 import { h, icon, ICON } from '../dom.js';
 import type { App, View } from './app.js';
+import { placeSoon } from './assistant.js';
 import { geometryPart, type GeometryPart } from './bike-geometry.js';
 import { lineOf, mainPart } from './bike-main.js';
 import { later, newState, rings, swap, verdict, type BikeState, type Page, type Part } from './bike-parts.js';
@@ -125,7 +126,9 @@ class BikePageView implements Page {
       h('div.bk-view', h('div.bk-top', this.back, this.more, this.menu), picture ? this.host : null),
       this.side);
     this.panel.addEventListener('scroll', () => { this.s.scroll = this.panel.scrollTop; });
-    this.el.addEventListener('focusout', (e) => (e.target as HTMLElement).matches('input') && later(this.redraw));
+    // a field that a redraw kept in place (`swap`) goes when it is left
+    this.panel.addEventListener('focusout', (e) => (e.target as HTMLElement).matches('input') && later(this.redraw));
+    this.host.addEventListener('transitionend', () => placeSoon(app));
     this.el.addEventListener('pointerdown', this.pressed, true);
     this.el.addEventListener('click', this.clicked);
   }
@@ -210,7 +213,11 @@ class BikePageView implements Page {
     if (turned) this.turn();
     else this.part!.update();
     this.dock.hidden = s.at === null || SMALL.has(s.at);
-    rings(this.dock, this, true);
+    if (!this.dock.hidden) rings(this.dock, this, true);
+    else {
+      this.dock.replaceChildren();
+      delete this.dock.dataset.ids;
+    }
     this.drawSheet();
     this.fit();
     this.drawStage();
@@ -330,6 +337,7 @@ class BikePageView implements Page {
     const height = `${Math.round(Math.max(low * all, Math.min(high * all, free)))}px`;
     if (this.host.style.height === height) return;
     this.host.style.height = height;
+    placeSoon(this.app);
     // the first height is simply there; later ones glide
     if (this.host.classList.contains('still')) requestAnimationFrame(() => requestAnimationFrame(() => this.host.classList.remove('still')));
   }

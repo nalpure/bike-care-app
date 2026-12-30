@@ -58,9 +58,14 @@ function field(p: Page, key: string, f: any, number: boolean): HTMLElement {
     inp.blur();
     p.set(key, raw === '' ? undefined : number ? Number(raw) : raw);
   };
-  inp.addEventListener('keydown', (e) => e.key === 'Enter' && save());
+  inp.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    // the sheet closes and the focus goes back to its row: the same press must not open it again
+    e.preventDefault();
+    save();
+  });
   inp.addEventListener('input', () => { why.hidden = true; });
-  return h('div.bk-field', { 'data-test': 'field' }, h('div.inl', { 'data-test': 'field-line' }, inp, h('button.btn.primary', { onclick: save, 'data-test': 'fact-save' }, 'Save')), why);
+  return h('div.bk-field', { 'data-test': 'field' }, h('div.inl', { 'data-test': 'field-line' }, inp, number && f.unit ? h('span.unit', f.unit) : null, h('button.btn.primary', { onclick: save, 'data-test': 'fact-save' }, 'Save')), why);
 }
 
 /** Pulling the sheet down closes it; it follows the finger, and springs back when that was not far enough. */
