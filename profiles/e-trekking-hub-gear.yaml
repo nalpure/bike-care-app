@@ -4,14 +4,14 @@ profile:
   id: e-trekking-hub-gear
   name: "E-trekking bike with hub gear"
   description: "E-trekking bike with a mid motor and an internal hub gear. The shifting content does not cover hub gears yet."
-  bike_name: "Lindholm E-Tour 5"
+  bike_name: "Specialized Turbo Como 3.0 IGH"
   facts:
-    bike.brand: "Lindholm"
-    bike.model: "E-Tour"
-    bike.version: "5"
+    bike.brand: "Specialized"
+    bike.model: "Turbo Como"
+    bike.version: "3.0 IGH"
     bike.year: 2023
-    bike.handlebar: riser
-    geometry.wheel_bsd_mm: 622
+    # no geometry, on purpose: a garage bike with little known
+    geometry.wheel_bsd_mm: 584
     bike.category: trekking_city
     bike.ebike: true
     drive.gear_type: hub_gear

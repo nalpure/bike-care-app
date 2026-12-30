@@ -2,7 +2,7 @@
 // and expects a one-line error that names the file, the id and the rule. (Split from check.test.ts so
 // that the two files run in parallel.)
 
-import { existsSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Content } from '../../core/content.js';
@@ -663,6 +663,12 @@ describe("the bike's systems, models and components, broken on purpose", () => {
   const FACTS = 'content/facts.yaml';
   const MODELS = 'content/models.yaml';
   const COMPONENTS = 'content/components.yaml';
+  /** The made-up catalog, so that the rules do not depend on the real one. */
+  const sandbox = () => {
+    box = new Sandbox();
+    for (const f of ['models', 'components']) cpSync(join(REPO, 'tools/test/catalog', `${f}.yaml`), join(box.root, 'content', `${f}.yaml`));
+    return box;
+  };
   const sys = (d: any, id: string) => d.systems.find((s: any) => s.id === id);
   const model = (d: any, id: string) => d.models.find((m: any) => m.id === id);
   const comp = (d: any, id: string) => d.components.find((c: any) => c.id === id);

@@ -23,7 +23,7 @@ const err = (x: Ctx, loc: Loc, rule: string, msg: string) => x.issues.error(loc.
 const sub = (loc: Loc, ...p: YPath): Loc => ({ ...loc, path: [...loc.path, ...p] });
 const locOf = (e: Entry, kind: string): Loc => ({ file: e.file, path: e.path, id: `${kind} ${e.def.id}` });
 
-/** Names as a user may type them: case, spaces and punctuation ignored ("velmar r-11" is "Velmar R11"). */
+/** Names as a user may type them: case, spaces and punctuation ignored ("shimano 105 r-7000" is "Shimano 105 R7000"). */
 const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 /** Why `v` does not fit fact `f`, or '' when it fits (enum value, true or false, number in range or list, text). */

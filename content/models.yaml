@@ -1,303 +1,631 @@
-# Fictional sample bikes for the test build. Not real products; brands and names are made up.
-# A real bike database comes later.
+# Real bikes a user can add by name. Every value comes from the source named above its bike; a value the source does not
+# give is left out, never guessed (the app then says "not known"), so some of these bikes are incomplete on purpose.
 #
 # A user adds a bike by name: brand, model, version (optional), year. The entry is the source of
 # those four, so its facts never repeat them. `facts` hold what is true in every listed year,
 # `components` the component in each slot (content/components.yaml), `year_changes` what one year
 # does differently, `sizes` the geometry of each frame size as printed on the frame. Keep facts and
 # components in agreement: a value they give differently stays open until a flow asks for it.
-# Only categories and counts, never safety values (see components.yaml).
+# `years`: only the years the source is about. Only categories and counts, never safety values (see components.yaml).
 #
-# The test bikes in profiles/ are among them: Corvana Strada SL 3 (road-bike-stand; its size "56"
-# is that profile's geometry), Brightwater City 8 (city-derailleur-no-stand), Lindholm E-Tour 5
-# (e-trekking-hub-gear).
+# Do not take numbers from geometrygeeks.bike: it hands scrambled ones to automated readers.
+#
+# The test bikes in profiles/ are among them: Allez Elite (road-bike-stand; its geometry is size "56"), Sirrus 2.0
+# (city-derailleur-no-stand; part of size "M") and Turbo Como 3.0 IGH (e-trekking-hub-gear; no geometry).
 
 models:
-  # ------------------------------------------------------------ Corvana: road and gravel
-  - id: corvana-strada-sl3
-    brand: "Corvana"
-    model: "Strada"
-    version: "SL 3"
-    years: [2019, 2020, 2021, 2022, 2023]
-    note: "2023 moves to 12 speeds, so with the year not known the speeds stay open."
+  # ------------------------------------------------------------ road and gravel
+  # Geometry: bikeinsights.com, Allez 2020 (the 56 also in the bikeradar.com review of the Allez Elite 2020); parts: that review.
+  - id: specialized-allez-elite
+    brand: "Specialized"
+    model: "Allez"
+    version: "Elite"
+    years: [2020]
     facts:
       bike.category: road_gravel
       bike.ebike: false
       bike.handlebar: drop
       drive.gear_type: derailleur
       drive.shifting: mechanical
+      drive.rear_speeds: 11
       frame.suspension: rigid
       brakes.kind: rim
       brakes.actuation: cable
-      wheels.tyre_setup: tube
-      wheels.valve: presta
       geometry.wheel_bsd_mm: 622
     components:
-      frame.fork_model: corvana-carbon-fork
-      cockpit.handlebar_model: linnet-drop
-      cockpit.stem_model: linnet-stem
-      cockpit.saddle_model: linnet-sport
-      cockpit.seatpost_model: linnet-post
-      drive.shifter_model: velmar-r11-shifter
-      drive.rear_derailleur_model: velmar-r11-rd
-      drive.cassette_model: velmar-r11-cassette
-      drive.chain_model: velmar-r11-chain
-      drive.crankset_model: velmar-r-crankset
-      brakes.caliper_model: brennic-r-caliper
-      wheels.wheelset_model: ostra-road
-      wheels.tyre_model: ostra-swift
-    year_changes:
-      2023:
-        components:
-          drive.shifter_model: velmar-r12-shifter
-          drive.rear_derailleur_model: velmar-r12-rd
-          drive.cassette_model: velmar-r12-cassette
-          drive.chain_model: velmar-r12-chain
+      drive.shifter_model: shimano-105-r7000-shifter
+      drive.rear_derailleur_model: shimano-105-r7000-rd
+      drive.cassette_model: shimano-105-11-cassette
+      drive.chain_model: kmc-x11el
+      drive.crankset_model: praxis-alba
+      brakes.caliper_model: axis-1-caliper
+      wheels.tyre_model: specialized-espoir-sport
     sizes:
-      "56":
-        geometry.stack_mm: 560
-        geometry.reach_mm: 385
-        geometry.head_tube_mm: 150
-        geometry.seat_tube_mm: 520
-        geometry.top_tube_mm: 550
-        geometry.chainstay_mm: 410
-        geometry.wheelbase_mm: 990
-        geometry.bb_drop_mm: 72
+      "44":
+        geometry.stack_mm: 516
+        geometry.reach_mm: 365
+        geometry.head_tube_mm: 110
+        geometry.head_angle_deg: 71.5
+        geometry.seat_angle_deg: 75.25
+        geometry.seat_tube_mm: 430
+        geometry.top_tube_mm: 501
+        geometry.chainstay_mm: 420
+        geometry.wheelbase_mm: 974
+        geometry.bb_drop_mm: 77
+      "49":
+        geometry.stack_mm: 535
+        geometry.reach_mm: 374
+        geometry.head_tube_mm: 125
+        geometry.head_angle_deg: 72.25
+        geometry.seat_angle_deg: 75.25
+        geometry.seat_tube_mm: 460
+        geometry.top_tube_mm: 515
+        geometry.chainstay_mm: 420
+        geometry.wheelbase_mm: 982
+        geometry.bb_drop_mm: 77
+      "52":
+        geometry.stack_mm: 552
+        geometry.reach_mm: 376
+        geometry.head_tube_mm: 140
         geometry.head_angle_deg: 73
-        geometry.seat_angle_deg: 73.5
+        geometry.seat_angle_deg: 73.25
+        geometry.seat_tube_mm: 490
+        geometry.top_tube_mm: 542
+        geometry.chainstay_mm: 420
+        geometry.wheelbase_mm: 983
+        geometry.bb_drop_mm: 77
+      "54":
+        geometry.stack_mm: 570
+        geometry.reach_mm: 380
+        geometry.head_tube_mm: 155
+        geometry.head_angle_deg: 73
+        geometry.seat_angle_deg: 73.25
+        geometry.seat_tube_mm: 510
+        geometry.top_tube_mm: 552
+        geometry.chainstay_mm: 420
+        geometry.wheelbase_mm: 991
+        geometry.bb_drop_mm: 76
+      "56":
+        geometry.stack_mm: 596
+        geometry.reach_mm: 385
+        geometry.head_tube_mm: 180
+        geometry.head_angle_deg: 73.5
+        geometry.seat_angle_deg: 73.25
+        geometry.seat_tube_mm: 530
+        geometry.top_tube_mm: 564
+        geometry.chainstay_mm: 420
+        geometry.wheelbase_mm: 999
+        geometry.bb_drop_mm: 76
+      "58":
+        geometry.stack_mm: 627
+        geometry.reach_mm: 390
+        geometry.head_tube_mm: 215
+        geometry.head_angle_deg: 73.5
+        geometry.seat_angle_deg: 73.25
+        geometry.seat_tube_mm: 550
+        geometry.top_tube_mm: 579
+        geometry.chainstay_mm: 420
+        geometry.wheelbase_mm: 1014
+        geometry.bb_drop_mm: 74.5
+      "61":
+        geometry.stack_mm: 649
+        geometry.reach_mm: 396
+        geometry.head_tube_mm: 235
+        geometry.head_angle_deg: 74
+        geometry.seat_angle_deg: 73.25
+        geometry.seat_tube_mm: 580
+        geometry.top_tube_mm: 591
+        geometry.chainstay_mm: 420
+        geometry.wheelbase_mm: 1021
+        geometry.bb_drop_mm: 74.5
 
-  - id: corvana-strada-sl5
-    brand: "Corvana"
-    model: "Strada"
-    version: "SL 5"
-    years: [2021, 2022, 2023]
+  # Geometry: bikeinsights.com, Tarmac SL8 Expert 2024; parts: specialized.com, Tarmac SL8 Expert.
+  - id: specialized-tarmac-sl8-expert
+    brand: "Specialized"
+    model: "Tarmac"
+    version: "SL8 Expert"
+    years: [2024]
     facts:
       bike.category: road_gravel
       bike.ebike: false
       bike.handlebar: drop
       drive.gear_type: derailleur
       drive.shifting: electronic
+      drive.rear_speeds: 12
       frame.suspension: rigid
       brakes.kind: disc
       brakes.actuation: hydraulic
-      wheels.tyre_setup: tubeless
-      wheels.valve: presta
       geometry.wheel_bsd_mm: 622
     components:
-      frame.fork_model: corvana-carbon-fork
-      cockpit.handlebar_model: linnet-drop
-      cockpit.stem_model: linnet-stem
-      cockpit.saddle_model: linnet-sport
-      cockpit.seatpost_model: linnet-post
-      drive.shifter_model: velmar-r12e-shifter
-      drive.rear_derailleur_model: velmar-r12e-rd
-      drive.cassette_model: velmar-r12-cassette
-      drive.chain_model: velmar-r12-chain
-      drive.crankset_model: velmar-r-crankset
-      brakes.caliper_model: brennic-hd2-caliper
-      brakes.rotor_model: brennic-rotor
-      wheels.wheelset_model: ostra-road
-      wheels.tyre_model: ostra-swift
+      drive.shifter_model: sram-rival-axs-shifter
+      drive.rear_derailleur_model: sram-rival-axs-rd
+    sizes:
+      "44":
+        geometry.stack_mm: 501
+        geometry.reach_mm: 366
+        geometry.head_tube_mm: 99
+        geometry.head_angle_deg: 70.5
+        geometry.seat_angle_deg: 75.5
+        geometry.seat_tube_mm: 433
+        geometry.top_tube_mm: 496
+        geometry.chainstay_mm: 410
+        geometry.wheelbase_mm: 970
+        geometry.bb_drop_mm: 74
+      "49":
+        geometry.stack_mm: 514
+        geometry.reach_mm: 375
+        geometry.head_tube_mm: 109
+        geometry.head_angle_deg: 71.75
+        geometry.seat_angle_deg: 75.5
+        geometry.seat_tube_mm: 445
+        geometry.top_tube_mm: 509
+        geometry.chainstay_mm: 410
+        geometry.wheelbase_mm: 973
+        geometry.bb_drop_mm: 74
+      "52":
+        geometry.stack_mm: 527
+        geometry.reach_mm: 380
+        geometry.head_tube_mm: 120
+        geometry.head_angle_deg: 72.5
+        geometry.seat_angle_deg: 74
+        geometry.seat_tube_mm: 456
+        geometry.top_tube_mm: 531
+        geometry.chainstay_mm: 410
+        geometry.wheelbase_mm: 975
+        geometry.bb_drop_mm: 74
+      "54":
+        geometry.stack_mm: 544
+        geometry.reach_mm: 384
+        geometry.head_tube_mm: 137
+        geometry.head_angle_deg: 73
+        geometry.seat_angle_deg: 74
+        geometry.seat_tube_mm: 473
+        geometry.top_tube_mm: 541
+        geometry.chainstay_mm: 410
+        geometry.wheelbase_mm: 978
+        geometry.bb_drop_mm: 72
+      "56":
+        geometry.stack_mm: 565
+        geometry.reach_mm: 395
+        geometry.head_tube_mm: 157
+        geometry.head_angle_deg: 73.5
+        geometry.seat_angle_deg: 73.5
+        geometry.seat_tube_mm: 494
+        geometry.top_tube_mm: 563
+        geometry.chainstay_mm: 410
+        geometry.wheelbase_mm: 991
+        geometry.bb_drop_mm: 72
+      "58":
+        geometry.stack_mm: 591
+        geometry.reach_mm: 402
+        geometry.head_tube_mm: 184
+        geometry.head_angle_deg: 73.5
+        geometry.seat_angle_deg: 73.5
+        geometry.seat_tube_mm: 515
+        geometry.top_tube_mm: 577
+        geometry.chainstay_mm: 410
+        geometry.wheelbase_mm: 1006
+        geometry.bb_drop_mm: 72
+      "61":
+        geometry.stack_mm: 612
+        geometry.reach_mm: 408
+        geometry.head_tube_mm: 204
+        geometry.head_angle_deg: 74
+        geometry.seat_angle_deg: 73
+        geometry.seat_tube_mm: 545
+        geometry.top_tube_mm: 595
+        geometry.chainstay_mm: 410
+        geometry.wheelbase_mm: 1013
+        geometry.bb_drop_mm: 72
 
-  - id: corvana-terra-2
-    brand: "Corvana"
-    model: "Terra"
-    version: "2"
-    years: [2022, 2023, 2024]
+  # Geometry: bikeinsights.com, Diverge 2021 (the 56 also as Sport Carbon). Parts: not looked up.
+  - id: specialized-diverge-sport-carbon
+    brand: "Specialized"
+    model: "Diverge"
+    version: "Sport Carbon"
+    years: [2021]
     facts:
       bike.category: road_gravel
       bike.ebike: false
       bike.handlebar: drop
-      drive.gear_type: derailleur
-      drive.shifting: mechanical
       frame.suspension: rigid
       brakes.kind: disc
-      brakes.actuation: cable
-      wheels.tyre_setup: tubeless
-      wheels.valve: presta
       geometry.wheel_bsd_mm: 622
-    components:
-      frame.fork_model: corvana-carbon-fork
-      cockpit.handlebar_model: linnet-drop
-      cockpit.stem_model: linnet-stem
-      cockpit.saddle_model: linnet-sport
-      cockpit.seatpost_model: linnet-post
-      drive.shifter_model: velmar-g10-shifter
-      drive.rear_derailleur_model: velmar-g10-rd
-      drive.cassette_model: velmar-g10-cassette
-      drive.chain_model: velmar-g10-chain
-      drive.crankset_model: velmar-g-crankset
-      brakes.caliper_model: brennic-md-caliper
-      brakes.rotor_model: brennic-rotor
-      wheels.wheelset_model: ostra-gravel
-      wheels.tyre_model: ostra-grit
+    sizes:
+      "44":
+        geometry.stack_mm: 568
+        geometry.reach_mm: 357
+        geometry.head_tube_mm: 99
+        geometry.head_angle_deg: 69.5
+        geometry.seat_angle_deg: 74.5
+        geometry.seat_tube_mm: 363
+        geometry.top_tube_mm: 515
+        geometry.chainstay_mm: 425
+        geometry.wheelbase_mm: 1016
+        geometry.bb_drop_mm: 80
+      "49":
+        geometry.stack_mm: 571
+        geometry.reach_mm: 365
+        geometry.head_tube_mm: 99
+        geometry.head_angle_deg: 70
+        geometry.seat_angle_deg: 74
+        geometry.seat_tube_mm: 390
+        geometry.top_tube_mm: 529
+        geometry.chainstay_mm: 425
+        geometry.wheelbase_mm: 1019
+        geometry.bb_drop_mm: 80
+      "52":
+        geometry.stack_mm: 577
+        geometry.reach_mm: 374
+        geometry.head_tube_mm: 104
+        geometry.head_angle_deg: 70.5
+        geometry.seat_angle_deg: 73.75
+        geometry.seat_tube_mm: 430
+        geometry.top_tube_mm: 542
+        geometry.chainstay_mm: 425
+        geometry.wheelbase_mm: 1026
+        geometry.bb_drop_mm: 80
+      "54":
+        geometry.stack_mm: 592
+        geometry.reach_mm: 383
+        geometry.head_tube_mm: 116
+        geometry.head_angle_deg: 71.25
+        geometry.seat_angle_deg: 73.5
+        geometry.seat_tube_mm: 470
+        geometry.top_tube_mm: 558
+        geometry.chainstay_mm: 425
+        geometry.wheelbase_mm: 1032
+        geometry.bb_drop_mm: 80
+      "56":
+        geometry.stack_mm: 610
+        geometry.reach_mm: 392
+        geometry.head_tube_mm: 133
+        geometry.head_angle_deg: 71.75
+        geometry.seat_angle_deg: 73.5
+        geometry.seat_tube_mm: 500
+        geometry.top_tube_mm: 573
+        geometry.chainstay_mm: 425
+        geometry.wheelbase_mm: 1042
+        geometry.bb_drop_mm: 80
+      "58":
+        geometry.stack_mm: 634
+        geometry.reach_mm: 401
+        geometry.head_tube_mm: 159
+        geometry.head_angle_deg: 71.75
+        geometry.seat_angle_deg: 73.5
+        geometry.seat_tube_mm: 530
+        geometry.top_tube_mm: 589
+        geometry.chainstay_mm: 425
+        geometry.wheelbase_mm: 1059
+        geometry.bb_drop_mm: 80
+      "61":
+        geometry.stack_mm: 659
+        geometry.reach_mm: 410
+        geometry.head_tube_mm: 185
+        geometry.head_angle_deg: 71.75
+        geometry.seat_angle_deg: 73.5
+        geometry.seat_tube_mm: 560
+        geometry.top_tube_mm: 605
+        geometry.chainstay_mm: 425
+        geometry.wheelbase_mm: 1076
+        geometry.bb_drop_mm: 80
+      "64":
+        geometry.stack_mm: 684
+        geometry.reach_mm: 419
+        geometry.head_tube_mm: 209
+        geometry.head_angle_deg: 72.25
+        geometry.seat_angle_deg: 73
+        geometry.seat_tube_mm: 590
+        geometry.top_tube_mm: 628
+        geometry.chainstay_mm: 425
+        geometry.wheelbase_mm: 1088
+        geometry.bb_drop_mm: 80
 
-  # ------------------------------------------------------------ Brightwater: city and trekking
-  - id: brightwater-city-8
-    brand: "Brightwater"
-    model: "City"
-    version: "8"
-    years: [2020, 2021, 2022]
-    note: "A derailleur despite being a city bike."
+  # ------------------------------------------------------------ city and trekking
+  # Geometry: bicyclewarehouse.com, Sirrus geometry chart (it names no version; its seat tubes are those of the 2.0 on specialized.com);
+  # parts: specialized.com, Sirrus 2.0.
+  - id: specialized-sirrus-2
+    brand: "Specialized"
+    model: "Sirrus"
+    version: "2.0"
+    years: [2021]
     facts:
       bike.category: trekking_city
       bike.ebike: false
       bike.handlebar: flat
       drive.gear_type: derailleur
       drive.shifting: mechanical
+      drive.rear_speeds: 8
       frame.suspension: rigid
-      brakes.kind: rim
-      brakes.actuation: cable
-      wheels.tyre_setup: tube
-      wheels.valve: dunlop
+      brakes.kind: disc
+      brakes.actuation: hydraulic
       geometry.wheel_bsd_mm: 622
     components:
-      frame.fork_model: brightwater-steel-fork
-      cockpit.handlebar_model: linnet-flat
-      cockpit.stem_model: linnet-stem
-      cockpit.saddle_model: linnet-comfort
-      cockpit.seatpost_model: linnet-post
-      drive.shifter_model: velmar-t8-shifter
-      drive.rear_derailleur_model: velmar-t8-rd
-      drive.cassette_model: velmar-t8-cassette
-      drive.chain_model: velmar-t8-chain
-      drive.crankset_model: velmar-t-crankset
-      brakes.lever_model: brennic-v-lever
-      brakes.caliper_model: brennic-v-caliper
-      wheels.wheelset_model: ostra-city
-      wheels.tyre_model: ostra-urban
+      drive.rear_derailleur_model: shimano-acera-8-rd
+      brakes.caliper_model: promax-f1-caliper
+    sizes:
+      "XXS":
+        geometry.stack_mm: 536
+        geometry.reach_mm: 373
+        geometry.head_tube_mm: 121
+        geometry.head_angle_deg: 69.5
+        geometry.seat_angle_deg: 73.5
+        geometry.seat_tube_mm: 360
+        geometry.top_tube_mm: 532
+        geometry.chainstay_mm: 440
+        geometry.wheelbase_mm: 1036
+        geometry.bb_drop_mm: 70
+      "XS":
+        geometry.stack_mm: 555
+        geometry.reach_mm: 388
+        geometry.head_tube_mm: 139
+        geometry.head_angle_deg: 70
+        geometry.seat_angle_deg: 73.5
+        geometry.seat_tube_mm: 395
+        geometry.top_tube_mm: 552
+        geometry.chainstay_mm: 440
+        geometry.wheelbase_mm: 1053
+        geometry.bb_drop_mm: 70
+      "S":
+        geometry.stack_mm: 563
+        geometry.reach_mm: 393
+        geometry.head_tube_mm: 147
+        geometry.head_angle_deg: 70
+        geometry.seat_angle_deg: 73.5
+        geometry.seat_tube_mm: 440
+        geometry.top_tube_mm: 560
+        geometry.chainstay_mm: 440
+        geometry.wheelbase_mm: 1061
+        geometry.bb_drop_mm: 70
+      "M":
+        geometry.stack_mm: 593
+        geometry.reach_mm: 398
+        geometry.head_tube_mm: 175
+        geometry.head_angle_deg: 71
+        geometry.seat_angle_deg: 73.5
+        geometry.seat_tube_mm: 470
+        geometry.top_tube_mm: 574
+        geometry.chainstay_mm: 440
+        geometry.wheelbase_mm: 1067
+        geometry.bb_drop_mm: 70
+      "L":
+        geometry.stack_mm: 608
+        geometry.reach_mm: 402
+        geometry.head_tube_mm: 191
+        geometry.head_angle_deg: 71
+        geometry.seat_angle_deg: 73.5
+        geometry.seat_tube_mm: 510
+        geometry.top_tube_mm: 582
+        geometry.chainstay_mm: 440
+        geometry.wheelbase_mm: 1076
+        geometry.bb_drop_mm: 70
+      "XL":
+        geometry.stack_mm: 633
+        geometry.reach_mm: 414
+        geometry.head_tube_mm: 217
+        geometry.head_angle_deg: 71
+        geometry.seat_angle_deg: 73.5
+        geometry.seat_tube_mm: 530
+        geometry.top_tube_mm: 602
+        geometry.chainstay_mm: 440
+        geometry.wheelbase_mm: 1096
+        geometry.bb_drop_mm: 70
 
-  - id: brightwater-city-3
-    brand: "Brightwater"
-    model: "City"
-    version: "3"
-    years: [2021, 2022, 2023]
+  # Parts: specialized.com and bicyclebluebook.com, Crosstrail Sport 2019. Geometry: no complete table found.
+  - id: specialized-crosstrail-sport
+    brand: "Specialized"
+    model: "Crosstrail"
+    version: "Sport"
+    years: [2019]
     facts:
       bike.category: trekking_city
       bike.ebike: false
-      bike.handlebar: flat
-      drive.gear_type: hub_gear
-      frame.suspension: rigid
-      brakes.kind: rim
-      brakes.actuation: cable
-      wheels.tyre_setup: tube
-      wheels.valve: dunlop
-      geometry.wheel_bsd_mm: 622
-    components:
-      frame.fork_model: brightwater-steel-fork
-      cockpit.handlebar_model: linnet-flat
-      cockpit.stem_model: linnet-stem
-      cockpit.saddle_model: linnet-comfort
-      cockpit.seatpost_model: linnet-post
-      drive.shifter_model: hollin-3-shifter
-      drive.hub_gear_model: hollin-3-hub
-      drive.chain_model: hollin-chain
-      drive.crankset_model: velmar-t-crankset
-      brakes.lever_model: brennic-v-lever
-      brakes.caliper_model: brennic-v-caliper
-      wheels.wheelset_model: ostra-city
-      wheels.tyre_model: ostra-urban
-
-  - id: brightwater-tour-comfort
-    brand: "Brightwater"
-    model: "Tour Comfort"
-    years: [2022, 2023, 2024]
-    facts:
-      bike.category: trekking_city
-      bike.ebike: false
-      bike.handlebar: riser
       drive.gear_type: derailleur
       drive.shifting: mechanical
+      drive.rear_speeds: 9
       frame.suspension: front
       brakes.kind: disc
       brakes.actuation: hydraulic
-      wheels.tyre_setup: tube
-      wheels.valve: schrader
+    components:
+      drive.rear_derailleur_model: shimano-alivio-9-rd
+      frame.fork_model: suntour-nex
+
+  # ------------------------------------------------------------ e-bikes
+  # Geometry and parts: balfesbikes.co.uk, Turbo Como 3.0 IGH. Its table leaves out stack, top tube and wheelbase.
+  - id: specialized-turbo-como-3-igh
+    brand: "Specialized"
+    model: "Turbo Como"
+    version: "3.0 IGH"
+    years: [2023]
+    facts:
+      bike.category: trekking_city
+      bike.ebike: true
+      drive.gear_type: hub_gear
+      frame.suspension: front
+      frame.fork_travel_mm: 80
+      brakes.kind: disc
+      brakes.actuation: hydraulic
       geometry.wheel_bsd_mm: 584
+      esystem.motor: mid
     components:
-      frame.fork_model: halden-t40
-      cockpit.handlebar_model: linnet-riser
-      cockpit.stem_model: linnet-stem
-      cockpit.saddle_model: linnet-comfort
-      cockpit.seatpost_model: linnet-post
-      drive.shifter_model: velmar-t9-shifter
-      drive.rear_derailleur_model: velmar-t9-rd
-      drive.cassette_model: velmar-t9-cassette
-      drive.chain_model: velmar-t9-chain
-      drive.crankset_model: velmar-t-crankset
-      brakes.lever_model: brennic-hd2-lever
-      brakes.caliper_model: brennic-hd2-caliper
-      brakes.rotor_model: brennic-rotor
-      wheels.wheelset_model: ostra-tour
-      wheels.tyre_model: ostra-trek
+      frame.fork_model: suntour-mobie-a32
+      drive.hub_gear_model: enviolo-city
+      brakes.caliper_model: shimano-mt200-caliper
+      esystem.motor_model: specialized-2e-motor
+      esystem.battery_model: specialized-u2-530
+    sizes:
+      "S":
+        geometry.reach_mm: 441
+        geometry.head_tube_mm: 150
+        geometry.head_angle_deg: 67
+        geometry.seat_angle_deg: 73.8
+        geometry.seat_tube_mm: 450
+        geometry.chainstay_mm: 470.4
+        geometry.bb_drop_mm: 80
+      "M":
+        geometry.reach_mm: 465
+        geometry.head_tube_mm: 170
+        geometry.head_angle_deg: 67.5
+        geometry.seat_angle_deg: 73.3
+        geometry.seat_tube_mm: 450
+        geometry.chainstay_mm: 470.4
+        geometry.bb_drop_mm: 80
+      "L":
+        geometry.reach_mm: 486
+        geometry.head_tube_mm: 180
+        geometry.head_angle_deg: 68
+        geometry.seat_angle_deg: 73
+        geometry.seat_tube_mm: 460
+        geometry.chainstay_mm: 470.4
+        geometry.bb_drop_mm: 80
 
-  # ------------------------------------------------------------ Lindholm: e-trekking
-  - id: lindholm-e-tour-5
-    brand: "Lindholm"
-    model: "E-Tour"
-    version: "5"
-    years: [2022, 2023, 2024]
+  # Geometry: bikeinsights.com, Turbo Vado 5.0 2022 (only size M). Gears: not looked up.
+  - id: specialized-turbo-vado-5
+    brand: "Specialized"
+    model: "Turbo Vado"
+    version: "5.0"
+    years: [2022]
     facts:
       bike.category: trekking_city
       bike.ebike: true
-      bike.handlebar: riser
-      drive.gear_type: hub_gear
       frame.suspension: front
+      frame.fork_travel_mm: 80
       brakes.kind: disc
-      brakes.actuation: hydraulic
-      wheels.tyre_setup: tube
-      wheels.valve: schrader
-      geometry.wheel_bsd_mm: 622
-      esystem.motor: mid
-    components:
-      frame.fork_model: halden-t40
-      cockpit.handlebar_model: linnet-riser
-      cockpit.stem_model: linnet-stem
-      cockpit.saddle_model: linnet-comfort
-      cockpit.seatpost_model: linnet-post
-      drive.shifter_model: hollin-5-shifter
-      drive.hub_gear_model: hollin-5-hub
-      drive.chain_model: hollin-chain
-      brakes.lever_model: brennic-hd2-lever
-      brakes.caliper_model: brennic-hd2-caliper
-      brakes.rotor_model: brennic-rotor
-      wheels.wheelset_model: ostra-city
-      wheels.tyre_model: ostra-urban
-      esystem.motor_model: voltaro-m1
-      esystem.battery_model: voltaro-pack
-      esystem.display_model: voltaro-view
+      geometry.wheel_bsd_mm: 584
+    sizes:
+      "M":
+        geometry.stack_mm: 639
+        geometry.reach_mm: 444
+        geometry.head_tube_mm: 150
+        geometry.head_angle_deg: 68
+        geometry.seat_angle_deg: 75
+        geometry.seat_tube_mm: 450
+        geometry.top_tube_mm: 615
+        geometry.chainstay_mm: 470
+        geometry.wheelbase_mm: 1186
+        geometry.bb_drop_mm: 70
 
-  - id: lindholm-e-tour-7
-    brand: "Lindholm"
-    model: "E-Tour"
-    version: "7"
-    years: [2023, 2024]
+  # Gears: specialized.com, Turbo Vado 5.0 IGH. Geometry: not confirmed for the hub gear version.
+  - id: specialized-turbo-vado-5-igh
+    brand: "Specialized"
+    model: "Turbo Vado"
+    version: "5.0 IGH"
+    years: [2022]
     facts:
       bike.category: trekking_city
       bike.ebike: true
-      bike.handlebar: riser
       drive.gear_type: hub_gear
-      frame.suspension: front
+    components:
+      drive.hub_gear_model: enviolo-automatiq
+
+  # ------------------------------------------------------------ mountain
+  # Geometry: bicyclewarehouse.com, Epic geometry chart, low setting (the M also on bikeinsights.com, Epic 8); parts: bicyclewarehouse.com, Epic 8 Comp 2025.
+  - id: specialized-epic-8-comp
+    brand: "Specialized"
+    model: "Epic"
+    version: "8 Comp"
+    years: [2025]
+    facts:
+      bike.category: mtb
+      bike.ebike: false
+      drive.gear_type: derailleur
+      drive.rear_speeds: 12
+      frame.suspension: full
       brakes.kind: disc
       brakes.actuation: hydraulic
-      wheels.tyre_setup: tube
-      wheels.valve: schrader
       geometry.wheel_bsd_mm: 622
-      esystem.motor: mid
     components:
-      frame.fork_model: halden-t40
-      cockpit.handlebar_model: linnet-riser
-      cockpit.stem_model: linnet-stem
-      cockpit.saddle_model: linnet-comfort
-      cockpit.seatpost_model: linnet-post
-      drive.shifter_model: hollin-8-shifter
-      drive.hub_gear_model: hollin-8-hub
-      drive.chain_model: hollin-chain
-      brakes.lever_model: brennic-hd4-lever
-      brakes.caliper_model: brennic-hd4-caliper
-      brakes.rotor_model: brennic-rotor
-      wheels.wheelset_model: ostra-city
-      wheels.tyre_model: ostra-urban
-      esystem.motor_model: voltaro-m2
-      esystem.battery_model: voltaro-pack
-      esystem.display_model: voltaro-view
+      frame.fork_model: rockshox-sid-select
+    sizes:
+      "S":
+        geometry.stack_mm: 597
+        geometry.reach_mm: 420
+        geometry.head_tube_mm: 92
+        geometry.head_angle_deg: 65.9
+        geometry.seat_angle_deg: 76
+        geometry.seat_tube_mm: 390
+        geometry.top_tube_mm: 569
+        geometry.chainstay_mm: 435
+        geometry.wheelbase_mm: 1147
+        geometry.bb_drop_mm: 46
+      "M":
+        geometry.stack_mm: 598
+        geometry.reach_mm: 450
+        geometry.head_tube_mm: 95
+        geometry.head_angle_deg: 65.9
+        geometry.seat_angle_deg: 75.5
+        geometry.seat_tube_mm: 410
+        geometry.top_tube_mm: 605
+        geometry.chainstay_mm: 435
+        geometry.wheelbase_mm: 1179
+        geometry.bb_drop_mm: 44
+      "L":
+        geometry.stack_mm: 610
+        geometry.reach_mm: 475
+        geometry.head_tube_mm: 110
+        geometry.head_angle_deg: 65.9
+        geometry.seat_angle_deg: 75.5
+        geometry.seat_tube_mm: 450
+        geometry.top_tube_mm: 633
+        geometry.chainstay_mm: 435
+        geometry.wheelbase_mm: 1210
+        geometry.bb_drop_mm: 42
+      "XL":
+        geometry.stack_mm: 628
+        geometry.reach_mm: 500
+        geometry.head_tube_mm: 130
+        geometry.head_angle_deg: 65.9
+        geometry.seat_angle_deg: 75.5
+        geometry.seat_tube_mm: 500
+        geometry.top_tube_mm: 662
+        geometry.chainstay_mm: 435
+        geometry.wheelbase_mm: 1243
+        geometry.bb_drop_mm: 42
+
+  # Geometry and travel: bikeinsights.com, Demo Race 2020. Parts: not looked up.
+  - id: specialized-demo-race
+    brand: "Specialized"
+    model: "Demo"
+    version: "Race"
+    years: [2020]
+    facts:
+      bike.category: mtb
+      bike.ebike: false
+      frame.suspension: full
+      frame.fork_travel_mm: 200
+      brakes.kind: disc
+      geometry.wheel_bsd_mm: 622
+    sizes:
+      "S2":
+        geometry.stack_mm: 633
+        geometry.reach_mm: 425
+        geometry.head_tube_mm: 105
+        geometry.head_angle_deg: 62.7
+        geometry.seat_angle_deg: 77.7
+        geometry.seat_tube_mm: 394
+        geometry.top_tube_mm: 563
+        geometry.chainstay_mm: 450
+        geometry.wheelbase_mm: 1251
+        geometry.bb_drop_mm: 25
+      "S3":
+        geometry.stack_mm: 633
+        geometry.reach_mm: 445
+        geometry.head_tube_mm: 105
+        geometry.head_angle_deg: 62.7
+        geometry.seat_angle_deg: 76.3
+        geometry.seat_tube_mm: 420
+        geometry.top_tube_mm: 600
+        geometry.chainstay_mm: 450
+        geometry.wheelbase_mm: 1271
+        geometry.bb_drop_mm: 25
+      "S4":
+        geometry.stack_mm: 633
+        geometry.reach_mm: 465
+        geometry.head_tube_mm: 105
+        geometry.head_angle_deg: 62.7
+        geometry.seat_angle_deg: 76.3
+        geometry.seat_tube_mm: 420
+        geometry.top_tube_mm: 620
+        geometry.chainstay_mm: 450
+        geometry.wheelbase_mm: 1291
+        geometry.bb_drop_mm: 25

@@ -2,13 +2,15 @@
 // "Made for your bike" screen (after the questions and the keep screen, before the tools) lists what the guide uses
 // and where each value came from; parts that disagree stay silent until a flow reads the value, then its question
 // says what they say and, after the answer, offers to mark the part that lost as not sure.
-// The real bundle and its fictional catalog (content/models.yaml, content/components.yaml).
+// The real bundle with the made-up catalog of tools/test/catalog.
 
 import { describe, expect, it } from 'vitest';
 import { Journey, type Screen } from '../../core/journey.js';
-import { content as c } from './bundle.js';
+import { Content } from '../../core/content.js';
+import { sampleBundle } from './bundle.js';
 import { DATE, journey, worldWith } from './helpers.js';
 
+const c = new Content(sampleBundle);
 const SH = 'drive.shifter_model';
 const spec = { model: 'corvana-strada-sl3', year: 2022 };
 const shifting = { tutorial: 'adjust-rear-shifting' };

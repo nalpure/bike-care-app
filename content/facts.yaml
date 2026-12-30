@@ -230,7 +230,7 @@ facts:
     label: { en: "Version", de: "Version" }
     type: text
     safety: false
-    note: "Detail fact: the version some brands name after the model (\"SL 3\" in \"Corvana Strada SL 3\"). Entered in the garage."
+    note: "Detail fact: the version some brands name after the model (\"Elite\" in \"Specialized Allez Elite\"). Entered in the garage."
 
   - key: bike.year
     label: { en: "Model year", de: "Modelljahr" }
