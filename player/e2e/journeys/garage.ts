@@ -29,7 +29,7 @@ async function garage(browser: Browser): Promise<Result> {
           id: 's1', name: 'My road bike', added: '2026-12-01', findings: [], done: {},
           facts: { 'bike.colour': '#c0392b', 'drive.barrel_adjuster': 'derailleur' },
           from: { 'drive.barrel_adjuster': { date: '2026-12-03', flow: 'adjust-rear-shifting' } },
-          spec: { model: 'corvana-strada-sl3', year: 2022 },
+          spec: { model: 'corvana-strada-sl3', year: 2022, size: '56' },
         },
         { id: 'n1', name: 'New bike', added: '2026-12-01', findings: [], done: {}, facts: {} },
       ],

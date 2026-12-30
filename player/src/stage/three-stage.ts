@@ -583,6 +583,10 @@ export class ThreeStage implements Stage {
     return this.r ? this.r.snapshot(facts, width, height, name, this.v.COL, this.v.standMat) : null;
   }
 
+  ownGeometry(facts: Record<string, unknown>): boolean {
+    return bikeSpec(facts).ownTable;
+  }
+
   /** Leaves the garage preview; the next `show` flies the camera to its card. Optional: `show` also ends it. */
   endPreview(): void {
     if (!this.previewing) return;

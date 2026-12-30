@@ -29,6 +29,8 @@ export type V3 = [number, number, number];
 export interface BikeSpec {
   kind: 'city' | 'road' | 'mountain';
   bar: 'drop' | 'riser' | 'flat';
+  /** drawn from the bike's own geometry table, not from the standard one of its kind */
+  ownTable: boolean;
   forkKind: 'susp' | 'rigid';
   /** suspension fork: how far its lower half is slid out from the library's rest (longer fork; negative: in), and where the library fork goes */
   forkSlide: number;
@@ -472,6 +474,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const chainW = chainMm / 500;
   return {
     kind, bar, gears, colour,
+    ownTable: !!usable,
     forkKind: fork ? 'susp' : 'rigid',
     forkSlide: fork?.slide ?? 0,
     forkXf: steerXf(M.fork.seat, P.HB, ha),
