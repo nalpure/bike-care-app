@@ -24,6 +24,7 @@ describe('bike builder: geometry and clearance', () => {
   it('draws a complete geometry table exactly as it says', () => {
     for (const [name, category, t] of TABLES) {
       const B = bikeSpec({ 'bike.category': category, ...facts(t) });
+      expect(B.ownTable, `${name}: says it is the bike's own`).toBe(true);
       const drawn = tableDrawn(B);
       // a suspension fork keeps its own offset, so the front wheel may stand a little off the table's wheelbase
       const off = category === 'mtb' ? { wheelbase_mm: 15 } : ({} as Record<string, number>);
@@ -35,6 +36,7 @@ describe('bike builder: geometry and clearance', () => {
   it('draws the standard bike of its kind when the table is incomplete, out of range or does not fit together', () => {
     const [, category, t] = TABLES[0];
     const standard = bikeSpec({ 'bike.category': category });
+    expect(standard.ownTable, 'says it is not the bike\'s own').toBe(false);
     const odd: Array<[string, Record<string, unknown>]> = [
       ...Object.keys(t).map((k): [string, Record<string, unknown>] => [`without ${k}`, facts({ ...t, [k]: undefined })]),
       ['stack out of range', facts({ ...t, stack_mm: 2000 })],
@@ -58,7 +60,8 @@ describe('bike builder: geometry and clearance', () => {
     }
   });
 
-  it('keeps tyres, derailleur and chain clear on every table it draws, also random ones', () => {
+  // in three parts: each builds about 15 bikes
+  it.each([0, 1, 2])('keeps tyres, derailleur and chain clear on every table it draws, also random ones (part %i of 0 to 2)', (part) => {
     const keys = Object.keys(GEOMETRY_RANGES);
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -69,10 +72,13 @@ describe('bike builder: geometry and clearance', () => {
       cases.push({ 'bike.category': c, ...facts(Object.fromEntries(keys.map((k) => [k, t[k] + (rnd() - 0.5) * 0.08 * (GEOMETRY_RANGES[k][1] - GEOMETRY_RANGES[k][0])]))) });
     }
     let own = 0;
+    let tried = 0;
     for (const [i, g] of cases.entries()) {
+      if (i % 3 !== part) continue;
+      tried++;
       const f = { 'bike.ebike': i % 2 === 0, 'drive.rear_speeds': 12, ...g };
       const B = bikeSpec(f);
-      if (Math.abs(tableDrawn(B).stack_mm - Number(g['geometry.stack_mm'])) < 1e-6) own++;
+      if (B.ownTable) own++;
       expectTyresClear(B, JSON.stringify(f));
       const m = new BikeModel(B, mat);
       for (const gear of [0, B.n - 1]) {
@@ -82,7 +88,7 @@ describe('bike builder: geometry and clearance', () => {
       }
       m.dispose();
     }
-    expect(own, 'tables drawn as they are').toBeGreaterThan(cases.length / 2);
+    expect(own, 'tables drawn as they are').toBeGreaterThan(tried / 2);
   });
 });
 
