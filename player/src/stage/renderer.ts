@@ -18,6 +18,8 @@ export class StageRenderer {
   readonly own: boolean;
   /** lights only; snapshot() renders a bike in it */
   private snapScene = new T.Scene();
+  /** snapshot()'s camera, kept: the lights that move with the camera hang on it */
+  private snapCam = new T.PerspectiveCamera(35, 1, 0.05, 60);
 
   /** Throws when WebGL is not available. */
   constructor(canvas?: HTMLCanvasElement) {
@@ -28,7 +30,7 @@ export class StageRenderer {
     T.ColorManagement.enabled = false;
     this.gl.outputColorSpace = T.LinearSRGBColorSpace;
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    addLights(this.snapScene);
+    addLights(this.snapScene, this.snapCam);
   }
 
   /** Sizes a view's canvas (CSS pixels). The own canvas gets the drawing buffer; a shared view's 2D canvas as many pixels. */
@@ -91,7 +93,8 @@ export class StageRenderer {
       m.drawDecal(name ?? '', frameCol ?? COL.paint, 1);
       this.snapScene.add(m.bike);
       const vp = previewPose(m.spec);
-      const cam = new T.PerspectiveCamera(35, W / H, 0.05, 60);
+      const cam = this.snapCam;
+      cam.aspect = W / H;
       cam.fov = fovFor(cam.aspect);
       cam.updateProjectionMatrix();
       cam.position.set(...vp.p);

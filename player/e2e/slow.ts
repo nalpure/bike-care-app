@@ -8,6 +8,8 @@
 //                                           a screen's kind (intro, tools) also takes that screen, NN-<kind>.png
 //   npm run shots -- --at 1.2,3.2           also one picture per card with the step's clip held at each time (s),
 //                                           NN-<card id>-at<time>.png (stage.holdClip)
+//   npm run shots -- --css --m-alloy=#7a828c,--m-rim=#9aa2ab
+//                                           palette.css values to try, set on the page before the app starts
 //
 // Screenshots: scratch/shots/slow/<bike>-<width>x<height>/NN-<card id>.png (npm run test:e2e writes
 // to scratch/shots/e2e/, so neither wipes the other). Page errors are printed.
@@ -86,6 +88,7 @@ const only = arg('--only');
 const cards = arg('--card').split(',').filter(Boolean);
 const wantCard = (id: string) => !cards.length || cards.some((w) => id.includes(w));
 const atTimes = arg('--at').split(',').filter(Boolean).map(Number).filter((x) => Number.isFinite(x));
+const css = arg('--css').split(',').filter(Boolean).map((kv) => kv.split('=') as [string, string]);
 
 const server = createServer(async (req, res) => {
   let p = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
@@ -109,6 +112,15 @@ try {
       mkdirSync(dir, { recursive: true });
       const page = await browser.newPage({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
       page.on('pageerror', (e) => console.log(`ERROR ${bike.id} ${vp.width}x${vp.height}: ${e}`));
+      // the init script runs before <html> exists: it sets the values as soon as it does. Passed as text, as
+      // tsx would add a helper (__name) to a function that the page does not have.
+      if (css.length) {
+        await page.addInitScript({
+          content: `(() => { const set = () => { for (const [k, v] of ${JSON.stringify(css)}) document.documentElement.style.setProperty(k, v); };
+            if (document.documentElement) set();
+            else new MutationObserver((_, o) => { if (document.documentElement) { set(); o.disconnect(); } }).observe(document, { childList: true }); })();`,
+        });
+      }
       await page.goto(`http://localhost:${PORT}${SUB}`);
       await page.click('[data-test="notice-ok"]');
       if (bike.garage !== 'unknown') {
