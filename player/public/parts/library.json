@@ -2,7 +2,8 @@
  "note": "Library space: scene units (1 unit = 0.5 m), x forward, y up, z to the drive side, origin at the touring source bottom bracket. Drawing data only.",
  "models": {
   "touring": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
-  "hardtail": "assets-src/hardtail-by-fehe/source/cockpit.glb"
+  "hardtail": "assets-src/hardtail-by-fehe/source/cockpit.glb",
+  "hardtail_fork": "assets-src/hardtail-by-fehe/source/fork.glb"
  },
  "units": {
   "mmPerUnit": 500
@@ -30,8 +31,8 @@
   "grip_drive": "as listed",
   "pedal_drive": "as listed"
  },
- "totalTriangles": 38194,
- "bytes": 413504,
+ "totalTriangles": 43960,
+ "bytes": 472760,
  "parts": {
   "rd_upper_body": {
    "model": "touring",
@@ -1138,6 +1139,157 @@
     64.2,
     79.7,
     116.8
+   ]
+  },
+  "fork_upper": {
+   "model": "hardtail_fork",
+   "file": "assets-src/hardtail-by-fehe/source/fork.glb",
+   "matrix": [
+    0,
+    0,
+    2,
+    0,
+    0.08723633476460113,
+    1.9980965496934433,
+    0,
+    0,
+    -1.9980965496934417,
+    0.08723633476459958,
+    0,
+    0,
+    -0.15513580480580558,
+    -0.21113995507556294,
+    0,
+    1
+   ],
+   "source": [
+    "fv1_fs_crown",
+    "fv1_fs_crownwasher",
+    "fv1_fs_bottomtube",
+    "fv1_fs_tension adjuster part2"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.019,
+   "trisBefore": 124524,
+   "trisAfter": 2356,
+   "box": {
+    "min": [
+     0.8019428253173828,
+     0.16915690898895264,
+     -0.19027641415596008
+    ],
+    "max": [
+     1.1321150064468384,
+     0.8016555309295654,
+     0.19027641415596008
+    ]
+   },
+   "sizeMm": [
+    165.1,
+    316.2,
+    190.3
+   ]
+  },
+  "fork_lower": {
+   "model": "hardtail_fork",
+   "file": "assets-src/hardtail-by-fehe/source/fork.glb",
+   "matrix": [
+    0,
+    0,
+    2,
+    0,
+    0.08723633476460113,
+    1.9980965496934433,
+    0,
+    0,
+    -1.9980965496934417,
+    0.08723633476459958,
+    0,
+    0,
+    -0.15513580480580558,
+    -0.21113995507556294,
+    0,
+    1
+   ],
+   "source": [
+    "fv1_fs_body",
+    "fv1_fs_dust seal"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.045,
+   "trisBefore": 66124,
+   "trisAfter": 2934,
+   "box": {
+    "min": [
+     0.958562970161438,
+     -0.18828924000263214,
+     -0.1967654824256897
+    ],
+    "max": [
+     1.3151354789733887,
+     0.644074022769928,
+     0.1968386173248291
+    ]
+   },
+   "sizeMm": [
+    178.3,
+    416.2,
+    196.8
+   ]
+  },
+  "fork_axle": {
+   "model": "hardtail_fork",
+   "file": "assets-src/hardtail-by-fehe/source/fork.glb",
+   "matrix": [
+    0,
+    0,
+    2,
+    0,
+    0.08723633476460113,
+    1.9980965496934433,
+    0,
+    0,
+    -1.9980965496934417,
+    0.08723633476459958,
+    0,
+    0,
+    -0.15513580480580558,
+    -0.21113995507556294,
+    0,
+    1
+   ],
+   "source": [
+    "fv1_fs_110x15"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.06,
+   "trisBefore": 7958,
+   "trisAfter": 476,
+   "box": {
+    "min": [
+     1.262555480003357,
+     -0.16871440410614014,
+     -0.16339999437332153
+    ],
+    "max": [
+     1.3005506992340088,
+     -0.1308254897594452,
+     0.15699999034404755
+    ]
+   },
+   "sizeMm": [
+    19,
+    18.9,
+    160.2
    ]
   }
  }

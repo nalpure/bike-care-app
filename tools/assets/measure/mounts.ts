@@ -1,6 +1,6 @@
 // Measures where the library parts mount (crank spider and pedal axles, seat tube and saddle clamp, stem and bar clamp,
 // grips, lever and shifter spots, the real levers' clamps, the points a flipped bike rests on) on the LIBRARY geometry, in
-// library space, and the real shifter's cable knob on its source model; writes player/src/stage/mounts.ts.
+// library space, and the real shifter's cable knob and the fork on their source models; writes player/src/stage/mounts.ts.
 // Run: npm run parts:mounts   (after npm run parts; it prints every number).
 //
 // Library space: scene units (1 = 0.5 m), x forward, y up, z to the drive side, origin at the source's bottom bracket.
@@ -213,6 +213,82 @@ const portOf = async (): Promise<{ a: P3; b: P3; r: number }> => {
 const port = await portOf();
 say(`shifter: knob on the cable exit from (${port.a.map((v) => v.toFixed(1))}) to (${port.b.map((v) => v.toFixed(1))}), ${Math.hypot(...port.b.map((v, i) => v - port.a[i])).toFixed(1)} mm long, radius ${port.r.toFixed(2)} mm`);
 
+// ---------------------------------------------------------------- fork
+/**
+ * The fork is measured on its source model (the library's is simplified), placed by the parts' matrix in library.json, in
+ * mm along the steering axis: t up from the crown's seat (the head tube's bottom, on stem.axisP), f in front of the axis,
+ * z to the drive side.
+ */
+const forkOf = async () => {
+  const buf = fs.readFileSync(path.join(root, meta.parts.fork_lower.file));
+  const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, '');
+  gltf.scene.updateMatrixWorld(true);
+  const A = new T.Matrix4().fromArray(meta.parts.fork_lower.matrix);
+  /** the triangles of the named top nodes, three points each */
+  const tris = (...names: string[]): P3[] => names.flatMap((name) => {
+    const top = gltf.scene.children.find((o) => (o.userData.name ?? o.name) === name);
+    if (!top) throw new Error(`fork source: no node ${name}`);
+    const o: P3[] = [];
+    top.traverse((m: any) => {
+      if (!m.isMesh) return;
+      const p = m.geometry.getAttribute('position'), ix = m.geometry.index;
+      for (let i = 0; i < ix.count; i++) {
+        const v = new T.Vector3().fromBufferAttribute(p, ix.getX(i)).applyMatrix4(m.matrixWorld).applyMatrix4(A).multiplyScalar(MM);
+        const x = v.x - sa[0], y = v.y - sa[1];
+        o.push([x * sd[0] + y * sd[1], x * sd[1] - y * sd[0], v.z]);
+      }
+    });
+    return o;
+  });
+  const body = tris('fv1_fs_body'), seals = tris('fv1_fs_dust seal'), crown = tris('fv1_fs_crown', 'fv1_fs_crownwasher');
+  const tube = tris('fv1_fs_bottomtube').filter((p) => p[2] > 0);
+  const axle = tris('fv1_fs_110x15');
+  const seat = extent(crown, 0)[1];
+  if (Math.abs(seat) > 0.05) throw new Error(`fork: the crown's seat is ${seat.toFixed(2)} mm off stem.axisP`);
+  // the stanchion: round, so its box gives the axis and radius; its lower end
+  const st = { f: mid(tube, 1), z: mid(tube, 2), r: (extent(tube, 2)[1] - extent(tube, 2)[0]) / 2, bottom: extent(tube, 0)[0] };
+  // visible: from the seals' top to the crown's lowest point round the tube
+  const sealTop = extent(seals, 0)[1];
+  const crownLow = Math.min(...crown.filter((p) => Math.hypot(p[1] - st.f, p[2] - st.z) < st.r + 8).map((p) => p[0]));
+  // the gap to the crown above each spot of the lower half, over 2 mm cells of the plane across the axis (points at most 1 mm apart across it)
+  const cells = (q: P3[], pick: (a: number, b: number) => number) => {
+    const g = new Map<string, number>();
+    for (let i = 0; i < q.length; i += 3) {
+      const [a, b, c] = [q[i], q[i + 1], q[i + 2]];
+      const n = Math.max(1, Math.ceil(Math.max(...[[a, b], [b, c], [c, a]].map(([p, r]) => Math.hypot(p[1] - r[1], p[2] - r[2])))));
+      for (let u = 0; u <= n; u++) for (let w = 0; w <= n - u; w++) {
+        const p = [0, 1, 2].map((k) => a[k] + ((b[k] - a[k]) * u + (c[k] - a[k]) * w) / n);
+        const key = `${Math.round(p[1] / 2)},${Math.round(p[2] / 2)}`;
+        const o = g.get(key);
+        g.set(key, o === undefined ? p[0] : pick(o, p[0]));
+      }
+    }
+    return g;
+  };
+  const upTop = cells([...body, ...seals], Math.max), lowEdge = cells(crown, Math.min);
+  let touch = Infinity;
+  for (const [k, t] of upTop) { const c = lowEdge.get(k); if (c !== undefined) touch = Math.min(touch, c - t); }
+  // the brake tabs: two flat faces across f, the rearmost of the non-drive leg's lower end, split at their middle
+  const lowEnd = extent(axle, 0)[1] + 100;
+  const low = body.filter((p) => p[2] < 0 && p[0] < lowEnd);
+  const back = extent(low, 1)[0];
+  const flat = low.filter((p) => p[1] < back + 0.05);
+  const split = mid(flat, 0);
+  const tabs = [flat.filter((p) => p[0] > split), flat.filter((p) => p[0] < split)].map((q) => ({ c: [mid(q, 0), back, mid(q, 2)] as P3, l: extent(q, 0)[1] - extent(q, 0)[0] }));
+  const axleC: [number, number] = [mid(axle, 0), mid(axle, 1)];
+  return { st, sealTop, crownLow, touch, tabs, axleC, axleZ: extent(axle, 2), axleR: (extent(axle, 0)[1] - extent(axle, 0)[0]) / 2, crownR: Math.max(...crown.filter((p) => p[0] > -0.5).map((p) => Math.hypot(p[1], p[2]))) };
+};
+/** (t, f) of the fork in library space (x, y), mm */
+const forkXY = (t: number, f: number): [number, number] => [sa[0] + sd[0] * t + sd[1] * f, sa[1] + sd[1] * t - sd[0] * f];
+const fork = await forkOf();
+const KEEP = 5 * fork.st.r; // mm of tube that stay inside the lower legs when they slide out: 2.5 diameters, a drawing value
+const CLEAR = 5; // mm left between the lower legs and the crown when they slide in, a drawing value
+const slideOut = fork.sealTop - fork.st.bottom - KEEP;
+const slideIn = Math.min(fork.touch, fork.crownLow - fork.sealTop) - CLEAR;
+say(`fork: crown seat on the steering axis at (${sa[0].toFixed(1)}, ${sa[1].toFixed(1)}), its top ${fork.crownR.toFixed(1)} mm in radius; axle ${(-fork.axleC[0]).toFixed(1)} mm below along the axis, ${fork.axleC[1].toFixed(1)} mm in front, z ${fork.axleZ.map((v) => v.toFixed(1))}, radius ${fork.axleR.toFixed(1)}`);
+say(`fork: stanchions ${fork.st.f.toFixed(1)} mm in front of the axis at z +-${fork.st.z.toFixed(1)}, radius ${fork.st.r.toFixed(2)}, visible ${(fork.crownLow - fork.sealTop).toFixed(1)} mm, ${(fork.sealTop - fork.st.bottom).toFixed(1)} mm inside; lower half meets the crown after ${fork.touch.toFixed(1)} mm; slides out ${slideOut.toFixed(1)}, in ${slideIn.toFixed(1)}`);
+say(`fork: brake tabs' faces at t ${fork.tabs.map((b) => b.c[0].toFixed(1))}, ${(-fork.tabs[0].c[1]).toFixed(1)} mm behind the axis, z ${fork.tabs.map((b) => b.c[2].toFixed(1))}, ${(fork.tabs[0].c[0] - fork.tabs[1].c[0]).toFixed(1)} mm apart, ${fork.tabs.map((b) => b.l.toFixed(1))} mm long`);
+
 // ---------------------------------------------------------------- write
 const u = (v: number) => Number((v / MM).toFixed(5));
 const u2 = (p: [number, number]) => `[${u(p[0])}, ${u(p[1])}]`;
@@ -272,6 +348,31 @@ export const MOUNTS = {
     topT: ${u(stemT[1])},
     footR: ${u(stemR)},
     clamp: ${u2(barClamp)} as M2,
+  },
+  /**
+   * The suspension fork (fork_upper, fork_lower, fork_axle), at rest as its source draws it. It sits on the steering axis
+   * above (stem.axisP, stem.axisD): the crown's seat, where the head tube's bottom sits, is axisP. fork_lower and
+   * fork_axle slide along axisD, the upper part stays.
+   */
+  fork: {
+    seat: ${u2([sa[0], sa[1]])} as M2,
+    /** radius of the crown's top, under the head tube */
+    seatR: ${u(fork.crownR)},
+    /** the axle's middle (x, y; it runs along z), its ends in z, its radius */
+    axle: ${u2(forkXY(...fork.axleC))} as M2,
+    axleZ: [${fork.axleZ.map(u).join(', ')}] as M2,
+    axleR: ${u(fork.axleR)},
+    /** seat to axle along the axis, and how far the axle lies in front of the axis */
+    length: ${u(-fork.axleC[0])},
+    offset: ${u(fork.axleC[1])},
+    /** the stanchions: axes parallel to the steering axis, f in front of it at z and -z; the length seen at rest */
+    stanchion: { f: ${u(fork.st.f)}, z: ${u(fork.st.z)}, r: ${u(fork.st.r)}, visible: ${u(fork.crownLow - fork.sealTop)} },
+    /** how far the lower half may slide from rest: out (longer fork; 2.5 tube diameters stay inside), in (5 mm short of the crown) */
+    slideOut: ${u(slideOut)},
+    slideIn: ${u(slideIn)},
+    /** the two flat faces a caliper is bolted to, upper and lower, on the non-drive leg (move with the lower half): centres, and the way they face (backwards) */
+    brakeTabs: [${fork.tabs.map((b) => u3([...forkXY(b.c[0], b.c[1]), b.c[2]])).join(', ')}] as [M3, M3],
+    brakeNormal: [${(-sd[1]).toFixed(5)}, ${sd[0].toFixed(5)}, 0] as M3,
   },
   bar: {
     halfW: ${u(barW)},

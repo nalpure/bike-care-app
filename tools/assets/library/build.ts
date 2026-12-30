@@ -2,7 +2,8 @@
 // Reads tools/assets/library/library.yaml; writes player/public/parts/library.glb, library.json and CREDITS.txt.
 // Library space: scene units (1 unit = 0.5 m), x forward, y up, z to the drive side, origin at the touring source's bottom bracket.
 //   lib = 2 * (src.z, src.y, -src.x), src in metres. Front parts (stem, bar, grips) are turned straight about the steering axis.
-//   A further model's part is then moved beside a touring grip (gripFrame, fitMatrix). library.json stores each part's matrix.
+//   A further model's part is then moved beside a touring grip (gripFrame, fitMatrix), a fork onto the touring steering
+//   axis (steerFrame). library.json stores each part's matrix.
 // These are drawing data only; nothing here says anything about compatibility (CLAUDE.md, safety values).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,9 +23,12 @@ type V3 = [number, number, number];
 /** clip: removes what lies outside a circle (about the library's z axis, radius in mm) from the triangles inside a z slab (mm). Cuts the triangles that straddle the circle. */
 /** cut: removes what lies behind a plane (kept: normal . (p - point) >= 0; point and normal in mm / unit, library axes). */
 interface PartCfg { nodes: string[]; drop?: string[]; clip?: { r: number; z: [number, number] }; cut?: { point: V3; normal: V3 }; front?: boolean; ratio: number; error?: number }
-/** a part of a further model: `side` is the touring grip it is fitted beside */
-interface ModelPartCfg extends PartCfg { side: 'drive' | 'nondrive' }
-interface ModelCfg { source: string; credit: string; fit: { grip: string[] }; parts: Record<string, ModelPartCfg> }
+/** a part of a further model: `side` is the touring grip it is fitted beside; `round` (a fork's): see library.yaml */
+interface ModelPartCfg extends PartCfg { side: 'drive' | 'nondrive'; round?: { f: number; z: number; r: number; tol: number } }
+interface GripFit { grip: string[] }
+/** a fork: node names of its steerer tube, of the part whose top is the head tube's seat, and of its axle */
+interface SteerFit { steerer: string; seat: string; axle: string }
+interface ModelCfg { source: string; credit: string; fit: GripFit | SteerFit; parts: Record<string, ModelPartCfg> }
 const parts: Record<string, PartCfg> = cfg.parts;
 const models: Record<string, ModelCfg> = cfg.models ?? {};
 
@@ -268,6 +272,51 @@ function fitMatrix(h: { o: V3; F: V3[] }, t: { o: V3; F: V3[] }): M4 {
 const unsteered = (n: string) => { const r = bake(names.get(n)!, parts[n].drop); for (let i = 0; i < r.pos.length; i += 3) r.pos.set(rot([r.pos[i], r.pos[i + 1], r.pos[i + 2]], (angleDeg * Math.PI) / 180), i); return r.pos; };
 const touringGrip = { drive: gripFrame(unsteered('grip_drive')), nondrive: gripFrame(unsteered('grip_nondrive')) };
 
+/**
+ * A fork's frame, in library space before fitting: o = the seat (the top of `seat` along the steering axis, on the axis),
+ * F = [d, f, d x f]: d up the steerer's axis, f square to it towards the axle. The axis runs through the box centres of a
+ * slice near each end of the round steerer; the fork's middle plane is z = 0.
+ */
+function steerFrame(s: Src, fit: SteerFit): { o: V3; F: V3[] } {
+  const of = (n: string): V3[] => { const { pos } = bake([n], [], s); return Array.from({ length: pos.length / 3 }, (_, i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]] as V3); };
+  const centre = (Q: V3[], e: V3) => { const v = Q.map((p) => dot(p, e)); return (Math.min(...v) + Math.max(...v)) / 2; };
+  const tube = of(fit.steerer);
+  let d: V3 = [0, 1, 0], c: V3 = [0, 0, 0];
+  for (let k = 0; k < 10; k++) {
+    const e: V3 = [d[1], -d[0], 0];
+    const h = tube.map((p) => dot(p, d));
+    const lo = Math.min(...h), hi = Math.max(...h), w = 0.03 * (hi - lo);
+    const at = (t: number): V3 => { const m = centre(tube.filter((_, i) => Math.abs(h[i] - t) <= w), e); return [e[0] * m + d[0] * t, e[1] * m + d[1] * t, 0]; };
+    c = at(lo + w);
+    d = unit(sub(at(hi - w), c));
+  }
+  const top = Math.max(...of(fit.seat).map((p) => dot(sub(p, c), d)));
+  const o = [0, 1, 2].map((i) => c[i] + d[i] * top) as V3;
+  const a = sub(mean(Float32Array.from(of(fit.axle).flat())), o);
+  a[2] = 0;
+  const f = unit(sub(a, d.map((v) => v * dot(a, d)) as V3));
+  return { o, F: [d, f, cross(d, f)] };
+}
+/** where a fork's frame goes: the touring steering axis in the side plane, the seat on the first cup's centre, f forward */
+const touringSteer = (() => {
+  const d = unit([axis[0], axis[1], 0]);
+  const f: V3 = [d[1], -d[0], 0];
+  return { o: [ca[0], ca[1], 0] as V3, F: [d, f, cross(d, f)] };
+})();
+
+/** Moves every point within tol of the two legs' round surface exactly onto it (mm; the axes run along the steering axis, f in front of it, at z and -z). */
+function roundLegs(pos: Float32Array, { f, z, r, tol }: { f: number; z: number; r: number; tol: number }): void {
+  const { o, F } = touringSteer;
+  for (let i = 0; i < pos.length; i += 3) {
+    const y = ((pos[i] - o[0]) * F[1][0] + (pos[i + 1] - o[1]) * F[1][1]) * MM - f;
+    const w = pos[i + 2] * MM - Math.sign(pos[i + 2]) * z;
+    const q = Math.hypot(y, w);
+    if (Math.abs(q - r) > tol) continue;
+    const k = (r / q - 1) / MM;
+    pos[i] += F[1][0] * y * k; pos[i + 1] += F[1][1] * y * k; pos[i + 2] += w * k;
+  }
+}
+
 // ---- per part: bake, un-steer or fit, weld, simplify ----
 await MeshoptSimplifier.ready;
 const out = new Document();
@@ -292,16 +341,18 @@ for (const [name, p] of Object.entries(parts)) {
 
 for (const [model, mc] of Object.entries(models)) {
   const s = await readSource(mc.source);
-  // each grip node holds one mesh node per instance (left and right): the part is fitted with the instances nearest it
-  const gripNodes = mc.fit.grip.map((g) => withMeshes(node(s, g)).map((n) => ({ n, c: mean(bakeNodes([n]).pos) })));
+  // a fork moves as one piece; else each grip node holds one mesh node per instance (left and right): the part is fitted with the instances nearest it
+  const steer = 'steerer' in mc.fit ? fitMatrix(steerFrame(s, mc.fit), touringSteer) : null;
+  const gripNodes = 'steerer' in mc.fit ? [] : mc.fit.grip.map((g) => withMeshes(node(s, g)).map((n) => ({ n, c: mean(bakeNodes([n]).pos) })));
   for (const [name, p] of Object.entries(mc.parts)) {
     if (name in parts || name in info) throw new Error(`part name used twice: ${name}`);
     if (p.clip || p.cut || p.front) throw new Error(`${model}.${name}: clip, cut and front are for the touring bike's parts only`);
     const raw = bake(p.nodes, p.drop, s);
     const c = mean(raw.pos);
     const near = gripNodes.map((inst) => inst.reduce((a, b) => (Math.hypot(...sub(a.c, c)) <= Math.hypot(...sub(b.c, c)) ? a : b)).n);
-    const A = fitMatrix(gripFrame(bakeNodes(near).pos), touringGrip[p.side]);
+    const A = steer ?? fitMatrix(gripFrame(bakeNodes(near).pos), touringGrip[p.side]);
     for (let i = 0; i < raw.pos.length; i += 3) raw.pos.set(apply(A, [raw.pos[i], raw.pos[i + 1], raw.pos[i + 2]]), i);
+    if (p.round) roundLegs(raw.pos, p.round);
     emit(name, p, raw, { model, file: mc.source, source: p.nodes, matrix: mul(A, C_LIB) });
   }
 }
@@ -393,6 +444,6 @@ fs.writeFileSync(
 );
 fs.writeFileSync(
   path.join(outDir, 'CREDITS.txt'),
-  [cfg.credit, ...Object.values(models).map((m) => m.credit)].map((c) => fs.readFileSync(path.join(root, c), 'utf8').trim() + ' Changed: split into parts, simplified, re-oriented.\n').join(''),
+  [...new Set([cfg.credit, ...Object.values(models).map((m) => m.credit)])].map((c) => fs.readFileSync(path.join(root, c), 'utf8').trim() + ' Changed: split into parts, simplified, re-oriented.\n').join(''),
 );
 console.log(`library.glb ${(glb.byteLength / 1024).toFixed(0)} KB, ${totalTris} triangles`);
