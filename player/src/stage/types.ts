@@ -86,7 +86,7 @@ export interface Stage {
   /** the answers of a fact that have a place on this bike (for `spots`); empty: none, so no numbers */
   spotsFor?(facts: Record<string, unknown>, fact: string, answers: string[]): string[];
   /**
-   * The geometry the bike is drawn with. `asTyped` false: the known numbers cannot be one bike, and a typical one is drawn.
+   * The geometry the bike is drawn with. `asTyped` false: the known numbers cannot be one bike, and the closest one that can be drawn is.
    * `numbers`: every measure as drawn, by fact; those not known are estimates, to place a knob with, never to show as numbers.
    */
   drawnGeometry?(facts: Record<string, unknown>): { asTyped: boolean; numbers: Record<string, number> };

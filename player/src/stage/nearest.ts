@@ -16,33 +16,46 @@ export function nearest(from: number[], give: number[], conditions: (x: number[]
   let x = from.slice();
   /** the conditions that hold the point back; the equal ones always do */
   let active: number[] = Array.from({ length: all(x).n }, (_, i) => i);
-  for (let step = 0; step < 40; step++) {
+  for (let step = 0; step < 60; step++) {
     const { f, n } = all(x);
     if (f.some((v) => !Number.isFinite(v))) return null;
     if (f.every((v, i) => (i < n ? Math.abs(v) < CLOSE : v > -CLOSE))) return x;
-    f.forEach((v, i) => { if (i >= n && v < -CLOSE && !active.includes(i)) active.push(i); });
-    const slopes = new Map(active.map((i) => [i, new Array<number>(x.length).fill(0)]));
+    const slopes = f.map(() => new Array<number>(x.length).fill(0));
     give.forEach((g, j) => {
       if (!g) return;
       const up = all(x.map((v, k) => (k === j ? v + EPS : v))).f;
       const down = all(x.map((v, k) => (k === j ? v - EPS : v))).f;
-      for (const [i, s] of slopes) s[j] = (up[i] - down[i]) / (2 * EPS);
+      slopes.forEach((s, i) => { s[j] = (up[i] - down[i]) / (2 * EPS); });
     });
-    for (;;) {
-      const rows = active.map((i) => slopes.get(i)!);
+    /** a condition at another point, taken as a straight line from here */
+    const line = (i: number, y: number[]) => f[i] + slopes[i].reduce((sum, v, j) => sum + v * (y[j] - x[j]), 0);
+    let y = x;
+    for (let round = 0; round < 80; round++) {
+      const rows = active.map((i) => slopes[i]);
       const left = rows.map((a, i) => rows.map((b, k) => a.reduce((sum, v, j) => sum + v * give[j] ** 2 * b[j], 0) + (i === k ? 1e-9 : 0)));
-      const right = active.map((c, i) => rows[i].reduce((sum, v, j) => sum + v * (x[j] - from[j]), 0) - f[c]);
-      const pull = solve(left, right);
+      const pull = solve(left, active.map((i) => -line(i, from)));
       if (!pull) return null;
       // a limit that would have to pull instead of push does not hold the point back
-      let worst = -1;
-      pull.forEach((p, i) => { if (active[i] >= n && p < -1e-9 && (worst < 0 || p < pull[worst])) worst = i; });
-      if (worst < 0) {
-        x = from.map((v, j) => v + give[j] ** 2 * rows.reduce((sum, r, i) => sum + r[j] * pull[i], 0));
-        break;
+      let out = -1;
+      pull.forEach((p, i) => { if (active[i] >= n && p < -1e-9 && (out < 0 || p < pull[out])) out = i; });
+      if (out >= 0) {
+        active = active.filter((_, i) => i !== out);
+        continue;
       }
-      active = active.filter((_, i) => i !== worst);
+      y = from.map((v, j) => v + give[j] ** 2 * rows.reduce((sum, r, i) => sum + r[j] * pull[i], 0));
+      // every limit counts, not only those crossed already: without this a step can end far outside
+      let worst = -1;
+      let most = -CLOSE / 10;
+      for (let i = n; i < f.length; i++) {
+        const v = active.includes(i) ? 0 : line(i, y);
+        if (v < most) [worst, most] = [i, v];
+      }
+      if (worst < 0) break;
+      active.push(worst);
     }
+    // whole steps settle in a few rounds; where they go back and forth between two limits, shorter ones do
+    const part = step < 15 ? 1 : 0.5;
+    x = x.map((v, j) => v + part * (y[j] - v));
   }
   return null;
 }

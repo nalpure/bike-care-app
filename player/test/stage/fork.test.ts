@@ -118,7 +118,7 @@ describe('suspension fork on the bike', () => {
     const B = bikeSpec(tall);
     expect(B.asTyped).toBe(false);
     expect(M.fork.slideOut - B.forkSlide, 'the fork is not slid out').toBeLessThan(0.01);
-    expect((B.HT[1] - B.bby) * MM, 'the front is not nearly as tall').toBeGreaterThan(690);
+    expect((B.HT[1] - B.bby) * MM, 'the front is not nearly as tall').toBeGreaterThan(680);
   });
 
   it('meets the head tube and the front axle, and clears the tyre, at every length and wheel size', () => {

@@ -30,7 +30,7 @@ export type V3 = [number, number, number];
 export interface BikeSpec {
   kind: 'city' | 'road' | 'mountain';
   bar: 'drop' | 'riser' | 'flat';
-  /** every known geometry number is drawn as it is; false: they cannot be one bike, and the standard one of its kind is drawn */
+  /** every known geometry number is drawn as it is; false: they cannot be one bike, and the closest one that can be drawn is */
   asTyped: boolean;
   forkKind: 'susp' | 'rigid';
   /** suspension fork: how far its lower half is slid out from the library's rest (longer fork; negative: in), and where the library fork goes */
@@ -302,16 +302,18 @@ function mountainTable(travel: number): GeometryTable {
   };
 }
 
-/** The geometry numbers that are known; null when one is out of its range. */
-function knownNumbers(facts: Record<string, unknown>): Partial<GeometryTable> | null {
+/** The geometry numbers that are known, those out of their range at its end; `inRange` false: there was one, or one that is no number. */
+function knownNumbers(facts: Record<string, unknown>): { numbers: Partial<GeometryTable>; inRange: boolean } {
   const t: Record<string, number> = {};
+  let inRange = true;
   for (const [k, [lo, hi]] of Object.entries(GEOMETRY_RANGES)) {
     const v = facts[`geometry.${k}`];
     if (!known(v)) continue;
-    if (!(Number(v) >= lo && Number(v) <= hi)) return null;
-    t[k] = Number(v);
+    const x = Number(v);
+    if (!(x >= lo && x <= hi)) inRange = false;
+    if (Number.isFinite(x)) t[k] = Math.max(lo, Math.min(hi, x));
   }
-  return t;
+  return { numbers: t, inRange };
 }
 
 /** The effective (level) top tube of a table. */
@@ -387,6 +389,12 @@ const fits = (P: FramePoints) => room(P).every((r) => r >= 0);
 const PARTS = ['chainstay_mm', 'bb_drop_mm', 'reach_mm', 'head_tube_mm', 'head_angle_deg', 'seat_angle_deg', 'seat_tube_mm'] as const;
 /** How readily each gives way in an estimate, then the fork's length and offset: roughly how much real frames differ in it. Drawing data. */
 const GIVE = [12, 8, 20, 25, 1.5, 1, 30, 15, 4];
+/** The same for the numbers that follow from the parts, where they are known but have to give way. */
+const GIVE_FOLLOWING = { stack_mm: 25, wheelbase_mm: 25, top_tube_mm: 20 };
+/** A known number that has to give way does so this much less readily than one that is not known. */
+const KNOWN = 0.1;
+/** How far (mm) the effective top tube may be from what the table's other numbers make of it: tables round and measure differently. */
+const TOP_TUBE_OFF = 30;
 
 function toParts(t: GeometryTable): number[] {
   const [c, s] = [Math.cos(t.head_angle_deg * DEG), Math.sin(t.head_angle_deg * DEG)];
@@ -408,9 +416,10 @@ function fromParts(x: number[]): GeometryTable {
 
 /**
  * The table nearest to the standard one that has the known numbers as they are, stays in the ranges and fits together;
- * null when there is none. `susp`: with the library's suspension fork.
+ * null when there is none. `susp`: with the library's suspension fork. `loose`: the known numbers may give way too, each as
+ * little as it can: the closest bike when they cannot be one.
  */
-function estimate(numbers: Partial<GeometryTable>, top: number | undefined, standard: GeometryTable, rt: number, susp: boolean): GeometryTable | null {
+function estimate(numbers: Partial<GeometryTable>, top: number | undefined, standard: GeometryTable, rt: number, susp: boolean, loose = false): GeometryTable | null {
   const from = toParts(standard);
   const give = GIVE.slice();
   // the suspension fork is a part with one offset: an estimate leaves it (nearly) alone
@@ -419,26 +428,34 @@ function estimate(numbers: Partial<GeometryTable>, top: number | undefined, stan
     const v = numbers[k];
     if (v === undefined) return;
     from[i] = v;
-    give[i] = 0;
+    give[i] = loose ? give[i] * KNOWN : 0;
   });
   // the top tube follows when the numbers it is made of are all known; bikeSpec then checks it as in a complete table
   const topFree = top !== undefined && [numbers.reach_mm, numbers.stack_mm, numbers.seat_angle_deg].includes(undefined);
-  const free = Object.keys(GEOMETRY_RANGES).filter((k) => numbers[k as keyof GeometryTable] === undefined) as Array<keyof GeometryTable>;
+  const free = (Object.keys(GEOMETRY_RANGES) as Array<keyof GeometryTable>).filter((k) => loose || numbers[k] === undefined);
+  // what follows from the parts and is known: a condition; loose: one with a number of its own for how far it is missed
+  const follows: Array<[(t: GeometryTable) => number, number, number]> = [];
+  if (numbers.stack_mm !== undefined) follows.push([(t) => t.stack_mm, numbers.stack_mm, GIVE_FOLLOWING.stack_mm]);
+  if (numbers.wheelbase_mm !== undefined) follows.push([(t) => t.wheelbase_mm, numbers.wheelbase_mm, GIVE_FOLLOWING.wheelbase_mm]);
+  if (topFree) follows.push([topTube, top!, GIVE_FOLLOWING.top_tube_mm]);
+  const missed = from.length;
+  if (loose) for (const [, , g] of follows) {
+    from.push(0);
+    give.push(g * KNOWN);
+  }
   const x = nearest(from, give, (p) => {
     const t = fromParts(p);
-    const equal: number[] = [];
-    if (numbers.stack_mm !== undefined) equal.push(t.stack_mm - numbers.stack_mm);
-    if (numbers.wheelbase_mm !== undefined) equal.push(t.wheelbase_mm - numbers.wheelbase_mm);
-    if (topFree) equal.push(topTube(t) - top);
+    const equal = follows.map(([of, v], i) => of(t) - v - (loose ? p[missed + i] : 0));
     // half a mm to spare: the result is checked again, with rounding
     const P = framePoints(t, rt);
     const fork = susp ? hang(P) : null;
     const atLeast = [...room(P), ...(fork ? [...room(fork.P), ...slideRoom(fork.slide)] : [])].map((r) => r * 500 - 0.5);
     for (const k of free) atLeast.push(t[k] - GEOMETRY_RANGES[k][0], GEOMETRY_RANGES[k][1] - t[k]);
     if (top === undefined) atLeast.push(topTube(t) - TOP_TUBE_RANGE[0], TOP_TUBE_RANGE[1] - topTube(t));
+    else if (loose && !topFree) atLeast.push(TOP_TUBE_OFF - 0.5 - (topTube(t) - top), TOP_TUBE_OFF - 0.5 + (topTube(t) - top));
     return { equal, atLeast };
   });
-  return x && { ...fromParts(x), ...numbers };
+  return x && { ...fromParts(x), ...(loose ? {} : numbers) };
 }
 
 /**
@@ -478,10 +495,10 @@ function estimate(numbers: Partial<GeometryTable>, top: number | undefined, stan
  *   carries the library's real trigger shifter; single speed bikes have none.
  * - geometry.*: every known number is drawn as it is, and the rest is estimated: the kind's STANDARD table, changed as little
  *   as the known numbers ask for (`estimate`). Numbers that cannot be one bike (`fits`, the ranges, the effective top tube)
- *   give the STANDARD table alone. The wheel size always counts: it changes the wheels and the ground, not the frame.
+ *   give way as little as they can: the closest bike that can be drawn. The wheel size always counts: it changes the wheels and the ground, not the frame.
  *   Nothing of an estimate is stored or shown as a number: the same facts always give the same bike.
  * - The suspension fork's length: frame.fork_travel_mm shapes the standard mountain bike (mountainTable), else the fork is
- *   as long as its model; known geometry numbers may slide it from there (numbers it cannot reach are not used).
+ *   as long as its model; known geometry numbers may slide it from there (and give way where it cannot reach).
  */
 export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const cat = facts['bike.category'];
@@ -519,20 +536,21 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const susp = mtb && facts['frame.suspension'] !== 'rigid';
   const travel = Number(facts['frame.fork_travel_mm']);
   const standard = susp && travel >= 60 && travel <= 220 ? mountainTable(travel) : STANDARD[kind];
-  const numbers = knownNumbers(facts);
+  const { numbers, inRange } = knownNumbers(facts);
   const top = known(facts['geometry.top_tube_mm']) ? Number(facts['geometry.top_tube_mm']) : undefined;
-  const count = numbers ? Object.keys(numbers).length : 0;
-  const own = !numbers ? null
+  const count = Object.keys(numbers).length;
+  const own = !inRange ? null
     : count === Object.keys(GEOMETRY_RANGES).length ? numbers as GeometryTable
       : count || top !== undefined ? estimate(numbers, top, standard, rt, susp) : standard;
   const ownPoints = own && framePoints(own, rt);
   // the effective top tube follows from the others; one that is far off says the table mixes two bikes
-  const topFits = own && (top === undefined || Math.abs(topTube(own) - top) < 30);
+  const topFits = own && (top === undefined || Math.abs(topTube(own) - top) < TOP_TUBE_OFF);
   const ownFork = susp && ownPoints ? suspend(ownPoints) : null;
   const usable = ownPoints && topFits && fits(ownPoints) && (!susp || (ownFork && fits(ownFork.P)));
-  const ha = (usable ? own : standard).head_angle_deg * DEG;
-  const base = usable ? ownPoints : framePoints(standard, rt);
-  const fork = susp ? (usable ? ownFork : suspend(base)) : null;
+  const drawn = usable ? own : estimate(numbers, top, standard, rt, susp, true) ?? standard;
+  const ha = drawn.head_angle_deg * DEG;
+  const base = framePoints(drawn, rt);
+  const fork = susp ? suspend(base) : null;
   const P = fork?.P ?? base;
   const { bby, ST, HT } = P;
   // Seat post continues the seat tube: the library collar sits on its top, the post comes out as far as the library's
