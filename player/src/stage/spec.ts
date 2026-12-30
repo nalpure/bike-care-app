@@ -30,7 +30,7 @@ export type V3 = [number, number, number];
 export interface BikeSpec {
   kind: 'city' | 'road' | 'mountain';
   bar: 'drop' | 'riser' | 'flat';
-  /** every known geometry number is drawn as it is; false: they cannot be one bike, and the closest one that can be drawn is */
+  /** every known geometry number is drawn as it is, or so nearly that nobody sees it (`NEARLY`); false: they cannot be one bike, and the closest one that can be drawn is */
   asTyped: boolean;
   forkKind: 'susp' | 'rigid';
   /** suspension fork: how far its lower half is slid out from the library's rest (longer fork; negative: in), and where the library fork goes */
@@ -395,6 +395,11 @@ const GIVE_FOLLOWING = { stack_mm: 25, wheelbase_mm: 25, top_tube_mm: 20 };
 const KNOWN = 0.1;
 /** How far (mm) the effective top tube may be from what the table's other numbers make of it: tables round and measure differently. */
 const TOP_TUBE_OFF = 30;
+/**
+ * How far a known number may be drawn from what it says and still count as drawn (mm, and degrees for an angle). Published
+ * tables are rounded, and real forks and tyres differ from the drawn ones: they ask for up to 5 mm. A few pixels on a phone.
+ */
+const NEARLY = { mm: 10, deg: 1 };
 
 function toParts(t: GeometryTable): number[] {
   const [c, s] = [Math.cos(t.head_angle_deg * DEG), Math.sin(t.head_angle_deg * DEG)];
@@ -552,6 +557,9 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const base = framePoints(drawn, rt);
   const fork = susp ? suspend(base) : null;
   const P = fork?.P ?? base;
+  const got: GeometryTable = { ...drawn, wheelbase_mm: (P.FX - P.rx) * 500 };
+  const nearly = inRange && (Object.keys(numbers) as Array<keyof GeometryTable>).every((k) => Math.abs(got[k] - numbers[k]!) <= (k.endsWith('_deg') ? NEARLY.deg : NEARLY.mm))
+    && (top === undefined || Math.abs(topTube(got) - top) < TOP_TUBE_OFF);
   const { bby, ST, HT } = P;
   // Seat post continues the seat tube: the library collar sits on its top, the post comes out as far as the library's
   // (122 mm from the collar to the saddle's clamp; 20 mm more on a road bike) and the saddle's clamp (the library saddle,
@@ -576,7 +584,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const chainW = chainMm / 500;
   return {
     kind, bar, gears, colour,
-    asTyped: !!usable,
+    asTyped: !!usable || nearly,
     forkKind: fork ? 'susp' : 'rigid',
     forkSlide: fork?.slide ?? 0,
     forkXf: steerXf(M.fork.seat, P.HB, ha),

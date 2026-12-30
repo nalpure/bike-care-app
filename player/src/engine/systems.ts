@@ -131,6 +131,6 @@ export function answerParts(text: string): [string, string] {
 
 /** What Geometry says under a picture that is not all the user's own frame; `missing`: how many measures are not known. */
 export function geometryNote(drawnAsTyped: boolean, missing: number): string {
-  if (!drawnAsTyped) return 'No bike can be drawn with exactly these numbers. The picture shows the closest one.';
+  if (!drawnAsTyped) return 'No bike can be drawn with these numbers. The picture shows the closest one.';
   return missing ? `The picture estimates the measure${missing > 1 ? 's' : ''} you have not added.` : '';
 }
