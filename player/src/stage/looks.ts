@@ -1,7 +1,8 @@
 // What the bike page shows of each system: which parts stay, from where the camera looks, which system a tapped part
 // belongs to, and where the numbered dots of a question sit. Drawing data; pure but for the points read off the model.
 
-import { BARREL_FACT } from './barrel.js';
+import { Vector3 } from 'three';
+import { BARREL_FACT, frontPlace } from './barrel.js';
 import type { BikeModel } from './bike.js';
 import type { BikeSpec, V3 } from './spec.js';
 
@@ -20,27 +21,103 @@ export interface Look {
   sways: boolean;
 }
 
+interface SystemLook {
+  lead: string[];
+  /** more parts of the system: they stay too, but the camera does not frame them; a number dims them */
+  also?: Record<string, number>;
+  yaw: number;
+  pitch: number;
+  margin: number;
+}
+
+const FOV = 26;
+/** How much is left of the parts a look is not about. */
+const REST = 0.1;
+
+/** The systems of the bundle (content/facts.yaml, `systems`) by id; one without an entry shows the whole bike. */
+const SYSTEMS: Record<string, SystemLook> = {
+  frame: { lead: ['frame', 'frame_dropout', 'fork'], yaw: -16, pitch: 6, margin: 1.12 },
+  cockpit: { lead: ['handlebar', 'brake_lever', 'shifter_rear'], also: { saddle: 1, seat_post: 1 }, yaw: 42, pitch: 22, margin: 1.12 },
+  gears: {
+    lead: ['chainring', 'crank', 'chain', 'cassette', 'smallest_sprocket', 'largest_sprocket', 'rear_derailleur', 'upper_pulley',
+      'derailleur_hanger', 'h_screw', 'l_screw', 'b_screw', 'cable_bolt', 'rear_barrel'],
+    also: { shift_cable: 1, shifter_rear: 1, front_barrel: 1 }, yaw: -28, pitch: 8, margin: 1.08,
+  },
+  brakes: { lead: ['brake_lever'], also: { handlebar: 0.35 }, yaw: 62, pitch: 16, margin: 1.7 },
+  wheels: { lead: ['rear_wheel', 'front_wheel', 'rear_hub'], yaw: 34, pitch: 8, margin: 1.06 },
+  esystem: { lead: ['motor'], yaw: -20, pitch: 8, margin: 1.5 },
+};
+
+/** Which system a tap opens, where the looks alone do not say: a part in two looks, and parts no look frames. */
+const TAP: Record<string, string> = {
+  brake_lever: 'brakes', shifter_rear: 'gears', front_barrel: 'gears', shift_cable: 'gears',
+  saddle: 'cockpit', seat_post: 'cockpit', kickstand: 'frame',
+};
+
+/** The parts to look at while a question's numbered dots are shown. */
+const ASKED = ['shift_cable', 'rear_barrel', 'front_barrel', 'rear_derailleur', 'upper_pulley', 'brake_lever', 'shifter_rear'];
+
 /** `look`: a system's id, 'geometry' or null (the whole bike); `asking`: numbered dots are shown. */
-export function lookOf(_look: string | null, _asking: boolean, _B: BikeSpec): Look {
-  return { lead: null, opacity: () => 1, yaw: 0, pitch: 0, margin: 1, fov: 26, sways: false };
+export function lookOf(look: string | null, asking: boolean, B: BikeSpec): Look {
+  const noStand = (f: (part: string) => number) => (part: string) => (part === 'stand_clamp' ? 0 : f(part));
+  const whole = { lead: null, yaw: -10, pitch: 5, margin: 1.05, fov: FOV, sways: false };
+  if (asking) return { ...whole, opacity: noStand((p) => (ASKED.includes(p) ? 1 : 0.28)) };
+  if (look === 'geometry') {
+    const frame = ['frame', 'frame_dropout', 'fork'];
+    return { ...whole, yaw: 0, pitch: 0, margin: 1.1, fov: 7, opacity: noStand((p) => (frame.includes(p) ? 0.6 : 0.2)) };
+  }
+  const s = look !== null && Object.hasOwn(SYSTEMS, look) ? SYSTEMS[look] : undefined;
+  if (!s || (look === 'esystem' && !B.motor)) return { ...whole, sways: true, opacity: noStand(() => 1) };
+  // the right brake lever of a drop bar is one piece with the shifter
+  const lead = look === 'brakes' && B.bar === 'drop' ? [...s.lead, 'shifter_rear'] : s.lead;
+  return {
+    lead, yaw: s.yaw, pitch: s.pitch, margin: s.margin, fov: FOV, sways: false,
+    opacity: noStand((p) => (lead.includes(p) ? 1 : s.also?.[p] ?? REST)),
+  };
 }
 
 /** The system a part belongs to: what a tap on it opens. */
-export function systemOf(_part: string): string | undefined {
-  return undefined;
+export function systemOf(part: string): string | undefined {
+  return TAP[part] ?? Object.keys(SYSTEMS).find((id) => SYSTEMS[id].lead.includes(part));
 }
 
-/** The answers of a fact that have a place on this bike. */
-export function spotsFor(_B: BikeSpec, fact: string, answers: string[]): string[] {
-  return fact === BARREL_FACT ? [] : answers;
+const PLACES = ['derailleur', 'shifter', 'inline'];
+
+/**
+ * The answers of a fact that have a place on this bike. Only the barrel adjuster has places; a bike without a rear
+ * derailleur has no barrel (barrel.ts).
+ */
+export function spotsFor(B: BikeSpec, fact: string, answers: string[]): string[] {
+  if (fact !== BARREL_FACT || B.gears !== 'derailleur') return [];
+  return answers.filter((a) => PLACES.includes(a));
 }
 
-/** Where an answer's place is on the bike (bike space). */
-export function spotPoint(_m: BikeModel, _answer: string): V3 {
-  return [0, 0, 0];
+/**
+ * Where an answer's place is on the bike (bike space): on the barrel drawn there (barrel.ts). The front one is at the
+ * shifter of a flat bar and in the cable of a drop bar; the other of these two places has no barrel in the drawing, so
+ * its dot sits on the shifter itself, or halfway along the cable.
+ */
+export function spotPoint(m: BikeModel, answer: string): V3 {
+  const barrel = (part: string) => m.bike.worldToLocal(m.anchors.get(part)!.getWorldPosition(new Vector3())).toArray() as V3;
+  if (answer === 'derailleur') return barrel('rear_barrel');
+  if (answer === frontPlace(m.spec.bar)) return barrel('front_barrel');
+  return answer === 'shifter' ? m.spec.S : m.cableRoute[Math.floor(m.cableRoute.length * 0.45)];
 }
 
 /** Points of the picture (px) moved apart, each pair along the line between them, until none is closer than `gap`. */
-export function apart(points: Array<[number, number]>, _gap: number): Array<[number, number]> {
-  return points;
+export function apart(points: Array<[number, number]>, gap: number): Array<[number, number]> {
+  const out = points.map(([x, y]) => [x, y] as [number, number]);
+  // moving one pair may bring another one together: a few rounds settle three dots
+  for (let round = 0; round < 8; round++) {
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+      const [p, q] = [out[i], out[j]];
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d >= gap) continue;
+      const [ux, uy] = d > 0.01 ? [(q[0] - p[0]) / d, (q[1] - p[1]) / d] : [1, 0];
+      const push = (gap - d) / 2;
+      out[i] = [p[0] - ux * push, p[1] - uy * push];
+      out[j] = [q[0] + ux * push, q[1] + uy * push];
+    }
+  }
+  return out;
 }
