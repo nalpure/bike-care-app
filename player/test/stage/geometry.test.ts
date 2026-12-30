@@ -24,7 +24,7 @@ describe('bike builder: geometry and clearance', () => {
   it('draws a complete geometry table exactly as it says', () => {
     for (const [name, category, t] of TABLES) {
       const B = bikeSpec({ 'bike.category': category, ...facts(t) });
-      expect(B.asTyped, `${name}: says it draws the numbers`).toBe(true);
+      expect(B.fit, `${name}: says it draws the numbers`).toBe('typed');
       const drawn = tableDrawn(B);
       // a suspension fork keeps its own offset, so the front wheel may stand a little off the table's wheelbase
       const off = category === 'mtb' ? { wheelbase_mm: 15 } : ({} as Record<string, number>);
@@ -85,7 +85,7 @@ describe('bike builder: geometry and clearance', () => {
   it('draws the closest bike it can when a number is out of range or they do not fit together', () => {
     const [, category, t] = TABLES[0];
     const standard = bikeSpec({ 'bike.category': category });
-    expect(standard.asTyped, 'a bike without numbers has none that are not drawn').toBe(true);
+    expect(standard.fit, 'a bike without numbers has none that are not drawn').toBe('typed');
     const odd: Array<[string, Record<string, unknown>]> = [
       ['a chainstay too short for the wheel, and nothing else', { 'geometry.chainstay_mm': 390, 'geometry.seat_angle_deg': 68, 'geometry.bb_drop_mm': 80 }],
       ['stack out of range', facts({ ...t, stack_mm: 2000 })],
@@ -96,7 +96,7 @@ describe('bike builder: geometry and clearance', () => {
       ['top tube of another bike', { ...facts(t), 'geometry.top_tube_mm': 640 }],
     ];
     for (const [why, f] of odd) {
-      expect(bikeSpec({ 'bike.category': category, ...f }), why).toMatchObject({ asTyped: false });
+      expect(bikeSpec({ 'bike.category': category, ...f }), why).not.toMatchObject({ fit: 'typed' });
       expect(tableDrawn(bikeSpec({ 'bike.category': category, ...f })), `${why}: the standard bike`).not.toEqual(tableDrawn(standard));
     }
   });
@@ -104,11 +104,34 @@ describe('bike builder: geometry and clearance', () => {
   it('takes published tables as they are printed, with their rounding and forks the app does not have', () => {
     for (const [name, category, t] of PUBLISHED) {
       const B = bikeSpec({ 'bike.category': category, ...facts(t) });
-      expect(B.asTyped, `${name}: says no bike can be drawn with these numbers`).toBe(true);
+      expect(B.fit, `${name}: says no bike can be drawn with these numbers`).toBe('typed');
       const { top_tube_mm, ...table } = t;
       const drawn = tableDrawn(B);
       for (const [k, v] of Object.entries(table)) expect(Math.abs(drawn[k] - v), `${name}: ${k} is ${v}, drawn ${drawn[k]}`).toBeLessThan(k.endsWith('_deg') ? 1 : 10);
     }
+  });
+
+  it('never calls a published table a contradiction, also with every number a little off, some left out or another wheel', () => {
+    let seed = 3;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (const [name, category, t] of PUBLISHED) for (let i = 0; i < 40; i++) {
+      const off = Object.fromEntries(Object.entries(t).filter(() => i % 2 || rnd() < 0.7).map(([k, v]) => [k, v + (rnd() - 0.5) * (k.endsWith('_deg') ? 1 : 6)]));
+      const f = { 'bike.category': category, 'bike.ebike': i % 3 === 0, ...(i % 4 ? { 'geometry.wheel_bsd_mm': i % 4 === 1 ? 584 : 622 } : {}), ...facts(off) };
+      expect(bikeSpec(f).fit, `${name}: ${JSON.stringify(f)}`).not.toBe('contradiction');
+    }
+  });
+
+  it('tells numbers that contradict each other from a bike it only cannot draw', () => {
+    // short chainstay and reach, a steep head angle, and a long wheelbase: no fork reaches that far forward
+    const short = { stack_mm: 565, head_tube_mm: 150, seat_angle_deg: 73.5, seat_tube_mm: 520, bb_drop_mm: 70, chainstay_mm: 410, reach_mm: 380, head_angle_deg: 74 };
+    const fit = (category: string, t: Record<string, number>) => bikeSpec({ 'bike.category': category, ...facts(t) }).fit;
+    expect(fit('road_gravel', { ...short, wheelbase_mm: 990 })).toBe('typed');
+    expect(fit('road_gravel', { ...short, wheelbase_mm: 1100 })).toBe('contradiction');
+    expect(fit('road_gravel', { chainstay_mm: 410, reach_mm: 380, head_angle_deg: 74, wheelbase_mm: 1150 }), 'four numbers are enough').toBe('contradiction');
+    const [, category, t] = TABLES[0];
+    expect(fit(category, { ...t, top_tube_mm: 640 }), 'the top tube of another bike').toBe('contradiction');
+    // a real bike could have a narrower tyre
+    expect(fit('mtb', { chainstay_mm: 400, seat_angle_deg: 70, bb_drop_mm: 40 }), 'only the drawn tyre is too wide').toBe('closest');
   });
 
   it('a chainstay too short for the wheel is drawn as short as the wheel allows', () => {
@@ -170,7 +193,7 @@ describe('bike builder: geometry and clearance', () => {
       tried++;
       const f = { 'bike.ebike': i % 2 === 0, 'drive.rear_speeds': 12, ...g };
       const B = bikeSpec(f);
-      if (B.asTyped) own++;
+      if (B.fit === 'typed') own++;
       expectTyresClear(B, JSON.stringify(f));
       const m = new BikeModel(B, mat);
       for (const gear of [0, B.n - 1]) {
