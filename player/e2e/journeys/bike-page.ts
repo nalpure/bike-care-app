@@ -269,7 +269,7 @@ const geometry = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   await comes(2, 'the arrow key');
   expect(await until(() => document.querySelector('.mlabel')?.textContent.includes(document.querySelectorAll('.pg .num')[2].textContent!)), 'the bike does not wear the number of the open measure');
 
-  // Typing: impossible numbers say why, Escape keeps the old one.
+  // Typing: any number is kept, one no bike has with a warning; Escape keeps the old one.
   await click(page, 'dot-geometry.reach_mm');
   await comes(0, 'a dot');
   const open = () => click(page, 'value-geometry.reach_mm');
@@ -277,14 +277,20 @@ const geometry = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   const old = await text('value-geometry.reach_mm');
   await open();
   await type.fill('5');
-  await page.keyboard.press('Enter');
-  expect(!!(await page.locator('[data-test="measure-geometry.reach_mm"] [role="alert"]').textContent()), 'an impossible reach does not say why');
   await page.keyboard.press('Escape');
   expect(await text('value-geometry.reach_mm') === old, 'Escape does not keep the old number');
+  await open();
+  await type.fill('5');
+  await page.keyboard.press('Enter');
+  expect(await text('value-geometry.reach_mm') === '5 mm' && (await stored('s1')).facts['geometry.reach_mm'] === 5, 'a reach no bike has is not kept');
+  expect(/^Reach is outside what bikes have.*closest bike\.$/.test(await text('geometry-note')), `a reach of 5 mm says "${await text('geometry-note')}"`);
+  await settled(page);
+  await shot('06-outside');
   await open();
   await type.fill('386');
   await page.keyboard.press('Enter');
   expect(await text('value-geometry.reach_mm') === '386 mm' && (await stored('s1')).facts['geometry.reach_mm'] === 386, 'a typed reach is not kept');
+  expect(await text('geometry-note') === '', 'the warning stays after the number is put right');
   expect(await at() === 0, 'typing turned the page');
 
   // Sliding: the knob follows the finger, the number and the bike with it; it is kept when the finger lifts.

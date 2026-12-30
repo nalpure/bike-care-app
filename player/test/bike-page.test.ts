@@ -148,6 +148,12 @@ describe('what Geometry says about its picture', () => {
     expect(geometryNote('typed', 3)).toBe('The picture estimates the measures you have not added.');
     expect(geometryNote('typed', 1)).toBe('The picture estimates the measure you have not added.');
   });
+  it('names the numbers no bike has, also without a picture', () => {
+    expect(geometryNote('contradiction', 3, ['Reach'])).toBe('Reach is outside what bikes have. Check it for a typo. The picture shows the closest bike.');
+    expect(geometryNote('contradiction', 0, ['Reach', 'Stack', 'Wheelbase'])).toBe('Reach, Stack and Wheelbase are outside what bikes have. Check them for a typo. The picture shows the closest bike.');
+    expect(geometryNote(undefined, 3, ['Reach'])).toBe('Reach is outside what bikes have. Check it for a typo.');
+    expect(geometryNote(undefined, 3)).toBe('');
+  });
 });
 
 describe('where a value came from', () => {

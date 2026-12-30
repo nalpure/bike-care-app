@@ -20,7 +20,7 @@ describe('Content', () => {
       expect(f.min, f.key).toBeLessThan(f.max);
       for (const part of ['feel', 'text', 'low', 'high']) for (const lang of ['en', 'de']) expect(f.measure[part][lang], `${f.key} ${part} ${lang}`).toBeTruthy();
     }
-    expect(content.t(measures[0].measure.feel)).toBe('How far you lean forward');
+    expect(content.t(measures[0].measure.feel)).toBe('How far the frame reaches forward');
   });
 
   // The repair menu groups symptoms and tutorials by their area, in the order areas first appear.
