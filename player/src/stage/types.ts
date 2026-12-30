@@ -57,6 +57,8 @@ export interface Stage {
   /** The whole bike turning slowly inside host (the garage's bike page). Only the 3D stage has it. */
   preview?(facts: Record<string, unknown>, host: HTMLElement, opts?: { name?: string }): void;
   endPreview?(): void;
+  /** Whether these facts hold a complete geometry table that the bike is drawn from (else it has the standard shape of its kind). */
+  ownGeometry?(facts: Record<string, unknown>): boolean;
   /** A still picture (PNG data URL) of a bike for lists; null when it cannot be drawn. */
   snapshot?(facts: Record<string, unknown>, width?: number, height?: number, name?: string): string | null;
 }

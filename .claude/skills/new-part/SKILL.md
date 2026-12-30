@@ -7,7 +7,7 @@ description: Add a real part (or a second variant of a slot) to the 3D parts lib
 
 Read `player/src/stage/library.md` (library space, API, library vs generated) and `tools/assets/CLAUDE.md` (commands, rules) first. Find nodes with `tools/assets/explore/`; do not read glTF files.
 
-1. **Find the source nodes** by their original glTF names. For the hardtail, cut the part out first (`tools/assets/CLAUDE.md`, The hardtail). A model not yet under `models:` in `library.yaml` needs its credit and the owner's okay on its usage rights first; its parts are fitted beside the touring grips, so a part that does not sit on the bar needs a new kind of fit: ask the owner.
+1. **Find the source nodes** by their original glTF names. For the hardtail, cut the part out first (`tools/assets/CLAUDE.md`, The hardtail). A model not yet under `models:` in `library.yaml` needs its credit and the owner's okay on its usage rights first; its parts are fitted beside the touring grips, or, the fork, onto the steering axis; a part that sits anywhere else needs a new kind of fit: ask the owner.
 2. **`tools/assets/library/library.yaml`:** add the part (`nodes`, `drop` materials, `front` if it is steered in the source, triangle share; for a further model under its `models:` entry with `side`) and its name to `LIB_NAMES` in `player/src/stage/library.ts`.
 3. **`npm run parts`**, then **`npm run parts:check`**: overlap at least 0.97 and a box within 0.5 mm of the source from 6 directions, library within budget. Fix the yaml until it passes; do not loosen the check.
 4. **Mounting point**, if the part attaches to something: add it to `tools/assets/measure/mounts.ts`, run `npm run parts:mounts`.

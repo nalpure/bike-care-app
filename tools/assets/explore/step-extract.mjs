@@ -32,8 +32,15 @@
 //     --deflection 0.01 --angular 1.0 --out scratch/hardtail/cockpit
 //   node tools/assets/explore/visible.mjs scratch/hardtail/cockpit.glb --out assets-src/hardtail-by-fehe/source/cockpit.glb
 //
+// The fork (assets-src/hardtail-by-fehe/source/fork.glb, about a minute) names its visible parts, so it needs no visible.mjs;
+// the steerer is there only to measure the steering axis:
+//
+//   node tools/assets/explore/step-extract.mjs --in "assets-src/hardtail-by-fehe/fv1 - HARDTAIL by FEHE.STEP" \
+//     --match "^fv1_fs_(body|crown|crownwasher|bottomtube|steerer tube|dust seal|110x15|tension adjuster part2)$" \
+//     --deflection 0.01 --angular 0.3 --out assets-src/hardtail-by-fehe/source/fork   (then delete the fork.<n>.step files)
+//
 // Part names: grep -o "PRODUCT ( '[^']*'" "<the .STEP>" | sort -u. They start with fv1_ and a prefix per assembly:
-// ts_ is the trigger shifter, hb_ the handlebar with its brake levers and grips (both checked in a render); the others are
+// ts_ is the trigger shifter, hb_ the handlebar with its brake levers and grips, fs_ the fork (checked in a render); the others are
 // guesses from the names (rd_ rear derailleur, bc_ brake caliper, bd_ brake disc, ch_ chain, cs_ crankset, rh_ rear hub).
 // Assemblies: grep the same list for "assembly". Screws are named after one assembly but sit anywhere (ts_m5HEXscrewHB17
 // holds the stem). Look at a result: write it under scratch/ and use shot.mjs with view.html?file=scratch/<path>.glb.

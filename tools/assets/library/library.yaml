@@ -11,7 +11,14 @@
 #   drop:     material names of primitives to leave out
 #   front:    true = steered in the source, turned straight before it is stored
 #   ratio:    share of triangles kept (1 = only weld)
-# models.<model>: a further source model (source, credit as above), whose parts are moved onto the touring bike's bar:
+# models.<model>: a further source model (source, credit as above), whose parts are moved onto the touring bike, either
+#   beside its grips (fit.grip) or onto its steering axis (fit.steerer, seat, axle: a fork):
+#   fit.steerer: node of the round steerer tube, whose axis is laid on the touring steering axis (its angle too);
+#   fit.seat:  node whose top along that axis (where the head tube's bottom sits) lands on the first steering cup's centre
+#              (mounts.ts, stem.axisP); fit.axle: node of the front axle, which comes out in front of the steering axis.
+#              All parts move as one piece, the model's middle plane onto z = 0. No `side`.
+#   parts.<name>.round: (a fork's lower legs) points within `tol` of the legs' round surface go exactly onto it, which removes
+#              lettering in shallow relief; radius `r`, axes `f` in front of the steering axis at `z` and -`z` (mm).
 #   fit.grip:  nodes of that model's grip (each holds one mesh per instance, left and right). Each part is moved so that
 #              the grip nearest it lies on the touring grip on the part's `side`: the axes on one line, the inner ends on
 #              one point, up kept up as far as the axes allow. So a lever keeps its distance from the grip and its angle.
@@ -82,3 +89,16 @@ models:
       brake_lever_drive: { nodes: ['fv1_hb_R brake lever assembly'], side: drive, ratio: 0.05, error: 0.01 }
       brake_lever_nondrive: { nodes: ['fv1_hb_L brake assembly'], side: nondrive, ratio: 0.05, error: 0.01 }
       shifter_trigger: { nodes: ['fv1_ts assembly'], side: drive, ratio: 0.04, error: 0.01 }
+  hardtail_fork:
+    # the fork's visible parts, cut from the same STEP (call in step-extract's header); its steerer is there only for the axis
+    source: assets-src/hardtail-by-fehe/source/fork.glb
+    credit: assets-src/hardtail-by-fehe/credit.txt
+    fit:
+      steerer: fv1_fs_steerer tube
+      seat: fv1_fs_crownwasher
+      axle: fv1_fs_110x15
+    parts:
+      fork_upper: { nodes: ['fv1_fs_crown', 'fv1_fs_crownwasher', 'fv1_fs_bottomtube', 'fv1_fs_tension adjuster part2'], ratio: 0.019, error: 0.01 }
+      # the source has FEHE lettering on both legs, raised from 20.50 to 20.55 mm: `round` removes it
+      fork_lower: { nodes: ['fv1_fs_body', 'fv1_fs_dust seal'], round: { f: 22, z: 72.5, r: 20.5, tol: 0.07 }, ratio: 0.045, error: 0.01 }
+      fork_axle: { nodes: ['fv1_fs_110x15'], ratio: 0.06, error: 0.01 }

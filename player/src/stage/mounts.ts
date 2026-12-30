@@ -13,6 +13,9 @@
 //   bar: half width 391.9 mm; grips z 245.3..411.8, axis 431.0,634.2 -> 451.8,648.3; bar ring at z 60 414.0,606.0, 160 423.1,625.4; highest grip point (449.3,666.2,405.4)
 //   levers: bore middle -25.2 mm (drive), -9.9 mm (non-drive) along the grip's axis from its inner end, off the axis 0.39, 1.51 mm
 //   shifter: knob on the cable exit from (435.5,593.1,175.5) to (435.4,596.7,199.1), 23.9 mm long, radius 6.59 mm
+//   fork: crown seat on the steering axis at (428.0, 391.4), its top 29.1 mm in radius; axle 510.2 mm below along the axis, 49.4 mm in front, z -81.7,78.5, radius 9.5
+//   fork: stanchions 22.0 mm in front of the axis at z +-72.5, radius 15.99, visible 100.0 mm, 166.1 mm inside; lower half meets the crown after 100.0 mm; slides out 86.1, in 95.0
+//   fork: brake tabs' faces at t -429.2,-503.4, 6.5 mm behind the axis, z -57.0,-57.0, 74.2 mm apart, 10.5,10.5 mm long
 
 export type M2 = [number, number];
 export type M3 = [number, number, number];
@@ -61,6 +64,31 @@ export const MOUNTS = {
     topT: 0.47443,
     footR: 0.047,
     clamp: [0.82809, 1.21171] as M2,
+  },
+  /**
+   * The suspension fork (fork_upper, fork_lower, fork_axle), at rest as its source draws it. It sits on the steering axis
+   * above (stem.axisP, stem.axisD): the crown's seat, where the head tube's bottom sits, is axisP. fork_lower and
+   * fork_axle slide along axisD, the upper part stays.
+   */
+  fork: {
+    seat: [0.85593, 0.78288] as M2,
+    /** radius of the crown's top, under the head tube */
+    seatR: 0.0582,
+    /** the axle's middle (x, y; it runs along z), its ends in z, its radius */
+    axle: [1.28155, -0.14975] as M2,
+    axleZ: [-0.1634, 0.157] as M2,
+    axleR: 0.01897,
+    /** seat to axle along the axis, and how far the axle lies in front of the axis */
+    length: 1.02038,
+    offset: 0.0988,
+    /** the stanchions: axes parallel to the steering axis, f in front of it at z and -z; the length seen at rest */
+    stanchion: { f: 0.044, z: 0.145, r: 0.03198, visible: 0.2 },
+    /** how far the lower half may slide from rest: out (longer fork; 2.5 tube diameters stay inside), in (5 mm short of the crown) */
+    slideOut: 0.17219,
+    slideIn: 0.19,
+    /** the two flat faces a caliper is bolted to, upper and lower, on the non-drive leg (move with the lower half): centres, and the way they face (backwards) */
+    brakeTabs: [[1.1231, -0.03297, -0.1141], [1.17142, -0.17329, -0.1141]] as [M3, M3],
+    brakeNormal: [-0.94552, -0.32557, 0] as M3,
   },
   bar: {
     halfW: 0.78386,

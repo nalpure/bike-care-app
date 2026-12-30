@@ -216,7 +216,8 @@ function geometry(app: App, b: Bike, known: Known): HTMLElement {
   const keys = [...app.c.ix.facts.keys()].filter((k) => k.startsWith('geometry.') && !inSystem.has(k));
   const drawing = h('div.sc', renderSchematic(known.values, ui.sel, (k) => label(app, k)));
   return h('div.geo',
-    h('div.geoview', drawing, h('p.s', 'Tap a row to see what it measures. Values not known yet are drawn as typical ones.')),
+    h('div.geoview', drawing, h('p.s', 'Tap a row to see what it measures. Values not known yet are drawn as typical ones.'),
+      app.stage.ownGeometry?.(known.values) ? h('p.s', { 'data-test': 'geometry-used' }, 'The 3D bike is drawn from these measurements.') : null),
     h('div.group', keys.map((k) => valueRow(app, b, known, k, (key) => { ui.sel = key; }))),
   );
 }

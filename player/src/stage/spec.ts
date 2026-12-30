@@ -29,7 +29,12 @@ export type V3 = [number, number, number];
 export interface BikeSpec {
   kind: 'city' | 'road' | 'mountain';
   bar: 'drop' | 'riser' | 'flat';
+  /** drawn from the bike's own geometry table, not from the standard one of its kind */
+  ownTable: boolean;
   forkKind: 'susp' | 'rigid';
+  /** suspension fork: how far its lower half is slid out from the library's rest (longer fork; negative: in), and where the library fork goes */
+  forkSlide: number;
+  forkXf: Xf;
   gears: 'derailleur' | 'hub' | 'single' | 'gearbox';
   motor: boolean;
   /** brakes.actuation is hydraulic: a flat or riser bar keeps its stand-in levers (the library's are cable levers) */
@@ -89,13 +94,16 @@ export interface Xf { c: number; s: number; tx: number; ty: number }
  * stem's clamp and the grips keep their real size; only this turn and shift follow the bike's geometry.
  */
 export function cockpitXf(HT: V2, ha: number, spacer: number): Xf {
+  const foot: V2 = [M.stem.axisP[0] + M.stem.axisD[0] * M.stem.footT, M.stem.axisP[1] + M.stem.axisD[1] * M.stem.footT];
+  return steerXf(foot, [HT[0] - Math.cos(ha) * spacer, HT[1] + Math.sin(ha) * spacer], ha);
+}
+
+/** The library's steering axis turned to the head angle `ha`, with its point `from` on the bike's point `to`. */
+function steerXf(from: ArrayLike<number>, to: V2, ha: number): Xf {
   const rot = Math.PI - ha - Math.atan2(M.stem.axisD[1], M.stem.axisD[0]);
   const c = Math.cos(rot);
   const s = Math.sin(rot);
-  const foot: V2 = [M.stem.axisP[0] + M.stem.axisD[0] * M.stem.footT, M.stem.axisP[1] + M.stem.axisD[1] * M.stem.footT];
-  const tx = HT[0] - Math.cos(ha) * spacer - (c * foot[0] - s * foot[1]);
-  const ty = HT[1] + Math.sin(ha) * spacer - (s * foot[0] + c * foot[1]);
-  return { c, s, tx, ty };
+  return { c, s, tx: to[0] - (c * from[0] - s * from[1]), ty: to[1] - (s * from[0] + c * from[1]) };
 }
 
 /**
@@ -265,8 +273,31 @@ const WHEELS = [559, 584, 622];
 const STANDARD: Record<BikeSpec['kind'], GeometryTable> = {
   road: { stack_mm: 565, reach_mm: 385, head_tube_mm: 150, head_angle_deg: 73, seat_angle_deg: 73.5, seat_tube_mm: 520, chainstay_mm: 412, wheelbase_mm: 993, bb_drop_mm: 68 },
   city: { stack_mm: 620, reach_mm: 390, head_tube_mm: 160, head_angle_deg: 70.5, seat_angle_deg: 73, seat_tube_mm: 500, chainstay_mm: 455, wheelbase_mm: 1090, bb_drop_mm: 65 },
-  mountain: { stack_mm: 592, reach_mm: 430, head_tube_mm: 110, head_angle_deg: 68.5, seat_angle_deg: 74, seat_tube_mm: 440, chainstay_mm: 440, wheelbase_mm: 1141, bb_drop_mm: 45 },
+  mountain: mountainTable(M.fork.stanchion.visible * 500),
 };
+
+/**
+ * The standard mountain bike for a fork with this much travel (mm). The travel is the length of stanchion in sight, so
+ * the fork is that much longer or shorter than the library's at rest; the head angle gets flatter and the head tube
+ * shorter with it, as on real bikes, which keeps the bar from climbing by all of it. Stack and wheelbase follow from the fork.
+ */
+function mountainTable(travel: number): GeometryTable {
+  const rest = M.fork.stanchion.visible * 500;
+  const slide = Math.max(-M.fork.slideIn * 500, Math.min(M.fork.slideOut * 500, travel - rest));
+  const head_angle_deg = 68.5 - slide * 0.05;
+  const head_tube_mm = 110 - slide * 0.3;
+  const [reach_mm, chainstay_mm, bb_drop_mm] = [430, 440, 45];
+  const [c, s] = [Math.cos(head_angle_deg * DEG), Math.sin(head_angle_deg * DEG)];
+  const length = M.fork.length * 500 + slide;
+  const offset = M.fork.offset * 500;
+  return {
+    reach_mm, chainstay_mm, bb_drop_mm, head_angle_deg, head_tube_mm,
+    seat_angle_deg: 74,
+    seat_tube_mm: 440,
+    stack_mm: bb_drop_mm + length * s - offset * c + head_tube_mm * s,
+    wheelbase_mm: Math.sqrt(chainstay_mm ** 2 - bb_drop_mm ** 2) + reach_mm + head_tube_mm * c + length * c + offset * s,
+  };
+}
 
 /** The bike's own geometry table, or null unless every value is known and in its range. */
 function ownTable(facts: Record<string, unknown>): GeometryTable | null {
@@ -303,6 +334,18 @@ function framePoints(t: GeometryTable, rt: number): FramePoints {
 }
 
 /**
+ * The suspension fork in a frame: its lower half slides until the axle is at the wheel's height (null: out of its reach).
+ * Its offset is the part's own, so the front axle may end up a little off the table's wheelbase.
+ */
+function suspend(P: FramePoints): { P: FramePoints; slide: number } | null {
+  const { d } = steerAxis(P);
+  const length = (P.HB[1] - P.huby - d[0] * M.fork.offset) / d[1];
+  const slide = length - M.fork.length;
+  if (slide < -M.fork.slideIn - 1e-9 || slide > M.fork.slideOut + 1e-9) return null;
+  return { P: { ...P, FX: P.HB[0] - d[0] * length + d[1] * M.fork.offset }, slide };
+}
+
+/**
  * Whether a table's values belong together: the fork it implies is one that exists (offset 25 to 70 mm; crown at most
  * 230 mm above the tyre), and the tyres clear the frame, the crown and the battery (drawn or not).
  */
@@ -329,7 +372,8 @@ function fits(P: FramePoints): boolean {
  *   sprocket thickness 1.8 (less where it would touch the chain on the next sprocket). They are
  *   drawing values, never shown as a part's compatibility. The dropouts sit 12 mm (0.0245 units)
  *   outside the smallest sprocket's middle. The sprockets are `cassetteFor` (see there).
- * - bike.category: road_gravel -> road frame; mtb -> mountain frame with a suspension fork;
+ * - bike.category: road_gravel -> road frame; mtb -> mountain frame, with the library's suspension fork unless
+ *   frame.suspension is rigid (the only kind that carries it; there is no rear suspension);
  *   anything else -> city frame with a kickstand. Cargo bikes are drawn as city bikes.
  * - bike.handlebar (drop, flat, riser) picks the bar; unknown -> drop on road bikes, riser on
  *   mountain bikes, flat otherwise.
@@ -356,6 +400,8 @@ function fits(P: FramePoints): boolean {
  * - geometry.*: all or nothing. A complete table (every key of GeometryTable) whose values belong together (`fits`, and the
  *   effective top tube where known) is drawn exactly as it says; anything else gets the kind's STANDARD table, never a mix.
  *   The wheel size alone always counts: it changes the wheels and the ground, not the frame.
+ * - The suspension fork's length: a table of the bike's own decides it (a table it cannot reach is not used); else
+ *   frame.fork_travel_mm shapes the standard mountain bike (mountainTable); else the fork is as long as its model.
  */
 export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const cat = facts['bike.category'];
@@ -395,9 +441,15 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   // the effective top tube follows from the others; one that is far off says the table mixes two bikes
   const topTube = facts['geometry.top_tube_mm'];
   const topFits = own && (!known(topTube) || Math.abs(own.reach_mm + own.stack_mm / Math.tan(own.seat_angle_deg * DEG) - Number(topTube)) < 30);
-  const usable = ownPoints && topFits && fits(ownPoints);
-  const ha = (usable ? own : STANDARD[kind]).head_angle_deg * DEG;
-  const P = usable ? ownPoints : framePoints(STANDARD[kind], rt);
+  const susp = mtb && facts['frame.suspension'] !== 'rigid';
+  const ownFork = susp && ownPoints ? suspend(ownPoints) : null;
+  const usable = ownPoints && topFits && fits(ownPoints) && (!susp || (ownFork && fits(ownFork.P)));
+  const travel = Number(facts['frame.fork_travel_mm']);
+  const standard = susp && travel >= 60 && travel <= 220 ? mountainTable(travel) : STANDARD[kind];
+  const ha = (usable ? own : standard).head_angle_deg * DEG;
+  const base = usable ? ownPoints : framePoints(standard, rt);
+  const fork = susp ? (usable ? ownFork : suspend(base)) : null;
+  const P = fork?.P ?? base;
   const { bby, ST, HT } = P;
   // Seat post continues the seat tube: the library collar sits on its top, the post comes out as far as the library's
   // (122 mm from the collar to the saddle's clamp; 20 mm more on a road bike) and the saddle's clamp (the library saddle,
@@ -422,7 +474,10 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const chainW = chainMm / 500;
   return {
     kind, bar, gears, colour,
-    forkKind: mtb ? 'susp' : 'rigid',
+    ownTable: !!usable,
+    forkKind: fork ? 'susp' : 'rigid',
+    forkSlide: fork?.slide ?? 0,
+    forkXf: steerXf(M.fork.seat, P.HB, ha),
     hydraulic: facts['brakes.actuation'] === 'hydraulic',
     motor: ebike === true || ebike === 'true',
     kickstand: kind === 'city',

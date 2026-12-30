@@ -29,7 +29,7 @@ async function garage(browser: Browser): Promise<Result> {
           id: 's1', name: 'My road bike', added: '2026-12-01', findings: [], done: {},
           facts: { 'bike.colour': '#c0392b', 'drive.barrel_adjuster': 'derailleur' },
           from: { 'drive.barrel_adjuster': { date: '2026-12-03', flow: 'adjust-rear-shifting' } },
-          spec: { model: 'corvana-strada-sl3', year: 2022 },
+          spec: { model: 'corvana-strada-sl3', year: 2022, size: '56' },
         },
         { id: 'n1', name: 'New bike', added: '2026-12-01', findings: [], done: {}, facts: {} },
       ],
@@ -81,6 +81,7 @@ async function garage(browser: Browser): Promise<Result> {
     await click(page, 'tab-geometry');
     expect(await count('[data-test="row-geometry.wheel_bsd_mm"]') === 0, 'Geometry still shows the wheel size');
     expect(await count('[data-test="row-geometry.stack_mm"]') === 1, 'Geometry lost the stack');
+    expect(await count('[data-test="geometry-used"]') === 1, 'Geometry does not say that the picture is drawn from a complete table');
 
     // A new bike: quiet rows and one line saying the app learns it; typing a part's name keeps it.
     await page.locator('.wh button[aria-label="Back"]').click();
@@ -88,6 +89,9 @@ async function garage(browser: Browser): Promise<Result> {
     expect(await count('[data-test="learns"]') === 1, 'a new bike does not say the app learns it as you fix it');
     expect(await count('.gcard.quiet') === 5, `not every system of a new bike is quiet (${await count('.gcard.quiet')})`);
     expect(await text('header') === 'Add brand, model and type', `a new bike's header line is "${await text('header')}"`);
+    await click(page, 'tab-geometry');
+    expect(await count('[data-test="geometry-used"]') === 0, 'a new bike says that the picture is drawn from its geometry');
+    await click(page, 'tab-components');
     await shot('04-new-bike');
     await click(page, 'system-gears');
     await page.locator('[data-test="part-drive.chain_model"]').fill('Velmar R11');

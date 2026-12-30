@@ -39,7 +39,8 @@ function libGeometry(lib, name) {
 /** shows only the source meshes of one part, in library space (the part's matrix from library.json); returns them */
 function showSource(src, part) {
   const byName = new Map();
-  src.scene.traverse((o) => { if (o.userData.name !== undefined) byName.set(o.userData.name, o); else if (!byName.has(o.name)) byName.set(o.name, o); });
+  // a top node keeps its name against the instances below it that share it, as in build.ts (node)
+  src.scene.traverse((o) => { const n = o.userData.name; if (n !== undefined) { if (byName.get(n)?.parent !== src.scene) byName.set(n, o); } else if (!byName.has(o.name)) byName.set(o.name, o); });
   src.scene.traverse((o) => { if (o.isMesh) o.visible = false; });
   const shown = [];
   for (const n of part.source) {
