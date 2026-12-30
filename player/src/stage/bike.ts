@@ -14,7 +14,7 @@ import { buildCockpit, buildShiftCable, layShiftCable, steerPose, type CablePt }
 import { buildChain, buildCrankset, layChain, rAt } from './drivetrain.js';
 import { buildDerailleur, derLayout, moveDerailleur, spinPulleys, type DerParts, type Turn } from './derailleur.js';
 import { curveGeoSplit, disposeTree, hullShape, slabGeo, tubeGeo, UP } from './geo.js';
-import { libGeo } from './library.js';
+import { libGeo, type LibName } from './library.js';
 import { MOUNTS as M } from './mounts.js';
 import { batteryLine, GAP_OK, GROUND, HP, LIFT, stayPts, stayZ, steerAxis, TAU, type BikeSpec, type V2, type V3 } from './spec.js';
 import { SPLIT_PARTS } from './registry.js';
@@ -388,23 +388,32 @@ export class BikeModel {
     this.add('saddle', libGeo('saddle'), [sx - M.saddle.head[0], sy - M.saddle.head[1], 0], null, { dark: true });
     this.anchor('saddle', this.bike, [sx + 0.1, sy + M.saddle.topY - M.saddle.head[1] + 0.01, 0]);
 
-    // Fork, along the steering axis: the crown 4 cm below the head tube
+    // Fork, along the steering axis
     this.part('fork', this.steer);
     {
       const { d } = steerAxis(B);
-      const Cr: V2 = [HB[0] - d[0] * 0.04, HB[1] - d[1] * 0.04];
       if (B.forkKind === 'susp') {
-        const fz = 0.095;
-        const M: V2 = [FX + (Cr[0] - FX) * 0.5, huby + (Cr[1] - huby) * 0.5];
-        for (const sd of [1, -1]) {
-          this.add('fork', tubeGeo([FX, huby, sd * fz], [M[0], M[1], sd * fz], 0.024), null, null, { k: 0.9 });
-          this.add('fork', tubeGeo([M[0], M[1], sd * fz], [Cr[0], Cr[1], sd * fz], 0.019), null, null, { k: 1.3 });
-        }
-        this.add('fork', tubeGeo([Cr[0], Cr[1], -fz - 0.01], [Cr[0], Cr[1], fz + 0.01], 0.022));
+        // the library's, its crown at the head tube's bottom; the lower half and the axle slid along the axis together.
+        // The meshes are named, so the axle and the brake mount's half can be found.
+        const { c, s, tx, ty } = B.forkXf;
+        const piece = (name: LibName, slide: number, opt: MatOpt) => {
+          this.add('fork', libGeo(name), [tx - d[0] * slide, ty - d[1] * slide, 0], [0, 0, Math.atan2(s, c)], opt).name = name;
+        };
+        piece('fork_upper', 0, { k: 1.1 });
+        piece('fork_lower', B.forkSlide, { dark: true });
+        piece('fork_axle', B.forkSlide, { k: 1.2 });
+        // the lower headset cup: from the head tube's width to the crown's
+        const cup = new T.CylinderGeometry(0.04, M.fork.seatR, 0.03, 24);
+        cup.translate(0, 0.015, 0);
+        this.add('frame', cup, [HB[0], HB[1], 0], [0, 0, Math.atan2(-d[0], d[1])], { tint: 'frame' });
       } else {
-        for (const z of [0.06, -0.06]) this.add('fork', tubeGeo([HB[0], HB[1], z], [FX, huby, z], 0.016));
+        // two straight legs, wide enough for the tyre, joined below the head tube
+        const z = Math.max(0.06, B.tt + 0.026);
+        const Cr: V2 = [HB[0] - d[0] * 0.04, HB[1] - d[1] * 0.04];
+        for (const sd of [z, -z]) this.add('fork', tubeGeo([HB[0], HB[1], sd], [FX, huby, sd], 0.016));
+        if (z > 0.06) this.add('fork', tubeGeo([HB[0], HB[1], -z], [HB[0], HB[1], z], 0.016));
+        this.add('fork', tubeGeo([Cr[0], Cr[1], 0], [HB[0], HB[1], 0], 0.02));
       }
-      this.add('fork', tubeGeo([Cr[0], Cr[1], 0], [HB[0], HB[1], 0], 0.02));
     }
 
     buildCockpit(this);
