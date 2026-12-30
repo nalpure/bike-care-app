@@ -58,7 +58,7 @@ describe('marking a job done', () => {
     const j = atDone(false);
     j.markDone();
     expect(open(j)).toBe(0);
-    expect(j.garage().bike!.done).toEqual({ [JOB]: DATE });
+    expect(j.garage().bike!.done).toEqual({ [JOB]: [DATE] });
     const s = j.screen();
     expect(s.kind === 'done' && s.marked).toBe(true);
     j.markDone();
@@ -96,7 +96,7 @@ describe('marking a job done', () => {
     expect(open(no)).toBe(1);
     const yes = atDone(true);
     yes.markDone();
-    expect(yes.garage().bike!.done).toEqual({ [JOB]: DATE });
+    expect(yes.garage().bike!.done).toEqual({ [JOB]: [DATE] });
     expect(open(yes)).toBe(0);
   });
 });

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { UNKNOWN } from '../../core/conditions.js';
 import { bikeTitle, fitProblem, numberProblem } from '../src/engine/bikes.js';
-import { bikeStatus, kmSince, serviceItems } from '../src/engine/service.js';
+import { bikeStatus, serviceItems } from '../src/engine/service.js';
 import { Journey } from '../../core/journey.js';
 import { memoryKV, Store } from '../src/engine/store.js';
 import { content } from './bundle.js';
@@ -96,58 +96,74 @@ describe('geometry fit', () => {
   });
 });
 
+/** Every service job done on the last day of December: at the end of January its clock shows one month's km. */
+const DONE = { 'chain-care': ['2025-12-31'], 'adjust-rear-shifting': ['2025-12-31'] };
+const pace = (km: number) => ({ pace: [{ from: '2026-01-01', km }] });
+
 describe('service lights', () => {
   const jobs = [...c.ix.jobs.values()];
-  const bike = (extra: object = {}) => ({ id: 'x', name: 'X', facts: {}, findings: [], added: '2026-01-01', done: {}, ...extra }) as any;
-  const light = (b: any, job = 'chain-care', day = '2026-01-29') => serviceItems(b, jobs, day).find((i) => i.job === job)!.light;
-  it('is not known until the weekly distance is given', () => {
+  const bike = (extra: object = {}) => ({ id: 'x', name: 'X', facts: {}, findings: [], added: '2026-01-01', done: DONE, ...extra }) as any;
+  const item = (b: any, job = 'chain-care', day = '2026-01-31') => serviceItems(b, jobs, day).find((i) => i.job === job)!;
+  const light = (b: any) => item(b).light;
+  it('is not known until the distance per month is given and the job was done once', () => {
     expect(light(bike())).toBe('unknown');
+    expect(light(bike({ ...pace(300), done: {} }))).toBe('unknown');
   });
   it('is green below 75 %, yellow from 75 %, red from 100 % of the interval (chain-care: 300 km)', () => {
-    // 4 weeks at 50, 55 and 75 km: 200, 220 and 300 km
-    expect(light(bike({ kmPerWeek: 50 }))).toBe('green');
-    expect(light(bike({ kmPerWeek: 57 }))).toBe('yellow');
-    expect(light(bike({ kmPerWeek: 75 }))).toBe('red');
+    expect(light(bike(pace(224)))).toBe('green');
+    expect(light(bike(pace(225)))).toBe('yellow');
+    expect(light(bike(pace(299)))).toBe('yellow');
+    expect(light(bike(pace(300)))).toBe('red');
   });
-  it('counts from the day the job was done', () => {
-    expect(kmSince(bike({ kmPerWeek: 70, done: { 'chain-care': '2026-01-22' } }), 'chain-care', '2026-01-29')).toBe(70);
+  it('an item says when the job was last done, its km since and the weeks left', () => {
+    expect(item(bike(pace(150)))).toMatchObject({ last: '2025-12-31', km: 150, interval: 300 });
+    expect(item(bike(pace(150))).weeks).toBeCloseTo(4.35, 1);
+    const never = item(bike({ ...pace(150), done: {} }));
+    expect([never.last, never.km, never.weeks]).toEqual([undefined, undefined, undefined]);
   });
   it('findings raise the light: soon is yellow, do_not_ride is red', () => {
     const f = (urgency: string) => ({ inspection: 'i', state: 's', job: 'chain-care', urgency, source: 't', date: '2026-01-02' });
-    expect(light(bike({ kmPerWeek: 1, findings: [f('soon')] }))).toBe('yellow');
-    expect(light(bike({ kmPerWeek: 1, findings: [f('do_not_ride')] }))).toBe('red');
-    expect(light(bike({ kmPerWeek: 1, findings: [{ ...f('soon'), cleared: '2026-01-03' }] }))).toBe('green');
+    expect(light(bike({ ...pace(5), findings: [f('soon')] }))).toBe('yellow');
+    expect(light(bike({ ...pace(5), findings: [f('do_not_ride')] }))).toBe('red');
+    expect(light(bike({ ...pace(5), findings: [{ ...f('soon'), cleared: '2026-01-03' }] }))).toBe('green');
   });
 });
 
 describe('the service light of a bike in the garage list', () => {
   const jobs = [...c.ix.jobs.values()];
-  // 4 weeks in the garage; chain-care is due every 300 km, adjust-rear-shifting every 1500 km
+  // chain-care is due every 300 km, adjust-rear-shifting every 1500 km
   const status = (extra: object = {}, js: any[] = jobs) =>
-    bikeStatus({ id: 'x', name: 'X', facts: {}, findings: [], added: '2026-01-01', done: {}, ...extra } as any, js, '2026-01-29');
+    bikeStatus({ id: 'x', name: 'X', facts: {}, findings: [], added: '2026-01-01', done: DONE, ...extra } as any, js, '2026-01-31');
   const f = (urgency?: string, job: string | undefined = 'chain-care') => ({ inspection: 'i', state: 's', job, urgency, source: 't', date: '2026-01-02' });
 
   it('is the worst of its jobs', () => {
-    expect(status({ kmPerWeek: 50 })).toBe('none');
-    expect(status({ kmPerWeek: 57 })).toBe('soon');
-    expect(status({ kmPerWeek: 75 })).toBe('due');
+    expect(status(pace(200))).toBe('none');
+    expect(status(pace(225))).toBe('soon');
+    expect(status(pace(300))).toBe('due');
   });
-  it('is never green without the km per week, also when one job is green by its to-do item', () => {
+  it('is never green without the km per month, also when one job is green by its to-do item', () => {
     expect(status()).toBe('unknown');
     expect(status({ findings: [f(undefined, 'derailleur-check-at-shop')] })).toBe('unknown');
   });
-  it('shows a finding also without the km per week', () => {
+  it('is never green while one job was never done, but one that is due shows', () => {
+    const done = { 'chain-care': DONE['chain-care'] };
+    expect(status({ ...pace(200), done })).toBe('unknown');
+    expect(status({ ...pace(200), done, findings: [f(undefined, 'adjust-rear-shifting')] })).toBe('unknown');
+    expect(status({ ...pace(225), done })).toBe('soon');
+    expect(status({ ...pace(300), done })).toBe('due');
+  });
+  it('shows a finding also without the km per month', () => {
     expect(status({ findings: [f('soon')] })).toBe('soon');
   });
   it('do not ride stands above everything, until the finding is cleared', () => {
     expect(status({ findings: [f('do_not_ride')] })).toBe('stop');
-    expect(status({ kmPerWeek: 75, findings: [f('soon'), f('do_not_ride')] })).toBe('stop');
+    expect(status({ ...pace(300), findings: [f('soon'), f('do_not_ride')] })).toBe('stop');
     // a finding that leads to a diagnosis has no job
-    expect(status({ kmPerWeek: 1, findings: [{ ...f('do_not_ride'), job: undefined }] })).toBe('stop');
-    expect(status({ kmPerWeek: 1, findings: [{ ...f('do_not_ride'), cleared: '2026-01-03' }] })).toBe('none');
+    expect(status({ ...pace(5), findings: [{ ...f('do_not_ride'), job: undefined }] })).toBe('stop');
+    expect(status({ ...pace(5), findings: [{ ...f('do_not_ride'), cleared: '2026-01-03' }] })).toBe('none');
   });
-  it('without any service job: nothing due only when the km per week are known', () => {
-    expect(status({ kmPerWeek: 0 }, [])).toBe('none');
+  it('without any service job: nothing due only when the km per month are known', () => {
+    expect(status(pace(0), [])).toBe('none');
     expect(status({}, [])).toBe('unknown');
   });
 });
