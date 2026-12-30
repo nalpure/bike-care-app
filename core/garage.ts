@@ -106,3 +106,10 @@ export function lastDone(bike: Bike, job: string): string | undefined {
 export function doneDays(done: Record<string, string | string[]> | undefined): Bike['done'] {
   return Object.fromEntries(Object.entries(done ?? {}).map(([job, days]) => [job, typeof days === 'string' ? [days] : days]));
 }
+
+/** The job was done on another day than the one kept: moves it, with the to-do items each day clears. */
+export function moveDay(_bike: Bike, _job: string, _from: string, _to: string): void {
+}
+
+export function answerServiced(_bike: Bike, _jobs: string[], _day?: string): void {
+}

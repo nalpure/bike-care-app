@@ -107,3 +107,23 @@ export function headerLine(header: string[], known: Known, texts: Texts, name = 
   if (pieces.length && name && norm(pieces[0]) === norm(name)) pieces.shift();
   return pieces.join(' · ');
 }
+
+export function aboutLine(_header: string[], _known: Known, _texts: Texts, _name: string, _facts: number): string {
+  return '';
+}
+
+export function knownShare(_keys: string[], _known: Known): { known: number; of: number } {
+  return { known: 0, of: 0 };
+}
+
+export function answerWay(_fact: any, _values: Value[], _texts: Texts): { way: 'list' | 'numbers' | 'number' | 'text'; values: Value[] } {
+  return { way: 'text', values: [] };
+}
+
+export function answerParts(text: string): [string, string] {
+  return [text, ''];
+}
+
+export function geometryNote(_drawn: boolean, _missing: number): string {
+  return '';
+}

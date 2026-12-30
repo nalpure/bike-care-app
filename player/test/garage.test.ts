@@ -1,12 +1,12 @@
 // The garage: test bikes from the bundle, the complete-bike lookup stub, number ranges, and the
 // offer to keep what a flow learned (on a garage bike or as a new one).
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UNKNOWN } from '../../core/conditions.js';
 import { bikeTitle, fitProblem, numberProblem } from '../src/engine/bikes.js';
 import { bikeStatus, serviceItems } from '../src/engine/service.js';
 import { Journey } from '../../core/journey.js';
-import { memoryKV, Store } from '../src/engine/store.js';
+import { memoryKV, Store, today } from '../src/engine/store.js';
 import { content } from './bundle.js';
 import { journey, worldWith } from './helpers.js';
 
@@ -64,6 +64,17 @@ describe('store', () => {
       { 'bike.brand': 'Corvana', 'bike.model': 'Strada' },
       { 'bike.brand': 'Corvana', 'bike.model': 'Strada', 'bike.version': 'SL 3' },
     ]);
+  });
+});
+
+describe('today', () => {
+  afterEach(() => vi.useRealTimers());
+  it("is the user's own day, also late at night and early in the morning", () => {
+    vi.useFakeTimers();
+    for (const hour of [0, 12, 23]) {
+      vi.setSystemTime(new Date(2026, 4, 9, hour, 30));
+      expect(today(), `at ${hour}:30`).toBe('2026-05-09');
+    }
   });
 });
 
