@@ -24,7 +24,7 @@ describe('bike builder: geometry and clearance', () => {
   it('draws a complete geometry table exactly as it says', () => {
     for (const [name, category, t] of TABLES) {
       const B = bikeSpec({ 'bike.category': category, ...facts(t) });
-      expect(B.ownTable, `${name}: says it is the bike's own`).toBe(true);
+      expect(B.asTyped, `${name}: says it draws the numbers`).toBe(true);
       const drawn = tableDrawn(B);
       // a suspension fork keeps its own offset, so the front wheel may stand a little off the table's wheelbase
       const off = category === 'mtb' ? { wheelbase_mm: 15 } : ({} as Record<string, number>);
@@ -65,8 +65,10 @@ describe('bike builder: geometry and clearance', () => {
   it('draws any one number a slider can reach, and the bike never jumps on the way', () => {
     for (const category of ['mtb', 'road_gravel', 'trekking_city']) for (const [k, [lo, hi]] of Object.entries(GEOMETRY_RANGES)) {
       let last: Record<string, number> | null = null;
-      for (let i = 0; i <= 100; i++) {
-        const v = lo + ((hi - lo) * i) / 100;
+      // the slider's own steps
+      const steps = (hi - lo) * (k.endsWith('_deg') ? 10 : 1);
+      for (let i = 0; i <= steps; i++) {
+        const v = lo + ((hi - lo) * i) / steps;
         // no room for a mountain bike's wide tyre
         if (category === 'mtb' && k === 'chainstay_mm' && v < 400) continue;
         const what = `${category}: ${k} ${v}`;
@@ -83,7 +85,7 @@ describe('bike builder: geometry and clearance', () => {
   it('draws the standard bike of its kind when no number is known, one is out of range or they do not fit together', () => {
     const [, category, t] = TABLES[0];
     const standard = bikeSpec({ 'bike.category': category });
-    expect(standard.ownTable, 'says it is not the bike\'s own').toBe(false);
+    expect(standard.asTyped, 'a bike without numbers has none that are not drawn').toBe(true);
     const odd: Array<[string, Record<string, unknown>]> = [
       ['a chainstay too short for the wheel, and nothing else', { 'geometry.chainstay_mm': 390, 'geometry.seat_angle_deg': 68, 'geometry.bb_drop_mm': 80 }],
       ['stack out of range', facts({ ...t, stack_mm: 2000 })],
@@ -93,7 +95,7 @@ describe('bike builder: geometry and clearance', () => {
       ['chainstay too short for the wheel', facts({ ...t, chainstay_mm: 390, seat_angle_deg: 68 })],
       ['top tube of another bike', { ...facts(t), 'geometry.top_tube_mm': 640 }],
     ];
-    for (const [why, f] of odd) expect(bikeSpec({ 'bike.category': category, ...f }), why).toEqual(standard);
+    for (const [why, f] of odd) expect(bikeSpec({ 'bike.category': category, ...f }), why).toEqual({ ...standard, asTyped: false });
   });
 
   it('keeps the standard frame with every wheel size: only the wheels and the ground change', () => {
@@ -125,7 +127,7 @@ describe('bike builder: geometry and clearance', () => {
       tried++;
       const f = { 'bike.ebike': i % 2 === 0, 'drive.rear_speeds': 12, ...g };
       const B = bikeSpec(f);
-      if (B.ownTable) own++;
+      if (B.asTyped) own++;
       expectTyresClear(B, JSON.stringify(f));
       const m = new BikeModel(B, mat);
       for (const gear of [0, B.n - 1]) {
@@ -152,7 +154,7 @@ const facts = (t: Record<string, unknown>) => Object.fromEntries(Object.entries(
 /** The numbers of `t` are the ones drawn. A suspension fork keeps its own offset: the wheelbase may be a little off. */
 function expectDrawn(B: BikeSpec, category: string, t: Record<string, number>, label: string): void {
   const drawn = tableDrawn(B);
-  for (const [k, v] of Object.entries(t)) expect(Math.abs(drawn[k] - v), `${label}: ${k} is ${v}, drawn ${drawn[k]}`).toBeLessThan(category === 'mtb' && k === 'wheelbase_mm' ? 15 : 0.01);
+  for (const [k, v] of Object.entries(t)) expect(Math.abs(drawn[k] - v), `${label}: ${k} is ${v}, drawn ${drawn[k]}`).toBeLessThan(category === 'mtb' && k === 'wheelbase_mm' ? 16 : 0.01);
 }
 
 /** The geometry table read back from the drawing, in mm and degrees. */

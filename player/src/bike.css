@@ -171,7 +171,7 @@
 /* The knob that is seen is the <i>; the range input over it is invisible. Only its thumb takes the finger (44 px), so a swipe
    that starts on the bar turns the page. The input is half a thumb wider on each side: the thumb's middle is on the knob. */
 .scale i { position: absolute; top: -10px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: var(--care); pointer-events: none; transition: left .4s; }
-.scale i.none { background: var(--panel); border: 2px dashed var(--faint); }
+.scale i.none { background: var(--faint); }
 .scale.sliding i { transition: none; box-shadow: 0 0 0 8px var(--tint-line); }
 .bikepage .scale input { position: absolute; top: -19px; left: -22px; width: calc(100% + 44px); height: 44px; margin: 0; padding: 0; appearance: none; -webkit-appearance: none; background: none; opacity: 0; pointer-events: none; touch-action: pan-y; }
 .scale input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 44px; height: 44px; pointer-events: auto; touch-action: pan-y; cursor: grab; }

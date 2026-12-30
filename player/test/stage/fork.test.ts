@@ -115,7 +115,7 @@ describe('suspension fork on the bike', () => {
 
   it('draws the standard mountain bike when the fork cannot reach the table\'s length', () => {
     const tall = { ...OWN, 'geometry.stack_mm': 720, 'geometry.head_tube_mm': 80, 'geometry.wheelbase_mm': 1275 };
-    expect(bikeSpec(tall)).toEqual(bikeSpec(MTB));
+    expect(bikeSpec(tall)).toEqual({ ...bikeSpec(MTB), asTyped: false });
   });
 
   it('meets the head tube and the front axle, and clears the tyre, at every length and wheel size', () => {

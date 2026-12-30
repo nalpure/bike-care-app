@@ -18,6 +18,7 @@ import { makeAnim, type Anim, type AnimCtx, type Frame } from './anim.js';
 import { bikeSpec, type BikeSpec, type Part } from './bike.js';
 import { BikePage } from './bike-page.js';
 import { spotsFor } from './looks.js';
+import { drawnNumbers } from './measures.js';
 import { StageRenderer } from './renderer.js';
 import { visTargets } from './visibility.js';
 import { BARREL_FACT, barrelPick } from './barrel.js';
@@ -535,8 +536,9 @@ export class ThreeStage implements Stage {
     return this.r ? this.r.snapshot(facts, width, height, name, this.v.COL, this.v.standMat) : null;
   }
 
-  ownGeometry(facts: Record<string, unknown>): boolean {
-    return bikeSpec(facts).ownTable;
+  drawnGeometry(facts: Record<string, unknown>): { asTyped: boolean; numbers: Record<string, number> } {
+    const B = bikeSpec(facts);
+    return { asTyped: B.asTyped, numbers: drawnNumbers(B) };
   }
 
   // ------------------------------------------------------------------ explore and picking

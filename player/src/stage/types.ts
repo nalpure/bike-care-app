@@ -85,8 +85,11 @@ export interface Stage {
   endBikePage?(): void;
   /** the answers of a fact that have a place on this bike (for `spots`); empty: none, so no numbers */
   spotsFor?(facts: Record<string, unknown>, fact: string, answers: string[]): string[];
-  /** Whether the bike is drawn from its own geometry table; false: the numbers are incomplete or do not fit together (or the drawn fork), and a typical bike is drawn. */
-  ownGeometry?(facts: Record<string, unknown>): boolean;
+  /**
+   * The geometry the bike is drawn with. `asTyped` false: the known numbers cannot be one bike, and a typical one is drawn.
+   * `numbers`: every measure as drawn, by fact; those not known are estimates, to place a knob with, never to show as numbers.
+   */
+  drawnGeometry?(facts: Record<string, unknown>): { asTyped: boolean; numbers: Record<string, number> };
   /** A still picture (PNG data URL) of a bike for lists; null when it cannot be drawn. */
   snapshot?(facts: Record<string, unknown>, width?: number, height?: number, name?: string): string | null;
 }

@@ -17,7 +17,7 @@ export function geometryPart(p: Page): GeometryPart {
   const all = app.c.measures();
   const say = (values: Page['known']['values']) => {
     const missing = all.filter((m) => values[m.key] === undefined).length;
-    note.textContent = p.picture ? geometryNote(app.stage.ownGeometry?.(values) ?? true, missing) : '';
+    note.textContent = p.picture ? geometryNote(app.stage.drawnGeometry?.(values).asTyped ?? true, missing) : '';
   };
   const pages = all.map((m) => measurePage(p, m, say));
   const strip = h('div.pages', { tabindex: 0, role: 'group', 'aria-label': 'Measures, one per page', 'data-test': 'measures' }, pages.map((x) => x.el));
@@ -93,7 +93,7 @@ function measurePage(p: Page, m: any, say: (values: Page['known']['values']) => 
   let sliding: number | null = null;
   let field: HTMLInputElement | null = null;
 
-  const place = (v: number) => { dot.style.left = `${((v - min) / (max - min)) * 100}%`; };
+  const place = (v: number) => { dot.style.left = `${Math.max(0, Math.min(1, (v - min) / (max - min))) * 100}%`; };
 
   // While it slides only the knob, the number and the picture move; the slider's own value stays the finger's, also where
   // the knob stops short of it: a value written into it now would cost the browser's `change` at the end.
@@ -135,8 +135,8 @@ function measurePage(p: Page, m: any, say: (values: Page['known']['values']) => 
 
   const draw = () => {
     const v = p.known.values[key];
-    // a number not known: an empty knob in the middle, to be pulled to where it belongs
-    const at = v === undefined ? (min + max) / 2 : Number(v);
+    // a number not known: a grey knob where the bike is drawn, to be pulled to where it belongs (no picture: in the middle)
+    const at = v !== undefined ? Number(v) : (p.picture ? app.stage.drawnGeometry?.(p.known.values).numbers[key] : undefined) ?? (min + max) / 2;
     dot.classList.toggle('none', v === undefined);
     if (sliding === null) {
       place(at);
