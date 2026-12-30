@@ -170,17 +170,19 @@ class BikePageView implements Page {
     return (this.picture && stage.spotsFor?.(this.known.values, key, answers)) || [];
   }
 
-  drawStage(): void {
+  drawStage(sliding?: number): void {
     if (!this.picture) return;
-    const { app, s, known } = this;
+    const { app, s } = this;
     const look = s.at === ABOUT || SMALL.has(s.at ?? '') ? null : s.at;
     const measure = look === 'geometry' ? app.c.measures()[s.measure]?.key : undefined;
+    const values = measure && sliding !== undefined ? { ...this.known.values, [measure]: sliding } : this.known.values;
     const answers = s.sheet ? this.spots(s.sheet) : [];
-    app.stage.bikePage!(known.values, this.host, {
+    app.stage.bikePage!(values, this.host, {
       name: this.bike.name,
       look,
       measure,
-      measureText: measure && (known.values[measure] === undefined ? '?' : shownValue(app.c, measure, known.values[measure])),
+      measureText: measure && (values[measure] === undefined ? '?' : shownValue(app.c, measure, values[measure])),
+      sliding: sliding !== undefined,
       spots: s.sheet && answers.length ? { fact: s.sheet, answers } : undefined,
       mark: s.at === null ? chainMark(this.bike, [...app.c.ix.jobs.values()], today()) : undefined,
       onSystem: (id) => {

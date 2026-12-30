@@ -39,7 +39,7 @@ export function attachEdgeBack(app: App): void {
   document.addEventListener('touchstart', (e) => {
     on = null;
     const t = e.touches[0];
-    if (e.touches.length !== 1 || t.clientX > ZONE || !app.backTarget()) return;
+    if (e.touches.length !== 1 || t.clientX > ZONE || (e.target as Element).matches('input[type="range"]') || !app.backTarget()) return;
     x0 = t.clientX;
     y0 = t.clientY;
     t0 = e.timeStamp;

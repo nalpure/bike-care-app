@@ -137,10 +137,11 @@ export class BikePage {
     }
     const goal = (s: BikeScene) => JSON.stringify([s.look, s.spots ?? null]);
     const moved = goal(scene) !== goal(this.scene);
+    const letGo = !!this.scene.sliding && !scene.sliding;
     const typed = !!rebuild && scene.look === 'geometry';
     if (scene.look === 'geometry' && scene.measure && (scene.measure !== this.measure || typed)) {
       // the line glides on from where it is; a line that is not in sight starts in its place
-      this.old = this.alpha > 0.05 && !reduceMotion() ? this.drawn : null;
+      this.old = this.alpha > 0.05 && !reduceMotion() && !scene.sliding ? this.drawn : null;
       this.glide = this.old ? 0 : 1;
       this.measure = scene.measure;
     }
@@ -153,7 +154,7 @@ export class BikePage {
       if (opening) p.vis = p.visT;
     }
     if (opening) this.move = 'jump';
-    else if (moved || rebuild) {
+    else if (moved || letGo || (rebuild && !scene.sliding)) {
       if (this.move !== 'jump') this.move = 'fly';
       if (moved) this.idle = LONG_AGO;
     }

@@ -34,6 +34,18 @@ export const GEOMETRY_FITS: Array<{ a: string; b: string; min: number; why: (la:
   { a: 'geometry.stack_mm', b: 'geometry.head_tube_mm', min: 150, why: (a, b) => `${a} must be clearly taller than ${b} (at least 150 mm more).` },
 ];
 
+/** The number nearest to `v` for `key` that fits the other known geometry values: where a slider stops. */
+export function fittingValue(facts: Record<string, Value>, key: string, v: number): number {
+  let n = v;
+  for (const r of GEOMETRY_FITS) {
+    if (r.a !== key && r.b !== key) continue;
+    const other = Number(facts[r.a === key ? r.b : r.a]);
+    if (!Number.isFinite(other)) continue;
+    n = r.a === key ? Math.max(n, other + r.min) : Math.min(n, other - r.min);
+  }
+  return n;
+}
+
 /** Why `v` for `key` does not fit the other known geometry values; null when it fits. */
 export function fitProblem(facts: Record<string, Value>, key: string, v: number, label: (k: string) => string): string | null {
   for (const r of GEOMETRY_FITS) {

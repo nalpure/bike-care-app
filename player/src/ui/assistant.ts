@@ -10,7 +10,7 @@ const SIZE = 52;
 const EDGE = 10;
 const PAD = 8;
 /** Elements the button must not cover. */
-const PROTECTED = '.pager, .cta, .q, .qopts, .verdict .actions, .tabbar, .helpbtn, .wh .ib, .wh .toggle, .stagebar button,.intro .chips, .introicon, .bikepage button, .bikepage summary, .bikepage label, .graph, .stage3d .fabs, .stage3d .pfabs, .addbike';
+const PROTECTED = '.pager, .cta, .q, .qopts, .verdict .actions, .tabbar, .helpbtn, .wh .ib, .wh .toggle, .stagebar button,.intro .chips, .introicon, .bikepage button, .bikepage summary, .bikepage label, .pg .scale input, .graph, .stage3d .fabs, .stage3d .pfabs, .addbike';
 /** Text it should not cover if there is room elsewhere. */
 const TEXT = 'article.step h2, article.step p, article.step .kicker, article.step .needs, article.step .verdict, article.step .standing, .bikerow .light, .bk-title, .bk-about, .bk-of, .bk-side .light, .bk-note, .bk-hint, .pg .say, .pg .scale';
 
