@@ -22,7 +22,7 @@ systems:
   - id: frame
     label: { en: "Frame", de: "Rahmen" }
     icon: frame
-    values: [bike.colour, frame.suspension]
+    values: [bike.colour, frame.suspension, frame.fork_travel_mm]
     parts:
       - { fact: frame.fork_model }
       - { fact: frame.shock_model, when: { frame.suspension: [full] } }
@@ -374,6 +374,15 @@ facts:
       rigid: { en: "No suspension", de: "Keine Federung" }
       front: { en: "Suspension fork", de: "Federgabel" }
       full: { en: "Front and rear", de: "Vorne und hinten" }
+
+  - key: frame.fork_travel_mm
+    label: { en: "Fork travel", de: "Federweg der Gabel" }
+    type: number
+    unit: mm
+    min: 60
+    max: 220
+    safety: false
+    note: "Detail fact. Never asked. How far the suspension fork can move; the 3D view draws a mountain bike without a geometry table of its own to match it."
 
   - key: frame.fork_model
     label: { en: "Fork", de: "Gabel" }

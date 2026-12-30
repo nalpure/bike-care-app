@@ -69,3 +69,10 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Problem: `drive.rear_speeds` counts rear sprockets, so a hub gear (one sprocket, several gears) cannot say how many gears it has.
 - Meanwhile: the hub gear components set only `drive.gear_type: hub_gear`; the count is in their made-up name.
 - Proposal: a detail fact `drive.hub_speeds` (number, 2 to 14) in the Gears system, or `drive.rear_speeds` redefined as gears at the rear for every gear type.
+
+## R-16 Hide a system's value on bikes it does not apply to
+- 2026-12-30, the agent that added the fork travel. Schema change: yes. Importance: 1
+- Needed for: `frame.fork_travel_mm` in the Frame system (`facts.yaml`)
+- Problem: a part of a system can have a `when`, a value cannot, so the bike page offers "Fork travel" on bikes without a suspension fork too.
+- Meanwhile: it is listed there under "More", not filled in.
+- Proposal: `values` also takes `{ fact, when }`, as `parts` does.
