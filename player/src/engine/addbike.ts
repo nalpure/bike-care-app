@@ -108,7 +108,7 @@ export function ready(n: Named): boolean {
   return !!n.brand?.trim() && !!n.model?.trim();
 }
 
-/** The name a new bike gets: brand, model and version, e.g. "Corvana Strada SL 3". */
+/** The name a new bike gets: brand, model and version, e.g. "Specialized Allez Elite". */
 export function defaultName(n: Named): string {
   return [n.brand, n.model, n.version].filter((x) => x?.trim()).join(' ');
 }

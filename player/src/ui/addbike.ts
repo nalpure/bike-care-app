@@ -25,7 +25,7 @@ export interface AddState {
 export const newAdd = (): AddState => ({ named: {}, step: 'fields' });
 
 const LABEL: Record<Field, string> = { brand: 'Brand', model: 'Model', version: 'Version', year: 'Model year' };
-const HINT: Record<Field, string> = { brand: 'e.g. Corvana', model: 'e.g. Strada', version: 'e.g. SL 3', year: 'e.g. 2021' };
+const HINT: Record<Field, string> = { brand: 'e.g. Specialized', model: 'e.g. Allez', version: 'e.g. Elite', year: 'e.g. 2020' };
 const optionText = (o: string) => (o === NO_VERSION ? 'No version' : o === NOT_SURE ? 'Not sure' : o);
 
 const catalog = (app: App): CatalogData => app.c.bundle as CatalogData;

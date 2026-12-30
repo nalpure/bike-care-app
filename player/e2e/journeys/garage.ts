@@ -19,9 +19,9 @@ async function garageList(browser: Browser): Promise<Result> {
   const bike = (id: string, name: string, extra: object = {}) => ({ id, name, added, findings: [], done: { 'chain-care': [added], 'adjust-rear-shifting': [added] }, facts: {}, ...extra });
   const pace = (km: number) => [{ from: added, km }];
   const finding = (urgency: string) => ({ inspection: 'x', state: 'y', job: 'chain-care', urgency, source: 'z', date: added });
-  const due = bike('due', 'Corvana Strada SL 3', { pace: pace(600), spec: { model: 'corvana-strada-sl3', year: 2022 } });
-  const soon = bike('soon', 'Brightwater City 8', { pace: pace(110), facts: { 'bike.colour': '#2e7d32' } });
-  const none = bike('none', 'Lindholm E-Tour 5', { pace: pace(20), facts: { 'bike.colour': '#59616c', 'drive.gear_type': 'derailleur' } });
+  const due = bike('due', 'Specialized Allez Elite', { pace: pace(600), spec: { model: 'specialized-allez-elite', year: 2020 } });
+  const soon = bike('soon', 'Specialized Sirrus 2.0', { pace: pace(110), facts: { 'bike.colour': '#2e7d32' } });
+  const none = bike('none', 'Specialized Turbo Como 3.0 IGH', { pace: pace(20), facts: { 'bike.colour': '#59616c', 'drive.gear_type': 'derailleur' } });
   const stop = bike('stop', 'The very long name of a bike that somebody typed', { pace: pace(600), facts: { 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical' }, findings: [finding('do_not_ride')] });
   const fresh = bike('fresh', 'My bike');
   const used = bike('used', 'Bought used', { pace: pace(20), done: {} });
@@ -69,7 +69,7 @@ async function garageList(browser: Browser): Promise<Result> {
     });
     expect(boxes === 0, `${boxes} bikes are drawn as a card, not on the background`);
     expect(await page.locator('.bikes .badge, [data-test="red-banner"], .scroll > .lead').count() === 0, 'the list still has a badge, the red banner or the swipe hint');
-    expect(await page.getByRole('button', { name: /^Corvana Strada SL 3 600 km a month · \d+ facts known Service due$/ }).count() === 1, 'a row is not one button named by the bike, its line and its light');
+    expect(await page.getByRole('button', { name: /^Specialized Allez Elite 600 km a month · \d+ facts known Service due$/ }).count() === 1, 'a row is not one button named by the bike, its line and its light');
     expect((await page.locator('[data-test="add-bike"]').textContent()) === 'Add another bike', 'the button below the bikes is not "Add another bike"');
     expect(!(await collisions()), `390 px: ${await collisions()}`);
     // The assistant button rests clear of the service lights and of "Add another bike".

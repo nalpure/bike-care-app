@@ -139,7 +139,7 @@ export class Store {
       if (Number.isFinite(old.kmPerWeek)) b.pace ??= [{ from: b.added, km: Math.round((old.kmPerWeek! * 52) / 12 / 5) * 5 }];
       delete old.kmPerWeek;
       // A bike saved with bike.line (a series named before the model; the fact no longer exists): its series
-      // is the model and its model the version (bike.version, named after the model: "Corvana Strada SL 3").
+      // is the model and its model the version (bike.version, named after the model: "Specialized Allez Elite").
       const f = b.facts ?? {};
       if (f['bike.line'] !== undefined) {
         const model = f['bike.model'];

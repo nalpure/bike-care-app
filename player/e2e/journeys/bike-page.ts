@@ -10,7 +10,7 @@ const ROAD = {
   id: 's1', name: 'My road bike', added: '2026-05-01', findings: [], done: {}, serviceAsked: true, pace: [{ from: '2026-05-01', km: 100 }],
   facts: { 'bike.colour': '#c0392b', 'drive.barrel_adjuster': 'derailleur' },
   from: { 'drive.barrel_adjuster': { date: '2026-05-03', flow: 'adjust-rear-shifting' } },
-  spec: { model: 'corvana-strada-sl3', year: 2022, size: '56' },
+  spec: { model: 'specialized-allez-elite', year: 2020, size: '56' },
 };
 const EBIKE = { id: 'e1', name: 'E-bike', added: '2026-05-01', findings: [], done: {}, facts: { 'bike.category': 'trekking_city', 'bike.ebike': true } };
 const NEW = { id: 'n1', name: 'New bike', added: '2026-05-01', findings: [], done: {}, facts: {} };
@@ -77,7 +77,7 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   }
 
   await click(page, 'bike-s1');
-  expect(/^Corvana Strada SL 3, 2022 · \d+ facts known$/.test(await text('header')), `the line under the name says "${await text('header')}"`);
+  expect(/^Specialized Allez Elite, 2020 · \d+ facts known$/.test(await text('header')), `the line under the name says "${await text('header')}"`);
   expect(await page.locator('.tabbar').count() === 0 && await page.locator('canvas').count() === 1, 'the page has a tab bar, or not one 3D view');
   expect(/^Gears, \d of 4 known$/.test(await page.locator('[data-test="ring-gears"]').getAttribute('aria-label') ?? ''), 'the ring of the gears does not say how much is known');
 
@@ -205,10 +205,10 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   await click(page, 'bike-menu');
   await click(page, 'bike-rename');
   expect(await until(focusOn, 'bike-name'), 'Rename does not open the name');
-  await page.locator('[data-test="bike-name"]').fill('Corvana Strada SL 3');
+  await page.locator('[data-test="bike-name"]').fill('Specialized Allez Elite');
   await page.keyboard.press('Enter');
-  expect(await until(() => document.querySelector('[data-test="bike-head"] h1')?.textContent === 'Corvana Strada SL 3'), 'the new name does not show');
-  expect(/^Road or gravel bike, 2022 · /.test(await text('header')), `the renamed bike's line says "${await text('header')}"`);
+  expect(await until(() => document.querySelector('[data-test="bike-head"] h1')?.textContent === 'Specialized Allez Elite'), 'the new name does not show');
+  expect(/^Road or gravel bike, 2020 · /.test(await text('header')), `the renamed bike's line says "${await text('header')}"`);
   await click(page, 'bike-menu');
   await click(page, 'remove-bike');
   await click(page, 'confirm-cancel');

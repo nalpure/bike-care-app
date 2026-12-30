@@ -3,7 +3,7 @@
 
 import type { Value } from '../../../core/conditions.js';
 
-/** A name from brand, model and version, e.g. "Corvana Strada SL 3"; empty when none is known. */
+/** A name from brand, model and version, e.g. "Specialized Allez Elite"; empty when none is known. */
 export function bikeTitle(facts: Record<string, Value>): string {
   return ['bike.brand', 'bike.model', 'bike.version'].map((k) => facts[k]).filter((v) => v !== undefined && String(v).trim()).join(' ');
 }

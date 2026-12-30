@@ -27,7 +27,7 @@ Read first: `docs/architecture/content-model.md` (the words, and how a flow runs
 
 ## Bike models and components
 
-- `models.yaml` and `components.yaml` are fictional sample data (made-up brands and names, marked so in their headers) until a real database exists. Never add a real product.
+- `models.yaml` and `components.yaml` hold real products, a small hand-made selection until a real database exists. Every value has a published source, named in a comment above the bike; one without a source is left out, never guessed or taken from memory. Check that a source's numbers fit together (chainstay, reach, wheelbase) before you copy them. Tests that need particular bikes use the made-up ones in `tools/test/catalog/`.
 - They give only categories and counts (cable or electronic, 11 speeds, rim or disc), never safety values or which parts fit together (rule `catalog-fact`).
 - Keep a model's facts and its components' facts in agreement: a value they give differently stays open (not known) on every bike of that model.
 - A new slot is a text fact listed in one system's `parts` (`facts.yaml`); a component names that slot.

@@ -4,24 +4,24 @@ profile:
   id: road-bike-stand
   name: "Road bike with a work stand"
   description: "Road bike, 11-speed mechanical rear derailleur. The owner has a work stand."
-  bike_name: "Corvana Strada SL 3"
+  bike_name: "Specialized Allez Elite"
   facts:
-    bike.brand: "Corvana"
-    bike.model: "Strada"
-    bike.version: "SL 3"
+    bike.brand: "Specialized"
+    bike.model: "Allez"
+    bike.version: "Elite"
     bike.year: 2020
     bike.handlebar: drop
     bike.colour: "#1f4e79"
-    geometry.stack_mm: 560
+    geometry.stack_mm: 596
     geometry.reach_mm: 385
-    geometry.head_tube_mm: 150
-    geometry.seat_tube_mm: 520
-    geometry.top_tube_mm: 550
-    geometry.chainstay_mm: 410
-    geometry.wheelbase_mm: 990
-    geometry.bb_drop_mm: 72
-    geometry.head_angle_deg: 73
-    geometry.seat_angle_deg: 73.5
+    geometry.head_tube_mm: 180
+    geometry.seat_tube_mm: 530
+    geometry.top_tube_mm: 564
+    geometry.chainstay_mm: 420
+    geometry.wheelbase_mm: 999
+    geometry.bb_drop_mm: 76
+    geometry.head_angle_deg: 73.5
+    geometry.seat_angle_deg: 73.25
     geometry.wheel_bsd_mm: 622
     bike.category: road_gravel
     bike.ebike: false

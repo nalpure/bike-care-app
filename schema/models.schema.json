@@ -13,7 +13,7 @@
           "brand": { "description": "Becomes bike.brand.", "$ref": "common.schema.json#/$defs/text" },
           "model": { "description": "Becomes bike.model.", "$ref": "common.schema.json#/$defs/text" },
           "version": {
-            "description": "Optional: becomes bike.version, the name after the model (\"SL 3\" in \"Corvana Strada SL 3\").",
+            "description": "Optional: becomes bike.version, the name after the model (\"Elite\" in \"Specialized Allez Elite\").",
             "$ref": "common.schema.json#/$defs/text"
           },
           "years": {

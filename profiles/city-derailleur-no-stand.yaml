@@ -4,14 +4,19 @@ profile:
   id: city-derailleur-no-stand
   name: "City bike with derailleur, no stand"
   description: "Trekking-style city bike, mechanical rear derailleur, no motor. The owner knows the gear type but not how the gears are connected."
-  bike_name: "Brightwater City 8"
+  bike_name: "Specialized Sirrus 2.0"
   facts:
-    bike.brand: "Brightwater"
-    bike.model: "City"
-    bike.version: "8"
+    bike.brand: "Specialized"
+    bike.model: "Sirrus"
+    bike.version: "2.0"
     bike.year: 2021
     bike.handlebar: flat
     bike.colour: "#2e7d32"
+    # part of size M: the rest of the geometry is left blank on purpose
+    geometry.stack_mm: 593
+    geometry.reach_mm: 398
+    geometry.head_angle_deg: 71
+    geometry.wheelbase_mm: 1067
     geometry.wheel_bsd_mm: 622
     bike.category: trekking_city
     bike.ebike: false

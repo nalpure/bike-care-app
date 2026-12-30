@@ -137,7 +137,7 @@ export function knownBike(data: CatalogData, bike: KnownInput): Known {
 
 // ---------------------------------------------------------------- sources in words
 
-/** The names the wording needs: a model's ("Corvana Strada SL 3"), a component's, a slot's label in lower case, a flow's title. */
+/** The names the wording needs: a model's ("Specialized Allez Elite"), a component's, a slot's label in lower case, a flow's title. */
 export interface SourceNames {
   model(id: string): string;
   component(id: string): string;
@@ -145,7 +145,7 @@ export interface SourceNames {
   flow(id: string): string;
 }
 
-/** A bike model's name as the user reads it: brand, model and version ("Corvana Strada SL 3"). */
+/** A bike model's name as the user reads it: brand, model and version ("Specialized Allez Elite"). */
 export const modelName = (m: ModelEntry): string => [m.brand, m.model, m.version].filter(Boolean).join(' ');
 
 const MONTHS =['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -175,7 +175,7 @@ export function sourceLine(from: Source[], names: SourceNames, today: string): s
   return comps.length ? `From your ${comps.join(' and ')}` : '';
 }
 
-/** Who says a value, as the subject of a sentence: "you", "the Corvana Strada SL 3 spec", "your Velmar R11 rear derailleur". */
+/** Who says a value, as the subject of a sentence: "you", "the Specialized Allez Elite spec", "your Shimano 105 R7000 rear derailleur". */
 function subject(s: Source, names: SourceNames): string {
   if (s.kind === 'told') return 'you';
   if (s.kind === 'model') return `the ${names.model(s.model)} spec`;
