@@ -118,7 +118,7 @@ function expectTyresClear(B: BikeSpec, label: string): void {
   const dl = Math.hypot(B.HT[0] - B.HB[0], B.HT[1] - B.HB[1]);
   const crown: [number, number] = [B.HB[0] - ((B.HT[0] - B.HB[0]) / dl) * 0.04, B.HB[1] - ((B.HT[1] - B.HB[1]) / dl) * 0.04];
   const [b0, b1] = batteryLine(B);
-  expect(distSeg(front, [0, B.bby], B.HB) - 0.034, `${label}: down tube`).toBeGreaterThan(B.rt + 0.01);
+  expect(distSeg(front, [0, B.bby], B.DT) - 0.034, `${label}: down tube`).toBeGreaterThan(B.rt + 0.01);
   expect(distSeg(front, b0, b1) - 0.05, `${label}: battery`).toBeGreaterThan(B.rt + 0.005);
   expect(Math.hypot(front[0] - crown[0], front[1] - crown[1]) - 0.022, `${label}: fork crown`).toBeGreaterThan(B.rt + 0.01);
   expect(distSeg(rear, [0, B.bby], B.ST) - 0.034, `${label}: seat tube`).toBeGreaterThan(B.rt + 0.01);

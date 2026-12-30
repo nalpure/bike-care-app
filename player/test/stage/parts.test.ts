@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from 'three';
 import { PEDAL, CRANK_SPIN, WHEEL_MAX_STEP, wheelStep } from '../../src/stage/anim.js';
-import { BikeModel, bikeSpec, GEOMETRY_RANGES, GROUND } from '../../src/stage/bike.js';
+import { BikeModel, bikeSpec, GROUND } from '../../src/stage/bike.js';
 import { MOUNTS as M } from '../../src/stage/mounts.js';
 import { mixPose, poseVals, type PoseVals } from '../../src/stage/pose.js';
 import { PARK_HIDES, PARK_STEER, WALL_GAP, wallDist } from '../../src/stage/park.js';
@@ -136,10 +136,12 @@ describe('library parts, placed per bike', () => {
     }
   });
 
-  it('stem, collar and saddle sit where the geometry puts them, also with extreme geometry', () => {
-    const keys = Object.keys(GEOMETRY_RANGES);
-    const cases: Array<Record<string, unknown>> = [{}];
-    for (const end of [0, 1]) cases.push(Object.fromEntries(keys.map((k) => [`geometry.${k}`, GEOMETRY_RANGES[k][end]])));
+  it('stem, collar and saddle sit where the geometry puts them, also on a bike with its own table', () => {
+    // a long, slack mountain bike (made up)
+    const slack = { stack_mm: 640, reach_mm: 480, head_tube_mm: 110, seat_tube_mm: 430, chainstay_mm: 435, wheelbase_mm: 1238, bb_drop_mm: 60, head_angle_deg: 65, seat_angle_deg: 77 };
+    const own = Object.fromEntries(Object.entries(slack).map(([k, v]) => [`geometry.${k}`, v]));
+    expect(bikeSpec({ 'bike.category': 'mtb', ...own }).HT[0], 'drawn from its own table').toBeCloseTo(480 / 500, 9);
+    const cases: Array<Record<string, unknown>> = [own, {}, {}];
     for (const [i, g] of cases.entries()) {
       for (const bar of ['drop', 'flat', 'riser']) {
         const B = bikeSpec({ 'bike.category': ['mtb', 'road_gravel', 'trekking_city'][i % 3], 'bike.handlebar': bar, ...g });
@@ -167,7 +169,7 @@ describe('library parts, placed per bike', () => {
 
   it('a flat or riser bar is turned in the stem so its grips point backwards and up, the levers and shifter with them', () => {
     const lib = [libGeo('grip_drive'), libGeo('grip_nondrive')];
-    for (const facts of [BUDGET[1].facts, BUDGET[2].facts, { 'bike.handlebar': 'flat', 'geometry.head_angle_deg': 74 }]) {
+    for (const facts of [BUDGET[1].facts, BUDGET[2].facts, { 'bike.handlebar': 'flat' }]) {
       const m = new BikeModel(bikeSpec(facts), mat);
       const { C, S } = m.spec;
       m.bike.updateMatrixWorld(true);

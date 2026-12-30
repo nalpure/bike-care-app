@@ -259,7 +259,7 @@ facts:
 
   # ------------------------------------------------------------ geometry (detail facts, in mm and degrees)
   # Ranges: typical manufacturer geometry tables for road, gravel, mountain, trekking and city
-  # bikes in sizes XS to XXL, kept in line with GEOMETRY_RANGES in player/src/stage/bike.ts.
+  # bikes in sizes XS to XXL, kept in line with GEOMETRY_RANGES in player/src/stage/spec.ts.
   # Cargo bikes can fall outside wheelbase and chainstay.
   - key: geometry.stack_mm
     label: { en: "Stack", de: "Stack" }

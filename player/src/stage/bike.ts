@@ -305,7 +305,7 @@ export class BikeModel {
   private build(): void {
     const B = this.spec;
     const road = B.kind === 'road';
-    const { ST, HT, HB, rx, huby, bby, zDrop: zD } = B;
+    const { ST, HT, HB, DT, rx, huby, bby, zDrop: zD } = B;
     const FX = B.FX;
 
     // Wheels: built around their hubs so they can turn.
@@ -349,7 +349,7 @@ export class BikeModel {
     ft([ST[0], ST[1], 0], [HT[0], HT[1], 0], fr - 0.002);
     // head tube: 40 mm across, wide enough for the library stem's foot (a drawing value)
     ft([HT[0], HT[1], 0], [HB[0], HB[1], 0], 0.04);
-    ft([0, bby, 0], [HB[0], HB[1], 0], fr + 0.004);
+    ft([0, bby, 0], [DT[0], DT[1], 0], fr + 0.004);
     // rear triangle on both sides; the dropouts sit just outside the sprockets
     for (const sd of [1, -1] as const) {
       for (const [which, r, seg] of [['chain', 0.016, 48], ['seat', 0.012, 40]] as const) {
@@ -362,8 +362,8 @@ export class BikeModel {
       this.add('frame_dropout', slabGeo(hullShape([[rx, huby, 0.03], [rx + 0.045, huby - 0.012, 0.02], [rx + 0.02, huby + 0.04, 0.018]]), dz - 0.004, dz + 0.004, 0.002), null, null, { tint: 'frame' });
     }
     this.add('frame', new T.CylinderGeometry(0.045, 0.045, 0.15, 18), [0, bby, 0], [HP, 0, 0], { tint: 'frame' });
-    this.makeDecal([0, bby], HB, dtR);
-    this.anchor('frame', this.bike, [HB[0] / 2, (bby + HB[1]) / 2, 0.03]);
+    this.makeDecal([0, bby], DT, dtR);
+    this.anchor('frame', this.bike, [DT[0] / 2, (bby + DT[1]) / 2, 0.03]);
 
     if (B.motor) {
       this.part('motor');
