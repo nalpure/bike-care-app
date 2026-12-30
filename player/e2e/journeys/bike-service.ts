@@ -65,7 +65,8 @@ const service = (browser: Browser): Promise<Result> => onGarage(browser, 'extras
   expect((await stored('a')).done['chain-care'].join() === [ago(60), ago(40)].join(), 'Put back does not bring the day back');
   const pick = async (sel: string, day: string) => {
     await page.locator(sel).fill(day);
-    await page.locator(sel).blur().catch(() => undefined);
+    // not `locator.blur()`: where `fill` already redrew the page the field is gone, and that waits 30 s for it
+    await page.locator(sel).evaluateAll((all) => all.forEach((e) => (e as HTMLElement).blur()));
   };
   await pick(`[data-test="day-${ago(40)}"] [data-test="day"]`, ago(10));
   expect(await until((d) => !!document.querySelector(`[data-test="day-${d}"]`), ago(10)) && (await stored('a')).done['chain-care'].join() === [ago(60), ago(10)].join(), 'a day cannot be moved');
