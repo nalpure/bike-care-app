@@ -13,7 +13,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { h, icon } from '../dom.js';
-import type { BikeScene, NodeText, Stage, StageView } from './types.js';
+import type { BikeScene, Fit, NodeText, Stage, StageView } from './types.js';
 import { makeAnim, type Anim, type AnimCtx, type Frame } from './anim.js';
 import { bikeSpec, type BikeSpec, type Part } from './bike.js';
 import { BikePage } from './bike-page.js';
@@ -536,9 +536,9 @@ export class ThreeStage implements Stage {
     return this.r ? this.r.snapshot(facts, width, height, name, this.v.COL, this.v.standMat) : null;
   }
 
-  drawnGeometry(facts: Record<string, unknown>): { asTyped: boolean; numbers: Record<string, number> } {
+  drawnGeometry(facts: Record<string, unknown>): { fit: Fit; numbers: Record<string, number> } {
     const B = bikeSpec(facts);
-    return { asTyped: B.asTyped, numbers: drawnNumbers(B) };
+    return { fit: B.fit, numbers: drawnNumbers(B) };
   }
 
   // ------------------------------------------------------------------ explore and picking

@@ -130,7 +130,8 @@ export function answerParts(text: string): [string, string] {
 }
 
 /** What Geometry says under a picture that is not all the user's own frame; `missing`: how many measures are not known. */
-export function geometryNote(drawnAsTyped: boolean, missing: number): string {
-  if (!drawnAsTyped) return 'No bike can be drawn with these numbers. The picture shows the closest one.';
+export function geometryNote(fit: 'typed' | 'closest' | 'contradiction', missing: number): string {
+  if (fit === 'closest') return 'The app cannot draw this bike exactly. The picture shows the closest one.';
+  if (fit === 'contradiction') return 'These numbers do not fit together. Check them for a typo. The picture shows the closest bike.';
   return missing ? `The picture estimates the measure${missing > 1 ? 's' : ''} you have not added.` : '';
 }

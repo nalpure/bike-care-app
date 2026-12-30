@@ -48,6 +48,13 @@ export interface StageView {
   facts: Record<string, unknown>;
 }
 
+/**
+ * How the known geometry numbers and the drawn bike fit. `typed`: every number is drawn, or so nearly that nobody sees it.
+ * Else the closest bike is drawn: `closest`: a real bike can have these numbers, but the drawing's own parts (its suspension
+ * fork, tyres, battery) cannot follow. `contradiction`: no real bike has them all, so one is likely a typo.
+ */
+export type Fit = 'typed' | 'closest' | 'contradiction';
+
 /** What the bike page shows. Handed over again on every redraw; the stage finds out what changed. */
 export interface BikeScene {
   /** the bike's name, written on its frame */
@@ -86,10 +93,10 @@ export interface Stage {
   /** the answers of a fact that have a place on this bike (for `spots`); empty: none, so no numbers */
   spotsFor?(facts: Record<string, unknown>, fact: string, answers: string[]): string[];
   /**
-   * The geometry the bike is drawn with. `asTyped` false: the known numbers cannot be one bike, and the closest one that can be drawn is.
+   * The geometry the bike is drawn with, and how it fits the known numbers.
    * `numbers`: every measure as drawn, by fact; those not known are estimates, to place a knob with, never to show as numbers.
    */
-  drawnGeometry?(facts: Record<string, unknown>): { asTyped: boolean; numbers: Record<string, number> };
+  drawnGeometry?(facts: Record<string, unknown>): { fit: Fit; numbers: Record<string, number> };
   /** A still picture (PNG data URL) of a bike for lists; null when it cannot be drawn. */
   snapshot?(facts: Record<string, unknown>, width?: number, height?: number, name?: string): string | null;
 }

@@ -116,7 +116,7 @@ describe('suspension fork on the bike', () => {
   it('draws the closest bike when the fork cannot reach the table\'s length, with the fork at the end of its reach', () => {
     const tall = { ...OWN, 'geometry.stack_mm': 720, 'geometry.head_tube_mm': 80, 'geometry.wheelbase_mm': 1275 };
     const B = bikeSpec(tall);
-    expect(B.fit, 'a longer fork would do').toBe('closest');
+    expect(B.fit, 'no fork is 672 mm long').toBe('contradiction');
     expect(M.fork.slideOut - B.forkSlide, 'the fork is not slid out').toBeLessThan(0.01);
     expect((B.HT[1] - B.bby) * MM, 'the front is not nearly as tall').toBeGreaterThan(680);
   });

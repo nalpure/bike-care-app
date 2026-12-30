@@ -17,7 +17,7 @@ export function geometryPart(p: Page): GeometryPart {
   const all = app.c.measures();
   const say = (values: Page['known']['values']) => {
     const missing = all.filter((m) => values[m.key] === undefined).length;
-    note.textContent = p.picture ? geometryNote(app.stage.drawnGeometry?.(values).asTyped ?? true, missing) : '';
+    note.textContent = p.picture ? geometryNote(app.stage.drawnGeometry?.(values).fit ?? 'typed', missing) : '';
   };
   const pages = all.map((m) => measurePage(p, m, say));
   const strip = h('div.pages', { tabindex: 0, role: 'group', 'aria-label': 'Measures, one per page', 'data-test': 'measures' }, pages.map((x) => x.el));
