@@ -45,8 +45,11 @@ export interface DemoBike {
 
 const KEY = 'bike-app/v2';
 
+/** The user's own day (YYYY-MM-DD), not the UTC one: that is already tomorrow or still yesterday for some hours. */
 export function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 
 function newId(): string {

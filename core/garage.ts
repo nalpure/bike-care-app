@@ -107,9 +107,22 @@ export function doneDays(done: Record<string, string | string[]> | undefined): B
   return Object.fromEntries(Object.entries(done ?? {}).map(([job, days]) => [job, typeof days === 'string' ? [days] : days]));
 }
 
-/** The job was done on another day than the one kept: moves it, with the to-do items each day clears. */
-export function moveDay(_bike: Bike, _job: string, _from: string, _to: string): void {
+/** The job was done on another day than the one kept: the to-do items follow, as with `undoJob` and `clearJob`. */
+export function moveDay(bike: Bike, job: string, from: string, to: string): void {
+  if (from === to) return;
+  undoJob(bike, job, from);
+  clearJob(bike, job, to);
 }
 
-export function answerServiced(_bike: Bike, _jobs: string[], _day?: string): void {
+/**
+ * The answer to "When was it last serviced?" for these jobs; no day: "Not sure". A job that has a day keeps it. A job
+ * with a to-do item found up to that day gets none: a rough answer about the whole bike must not clear what a check found.
+ */
+export function answerServiced(bike: Bike, jobs: string[], day?: string): void {
+  bike.serviceAsked = true;
+  if (day === undefined) return;
+  for (const job of jobs) {
+    if (lastDone(bike, job) || bike.findings.some((f) => f.job === job && !f.cleared && f.date <= day)) continue;
+    clearJob(bike, job, day);
+  }
 }
