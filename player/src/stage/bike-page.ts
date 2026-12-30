@@ -479,7 +479,9 @@ export class BikePage {
       this.pinch(apart(now) / apart(was), middle(was), middle(now));
     } else {
       if (Math.hypot(now[0] - f.x, now[1] - f.y) > TAP) f.moved = true;
-      this.hand.turn(now[0] - was[0], now[1] - was[1], (e.timeStamp - f.lastT) / 1000, this.now.dir, this.scene.look === 'geometry');
+      const flat = this.scene.look === 'geometry';
+      this.hand.turn(now[0] - was[0], now[1] - was[1], (e.timeStamp - f.lastT) / 1000, this.now.dir, flat);
+      if (f.moved && !flat) this.scene.onTurn?.();
     }
     this.fingers.set(e.pointerId, now);
     f.lastT = e.timeStamp;
@@ -490,6 +492,7 @@ export class BikePage {
     const r = this.st.canvas.getBoundingClientRect();
     const at = ([x, y]: P2): P2 => [((x - r.left) * 2 - r.width) / r.height, 1 - ((y - r.top) * 2) / r.height];
     this.hand.pinch(by, at(from), at(to), this.now.dir, r.width / r.height);
+    this.scene.onTurn?.();
   }
 
   /** The mouse wheel, or two fingers on a touchpad (a pinch there comes as a wheel with Ctrl, in smaller steps). */

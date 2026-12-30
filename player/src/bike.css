@@ -22,6 +22,10 @@
 .bk-view { position: relative; flex: none; }
 .bk-stage { position: relative; --stage-top: 46px; transition: height .5s cubic-bezier(.3,0,.2,1); }
 .bk-stage.still { transition: none; }
+/* left, as the assistant button rests on the right; a drag that starts on it turns the bike */
+.bk-turnhint { position: absolute; z-index: 1; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 8px; margin: 0; padding: 5px 11px; border-radius: 14px; background: var(--panel); color: var(--ink-body); font-size: 13px; font-weight: 600; line-height: 1.4; white-space: nowrap; pointer-events: none; }
+.bk-turnhint[hidden], .bk-turnhint .onmouse { display: none; }
+@media (hover: hover) and (pointer: fine) { .bk-turnhint .onmouse { display: inline; } .bk-turnhint .ontouch { display: none; } }
 .bk-top { position: absolute; z-index: 3; top: 4px; left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); display: flex; justify-content: space-between; pointer-events: none; }
 .bk-top > * { pointer-events: auto; }
 .plain .bk-top { position: relative; inset: 0; padding: 4px 8px 0; }

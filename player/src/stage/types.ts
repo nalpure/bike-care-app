@@ -70,6 +70,8 @@ export interface BikeScene {
   onMark?(): void;
   /** sideways swipe over the bike while look is 'geometry'; 1: on to the next measure (the finger moved left) */
   onSwipe?(dir: 1 | -1): void;
+  /** the user turns or zooms the bike: called all the while. Not for the little it gives in 'geometry' */
+  onTurn?(): void;
 }
 
 export interface Stage {

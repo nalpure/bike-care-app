@@ -117,7 +117,10 @@ class BikePageView implements Page {
   private menu = h('div.bk-menu', { id: 'bike-menu' },
     h('button', { 'data-test': 'bike-rename', onclick: () => this.rename() }, 'Rename'),
     h('button.bad', { 'data-test': 'remove-bike', onclick: () => this.remove() }, 'Delete this bike'));
-  private host = h('div.bk-stage.still', { 'data-test': 'preview' });
+  /** on the main screen until the bike is first turned or zoomed on this device */
+  private turnHint = h('p.bk-turnhint', { 'data-test': 'turn-hint', hidden: true },
+    'Drag to turn · ', h('span.ontouch', 'Pinch to zoom'), h('span.onmouse', 'Scroll to zoom'));
+  private host = h('div.bk-stage.still', { 'data-test': 'preview' }, this.turnHint);
   private panel = h('div.bk-panel', { 'data-test': 'bike-panel' });
   private dock = h('nav.bk-dock', { 'aria-label': 'Parts of the bike', 'data-test': 'dock' });
   private side = h('div.bk-side', this.panel, this.dock);
@@ -192,6 +195,12 @@ class BikePageView implements Page {
       onSpot: (v) => s.sheet && this.set(s.sheet, v),
       onMark: () => this.go('service'),
       onSwipe: (dir) => (this.part as GeometryPart | null)?.turn?.(dir),
+      onTurn: () => {
+        if (app.store.data.turned) return;
+        app.store.data.turned = true;
+        app.store.save();
+        this.turnHint.hidden = true;
+      },
     });
   }
 
@@ -213,6 +222,8 @@ class BikePageView implements Page {
     this.backText.textContent = s.at === null ? 'Garage' : s.at === 'riding' ? 'Service' : this.bike.name;
     this.back.setAttribute('aria-label', `Back to ${this.backText.textContent}`);
     this.showMenu();
+    // without WebGL there is no bike to turn
+    this.turnHint.hidden = s.at !== null || !!app.store.data.turned || app.stage.el.classList.contains('no3d');
     if (turned) this.turn();
     else this.part!.update();
     this.dock.hidden = s.at === null || SMALL.has(s.at);
