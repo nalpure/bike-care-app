@@ -32,6 +32,8 @@ export interface AppData {
   textOnly: boolean;
   /** the user has moved between cards once, so the card no longer teaches swiping (ui/flow.ts, `taught`) */
   swiped?: boolean;
+  /** the user has turned or zoomed the bike on its page once, so the page no longer tells that this works (ui/bike.ts) */
+  turned?: boolean;
   /** where the user put the assistant button: the screen edge it sticks to and its height (0 top, 1 bottom) */
   assistant?: { side: 'left' | 'right'; y: number };
 }

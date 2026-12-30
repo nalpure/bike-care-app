@@ -1,5 +1,5 @@
 // extras/bike-page: the bike page's main screen and its systems: it fits the phone, a ring opens a system, a fact is
-// asked in a sheet with numbered dots on the bike, every way to close the sheet, Back at every level, rename and delete.
+// asked in a sheet with numbered dots on the bike, which zooms and turns, every way to close the sheet, Back at every level, rename and delete.
 // extras/bike-geometry: one measure per page, turned by the finger, over the bike, the arrows, dots and keys; typing one, sliding one.
 // extras/bike-text-only: the page without a picture.
 import type { Browser, Page } from 'playwright';
@@ -61,6 +61,16 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
       const bad = await layout(page);
       expect(!bad, `${bike} at ${width} x ${height}: ${bad}`);
       await shot(`01-main-${bike}-${width}x${height}`);
+      const hint = await page.evaluate(() => {
+        const e = document.querySelector<HTMLElement>('[data-test="turn-hint"]');
+        const r = e?.getBoundingClientRect();
+        if (!e || !r!.width) return 'missing';
+        const pic = document.querySelector('.bk-stage')!.getBoundingClientRect();
+        const a = document.querySelector('.assist')!.getBoundingClientRect();
+        if (r!.left < pic.left || r!.right > pic.right || r!.top < pic.top + 46 || r!.bottom > pic.bottom) return 'outside the picture';
+        return r!.right > a.left && a.right > r!.left && r!.bottom > a.top && a.bottom > r!.top ? 'under the assistant' : '';
+      });
+      expect(!hint, `the hint that the bike turns is ${hint} (${bike} at ${width} x ${height})`);
     }
     await page.setViewportSize({ width: 390, height: 780 });
     await click(page, 'bike-back');
@@ -70,6 +80,21 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   expect(/^Corvana Strada SL 3, 2022 · \d+ facts known$/.test(await text('header')), `the line under the name says "${await text('header')}"`);
   expect(await page.locator('.tabbar').count() === 0 && await page.locator('canvas').count() === 1, 'the page has a tab bar, or not one 3D view');
   expect(/^Gears, \d of 4 known$/.test(await page.locator('[data-test="ring-gears"]').getAttribute('aria-label') ?? ''), 'the ring of the gears does not say how much is known');
+
+  // Told once: the hint stays until the bike is first turned, on every bike and after a new start of the app.
+  const hintGone = () => !document.querySelector<HTMLElement>('[data-test="turn-hint"]')?.offsetWidth;
+  await page.locator('[data-test="preview"] canvas').dispatchEvent('click');
+  expect(!(await page.evaluate(hintGone)), 'the hint goes away before the bike was turned');
+  const main = (await page.locator('[data-test="preview"]').boundingBox())!;
+  await page.mouse.move(main.x + 100, main.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(main.x + 160, main.y + 100, { steps: 4 });
+  await page.mouse.up();
+  expect(await until(hintGone), 'the hint stays after the bike was turned');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bike-app/v2')!).turned === true), 'it is not kept that the user can turn the bike');
+  await click(page, 'bike-back');
+  await click(page, 'bike-s1');
+  expect(await page.evaluate(hintGone), 'the hint is back after it was followed');
 
   // A system: calm list, the answer in a sheet, closed in every way there is.
   await click(page, 'ring-gears');
@@ -113,6 +138,37 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   }));
   expect(numbers.dots === numbers.answers, `dots ${numbers.dots}, answers ${numbers.answers}`);
   await shot('02-barrel');
+
+  // The wheel zooms and a drag turns the bike, and it stays so: the dots sit on the bike, so they tell where it is.
+  const dots = () => page.evaluate(() => [...document.querySelectorAll('.spot')].map((e) => {
+    const r = e.getBoundingClientRect();
+    return [r.x, r.y];
+  }));
+  const wide = (d: number[][]) => Math.max(...d.map(([x]) => x)) - Math.min(...d.map(([x]) => x));
+  const widthIs = (o: { over?: number; under?: number }) => {
+    const xs = [...document.querySelectorAll('.spot')].map((e) => e.getBoundingClientRect().x);
+    const w = Math.max(...xs) - Math.min(...xs);
+    return w > (o.over ?? 0) && w < (o.under ?? Infinity);
+  };
+  const bike = (await page.locator('[data-test="preview"]').boundingBox())!;
+  const [mx, my] = [bike.x + bike.width / 2, bike.y + 90];
+  const near = wide(await dots());
+  await page.locator('[data-test="preview"] canvas').dispatchEvent('wheel', { deltaY: -400, clientX: mx, clientY: my, bubbles: true, cancelable: true });
+  expect(await until(widthIs, { over: near * 1.4 }), 'the wheel over the bike does not zoom in');
+  await page.locator('[data-test="preview"] canvas').dispatchEvent('wheel', { deltaY: 4000, clientX: mx, clientY: my, bubbles: true, cancelable: true });
+  expect(await until(widthIs, { under: near * 1.1 }), 'the wheel over the bike does not zoom out again');
+  await page.mouse.move(mx, my);
+  await page.mouse.down();
+  await page.mouse.move(mx + 190, my, { steps: 8 });
+  // the finger stops before it lifts, so the bike does not turn on
+  await page.waitForTimeout(80);
+  await page.mouse.move(mx + 191, my);
+  await page.mouse.up();
+  expect(await until(widthIs, { under: near * 0.6 }), 'a drag does not turn the bike to its end');
+  // fixed: nothing may turn it back within this time
+  await page.waitForTimeout(3000);
+  expect(wide(await dots()) < near * 0.6, 'the bike does not stay where the finger left it');
+  expect(!(await page.evaluate(sheetGone)), 'turning the bike closes the question');
   await page.locator('.spot[data-spot="inline"]').click({ force: true });
   expect(await until(sheetGone) && (await stored('s1')).facts['drive.barrel_adjuster'] === 'inline', 'a tap on a dot does not answer');
   expect(await until(() => !document.querySelector('.spot')), 'the dots stay after the answer');

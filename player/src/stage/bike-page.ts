@@ -1,12 +1,13 @@
 // The bike page's 3D view (Stage.bikePage): the whole bike or one of its systems, with camera flights between them, the
 // geometry measures drawn over the picture, the numbered dots of a question, the service mark on the chain, and the
-// finger. ThreeStage owns it and hands it the frames while the page is open; the scene is the same ViewScene the cards
+// fingers (what they do to the camera: hand.ts). ThreeStage owns it and hands it the frames while the page is open; the scene is the same ViewScene the cards
 // use, and `leave` puts back everything a card needs. What each look shows is data in looks.ts, the measures in measures.ts.
 
 import * as T from 'three';
 import { h } from '../dom.js';
 import type { V3 } from './bike.js';
 import { shownPoints } from './framing.js';
+import { Hand } from './hand.js';
 import { apart, chainMark, lookOf, spotPoint, systemOf, type Look } from './looks.js';
 import { measureOn, type Measure } from './measures.js';
 import { poseVals } from './pose.js';
@@ -22,10 +23,10 @@ const FINGER = 44;
 const TAP = 8;
 /** a sideways swipe over the geometry (px) */
 const SWIPE = 36;
-/** how far a drag turns the bike at most (radians) */
-const TURN = 1.1;
-/** seconds: a wait that is long over, or a step so long that everything has arrived */
-const LONG_AGO = 10;
+/** a finger that rested this long before it lifts (ms) does not leave the bike turning */
+const RESTED = 60;
+/** seconds: a step so long that everything has arrived */
+const LONG = 10;
 
 const rad = T.MathUtils.degToRad;
 const tanOf = (fov: number) => Math.tan(rad(fov / 2));
@@ -80,12 +81,11 @@ export class BikePage {
   private swayK = 0;
   private time = 0;
 
-  // the finger
-  private held: { x: number; y: number; lastX: number; lastT: number; moved: boolean } | null = null;
-  private drag = 0;
-  private dragV = 0;
-  /** seconds since the finger left */
-  private idle = LONG_AGO;
+  // the fingers: where each one on the bike is now (px on the screen), by pointer id
+  private fingers = new Map<number, P2>();
+  /** the touch since its first finger came down: where that was, when a finger last moved, and whether it can still be a tap or a swipe */
+  private touch = { x: 0, y: 0, lastT: 0, moved: false, pinched: false };
+  private hand = new Hand();
 
   // drawn over the picture
   private overlay = h('div.pageover');
@@ -116,6 +116,7 @@ export class BikePage {
     c.addEventListener('pointerup', this.up);
     c.addEventListener('pointercancel', this.up);
     c.addEventListener('lostpointercapture', this.up);
+    c.addEventListener('wheel', this.wheel, { passive: false });
   }
 
   // ------------------------------------------------------------------ what to show
@@ -156,7 +157,7 @@ export class BikePage {
     if (opening) this.move = 'jump';
     else if (moved || letGo || (rebuild && !scene.sliding)) {
       if (this.move !== 'jump') this.move = 'fly';
-      if (moved) this.idle = LONG_AGO;
+      if (moved) this.hand.goHome();
     }
     this.placeDots();
     this.mark.setAttribute('aria-label', scene.mark === 'due' ? 'Service due' : 'Service soon');
@@ -168,8 +169,8 @@ export class BikePage {
     this.on = true;
     el.classList.add('onpage');
     el.append(this.overlay);
-    // up and down scrolls the page, sideways is ours
-    canvas.style.touchAction = 'pan-y';
+    // every finger on the bike is ours: the list under it scrolls by itself
+    canvas.style.touchAction = 'none';
     v.grid.visible = false;
     v.restZ = undefined;
     v.standVis = 1;
@@ -184,9 +185,9 @@ export class BikePage {
     this.markAt = null;
     this.from = null;
     this.k = 1;
-    this.held = null;
-    this.drag = this.dragV = this.swayK = this.time = this.alpha = 0;
-    this.idle = LONG_AGO;
+    this.fingers.clear();
+    this.hand = new Hand();
+    this.swayK = this.time = this.alpha = 0;
     this.measure = undefined;
     this.drawn = this.old = null;
     this.hideLines();
@@ -195,23 +196,23 @@ export class BikePage {
   /** Closes the page: the camera gets the cards' lens back, at the distance that shows the bike as large as now. */
   leave(): void {
     if (!this.on) return;
-    const { el, canvas, view: v } = this.st;
+    const { el, view: v } = this.st;
     this.on = false;
-    this.held = null;
+    this.fingers.clear();
     this.scene = { look: null };
     el.classList.remove('onpage');
     this.overlay.remove();
     this.clearDots();
-    canvas.style.touchAction = 'none'; // as OrbitControls sets it
     v.grid.visible = true;
     const cam = v.camera;
     cam.near = 0.05;
     cam.far = 60;
+    cam.zoom = 1;
     v.setAspect(cam.aspect);
     if (!this.now) return;
-    const dir = cam.position.clone().sub(this.now.target).normalize();
-    v.look.copy(this.now.target);
-    cam.position.copy(v.look).addScaledVector(dir, this.now.half / tanOf(fovFor(cam.aspect)));
+    v.look.copy(this.target());
+    const dir = cam.position.clone().sub(v.look).normalize();
+    cam.position.copy(v.look).addScaledVector(dir, this.now.half / this.hand.zoom / tanOf(fovFor(cam.aspect)));
     cam.lookAt(v.look);
   }
 
@@ -228,7 +229,7 @@ export class BikePage {
     }
     this.time += dt;
     v.step({}, dt, { held: false, exploring: false });
-    v.colourParts({}, reduceMotion() ? LONG_AGO : dt, false);
+    v.colourParts({}, reduceMotion() ? LONG : dt, false);
     if (sized || this.move) this.aim();
     this.fly(dt);
     this.placeCamera(dt);
@@ -296,30 +297,30 @@ export class BikePage {
     if (this.k === 1) this.from = null;
   }
 
+  /** What the camera looks at now: the look's target, moved by the fingers. */
+  private target(): T.Vector3 {
+    return this.now.target.clone().addScaledVector(this.hand.shift(), this.now.half);
+  }
+
   private placeCamera(dt: number): void {
-    const flat = this.scene.look === 'geometry';
-    if (!this.held) {
-      // let go, the bike turns on a little, waits, and springs back
-      this.idle += dt;
-      if (flat || this.idle > 1.6) this.drag *= 1 - approach(flat ? 8 : 2.2, dt);
-      else if (!reduceMotion()) {
-        this.drag += this.dragV * dt;
-        this.dragV *= Math.exp(-dt * 5);
-      }
-    }
-    this.drag = T.MathUtils.clamp(this.drag, -TURN, TURN);
-    this.swayK += ((this.look.sways && !reduceMotion() ? 1 : 0) - this.swayK) * approach(3, dt);
+    const { hand } = this;
+    const still = reduceMotion();
+    hand.step(dt, { held: this.fingers.size > 0, still, flat: this.scene.look === 'geometry' });
+    // a bike the user has turned or zoomed holds still
+    this.swayK += ((this.look.sways && !still && !hand.used ? 1 : 0) - this.swayK) * approach(3, dt);
     const sway = Math.sin(this.time / 3.2) * 0.16 * this.swayK;
 
-    const { dir, half, target, fov } = this.now;
+    const { dir, half, fov } = this.now;
+    const target = this.target();
     const cam = this.st.view.camera;
     const dist = half / tanOf(fov);
     cam.aspect = this.size[0] / this.size[1];
     cam.fov = fov;
+    cam.zoom = hand.zoom;
     cam.near = Math.max(0.05, dist - 5);
     cam.far = dist + 8;
     cam.updateProjectionMatrix();
-    cam.position.copy(target).addScaledVector(dir.clone().applyAxisAngle(new T.Vector3(0, 1, 0), this.drag + sway), dist);
+    cam.position.copy(target).addScaledVector(hand.dir(dir, sway), dist);
     cam.lookAt(target);
     cam.updateMatrixWorld();
   }
@@ -455,35 +456,60 @@ export class BikePage {
     this.put(this.mark, this.px(...this.markAt));
   }
 
-  // ------------------------------------------------------------------ the finger
+  // ------------------------------------------------------------------ the fingers: one turns the bike, two zoom and move it
 
   private down = (e: PointerEvent): void => {
-    if (!this.on || !e.isPrimary || e.button !== 0) return;
-    this.held = { x: e.clientX, y: e.clientY, lastX: e.clientX, lastT: e.timeStamp, moved: false };
-    this.dragV = 0;
+    if (!this.on || e.button !== 0 || this.fingers.size === 2) return;
+    if (!this.fingers.size) this.touch = { x: e.clientX, y: e.clientY, lastT: e.timeStamp, moved: false, pinched: false };
+    else this.touch.pinched = true;
+    this.fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    this.hand.hold();
     this.st.canvas.setPointerCapture(e.pointerId);
   };
 
   private dragged = (e: PointerEvent): void => {
-    const f = this.held;
-    if (!f || !e.isPrimary) return;
-    if (Math.hypot(e.clientX - f.x, e.clientY - f.y) > TAP) f.moved = true;
-    const turn = -(e.clientX - f.lastX) * 0.008;
-    // in 'geometry' the bike only gives a little under the finger: the measure is read from the side
-    const flat = this.scene.look === 'geometry';
-    this.drag += flat ? turn * 0.12 : turn;
-    this.dragV = flat ? 0 : turn / Math.max(0.008, (e.timeStamp - f.lastT) / 1000);
-    f.lastX = e.clientX;
+    const was = this.fingers.get(e.pointerId);
+    if (!was) return;
+    const f = this.touch;
+    const now: P2 = [e.clientX, e.clientY];
+    if (this.fingers.size === 2) {
+      const other = [...this.fingers].find(([id]) => id !== e.pointerId)![1];
+      const apart = (p: P2) => Math.max(FINGER / 2, Math.hypot(p[0] - other[0], p[1] - other[1]));
+      const middle = (p: P2): P2 => [(p[0] + other[0]) / 2, (p[1] + other[1]) / 2];
+      this.pinch(apart(now) / apart(was), middle(was), middle(now));
+    } else {
+      if (Math.hypot(now[0] - f.x, now[1] - f.y) > TAP) f.moved = true;
+      const flat = this.scene.look === 'geometry';
+      this.hand.turn(now[0] - was[0], now[1] - was[1], (e.timeStamp - f.lastT) / 1000, this.now.dir, flat);
+      if (f.moved && !flat) this.scene.onTurn?.();
+    }
+    this.fingers.set(e.pointerId, now);
     f.lastT = e.timeStamp;
   };
 
+  /** Zooms by `by`; what was at `from` on the screen (px) goes to `to`. */
+  private pinch(by: number, from: P2, to: P2): void {
+    const r = this.st.canvas.getBoundingClientRect();
+    const at = ([x, y]: P2): P2 => [((x - r.left) * 2 - r.width) / r.height, 1 - ((y - r.top) * 2) / r.height];
+    this.hand.pinch(by, at(from), at(to), this.now.dir, r.width / r.height);
+    this.scene.onTurn?.();
+  }
+
+  /** The mouse wheel, or two fingers on a touchpad (a pinch there comes as a wheel with Ctrl, in smaller steps). */
+  private wheel = (e: WheelEvent): void => {
+    if (!this.on || !this.now) return;
+    e.preventDefault();
+    const px = e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? e.deltaY : e.deltaY * 33;
+    this.hand.hold();
+    this.pinch(Math.exp(-px * (e.ctrlKey ? 0.01 : 0.002)), [e.clientX, e.clientY], [e.clientX, e.clientY]);
+  };
+
   private up = (e: PointerEvent): void => {
-    const f = this.held;
-    if (!f || !e.isPrimary) return;
-    this.held = null;
-    this.idle = 0;
-    // the browser took the finger (a scroll), or the canvas moved to a new place on the page
-    if (e.type !== 'pointerup') return;
+    if (!this.fingers.delete(e.pointerId) || this.fingers.size) return;
+    const f = this.touch;
+    if (f.pinched || e.timeStamp - f.lastT > RESTED) this.hand.hold();
+    // the browser took the finger, or the canvas moved to a new place on the page; two fingers never tap or swipe
+    if (e.type !== 'pointerup' || f.pinched) return;
     const dx = e.clientX - f.x;
     if (this.scene.look === 'geometry') {
       if (Math.abs(dx) > SWIPE) this.scene.onSwipe?.(dx < 0 ? 1 : -1);
@@ -511,10 +537,10 @@ export class BikePage {
   }
 
   /** For checks without pictures (scratch scripts): what is drawn now, in numbers. */
-  state(): { look: string | null; flying: boolean; turned: number; fov: number; size: P2; canvas: P2; ends: { a: P2; b: P2 } | null } {
+  state(): { look: string | null; flying: boolean; turned: number; zoom: number; fov: number; size: P2; canvas: P2; ends: { a: P2; b: P2 } | null } {
     const c = this.st.canvas;
     return {
-      look: this.scene.look, flying: this.k < 1, turned: this.drag, fov: this.st.view.camera.fov, size: this.size, canvas: [c.width, c.height],
+      look: this.scene.look, flying: this.k < 1, turned: this.hand.yaw, zoom: this.hand.zoom, fov: this.st.view.camera.fov, size: this.size, canvas: [c.width, c.height],
       ends: this.drawn && this.alpha > 0.5 ? { a: this.px(...this.drawn.a), b: this.px(...this.drawn.b) } : null,
     };
   }
