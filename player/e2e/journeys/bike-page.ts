@@ -113,6 +113,37 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   }));
   expect(numbers.dots === numbers.answers, `dots ${numbers.dots}, answers ${numbers.answers}`);
   await shot('02-barrel');
+
+  // The wheel zooms and a drag turns the bike, and it stays so: the dots sit on the bike, so they tell where it is.
+  const dots = () => page.evaluate(() => [...document.querySelectorAll('.spot')].map((e) => {
+    const r = e.getBoundingClientRect();
+    return [r.x, r.y];
+  }));
+  const wide = (d: number[][]) => Math.max(...d.map(([x]) => x)) - Math.min(...d.map(([x]) => x));
+  const widthIs = (o: { over?: number; under?: number }) => {
+    const xs = [...document.querySelectorAll('.spot')].map((e) => e.getBoundingClientRect().x);
+    const w = Math.max(...xs) - Math.min(...xs);
+    return w > (o.over ?? 0) && w < (o.under ?? Infinity);
+  };
+  const bike = (await page.locator('[data-test="preview"]').boundingBox())!;
+  const [mx, my] = [bike.x + bike.width / 2, bike.y + 90];
+  const near = wide(await dots());
+  await page.locator('[data-test="preview"] canvas').dispatchEvent('wheel', { deltaY: -400, clientX: mx, clientY: my, bubbles: true, cancelable: true });
+  expect(await until(widthIs, { over: near * 1.4 }), 'the wheel over the bike does not zoom in');
+  await page.locator('[data-test="preview"] canvas').dispatchEvent('wheel', { deltaY: 4000, clientX: mx, clientY: my, bubbles: true, cancelable: true });
+  expect(await until(widthIs, { under: near * 1.1 }), 'the wheel over the bike does not zoom out again');
+  await page.mouse.move(mx, my);
+  await page.mouse.down();
+  await page.mouse.move(mx + 190, my, { steps: 8 });
+  // the finger stops before it lifts, so the bike does not turn on
+  await page.waitForTimeout(80);
+  await page.mouse.move(mx + 191, my);
+  await page.mouse.up();
+  expect(await until(widthIs, { under: near * 0.6 }), 'a drag does not turn the bike to its end');
+  // fixed: nothing may turn it back within this time
+  await page.waitForTimeout(3000);
+  expect(wide(await dots()) < near * 0.6, 'the bike does not stay where the finger left it');
+  expect(!(await page.evaluate(sheetGone)), 'turning the bike closes the question');
   await page.locator('.spot[data-spot="inline"]').click({ force: true });
   expect(await until(sheetGone) && (await stored('s1')).facts['drive.barrel_adjuster'] === 'inline', 'a tap on a dot does not answer');
   expect(await until(() => !document.querySelector('.spot')), 'the dots stay after the answer');
