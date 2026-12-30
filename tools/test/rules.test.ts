@@ -283,6 +283,23 @@ describe('rules broken on purpose', () => {
     expect(e, show(r)).toContain('profile road-bike-stand Fact geometry.stack_mm: 900 is outside 450 to 720.');
   });
 
+  it('a measure without a scale, without one of its texts, and on a fact that is not a number', () => {
+    const measure = { feel: { en: 'How far' }, text: { en: 'From here to there.' }, low: { en: 'Short' }, high: { en: 'Long' } };
+    const broken = (key: string, change: (f: any) => void) => {
+      box?.dispose();
+      const r = sandbox().edit('content/facts.yaml', (d) => {
+        const f = d.facts.find((x: any) => x.key === key);
+        f.measure = structuredClone(measure);
+        change(f);
+      }).run();
+      return errorsOf(r).map((x) => `${x.file} ${x.rule}`);
+    };
+    expect(broken('geometry.reach_mm', () => {})).toEqual([]);
+    expect(new Set(broken('geometry.reach_mm', (f) => delete f.max))).toEqual(new Set(['content/facts.yaml schema']));
+    expect(new Set(broken('geometry.reach_mm', (f) => delete f.measure.low))).toEqual(new Set(['content/facts.yaml schema']));
+    expect(new Set(broken('bike.colour', () => {}))).toEqual(new Set(['content/facts.yaml schema']));
+  });
+
   it('a placeholder without fallback wording', () => {
     const r = sandbox()
       .edit(JOB, (d) => (step(d, 'check-b-gap').text += ' See the manual for {drive.rear_derailleur_model}.'))
