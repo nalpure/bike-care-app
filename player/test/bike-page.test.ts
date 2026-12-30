@@ -139,10 +139,12 @@ describe('how a value is answered', () => {
 });
 
 describe('what Geometry says about its picture', () => {
-  it('nothing when it is drawn as typed, else that a typical bike is shown and why', () => {
+  it('nothing when every number is drawn, else what is estimated, or that a typical bike is shown and why', () => {
     expect(geometryNote(true, 0)).toBe('');
     expect(geometryNote(false, 0)).toBe('The app cannot draw a bike from these numbers. The picture shows a typical bike.');
-    expect(geometryNote(false, 3)).toBe('Add all the numbers to see your own frame. The picture shows a typical bike.');
+    expect(geometryNote(false, 3)).toBe('The app cannot draw a bike from these numbers. The picture shows a typical bike.');
+    expect(geometryNote(true, 3)).toBe('The picture estimates the measures you have not added.');
+    expect(geometryNote(true, 1)).toBe('The picture estimates the measure you have not added.');
   });
 });
 
