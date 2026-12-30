@@ -82,7 +82,7 @@ describe('bike builder: geometry and clearance', () => {
     }
   });
 
-  it('draws the standard bike of its kind when no number is known, one is out of range or they do not fit together', () => {
+  it('draws the closest bike it can when a number is out of range or they do not fit together', () => {
     const [, category, t] = TABLES[0];
     const standard = bikeSpec({ 'bike.category': category });
     expect(standard.asTyped, 'a bike without numbers has none that are not drawn').toBe(true);
@@ -95,7 +95,40 @@ describe('bike builder: geometry and clearance', () => {
       ['chainstay too short for the wheel', facts({ ...t, chainstay_mm: 390, seat_angle_deg: 68 })],
       ['top tube of another bike', { ...facts(t), 'geometry.top_tube_mm': 640 }],
     ];
-    for (const [why, f] of odd) expect(bikeSpec({ 'bike.category': category, ...f }), why).toEqual({ ...standard, asTyped: false });
+    for (const [why, f] of odd) {
+      expect(bikeSpec({ 'bike.category': category, ...f }), why).toMatchObject({ asTyped: false });
+      expect(tableDrawn(bikeSpec({ 'bike.category': category, ...f })), `${why}: the standard bike`).not.toEqual(tableDrawn(standard));
+    }
+  });
+
+  it('a chainstay too short for the wheel is drawn as short as the wheel allows', () => {
+    const at = (mm: number) => tableDrawn(bikeSpec({ 'bike.category': 'mtb', 'geometry.chainstay_mm': mm }));
+    const shortest = at(399).chainstay_mm;
+    expect(at(390).chainstay_mm, 'not the shortest chainstay that can be drawn').toBeLessThan(shortest + 1);
+    expect(at(390).chainstay_mm).toBeGreaterThan(390);
+  });
+
+  it('one wrong number in a complete table leaves the others nearly as they are', () => {
+    const [, category, t] = TABLES[0];
+    const drawn = tableDrawn(bikeSpec({ 'bike.category': category, ...facts({ ...t, wheelbase_mm: 900 }) }));
+    for (const k of Object.keys(t)) {
+      const [lo, hi] = GEOMETRY_RANGES[k];
+      expect(Math.abs(drawn[k] - (k === 'wheelbase_mm' ? 900 : t[k])) / (hi - lo), `${k}: drawn ${drawn[k]}`).toBeLessThan(0.2);
+    }
+  });
+
+  it('draws a sound bike for any numbers in their ranges, however odd together', () => {
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 600; i++) {
+      const category = ['mtb', 'road_gravel', 'trekking_city'][i % 3];
+      const odd: Record<string, unknown> = { 'geometry.wheel_bsd_mm': [559, 584, 622][i % 7 % 3] };
+      for (const [k, [lo, hi]] of Object.entries({ ...GEOMETRY_RANGES, top_tube_mm: [480, 700] })) if (rnd() < 0.7) odd[`geometry.${k}`] = lo + rnd() * (hi - lo);
+      const B = bikeSpec({ 'bike.category': category, ...odd });
+      expectTyresClear(B, JSON.stringify(odd));
+      const standard = bikeSpec({ 'bike.category': category, 'geometry.wheel_bsd_mm': odd['geometry.wheel_bsd_mm'] });
+      expect(tableDrawn(B), `the standard bike for ${category} ${JSON.stringify(odd)}`).not.toEqual(tableDrawn(standard));
+    }
   });
 
   it('keeps the standard frame with every wheel size: only the wheels and the ground change', () => {
