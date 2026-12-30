@@ -66,6 +66,18 @@
           "unit": { "enum": ["mm", "deg"], "description": "number only: unit of the value, shown after it." },
           "min": { "type": "number", "description": "number only: lowest plausible value. The app refuses values below it." },
           "max": { "type": "number", "description": "number only: highest plausible value. The app refuses values above it." },
+          "measure": {
+            "description": "number only, with min and max: the fact is a length or angle of the bike that gets a page of its own on the bike page (Geometry), in the order of this file. It says what the rider feels, never which value is good.",
+            "type": "object",
+            "properties": {
+              "feel": { "description": "The page's title: what the rider notices (\"How far you lean forward\").", "$ref": "common.schema.json#/$defs/translated" },
+              "text": { "description": "One or two sentences: from where to where it is measured, and what more or less of it does.", "$ref": "common.schema.json#/$defs/translated" },
+              "low": { "description": "One or two words at the min end of the scale (\"Compact\").", "$ref": "common.schema.json#/$defs/translated" },
+              "high": { "description": "One or two words at the max end of the scale (\"Stretched\").", "$ref": "common.schema.json#/$defs/translated" }
+            },
+            "required": ["feel", "text", "low", "high"],
+            "additionalProperties": false
+          },
           "question": {
             "description": "Beginner question. Required for every fact that a condition reads, because only those are asked.",
             "type": "object",
@@ -110,13 +122,14 @@
           "note": { "type": "string", "description": "For authors. Never shown." }
         },
         "required": ["key", "type", "label", "safety"],
+        "dependentRequired": { "measure": ["min", "max"] },
         "additionalProperties": false,
         "allOf": [
           { "if": { "properties": { "type": { "const": "enum" } } }, "then": { "required": ["values"] } },
           {
             "if": { "properties": { "type": { "const": "number" } } },
             "then": { "properties": { "values": { "type": "array", "items": { "type": "integer" } } } },
-            "else": { "properties": { "unit": false, "min": false, "max": false } }
+            "else": { "properties": { "unit": false, "min": false, "max": false, "measure": false } }
           }
         ]
       }

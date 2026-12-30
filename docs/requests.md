@@ -72,7 +72,7 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 
 ## R-16 Hide a system's value on bikes it does not apply to
 - 2026-12-30, the agent that added the fork travel. Schema change: yes. Importance: 1
-- Needed for: `frame.fork_travel_mm` in the Frame system (`facts.yaml`)
-- Problem: a part of a system can have a `when`, a value cannot, so the bike page offers "Fork travel" on bikes without a suspension fork too.
-- Meanwhile: it is listed there under "More", not filled in.
+- Needed for: `frame.fork_travel_mm` in the Frame system, `drive.shifting` and `drive.barrel_adjuster` in Gears (`facts.yaml`)
+- Problem: a part of a system can have a `when`, a value cannot, so the bike page offers "Fork travel" on bikes without a suspension fork too, and the barrel adjuster on a bike with a hub gear. The ring of such a system can never fill.
+- Meanwhile: it is listed there with "Add" or "Choose".
 - Proposal: `values` also takes `{ fact, when }`, as `parts` does.

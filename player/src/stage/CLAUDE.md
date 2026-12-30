@@ -13,7 +13,8 @@
 ## Where to change what
 
 - Which bike the facts produce: `bikeSpec`. Write a new rule as a comment above it and ask the owner at the end of the session.
-- Camera: `views.ts`. Look and lights: `view.ts`. Holding poses: the `scene` of a state label says which, `pose.ts` draws each of `POSES` (plus `ground` and `parked`); a new pose: `POSES` in the catalog, `Pose`, `poseVals`, and a test in `parts.test.ts`.
+- The bike page: what it shows of each system, a tap's system and the places of the numbered dots `looks.ts`; the measures on the bike `measures.ts`; camera, drawing and finger `bike-page.ts`. A new system in the bundle: its look in `SYSTEMS` (without one it shows the whole bike), and every new part needs a system (`looks.test.ts`).
+- Camera of the cards: `views.ts`. Look and lights: `view.ts`. Holding poses: the `scene` of a state label says which, `pose.ts` draws each of `POSES` (plus `ground` and `parked`); a new pose: `POSES` in the catalog, `Pose`, `poseVals`, and a test in `parts.test.ts`.
 - A new clip: its name in `CLIPS`, then as data in `clip-data.ts` (below); as code in `anim.ts` only when it needs mechanics (the derailleur following the gears, a reach the links allow, a camera along the cable).
 - A new part from a source model: the `new-part` skill.
 
@@ -36,6 +37,8 @@ Keyframes per node, played into the `Frame` a stage applies (`keyframes.ts` hold
 ## Traps
 
 - Put new stage rules in pure modules and test them in `player/test/stage/`: `ThreeStage` needs WebGL and has no unit tests. Tests in one file run one after another, files in parallel: a test that builds many bikes goes in a small file of its own topic, or `npm test` slows down again. Only this folder loads the parts library.
+- The bike page draws on the cards' `ViewScene` and camera: whatever `BikePage.enter` or a frame of it changes there (lens, near and far, grid, touch-action), `leave` must put back.
+- Setting the canvas size empties the picture until the next frame draws: while the bike page's height glides, only its own frame does it, never the ResizeObserver.
 - Clips own the scene: only a named clip may colour a part, draw contours, set a scene, a camera or a pose (`Frame` in `anim.ts`); generic motions never do (tested).
 - `Frame.moves` lists part groups: a part hung in another part's group (the derailleur's screws, pulleys and cable stop in `rear_derailleur`) moves with it; listing both moves it twice.
 - `frame_dropout` and `rear_hub` are cut out of `frame` and `rear_wheel`: for the whole, use `partsOf('frame')` / `partsOf('rear_wheel')`.

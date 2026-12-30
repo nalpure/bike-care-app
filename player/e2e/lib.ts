@@ -1,7 +1,7 @@
 // Shared by the runner (run.ts) and the journeys (journeys/*.ts): the check's result, the address of the served
 // app, and the helpers that drive the page.
 
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { join, resolve } from 'node:path';
 import { runCheck } from '../../tools/lib/run.js';
@@ -274,4 +274,48 @@ export function crashed(e: any): string {
 
 export async function shot_fail(page: Page, dir: string): Promise<void> {
   await page.screenshot({ path: join(dir, 'failed.png') }).catch(() => undefined);
+}
+
+/** What a test of the garage gets: a phone with the app open on the garage's list, and a place to collect what is wrong. */
+export interface Garage {
+  page: Page;
+  expect(ok: boolean, what: string): void;
+  shot(name: string): Promise<unknown>;
+  /** the text of the element with this data-test, '' when it is not there */
+  text(test: string): Promise<string>;
+  /** the bike as the browser has stored it */
+  stored(bike: string): Promise<any>;
+  /** waits until the page says so; false after 5 s. A function, never a string: the app's Content-Security-Policy blocks those */
+  until<A>(is: (arg: A) => unknown, arg?: A): Promise<boolean>;
+}
+
+/** Plays a test on a garage with these bikes; page errors fail it. */
+export async function onGarage(browser: Browser, id: string, bikes: object[], run: (g: Garage) => Promise<void>, more: { textOnly?: boolean; motion?: boolean } = {}): Promise<Result> {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: more.motion ? 'no-preference' : 'reduce' });
+  const page = await ctx.newPage();
+  const dir = join(SHOTS, 'portrait', id.replace('extras/', ''));
+  mkdirSync(dir, { recursive: true });
+  const errors: string[] = [];
+  watchErrors(page, errors);
+  try {
+    await page.goto(`${URL}robots.txt`);
+    await page.evaluate(([bikes, textOnly]) => localStorage.setItem('bike-app/v2', JSON.stringify({ version: 2, tools: [], notes: [], noticeSeen: true, textOnly, bikes })), [bikes, !!more.textOnly] as const);
+    await page.goto(URL);
+    await page.waitForFunction(() => !!(window as any).__app);
+    await page.locator('.tabbar button[data-tab="garage"]').click();
+    await run({
+      page,
+      expect: (ok, what) => { if (!ok) errors.push(what); },
+      shot: (name) => page.screenshot({ path: join(dir, `${name}.png`) }),
+      text: async (test) => ((await page.locator(`[data-test="${test}"]`).first().textContent({ timeout: 2000 }).catch(() => null)) ?? '').trim(),
+      stored: (bike) => page.evaluate((b) => JSON.parse(localStorage.getItem('bike-app/v2')!).bikes.find((x: any) => x.id === b), bike),
+      until: (is, arg) => page.waitForFunction(is as any, arg, { timeout: 5000 }).then(() => true, () => false),
+    });
+    return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
+  } catch (e: any) {
+    await shot_fail(page, dir);
+    return { id, ending: 'crashed', expected: 'ok', error: [crashed(e), ...errors].join('; ') };
+  } finally {
+    await ctx.close();
+  }
 }

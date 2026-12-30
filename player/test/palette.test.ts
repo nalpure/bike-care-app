@@ -9,7 +9,7 @@ import { contrast, kinds, PALETTE, vars } from './palette-css.js';
 const ROOT = join(__dirname, '..');
 
 /** Files that may hold a colour value, and why: a bike's own paint is not an app colour. */
-const PAINT = new Set(['src/ui/bike.ts', 'src/stage/bike.ts']);
+const PAINT = new Set(['src/stage/bike.ts']);
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

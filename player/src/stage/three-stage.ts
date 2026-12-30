@@ -7,24 +7,25 @@
 // texts it is made with. It never reads the content bundle. A name it does not know shows the whole
 // bike without highlight and logs a warning; it never throws into the card.
 //
-// The scene and what moves in it are a ViewScene (view.ts); this class holds the DOM, the card, explore, the
-// garage preview and the renderer.
+// The scene and what moves in it are a ViewScene (view.ts); this class holds the DOM, the card, explore and the
+// renderer. While the bike page is open, a BikePage (bike-page.ts) draws the frames instead.
 
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { h, icon } from '../dom.js';
-import type { NodeText, Stage, StageView } from './types.js';
+import type { BikeScene, NodeText, Stage, StageView } from './types.js';
 import { makeAnim, type Anim, type AnimCtx, type Frame } from './anim.js';
-import { bikeSpec, HP, type BikeSpec, type Part } from './bike.js';
+import { bikeSpec, type BikeSpec, type Part } from './bike.js';
+import { BikePage } from './bike-page.js';
+import { spotsFor } from './looks.js';
 import { StageRenderer } from './renderer.js';
 import { visTargets } from './visibility.js';
 import { BARREL_FACT, barrelPick } from './barrel.js';
 import { animProblems, cardScene, withClipScene } from './card-scene.js';
 import { boxOf, seenShare, shownPoints, type Box } from './framing.js';
 import { NODES } from '../../../catalog/3d.js';
-import { modelOf, partsOf, previewNode } from './registry.js';
-import { poseVals } from './pose.js';
-import { FIT_VIEWS, previewPose, viewPose, type ViewPose } from './views.js';
+import { partsOf, previewNode } from './registry.js';
+import { FIT_VIEWS, viewPose, type ViewPose } from './views.js';
 import { reduceMotion, ViewScene } from './view.js';
 
 const nowS = () => performance.now() / 1000;
@@ -32,23 +33,6 @@ const ICON_EXPAND = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';
 const ICON_CLOSE = 'M6 6l12 12|M18 6L6 18';
 
 interface Playing { anim?: Anim; caption: string; view?: string }
-
-/** What the user tapped in the garage preview. */
-export interface PreviewPick {
-  /** registry node, e.g. rear_derailleur */
-  node: string;
-  /** generic name, e.g. "Rear derailleur" */
-  name: string;
-  /** the part's model from the bike's facts ("Shimano XT RD-M8100"), or '' */
-  model: string;
-}
-
-export interface PreviewOptions {
-  /** the bike's name, written on the down tube */
-  name?: string;
-  /** called when the user taps a part (null: tapped beside the bike) */
-  onPick?: (pick: PreviewPick | null) => void;
-}
 
 export class ThreeStage implements Stage {
   readonly el: HTMLElement;
@@ -64,9 +48,6 @@ export class ThreeStage implements Stage {
   private pcard: HTMLElement;
   private xall: HTMLElement;
   private xfocus: HTMLElement;
-  private ptag: HTMLElement;
-  /** the preview's full-screen button (expand, or close while full) */
-  private pfull: HTMLButtonElement;
 
   /** the renderer: this stage's own, or one shared with other stages (renderer.ts); null without WebGL */
   private r: StageRenderer | null = null;
@@ -111,13 +92,8 @@ export class ThreeStage implements Stage {
   private showAll = false;
   private selected: string | null = null;
   private lastCap: string | null = null;
-  // garage preview
-  private previewing = false;
-  private previewOpts: PreviewOptions = {};
-  private pickAnchor = new T.Object3D();
-  private pickOn = false;
-  private pickParts = new Set<string>();
-  private idleTimer = 0;
+  /** draws the bike page while it is open; null without WebGL */
+  private page: BikePage | null = null;
   private last = nowS();
   private first = true;
   private readonly texts: Record<string, NodeText>;
@@ -139,11 +115,8 @@ export class ThreeStage implements Stage {
     this.pcard = h('div.pcard.glass', { 'aria-live': 'polite' }, this.pname, this.palias, this.pdesc);
     this.xfocus = h('button', { 'aria-pressed': 'true', 'data-test': 'show-focus', onclick: () => this.setShowAll(false) }, 'Focus');
     this.xall = h('button', { 'aria-pressed': 'false', 'data-test': 'show-bike', onclick: () => this.setShowAll(true) }, 'Bike');
-    this.ptag = h('div.ptag', { 'aria-live': 'polite', 'data-test': 'preview-tag' });
-    this.pfull = h('button.fab', { 'data-test': 'preview-full', onclick: () => this.setFull(!this.el.classList.contains('full')) }) as HTMLButtonElement;
     this.el = h('section.stage.stage3d', { 'aria-label': '3D view of the bike', 'data-test': 'stage' },
-      this.canvas, this.noglEl, this.tagsEl, this.ptag, this.capEl, this.noteEl,
-      h('div.pfabs', this.pfull),
+      this.canvas, this.noglEl, this.tagsEl, this.capEl, this.noteEl,
       // only Full screen, no replay button
       h('div.fabs',
         h('button.fab', { 'aria-label': 'Explore in 3D', 'data-test': 'explore', onclick: () => this.enterExplore() }, icon(ICON_EXPAND)),
@@ -154,7 +127,6 @@ export class ThreeStage implements Stage {
       ),
       h('div.xui.xbottom', this.pcard),
     );
-    this.setFull(false);
     this.showInfo(null);
 
     try {
@@ -173,18 +145,13 @@ export class ThreeStage implements Stage {
     const controls = new OrbitControls(this.v.camera, this.canvas);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.autoRotateSpeed = 0.7;
-    // in the preview, the bike stops turning while the user drags it and starts again later
-    controls.addEventListener('start', () => {
-      controls.autoRotate = false;
-      clearTimeout(this.idleTimer);
-    });
-    controls.addEventListener('end', () => {
-      clearTimeout(this.idleTimer);
-      if (this.previewing && !reduceMotion()) this.idleTimer = window.setTimeout(() => (controls.autoRotate = this.previewing), 6000);
-    });
     this.controls = controls;
     this.setControls('card');
+    this.page = new BikePage({
+      el: this.el, canvas: this.canvas, view: this.v,
+      resize: () => this.fitSize(),
+      draw: () => this.r!.render(this.canvas, this.v.scene, this.v.camera, this.el.clientWidth, this.el.clientHeight),
+    });
 
     this.readColors();
     const off = new AbortController();
@@ -200,11 +167,6 @@ export class ThreeStage implements Stage {
       if (!document.fullscreenElement && this.exploring) this.exitExplore();
     }, { signal: off.signal });
     document.addEventListener('keydown', (e) => {
-      if (this.previewing && this.el.classList.contains('full')) {
-        e.stopPropagation();
-        if (e.key === 'Escape') this.setFull(false);
-        return;
-      }
       if (!this.exploring) return;
       e.stopPropagation();
       if (e.key === 'Escape') this.exitExplore();
@@ -224,7 +186,6 @@ export class ThreeStage implements Stage {
     for (const stop of this.stops) stop();
     clearTimeout(this.tagTimer);
     clearTimeout(this.noteTimer);
-    clearTimeout(this.idleTimer);
     this.v.dispose();
     if (this.r?.own) this.r.dispose();
     this.el.remove();
@@ -233,7 +194,7 @@ export class ThreeStage implements Stage {
   /**
    * What the user's fingers do to the camera. On a card ('card'): turn only (no zoom or pan, so the card's framing
    * stays and the wheel over the view does nothing), at any distance, so a close-up does not jump on the first touch.
-   * In full screen and the garage preview ('free'): turn, pinch to zoom and pan, within a sane distance.
+   * In full screen ('free'): turn, pinch to zoom and pan, within a sane distance.
    */
   private setControls(mode: 'card' | 'free'): void {
     const c = this.controls;
@@ -263,22 +224,26 @@ export class ThreeStage implements Stage {
 
   private rebuild(spec: BikeSpec): void {
     this.v.rebuild(spec);
-    this.clearPick();
   }
 
+  /** The bike page checks its size in every frame itself: a change between frames would show an empty picture. */
   private resize = (): void => {
+    if (!this.page?.on) this.fitSize();
+  };
+
+  private fitSize(): void {
     if (!this.r) return;
     const w = this.el.clientWidth;
     const hgt = this.el.clientHeight;
     if (!w || !hgt) return;
     this.r.setSize(this.canvas, w, hgt);
     this.v.setAspect(w / hgt);
-  };
+  }
 
   // ------------------------------------------------------------------ Stage interface
 
   show(v: StageView): void {
-    if (this.previewing) this.endPreview();
+    this.endBikePage();
     if (!this.gl) {
       this.showText(v);
       return;
@@ -397,14 +362,6 @@ export class ThreeStage implements Stage {
     if (!m) return;
     const hotCtx = new Set<string>();
     for (const id of this.hotParts) for (const c of m.parts.get(id)!.ctx) hotCtx.add(c);
-    if (this.previewing) {
-      for (const p of m.parts.values()) {
-        p.visT = this.hidden.has(p.id) ? 0 : 1;
-        p.hotT = this.pickParts.has(p.id) ? 1 : 0;
-      }
-      this.v.frameGone = false;
-      return;
-    }
     const { targets, frameGone } = visTargets({
       ids: [...m.parts.keys()],
       hot: this.hotParts,
@@ -461,11 +418,11 @@ export class ThreeStage implements Stage {
 
   /**
    * What the playing clip adds to the card's scene (card-scene.ts, withClipScene): its Frame.scene.show nodes and the
-   * nodes it colours are drawn as well as the card's own. Applied only when that changes; while exploring or in the
-   * preview, the card's own scene.
+   * nodes it colours are drawn as well as the card's own. Applied only when that changes; while exploring,
+   * the card's own scene.
    */
   private applyScene(fr: Frame): void {
-    const own = this.exploring || this.previewing;
+    const own = this.exploring;
     const add = { scene: own ? undefined : fr.scene, colour: own ? undefined : fr.colour };
     const key = add.scene || add.colour ? JSON.stringify([add.scene?.show, Object.keys(add.colour ?? {}).sort()]) : '';
     if (key === this.sceneKey) return;
@@ -511,73 +468,68 @@ export class ThreeStage implements Stage {
     return { parts, subject, playing: this.playing(), ...box(subject), marked };
   }
 
-  // ------------------------------------------------------------------ garage preview
+  // ------------------------------------------------------------------ the bike page
 
   /**
-   * Garage preview: the bike drawn from `facts`, whole, turning slowly. Drag to turn it, pinch
-   * to zoom; tap a part for a tag with its name and, when the bike's facts know it, its model in
-   * small text. The stage element moves into `host`, which gives it its size. Showing a card
-   * (`show`) or `endPreview()` leaves the preview. Calling it again with other facts redraws.
-   * There is one stage (one WebGL context), so for a list of bikes use `snapshot`. Without WebGL
-   * the host shows a one-line note. `PlaceholderStage` (ui/stage.ts, the Stage type is in stage/types.ts) has no preview: callers check
-   * `'preview' in stage`. The tag shows the node's name (`texts`) and `modelOf(node, facts)`, of the node
-   * `previewNode` maps the tapped part to.
+   * The bike page's view: the bike drawn from `facts` in `host`, which gives it its size (see BikeScene in types.ts and
+   * BikePage). Call it on every redraw of the page, also with the same scene: only what changed moves. `--stage-top`
+   * (CSS, px) on the host is the strip at the top that something else covers; the whole bike stays below it. A card
+   * (`show`) or `endBikePage` leaves the page. Without WebGL the host shows a one-line note.
    */
-  preview(facts: Record<string, unknown>, host: HTMLElement, opts: PreviewOptions = {}): void {
+  bikePage(facts: Record<string, unknown>, host: HTMLElement, scene: BikeScene): void {
     if (this.el.parentElement !== host) host.append(this.el);
-    this.el.classList.add('preview');
-    this.previewOpts = opts;
-    if (!this.gl || !this.controls) {
+    if (!this.page) {
+      this.el.classList.add('onpage');
       this.noglEl.hidden = false;
       this.noglEl.replaceChildren(h('div', h('span', 'The 3D view is not available on this device.')));
       return;
     }
     if (this.exploring) this.exitExplore();
-    this.previewing = true;
-    const vs = this.v;
+    if (!this.page.on) this.leaveCard();
     const spec = bikeSpec(facts);
-    if (JSON.stringify(spec) !== vs.specKey) this.rebuild(spec);
-    const m = vs.model!;
-    this.view = { focus: [], facts, bike: opts.name };
-    vs.bikeName = opts.name ?? '';
+    this.page.show(scene, JSON.stringify(spec) === this.v.specKey ? null : () => this.rebuild(spec));
+  }
+
+  /** Nothing of the last card stays: its clip, tags, marks and camera; the next `show` sets everything anew. */
+  private leaveCard(): void {
+    this.view = { focus: [], facts: {} };
     this.cardKey = '';
+    this.sceneKey = '';
     this.sol = null;
     this.stepAnim = null;
-    vs.restZ = undefined;
     this.hotParts = new Set();
     this.hidden = new Set();
+    this.coloured = new Set();
+    this.shown = this.cardShown = null;
     this.ctxAll = true;
-    this.shown = null;
-    vs.standVis = 1;
-    vs.poseTo = vs.posePrev = vs.poseBefore = vs.poseAfter = 'ground';
-    vs.poseFrom = poseVals('ground', m.spec);
-    vs.poseK = 1;
+    this.turned = false;
+    clearTimeout(this.tagTimer);
+    clearTimeout(this.noteTimer);
     this.tagsEl.replaceChildren();
     this.tagList = [];
-    this.clearPick();
-    const vp = previewPose(m.spec);
-    vs.camera.position.set(...vp.p);
-    vs.look.set(...vp.t);
-    vs.tw = null;
-    vs.camVp = null;
-    const c = this.controls;
-    c.target.copy(vs.look);
-    this.setControls('free');
-    c.maxPolarAngle = HP * 1.02;
-    c.minDistance = 1.2;
-    c.autoRotate = !reduceMotion();
-    c.update();
-    this.noteEl.classList.remove('pick');
-    this.noteEl.textContent = 'Tap a part';
+    this.setNote();
+    if (this.controls) this.controls.enabled = false;
+  }
+
+  /** Leaves the bike page; the next `show` flies the camera to its card. Optional: `show` also ends it. */
+  endBikePage(): void {
+    if (!this.page) this.el.classList.remove('onpage');
+    if (!this.page?.on) return;
+    this.page.leave();
+    this.setControls('card');
     this.applyFocus();
     this.resize();
   }
 
+  /** The answers of a fact that have a place on this bike, for the numbered dots (looks.ts); none without WebGL. */
+  spotsFor(facts: Record<string, unknown>, fact: string, answers: string[]): string[] {
+    return this.page ? spotsFor(bikeSpec(facts), fact, answers) : [];
+  }
+
   /**
-   * A still picture of the bike drawn from `facts` (the preview's camera, transparent
-   * background), as a PNG data URL, or null without WebGL. For lists that show several bikes;
-   * it does not disturb the live stage. A few milliseconds per bike: cache it per bike and its
-   * facts. Width and height in CSS pixels.
+   * A still picture of the bike drawn from `facts` (the whole bike, transparent background), as a PNG data URL, or null
+   * without WebGL. For lists that show several bikes; it does not disturb the live stage. A few milliseconds per bike:
+   * cache it per bike and its facts. Width and height in CSS pixels.
    */
   snapshot(facts: Record<string, unknown>, width = 320, height = 200, name?: string): string | null {
     return this.r ? this.r.snapshot(facts, width, height, name, this.v.COL, this.v.standMat) : null;
@@ -585,79 +537,6 @@ export class ThreeStage implements Stage {
 
   ownGeometry(facts: Record<string, unknown>): boolean {
     return bikeSpec(facts).ownTable;
-  }
-
-  /** Leaves the garage preview; the next `show` flies the camera to its card. Optional: `show` also ends it. */
-  endPreview(): void {
-    if (!this.previewing) return;
-    this.previewing = false;
-    clearTimeout(this.idleTimer);
-    this.setFull(false);
-    this.el.classList.remove('preview');
-    this.clearPick();
-    if (this.controls) {
-      this.controls.autoRotate = false;
-      this.controls.maxPolarAngle = Math.PI;
-      this.setControls('card');
-    }
-    this.turned = false;
-    this.cardKey = '';
-    this.noteEl.textContent = '';
-    this.applyFocus();
-    this.resize();
-  }
-
-  /**
-   * The garage preview over the whole screen (like explore on a card), or back in its box. The
-   * bike keeps turning and taps still show tags. Escape, the close button or leaving the preview
-   * ends it. The assistant button is hidden meanwhile (`.stage-full` on the page).
-   */
-  private setFull(on: boolean): void {
-    this.el.classList.toggle('full', on);
-    document.documentElement.classList.toggle('stage-full', on);
-    this.pfull.replaceChildren(icon(on ? ICON_CLOSE : ICON_EXPAND));
-    this.pfull.setAttribute('aria-label', on ? 'Close full screen' : 'Full screen');
-    this.resize();
-  }
-
-  private pick(hit: { id: string; obj: T.Object3D; at: T.Vector3 } | null): void {
-    const node = hit ? previewNode(hit.id) : null;
-    if (!hit || !node || !NODES[node]) {
-      this.clearPick();
-      this.previewOpts.onPick?.(null);
-      return;
-    }
-    const info = this.text(node);
-    const model = modelOf(node, this.view.facts);
-    hit.obj.add(this.pickAnchor);
-    this.pickAnchor.position.copy(hit.obj.worldToLocal(hit.at.clone()));
-    this.pickOn = true;
-    this.pickParts = new Set(partsOf(node));
-    this.ptag.replaceChildren(h('span', info.name), ...(model ? [h('small', model)] : []));
-    this.ptag.classList.add('on');
-    this.applyFocus();
-    this.previewOpts.onPick?.({ node, name: info.name, model });
-  }
-
-  private clearPick(): void {
-    this.pickOn = false;
-    this.pickParts = new Set();
-    this.pickAnchor.removeFromParent();
-    this.ptag.classList.remove('on');
-    if (this.previewing) this.applyFocus();
-  }
-
-  private placePickTag(): void {
-    if (!this.pickOn) return;
-    const w = this.el.clientWidth;
-    const hgt = this.el.clientHeight;
-    const pv = this.pickAnchor.getWorldPosition(new T.Vector3()).project(this.v.camera);
-    const tw = this.ptag.offsetWidth;
-    const th = this.ptag.offsetHeight;
-    const x = Math.max(6, Math.min(w - tw - 6, (pv.x * 0.5 + 0.5) * w - tw / 2));
-    const y = Math.max(6, (-pv.y * 0.5 + 0.5) * hgt - th - 10);
-    this.ptag.style.visibility = pv.z > 1 ? 'hidden' : 'visible';
-    this.ptag.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
   }
 
   // ------------------------------------------------------------------ explore and picking
@@ -715,11 +594,14 @@ export class ThreeStage implements Stage {
     const ray = new T.Raycaster();
     const ndc = new T.Vector2();
     let down: { x: number; y: number } | null = null;
-    this.canvas.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
+    this.canvas.addEventListener('pointerdown', (e) => {
+      // on the bike page the finger is BikePage's
+      if (!this.page?.on) down = { x: e.clientX, y: e.clientY };
+    });
     this.canvas.addEventListener('pointercancel', () => (down = null));
     // On a card, a drag past a tap turns the camera; it takes over from the card's flight where the camera is now.
     this.canvas.addEventListener('pointermove', (e) => {
-      if (!down || this.turned || this.exploring || this.previewing || !this.controls) return;
+      if (!down || this.turned || this.exploring || !this.controls) return;
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 8) return;
       this.turned = true;
       this.controls.target.copy(this.v.look);
@@ -738,10 +620,6 @@ export class ThreeStage implements Stage {
         return p && p.vis > 0.3 && x.object.visible;
       });
       const id: string | null = hit ? hit.object.userData.partId : null;
-      if (this.previewing) {
-        this.pick(id && hit ? { id, obj: hit.object, at: hit.point } : null);
-        return;
-      }
       if (this.exploring) {
         this.selected = id;
         this.showInfo(id);
@@ -817,6 +695,10 @@ export class ThreeStage implements Stage {
       return;
     }
     if (!this.el.clientWidth || !this.el.clientHeight) return;
+    if (this.page?.on) {
+      this.page.tick(dt);
+      return;
+    }
     const { play, t } = this.current(now);
     let fr: Frame = {};
     try {
@@ -840,14 +722,13 @@ export class ThreeStage implements Stage {
     }
 
     // camera
-    const user = (this.exploring || this.previewing || this.turned) && this.controls ? this.controls : null;
+    const user = (this.exploring || this.turned) && this.controls ? this.controls : null;
     user?.update();
     vs.camStep(fr, dt, { held, user: user ? user.target : null });
 
     vs.colourParts(fr, dt, this.exploring);
 
-    if (this.previewing) this.placePickTag();
-    else if (!this.exploring) this.placeTags();
+    if (!this.exploring) this.placeTags();
     this.r!.render(this.canvas, vs.scene, vs.camera, this.el.clientWidth, this.el.clientHeight);
   };
 

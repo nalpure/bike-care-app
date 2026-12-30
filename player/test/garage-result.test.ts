@@ -94,7 +94,7 @@ describe('a journey on a copied world', () => {
       expect(f.date).toBe(DATE);
       if (f.cleared) expect(f.cleared).toBe(DATE);
     }
-    expect(g.bike!.done).toEqual(Object.fromEntries(want.done.map((job) => [job, DATE])));
+    expect(g.bike!.done).toEqual(Object.fromEntries(want.done.map((job) => [job, [DATE]])));
     expect(g.tools).toEqual(want.tools);
     expect(g.session).toEqual({ answers: want.answers, unknown: [] });
     expect(g.newBike).toBeUndefined();

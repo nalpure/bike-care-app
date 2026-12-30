@@ -1,12 +1,12 @@
 // The garage's bike page as data: a value typed in the garage keeps where it came from; which systems and parts a
-// bike shows, a system's summary and the header line (src/engine/systems.ts), and where each value came from
+// bike shows, a system's summary, the line under the name, how a value is answered (src/engine/systems.ts), and where each value came from
 // (core/known.ts's sourceLine, shared with "Made for your bike").
 // The real bundle's systems, header and texts, with one hand-made model and component (made-up names).
 
 import { describe, expect, it } from 'vitest';
 import { decide } from '../../core/conditions.js';
 import { knownBike, sourceLine, type KnownInput } from '../../core/known.js';
-import { headerLine, systemsOf, systemView } from '../src/engine/systems.js';
+import { aboutLine, answerParts, answerWay, geometryNote, knownShare, systemsOf, systemView } from '../src/engine/systems.js';
 import { memoryKV, Store, today } from '../src/engine/store.js';
 import { content as c } from './bundle.js';
 
@@ -94,18 +94,55 @@ describe("a system's summary", () => {
   });
 });
 
-describe('the header line', () => {
-  it('names the bike, then its year and type; a no is left out', () => {
-    expect(headerLine(c.bundle.header, strada, c)).toBe('Corvana Strada SL 3 · 2022 · Road or gravel bike');
+describe('the line under the name', () => {
+  const line = (known = strada, name = '', facts = 23) => aboutLine(c.bundle.header, known, c, name, facts);
+
+  it('says what kind of bike it is, its year and how many facts are known', () => {
+    expect(line(strada, 'corvana strada SL3')).toBe('Road or gravel bike, 2022 · 23 facts known');
+    expect(line(verdict({ facts: { 'bike.ebike': true } }), 'X', 1)).toBe('E-bike · 1 fact known');
   });
 
-  it('says E-bike for an e-bike', () => {
-    expect(headerLine(c.bundle.header, verdict({ facts: { 'bike.ebike': true } }), c)).toBe('E-bike');
+  it('names the model when the bike is called something else', () => {
+    expect(line(strada, 'My road bike')).toBe('Corvana Strada SL 3, 2022 · 23 facts known');
   });
 
-  it('leaves out the name when the bike is called that already, and is empty when nothing is known', () => {
-    expect(headerLine(c.bundle.header, strada, c, 'corvana strada SL3')).toBe('2022 · Road or gravel bike');
-    expect(headerLine(c.bundle.header, verdict({}), c)).toBe('');
+  it('asks for brand, model and type while none of them is known; a no counts as known', () => {
+    expect(line(verdict({}), 'X', 0)).toBe('Add brand, model and type');
+    expect(line(verdict({ facts: { 'drive.shifting': 'mechanical' } }), 'X', 1)).toBe('Add brand, model and type');
+    expect(line(verdict({ facts: { 'bike.ebike': false } }), 'X', 1)).toBe('1 fact known');
+  });
+});
+
+describe('how much of a system is known', () => {
+  const share = (id: string, known = strada) => knownShare(c.bundle.systems.find((s: any) => s.id === id).values, known);
+  it('counts its answers, not the names of its parts', () => {
+    expect(share('gears')).toEqual({ known: 3, of: 4 });
+    expect(share('gears', verdict({ facts: { 'drive.chain_model': 'X' } }))).toEqual({ known: 0, of: 4 });
+  });
+});
+
+describe('how a value is answered', () => {
+  const how = (key: string) => answerWay(c.fact(key), c.factValues(key), c);
+  it('by its answers, as numbers side by side, by a typed number or a typed text', () => {
+    expect(how('drive.gear_type')).toEqual({ way: 'list', values: c.factValues('drive.gear_type') });
+    expect(how('bike.ebike').way).toBe('list');
+    expect(how('geometry.wheel_bsd_mm').way).toBe('list');
+    expect(how('drive.rear_speeds')).toEqual({ way: 'numbers', values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] });
+    expect(how('bike.year').way).toBe('number');
+    expect(how('geometry.stack_mm').way).toBe('number');
+    expect(how('bike.brand').way).toBe('text');
+  });
+  it('an answer with a remark in brackets is split, so a row shows the short part', () => {
+    expect(answerParts('27.5 inch, 650B (584 mm)')).toEqual(['27.5 inch, 650B', '584 mm']);
+    expect(answerParts('Tubeless')).toEqual(['Tubeless', '']);
+  });
+});
+
+describe('what Geometry says about its picture', () => {
+  it('nothing when it is drawn as typed, else that a typical bike is shown and why', () => {
+    expect(geometryNote(true, 0)).toBe('');
+    expect(geometryNote(false, 0)).toBe('The app cannot draw a bike from these numbers. The picture shows a typical bike.');
+    expect(geometryNote(false, 3)).toBe('Add all the numbers to see your own frame. The picture shows a typical bike.');
   });
 });
 

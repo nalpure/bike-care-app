@@ -76,6 +76,7 @@ async function addBike(browser: Browser): Promise<Result> {
     await shot('04-bike');
 
     // Before a flow: an unknown bike, named field by field
+    await click(page, 'bike-back');
     await page.locator('.tabbar button', { hasText: 'Care' }).click();
     await click(page, 'door-tutorial');
     await click(page, 'tutorial-adjust-rear-shifting');

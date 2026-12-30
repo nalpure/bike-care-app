@@ -1,11 +1,11 @@
 // The bike builder: every node is built on every kind of bike, parts picked by facts, split parts,
-// and the names the garage preview shows.
+// and the node a tapped part is shown as.
 
 import { describe, expect, it } from 'vitest';
 import { BARREL_HOLDERS, frontPlace } from '../../src/stage/barrel.js';
 import { BikeModel, bikeSpec, GAP_OK } from '../../src/stage/bike.js';
 import { GROUP_NODES, NODES } from '../../../catalog/3d.js';
-import { HELD_PARTS, modelOf, NODE_PARTS, partsOf, previewNode, showPartsOf, SPLIT_PARTS, STAND_PARTS } from '../../src/stage/registry.js';
+import { HELD_PARTS, NODE_PARTS, partsOf, previewNode, showPartsOf, SPLIT_PARTS, STAND_PARTS } from '../../src/stage/registry.js';
 import { addHeld, shownParts, visTargets } from '../../src/stage/visibility.js';
 import { card, mat, meshPoints } from './helpers.js';
 
@@ -119,18 +119,10 @@ describe('bike builder', () => {
     expect(bikeSpec({}).colour).toBeNull();
   });
 
-  it('names a tapped part and its model for the garage preview', () => {
+  it('names a tapped part by the node it belongs to', () => {
     expect(previewNode('upper_pulley')).toBe('rear_derailleur');
     expect(previewNode('smallest_sprocket')).toBe('cassette');
     expect(previewNode('frame')).toBe('frame');
-    expect(modelOf('rear_derailleur', { 'drive.rear_derailleur_model': 'Shimano XT RD-M8100' })).toBe('Shimano XT RD-M8100');
-    expect(modelOf('frame', { 'bike.brand': 'Canyon', 'bike.model': 'Endurace', 'bike.version': 'CF 7' })).toBe('Canyon Endurace CF 7');
-    expect(modelOf('frame', { 'bike.brand': 'Canyon', 'bike.model': 'unknown' })).toBe('Canyon');
-    expect(modelOf('rear_derailleur', {})).toBe('');
-    expect(modelOf('saddle', { 'bike.brand': 'Canyon' })).toBe('');
-    for (const [k, n] of Object.entries(NODES)) {
-      for (const f of [n.model_fact ?? []].flat()) expect(f, k).toMatch(/^[a-z]+\.[a-z_]+$/);
-    }
   });
 
 });

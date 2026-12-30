@@ -61,6 +61,11 @@ export class Content {
     return [];
   }
 
+  /** The facts that explain themselves as a measure of the bike (`measure`: feel, text, low, high), in display order. */
+  measures(): any[] {
+    return [...this.ix.facts.values()].filter((f) => f.measure);
+  }
+
   tool(id: string): any | undefined {
     return this.ix.tools.get(id);
   }

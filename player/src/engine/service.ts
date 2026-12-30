@@ -3,6 +3,7 @@
 // and the jobs come from the bundle).
 
 import type { Bike, Finding } from '../../../core/garage.js';
+import { clockOf, paceNow, weeksLeft } from './rides.js';
 
 export type Light = 'green' | 'yellow' | 'red' | 'unknown';
 
@@ -12,9 +13,13 @@ export const YELLOW_FROM = 0.75;
 export interface ServiceItem {
   job: string;
   light: Light;
-  /** km ridden since the job was last done (or since the bike was added); undefined when the weekly distance is not known */
+  /** the day it was last done; undefined when never */
+  last?: string;
+  /** km ridden since then (`clockOf`); undefined when never done, or the distance per month is not known */
   km?: number;
   interval?: number;
+  /** weeks until it is due (`weeksLeft`; `whenText` says it in words) */
+  weeks?: number;
   /** open to-do items for this job, worst first */
   todos: Finding[];
   /** why the light is not green, in a few neutral words */
@@ -27,18 +32,6 @@ export function worst(a: Light, b: Light): Light {
   return RANK[b] > RANK[a] ? b : a;
 }
 
-function daysBetween(from: string, to: string): number {
-  const d = (Date.parse(to) - Date.parse(from)) / 86400000;
-  return Number.isFinite(d) ? Math.max(0, d) : 0;
-}
-
-/** Rough km since the job was done: weeks since that day times the km per week the user gave. */
-export function kmSince(bike: Bike, job: string, today: string): number | undefined {
-  if (bike.kmPerWeek === undefined || !Number.isFinite(bike.kmPerWeek)) return undefined;
-  const from = bike.done?.[job] ?? bike.added;
-  return Math.round((daysBetween(from, today) / 7) * bike.kmPerWeek);
-}
-
 export function intervalLight(km: number, interval: number): Light {
   const r = km / interval;
   return r >= 1 ? 'red' : r >= YELLOW_FROM ? 'yellow' : 'green';
@@ -49,18 +42,19 @@ function urgencyLight(u?: string): Light {
 }
 
 /**
- * One item per job that has a service interval or an open to-do item. A to-do item with urgency
- * `soon` makes the job at least yellow, `do_not_ride` red. Items are sorted worst first.
+ * One item per job that has a service interval or an open to-do item, or was done today (so that can be taken back).
+ * A to-do item with urgency `soon` makes the job at least yellow, `do_not_ride` red. Items are sorted worst first.
  */
 export function serviceItems(bike: Bike, jobs: any[], today: string): ServiceItem[] {
   const todos = bike.findings.filter((f) => f.job && !f.cleared);
-  const ids = new Set<string>([...jobs.filter((j) => j.service?.interval_km).map((j) => j.id), ...todos.map((f) => f.job!)]);
+  const ids = new Set<string>([...jobs.filter((j) => j.service?.interval_km).map((j) => j.id), ...todos.map((f) => f.job!),
+    ...jobs.map((j) => j.id).filter((id) => bike.done[id]?.includes(today))]);
   const items: ServiceItem[] = [];
   for (const id of ids) {
     const def = jobs.find((j) => j.id === id);
     const interval: number | undefined = def?.service?.interval_km;
-    const mine = todos.filter((f) => f.job === id);
-    const km = interval ? kmSince(bike, id, today) : undefined;
+    const mine = todos.filter((f) => f.job === id).sort((a, b) => Number(b.urgency === 'do_not_ride') - Number(a.urgency === 'do_not_ride'));
+    const km = interval ? clockOf(bike, id, today) : undefined;
     let light: Light = interval && km === undefined ? 'unknown' : 'green';
     const why: string[] = [];
     if (interval && km !== undefined) {
@@ -75,27 +69,32 @@ export function serviceItems(bike: Bike, jobs: any[], today: string): ServiceIte
       else if (f.urgency === 'soon') why.push('found while checking: do it soon');
       else why.push('found while checking');
     }
-    items.push({ job: id, light, km, interval, todos: mine, why: [...new Set(why)].join('; ') });
+    items.push({ job: id, light, last: bike.done[id]?.at(-1), km, interval, weeks: weeksLeft(bike, def, today), todos: mine, why: [...new Set(why)].join('; ') });
   }
   return items.sort((a, b) => RANK[b.light] - RANK[a.light]);
 }
 
-/** The one service light of a bike in the garage list. stop: do not ride; unknown: no km per week, so nothing can be said. */
+/** The one service light of a bike (garage list, the bike page's Service). stop: do not ride; unknown: some job's clock is not known. */
 export type BikeStatus = 'stop' | 'due' | 'soon' | 'none' | 'unknown';
 
 /**
  * The worst of the bike's service items. An open finding that says not to ride counts even without a job (it may lead
- * to a diagnosis). Without the km per week the answer is never "nothing due", whatever the items say.
+ * to a diagnosis). "Nothing due" needs the distance per month and every clock known, whatever the other items say.
  */
 export function bikeStatus(bike: Bike, jobs: any[], today: string): BikeStatus {
   if (bike.findings.some((f) => !f.cleared && f.urgency === 'do_not_ride')) return 'stop';
-  const light = serviceItems(bike, jobs, today)[0]?.light;
+  const items = serviceItems(bike, jobs, today);
+  const light = items[0]?.light;
   if (light === 'red') return 'due';
   if (light === 'yellow') return 'soon';
-  return Number.isFinite(bike.kmPerWeek) ? 'none' : 'unknown';
+  return paceNow(bike) === undefined || items.some((i) => i.interval && i.km === undefined) ? 'unknown' : 'none';
 }
 
-/** Items that make the bike show a red banner. */
-export function redItems(bike: Bike, jobs: any[], today: string): ServiceItem[] {
-  return serviceItems(bike, jobs, today).filter((i) => i.light === 'red');
-}
+/** The status in words, with the light of its dot. */
+export const STATUS: Record<BikeStatus, { dot: Light; text: string }> = {
+  stop: { dot: 'red', text: 'Do not ride' },
+  due: { dot: 'red', text: 'Service due' },
+  soon: { dot: 'yellow', text: 'Service soon' },
+  none: { dot: 'green', text: 'Nothing due' },
+  unknown: { dot: 'unknown', text: 'Service not known yet' },
+};

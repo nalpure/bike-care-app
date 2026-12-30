@@ -1,0 +1,280 @@
+/*
+ * The bike page (ui/bike.ts and ui/bike-*.ts). Colours: palette.css. The 3D view's own dots, lines and mark on it are at
+ * the end of styles.css.
+ */
+.screen.bikepage {
+  --raised: color-mix(in srgb, var(--ink2) 12%, var(--panel));     /* a button on a card or sheet */
+  --tint: color-mix(in srgb, var(--care) 9%, var(--panel));        /* a button in Care, something chosen */
+  --tint-line: color-mix(in srgb, var(--care) 40%, transparent);
+  --faint: color-mix(in srgb, var(--ink2) 50%, var(--bg));         /* dashes and dots of what is not known */
+  position: relative; padding: 0; line-height: 1.45; overflow: hidden;
+}
+.bikepage :is(button, summary) { -webkit-tap-highlight-color: transparent; }
+.bikepage button { border: 0; background: none; padding: 0; text-align: left; }
+.bikepage :is(h1, h2) { font-family: var(--f-display); font-weight: 700; }
+.bikepage svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.bikepage :focus-visible { outline: 2px solid var(--care); outline-offset: 2px; border-radius: 8px; }
+.bikepage .tx { flex: 1; min-width: 0; }
+.bikepage .tx b { display: block; font-size: 17px; line-height: 1.25; }
+.bikepage .tx span { display: block; color: var(--ink2); font-size: 15px; }
+
+/* ---- the picture and the row over it */
+.bk-view { position: relative; flex: none; }
+.bk-stage { position: relative; --stage-top: 46px; transition: height .5s cubic-bezier(.3,0,.2,1); }
+.bk-stage.still { transition: none; }
+.bk-top { position: absolute; z-index: 3; top: 4px; left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); display: flex; justify-content: space-between; pointer-events: none; }
+.bk-top > * { pointer-events: auto; }
+.plain .bk-top { position: relative; inset: 0; padding: 4px 8px 0; }
+.bikepage .bk-back, .bikepage .bk-more { min-width: 44px; min-height: 44px; display: flex; align-items: center; gap: 4px; color: var(--ink-body); font-weight: 600; }
+.bk-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bikepage .bk-back { min-width: 0; max-width: calc(100% - 60px); padding-right: 10px; }
+.bk-top svg { flex: none; width: 22px; height: 22px; }
+.bikepage .bk-more { justify-content: center; }
+.bk-more svg { stroke-width: 3; }
+.bk-menu { position: absolute; z-index: 5; right: 4px; top: 46px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-shadow: 0 10px 28px rgba(0,0,0,.4); }
+.bikepage .bk-menu button { display: block; width: 100%; min-height: 46px; padding: 0 18px; font-weight: 600; }
+.bikepage .bk-menu .bad { color: var(--bad); }
+
+/* ---- the screen under it */
+.bk-side { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bk-panel { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px max(20px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); scrollbar-width: none; }
+.bk-panel::-webkit-scrollbar { display: none; }
+.bk-part { width: 100%; max-width: 560px; margin-inline: auto; }
+.bk-title { font-size: 34px; line-height: 1.02; overflow-wrap: anywhere; }
+.bikepage .bk-title:focus { outline: 0; }
+.bk-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bk-row > .bk-title { padding-bottom: 14px; }
+.bk-of { flex: none; color: var(--ink2); font-size: 15px; }
+.bk-row > .bk-of, .bk-row > .light { padding-bottom: 8px; align-self: flex-end; }
+.bikepage .bk-text { min-height: 44px; font-weight: 600; color: var(--care); }
+.bk-hint { color: var(--ink2); font-size: 15px; line-height: 1.4; margin-top: 6px; }
+.bk-fine { color: var(--ink2); font-size: 13px; margin-top: 8px; }
+.bk-why { color: var(--bad); font-size: 15px; line-height: 1.35; margin-top: 8px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* main */
+.bk-name { width: 100%; font: 700 34px/1.02 var(--f-display); background: none; border: 0; border-bottom: 2px solid var(--care); border-radius: 0; padding: 0 0 2px; }
+.bikepage .bk-name:focus-visible { outline: 0; }
+.bikepage .bk-about { max-width: 100%; min-height: 44px; padding: 10px 0; margin: -5px 0 -8px; color: var(--ink2); font-size: 15px; line-height: 1.35; }
+.bk-head { margin-bottom: 14px; }
+.bikepage .bk-svc { width: 100%; min-height: 62px; display: flex; align-items: center; gap: 13px; padding: 9px 14px 9px 16px; border-radius: 16px; background: var(--panel); }
+.bk-svc > svg { flex: none; width: 18px; height: 18px; color: var(--ink2); }
+.bk-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c-routine); }
+:is(.soon, .ask) > .bk-dot { background: var(--care); }
+:is(.due, .stop) > .bk-dot { background: var(--bad); }
+.unknown > .bk-dot { background: none; border: 2px solid var(--ink2); }
+.bikepage .bk-svc.ask { background: var(--tint); }
+.bikepage .soon .tx span { color: var(--care); }
+.bikepage .due .tx span, .bikepage .stop .tx b { color: var(--bad); }
+.bikepage .stop .tx span { color: var(--ink-body); }
+.bk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 0; margin-top: 20px; }
+.bk-grid.four { grid-template-columns: repeat(4, 1fr); }
+
+/* rings: how much of a system is known */
+.bikepage .ring { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ink-body); font-size: 13px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
+.ring svg { width: 48px; height: 48px; max-width: 100%; stroke-width: 1.8; }
+.bk-grid .ring { gap: 6px; font-size: 15px; }
+.bk-grid .ring svg { width: 60px; height: 60px; }
+.ring .track { stroke: var(--line); stroke-width: 2.5; }
+.ring .arc { stroke: var(--ink-body); stroke-width: 2.5; stroke-linecap: butt; transition: stroke-dasharray .7s ease-out; }
+.bikepage .ring.empty { color: var(--ink2); }
+.ring.empty .track { stroke: var(--faint); stroke-dasharray: .1 6; }
+.ring.empty .arc { stroke: none; }
+.bikepage .ring[aria-pressed="true"] { color: var(--care); }
+.ring[aria-pressed="true"] .arc { stroke: var(--care); }
+.ring[aria-pressed="true"] .track { fill: color-mix(in srgb, var(--care) 13%, transparent); }
+.ring.empty[aria-pressed="true"] .track { stroke: var(--care); }
+.bk-dock { flex: none; display: flex; justify-content: space-between; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border-top: 1px solid var(--line); }
+.bikepage .bk-dock.four .ring { font-size: 12px; }
+@media (max-width: 370px) {
+  .bk-dock { padding-inline: 4px; }
+  .bikepage .bk-dock .ring { font-size: 12px; }
+  .bikepage .bk-dock.four .ring { font-size: 10.5px; letter-spacing: -.01em; }
+  .bk-dock.four .ring svg { width: 40px; height: 40px; }
+}
+
+/* a system: one calm list */
+.bikepage .bk-fact { width: 100%; min-height: 54px; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); cursor: pointer; }
+.bk-fact > span { flex: 1; color: var(--ink2); }
+.bk-fact b { max-width: 62%; font-size: 17px; font-weight: 600; line-height: 1.25; text-align: right; }
+.bk-fact > svg { flex: none; width: 17px; height: 17px; color: var(--ink2); }
+.bk-fact.no b { color: var(--care); }
+.bikepage input[type="color"] { appearance: none; -webkit-appearance: none; width: 58px; height: 28px; margin-right: 27px; padding: 0; border: 0; background: none; cursor: pointer; }
+.bikepage input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.bikepage input[type="color"]::-webkit-color-swatch { border: 2px solid var(--ink); border-radius: 14px; }
+.bikepage input[type="color"]::-moz-color-swatch { border: 2px solid var(--ink); border-radius: 14px; }
+.bk-fact.no input[type="color"] { margin-right: 0; width: 28px; }
+.bk-parts { border-top: 1px solid var(--line); }
+.bk-parts summary { min-height: 54px; display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer; color: var(--ink2); }
+.bk-parts summary::-webkit-details-marker { display: none; }
+.bk-parts summary span { flex: 1; }
+.bk-parts summary b { font-weight: 400; font-size: 15px; }
+.bk-parts summary svg { width: 17px; height: 17px; transform: rotate(90deg); }
+.bk-parts[open] summary svg { transform: rotate(-90deg); }
+.bk-part1 { display: flex; gap: 12px; min-height: 48px; padding-bottom: 6px; }
+.bk-part1 > span:first-child { flex: 0 0 118px; color: var(--ink2); font-size: 15px; line-height: 1.25; padding-top: 12px; }
+.bk-part1 .in { flex: 1; min-width: 0; }
+.bk-part1 input { width: 100%; min-height: 44px; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; font-weight: 600; }
+.bk-part1 input::placeholder { color: var(--ink2); font-weight: 400; opacity: 1; }
+.bk-part1 small { display: block; color: var(--ink2); font-size: 13px; line-height: 1.3; padding: 4px 0 6px; }
+
+/* the sheet that asks for one fact */
+.bk-sheet { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; max-height: 62%; overflow-y: auto; overscroll-behavior: contain; padding: 14px 20px calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border-radius: 24px 24px 0 0; box-shadow: 0 -16px 40px rgba(0,0,0,.45); animation: bk-up .28s cubic-bezier(.2,.8,.2,1); }
+.bikepage .bk-sheet:focus { outline: 0; border-radius: 24px 24px 0 0; }
+.root:has(.bk-sheet) .assist { display: none; }
+@keyframes bk-up { from { transform: translateY(40%); opacity: 0; } }
+.bk-sheet h2 { font-size: 25px; line-height: 1.1; }
+.bikepage .bk-x { flex: none; width: 44px; height: 44px; margin-right: -11px; display: grid; place-items: center; color: var(--ink2); }
+.bk-x svg { width: 21px; height: 21px; }
+.bikepage .bk-answers button { width: 100%; min-height: 54px; padding: 6px 0; display: flex; align-items: center; gap: 13px; border-top: 1px solid var(--line); }
+.bikepage .bk-answers button:first-child { border-top: 0; }
+.bk-answers button > svg { flex: none; width: 22px; height: 22px; color: var(--care); stroke-width: 2.6; }
+.bk-answers [aria-pressed="true"] b { color: var(--care); }
+.bk-answers.numbers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 8px 0; }
+.bikepage .bk-answers.numbers button { justify-content: center; border: 0; border-radius: 13px; background: var(--raised); }
+.bikepage .bk-answers.numbers .tx { flex: none; }
+.bikepage .bk-answers.numbers b { font: 700 23px/1 var(--f-display); }
+.bikepage .bk-answers.numbers [aria-pressed="true"] { background: var(--tint); box-shadow: inset 0 0 0 1.5px var(--care); }
+.bk-nr { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--care); color: var(--bg); font: 700 17px/1 var(--f-display); }
+.bk-field { padding: 8px 0 14px; }
+.bk-field .inl { align-items: center; }
+.bk-field .unit { color: var(--ink2); }
+.bikepage input.text { background: var(--bg); font-weight: 600; }
+.bikepage .btn { min-height: 46px; padding: 0 18px; text-align: center; }
+.bikepage .btn.primary { border: 1px solid var(--tint-line); background: var(--tint); color: var(--care); }
+.bk-row.src { min-height: 44px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 14px; line-height: 1.35; }
+.bk-how { border-top: 1px solid var(--line); }
+.bk-how summary { list-style: none; min-height: 48px; display: flex; align-items: center; color: var(--ink2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.bk-how summary::-webkit-details-marker { display: none; }
+.bk-how p { color: var(--ink-body); font-size: 15px; padding-bottom: 8px; }
+
+/* geometry: one measure per page */
+.bk-geometry { position: relative; width: auto; margin-inline: -20px; max-width: none; }
+.pages { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.pages::-webkit-scrollbar { display: none; }
+.bikepage .pages:focus-visible { outline-offset: -3px; }
+.pg { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; padding: 4px 26px 0; text-align: center; }
+.pg h2 { font-size: 28px; line-height: 1.05; text-wrap: balance; }
+.pg .val { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin-top: 8px; color: var(--ink2); font-size: 17px; }
+.bikepage .pg .num { min-width: 44px; min-height: 44px; font: 700 30px/1 var(--f-display); color: var(--care); }
+.pg .val input { width: 110px; min-height: 44px; font: 700 30px/1 var(--f-display); background: none; border: 0; border-bottom: 2px solid var(--care); border-radius: 0; padding: 0; appearance: textfield; -moz-appearance: textfield; }
+.bikepage .pg .val input:focus-visible { outline: 0; }
+.bikepage input::-webkit-inner-spin-button { appearance: none; -webkit-appearance: none; }
+.bk-from { color: var(--ink2); font-size: 14px; line-height: 1.35; }
+.bk-from:empty, .bk-note:empty { display: none; }
+.pg .scale { position: relative; height: 6px; border-radius: 3px; background: var(--line); margin: 14px auto 40px; max-width: 420px; display: flex; justify-content: space-between; }
+.scale i { position: absolute; top: -6px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--care); transition: left .4s; }
+.scale span { margin-top: 12px; font-size: 14px; line-height: 1.3; color: var(--ink2); }
+.pg .say { color: var(--ink-body); max-width: 34ch; margin: 0 auto; text-wrap: pretty; }
+.bk-note { margin: 10px 26px 0; color: var(--care); font-size: 15px; line-height: 1.35; text-align: center; text-wrap: pretty; }
+.bk-geometry .nav { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; padding-inline: 12px; }
+.bikepage .arrow { flex: none; width: 44px; height: 52px; display: grid; place-items: center; color: var(--ink-body); }
+.arrow svg { width: 24px; height: 24px; }
+.arrow:disabled { opacity: .25; cursor: default; }
+.pips { flex: 0 1 260px; min-width: 0; display: flex; justify-content: center; }
+.bikepage .pips button { flex: 1 1 24px; min-width: 0; height: 44px; display: grid; place-items: center; }
+.pips button::before { content: ""; width: 7px; height: 7px; border-radius: 4px; background: var(--faint); }
+.pips [aria-pressed="true"]::before { width: 20px; background: var(--care); }
+
+/* service: a clock per job */
+.clock { border-bottom: 1px solid var(--line); }
+.bikepage .ck { width: 100%; min-height: 56px; padding: 13px 0; display: block; }
+.bikepage .ck .l1, .ck .l2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.l1 b { font-size: 18px; line-height: 1.3; }
+.l1 svg { flex: none; width: 18px; height: 18px; color: var(--ink2); }
+.ck[aria-expanded] .l1 svg { transform: rotate(90deg); }
+.ck[aria-expanded="true"] .l1 svg { transform: rotate(-90deg); }
+.ck .l2 { color: var(--ink2); font-size: 15px; }
+.clock.soon .l2 span:first-child { color: var(--care); }
+.clock.due .l2 span:first-child { color: var(--bad); }
+.bar { display: block; height: 8px; border-radius: 4px; background: var(--line); margin: 9px 0 7px; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 4px; background: var(--c-routine); }
+.clock.soon .bar i { background: var(--care); }
+.clock.due .bar i { background: var(--bad); }
+.clock.none .bar { background: repeating-linear-gradient(90deg, var(--faint) 0 6px, transparent 6px 12px); }
+.ck .urgent { display: block; margin-top: 2px; font-weight: 600; font-size: 15px; color: var(--care); }
+.ck .urgent.stop { color: var(--bad); }
+.ck .found { display: block; color: var(--ink-body); font-size: 15px; line-height: 1.35; }
+.clock .open { padding: 2px 0 16px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bikepage .two button { min-height: 46px; border-radius: 12px; text-align: center; font-weight: 600; background: var(--raised); }
+.bikepage .two .go { background: var(--tint); box-shadow: inset 0 0 0 1px var(--tint-line); }
+.bikepage .two .tick { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.tick svg { flex: none; width: 19px; height: 19px; stroke-width: 2.6; }
+.bikepage .two .tick.on { background: color-mix(in srgb, var(--c-routine) 14%, transparent); color: var(--c-routine); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-routine) 45%, transparent); }
+.tick u { color: var(--ink); text-underline-offset: 3px; }
+.bikepage .last { width: 100%; min-height: 44px; margin-top: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--ink2); font-size: 15px; }
+.last u { color: var(--ink-body); font-weight: 600; text-underline-offset: 3px; }
+.hist { padding-left: 14px; border-left: 2px solid var(--line); }
+.hist li { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.bikepage .hist button { min-height: 44px; color: var(--ink2); font-size: 15px; padding-left: 16px; }
+.hist .off span { color: var(--ink2); text-decoration: line-through; }
+.bikepage .hist .off button { color: var(--care); font-weight: 600; }
+/* the browser's date field lies invisible over its own text, so its picker opens */
+.date, .day, .add { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.day svg { width: 15px; height: 15px; color: var(--ink2); }
+.add { color: var(--care); }
+:is(.date, .day, .add) input { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; opacity: 0; cursor: pointer; }
+:is(.date, .day, .add):focus-within { outline: 2px solid var(--care); outline-offset: 2px; border-radius: 6px; }
+.bikepage .bk-line { width: 100%; min-height: 62px; display: flex; align-items: center; gap: 13px; padding: 9px 0; }
+.bk-line + .bk-line { border-top: 1px solid var(--line); }
+.bk-line > svg { flex: none; width: 18px; height: 18px; color: var(--ink2); }
+.bk-ask { background: var(--panel); border-radius: 18px; padding: 18px 16px; margin-bottom: 8px; }
+.bk-ask h2 { font-size: 22px; line-height: 1.1; }
+.bk-ask p { color: var(--ink2); font-size: 15px; margin-top: 6px; }
+.bk-ask .inl { align-items: center; margin-top: 14px; }
+.bk-ask .inl .text { flex: 0 1 110px; }
+.bk-ask .unit { flex: 1; color: var(--ink2); font-size: 15px; line-height: 1.2; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 14px; padding: 3px; background: var(--bg); border-radius: 14px; }
+.bikepage .three > * { min-height: 46px; display: grid; place-items: center; text-align: center; border-radius: 11px; background: var(--raised); font-weight: 600; font-size: 15px; }
+
+/* how much you ride: a bar per month */
+.graph { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); height: 176px; margin: 12px -6px 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.bikepage .col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; border-radius: 12px; padding: 6px 0 4px; }
+.col > * { pointer-events: none; }
+.col i { width: 26px; max-width: 80%; border-radius: 7px; background: color-mix(in srgb, var(--ink2) 90%, var(--bg)); transition: height .2s; }
+.col em { font: 600 14px/1 var(--f-body); color: var(--ink2); }
+.col span { height: 30px; font-size: 13px; line-height: 1.1; text-align: center; color: var(--ink2); }
+.col.next i { background: none; border: 2px dashed color-mix(in srgb, var(--ink2) 90%, var(--bg)); }
+.bikepage .col[aria-pressed="true"] { background: var(--tint); }
+.col[aria-pressed="true"] i { background: var(--care); }
+.col.next[aria-pressed="true"] i { background: color-mix(in srgb, var(--care) 25%, transparent); border-color: var(--care); }
+.col[aria-pressed="true"] :is(em, span) { color: var(--ink); }
+.col:disabled { opacity: .45; cursor: default; }
+.bk-riding .edit { margin-top: 14px; }
+.edit h2 { font-size: 21px; line-height: 1.1; }
+.bk-riding .step { flex-direction: row; align-items: center; justify-content: space-between; gap: 0; background: var(--panel); border-radius: 16px; padding: 6px; margin-top: 2px; }
+.bikepage .pm { width: 52px; height: 48px; border-radius: 12px; background: var(--raised); display: grid; place-items: center; }
+.pm svg { width: 22px; height: 22px; }
+.step label { display: flex; align-items: baseline; gap: 7px; color: var(--ink2); font-size: 16px; }
+.step input { min-width: 30px; font: 700 27px/1 var(--f-display); color: var(--ink); background: none; border: 0; border-bottom: 1.5px dashed var(--faint); border-radius: 0; padding: 6px 0; text-align: right; appearance: textfield; -moz-appearance: textfield; }
+.bikepage .step input:focus { outline: 0; border-bottom: 2px solid var(--care); }
+.step input::placeholder { color: var(--ink-body); opacity: 1; }
+.bk-due { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 10px; font-size: 15px; }
+.bk-due li { display: flex; align-items: center; gap: 7px; }
+.bk-due .dot, .bikepage .light .dot { width: 10px; height: 10px; }
+.bk-due .dot.unknown { background: none; border: 2px solid var(--ink2); }
+
+/* landscape phones and wide screens: the picture left, the screen right, the sheet over the screen only (ui/bike.ts, WIDE) */
+@media (min-width: 560px) and (orientation: landscape), (min-width: 860px) {
+  .screen.bikepage { flex-direction: row; }
+  .bk-view { flex: 1.15 1 0; min-width: 0; }
+  .bk-stage { height: 100%; }
+  .plain .bk-view { flex: 0 0 200px; }
+  .bk-side { flex: 1 1 0; min-width: 0; position: relative; }
+  .bk-panel { padding-top: 14px; }
+  .bk-sheet { max-height: 86%; }
+}
+/* the main screen fits a phone on its side */
+@media (orientation: landscape) and (max-height: 400px) {
+  .bk-panel { padding-block: 8px; }
+  .bk-grid { gap: 10px 0; margin-top: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bk-part.enter > * { animation: bk-in .32s ease-out; }
+  @keyframes bk-in { from { opacity: 0; transform: translateY(8px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bk-stage, .ring .arc, .scale i, .col i { transition: none; }
+  .bk-sheet { animation: none; }
+}

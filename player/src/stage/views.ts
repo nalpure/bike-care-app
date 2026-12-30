@@ -166,7 +166,7 @@ export function viewPose(name: string, B: BikeSpec, barrel: BarrelPart = barrelP
   return f ? f(B, barrel) : undefined;
 }
 
-/** The garage preview: the whole bike from the drive side, a little from the front and above. */
+/** The garage list's still pictures (StageRenderer.snapshot): the whole bike from the drive side, a little from the front and above. */
 export function previewPose(B: BikeSpec): ViewPose {
   const cx = (B.rx + B.FX) / 2;
   return { p: [cx - 1.2, 1.55, 5.1], t: [cx, B.huby + 0.32, 0.05], space: 'world' };

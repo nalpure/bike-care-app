@@ -45,8 +45,11 @@ export interface DemoBike {
 
 const KEY = 'bike-app/v2';
 
+/** The user's own day (YYYY-MM-DD), not the UTC one: that is already tomorrow or still yesterday for some hours. */
 export function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 
 function newId(): string {
@@ -128,6 +131,11 @@ export class Store {
       b.findings ??= [];
       b.done ??= {};
       b.added ??= today();
+      // A bike saved with one day per job (the day it was last done), and with km per week instead of per month.
+      const old = b as { done: Record<string, string | string[]>; kmPerWeek?: number };
+      for (const [job, days] of Object.entries(old.done)) if (typeof days === 'string') old.done[job] = [days];
+      if (Number.isFinite(old.kmPerWeek)) b.pace ??= [{ from: b.added, km: Math.round((old.kmPerWeek! * 52) / 12 / 5) * 5 }];
+      delete old.kmPerWeek;
       // A bike saved with bike.line (a series named before the model; the fact no longer exists): its series
       // is the model and its model the version (bike.version, named after the model: "Corvana Strada SL 3").
       const f = b.facts ?? {};
@@ -200,7 +208,7 @@ export class Store {
       Object.assign(bike.facts, g.bike.facts);
       if (Object.keys(g.bike.from).length) bike.from = { ...bike.from, ...g.bike.from };
       bike.findings = JSON.parse(JSON.stringify(g.bike.findings));
-      bike.done = { ...g.bike.done };
+      bike.done = JSON.parse(JSON.stringify(g.bike.done));
     }
     this.data.tools = [...g.tools];
     this.save();

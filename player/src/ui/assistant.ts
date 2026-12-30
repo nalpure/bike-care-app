@@ -10,9 +10,9 @@ const SIZE = 52;
 const EDGE = 10;
 const PAD = 8;
 /** Elements the button must not cover. */
-const PROTECTED = '.pager, .cta, .q, .qopts, .verdict .actions, .tabbar, .helpbtn, .wh .ib, .wh .toggle, .stagebar button,.intro .chips, .introicon, .tabs2, .stage3d .fabs, .stage3d .pfabs, .addbike';
+const PROTECTED = '.pager, .cta, .q, .qopts, .verdict .actions, .tabbar, .helpbtn, .wh .ib, .wh .toggle, .stagebar button,.intro .chips, .introicon, .bikepage button, .bikepage summary, .bikepage label, .graph, .stage3d .fabs, .stage3d .pfabs, .addbike';
 /** Text it should not cover if there is room elsewhere. */
-const TEXT = 'article.step h2, article.step p, article.step .kicker, article.step .needs, article.step .verdict, article.step .standing, .bikerow .light';
+const TEXT = 'article.step h2, article.step p, article.step .kicker, article.step .needs, article.step .verdict, article.step .standing, .bikerow .light, .bk-title, .bk-about, .bk-of, .bk-side .light, .bk-note, .bk-hint, .pg .say, .pg .scale';
 
 function bounds(): { min: number; max: number } {
   const tab = document.querySelector<HTMLElement>('.tabbar');
@@ -23,7 +23,11 @@ function bounds(): { min: number; max: number } {
 function overlaps(top: number, side: 'left' | 'right', withText = false): boolean {
   const left = side === 'left' ? EDGE : window.innerWidth - EDGE - SIZE;
   for (const el of document.querySelectorAll<HTMLElement>(withText ? `${PROTECTED}, ${TEXT}` : PROTECTED)) {
-    if (el.closest('.modal')) continue;
+    // (what a closed <details> holds still has a box)
+    if (el.closest('.modal') || el.checkVisibility?.() === false) continue;
+    // what is scrolled away under the bike page's picture is not in the way there
+    const clip = el.closest('.bk-panel')?.getBoundingClientRect();
+    if (clip && (el.getBoundingClientRect().bottom <= clip.top || el.getBoundingClientRect().top >= clip.bottom)) continue;
     for (const r of el.matches('.qopts, .q') ? [...el.querySelectorAll<HTMLElement>('.opt')].map((x) => x.getBoundingClientRect()) : [el.getBoundingClientRect()]) {
       if (!r.width || !r.height) continue;
       if (left < r.right + PAD && left + SIZE > r.left - PAD && top < r.bottom + PAD && top + SIZE > r.top - PAD) return true;
