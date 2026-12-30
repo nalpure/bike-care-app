@@ -8,10 +8,6 @@ export const TAU = Math.PI * 2;
 export const HP = Math.PI / 2;
 export const PITCH = 0.0254;
 export const rOf = (teeth: number) => PITCH / (2 * Math.sin(Math.PI / teeth));
-/** default rear axle position and tyre radius; a bike's own values are in its BikeSpec */
-export const HUBY = 0.7;
-export const RX = -0.9;
-export const RT = 0.73;
 export const LIFT = 0.3;
 export const GROUND = -0.03;
 /**
@@ -25,8 +21,6 @@ export const GAP_SMALL = 0.004;
 export const RP = rOf(11);
 /** chainring thickness (1.8 mm); its back face lies on the library crank's spider */
 export const RING_T = 1.8 / 500;
-/** default bottom bracket height (a city bike: 65 mm below the axles) */
-export const BBY = HUBY - 0.13;
 export const DEG = Math.PI / 180;
 
 export type V2 = [number, number];
@@ -69,6 +63,8 @@ export interface BikeSpec {
   ST: V2;
   HT: V2;
   HB: V2;
+  /** where the down tube meets the head tube: 25 mm above its bottom, so the tyre clears the tube as on a real bike */
+  DT: V2;
   /** up the seat tube (backwards), unit; the saddle's clamp on the post, and the saddle's highest point (it rests on it upside down) */
   seatD: V2;
   saddleH: V2;
@@ -232,9 +228,22 @@ export function cassetteFor(kind: BikeSpec['kind'], n: number, model?: unknown):
 
 const known = (v: unknown) => v !== undefined && v !== null && v !== 'unknown' && v !== '';
 
+/** A bike's geometry table, as makers publish it (mm and degrees). It fixes both axles, the frame's points and the fork's length. */
+export interface GeometryTable {
+  stack_mm: number;
+  reach_mm: number;
+  head_tube_mm: number;
+  head_angle_deg: number;
+  seat_angle_deg: number;
+  seat_tube_mm: number;
+  chainstay_mm: number;
+  wheelbase_mm: number;
+  bb_drop_mm: number;
+}
+
 /**
- * Plausible ranges for the geometry facts (mm and degrees), from published geometry tables of
- * road, gravel, city, trekking and mountain bikes. A value outside its range is ignored.
+ * Plausible ranges for the geometry facts, from published geometry tables of road, gravel, city, trekking and
+ * mountain bikes. A table with a value outside its range is not used.
  */
 export const GEOMETRY_RANGES: Record<string, [number, number]> = {
   stack_mm: [450, 720],
@@ -244,22 +253,70 @@ export const GEOMETRY_RANGES: Record<string, [number, number]> = {
   seat_angle_deg: [68, 79],
   seat_tube_mm: [330, 640],
   chainstay_mm: [390, 520],
+  wheelbase_mm: [900, 1400],
   bb_drop_mm: [0, 90],
 };
 const WHEELS = [559, 584, 622];
 
-/** The geometry facts that are known and plausible, in mm and degrees. */
-export function geometryOf(facts: Record<string, unknown>): Partial<Record<keyof typeof GEOMETRY_RANGES | 'wheel_bsd_mm', number>> {
-  const g: Record<string, number> = {};
+/**
+ * The standard bike of each kind, drawn when the bike's own table is not usable. Drawing data: typical proportions, no
+ * real model's. They are drawn on 622 wheels unless the bike's wheel size is known.
+ */
+const STANDARD: Record<BikeSpec['kind'], GeometryTable> = {
+  road: { stack_mm: 565, reach_mm: 385, head_tube_mm: 150, head_angle_deg: 73, seat_angle_deg: 73.5, seat_tube_mm: 520, chainstay_mm: 412, wheelbase_mm: 993, bb_drop_mm: 68 },
+  city: { stack_mm: 620, reach_mm: 390, head_tube_mm: 160, head_angle_deg: 70.5, seat_angle_deg: 73, seat_tube_mm: 500, chainstay_mm: 455, wheelbase_mm: 1090, bb_drop_mm: 65 },
+  mountain: { stack_mm: 592, reach_mm: 430, head_tube_mm: 110, head_angle_deg: 68.5, seat_angle_deg: 74, seat_tube_mm: 440, chainstay_mm: 440, wheelbase_mm: 1141, bb_drop_mm: 45 },
+};
+
+/** The bike's own geometry table, or null unless every value is known and in its range. */
+function ownTable(facts: Record<string, unknown>): GeometryTable | null {
+  const t: Record<string, number> = {};
   for (const [k, [lo, hi]] of Object.entries(GEOMETRY_RANGES)) {
     const v = facts[`geometry.${k}`];
-    if (!known(v)) continue;
-    const x = Number(v);
-    if (Number.isFinite(x) && x >= lo && x <= hi) g[k] = x;
+    const x = known(v) ? Number(v) : NaN;
+    if (!(x >= lo && x <= hi)) return null;
+    t[k] = x;
   }
-  const w = Number(facts['geometry.wheel_bsd_mm']);
-  if (WHEELS.includes(w)) g.wheel_bsd_mm = w;
-  return g;
+  return t as unknown as GeometryTable;
+}
+
+type FramePoints = Pick<BikeSpec, 'rx' | 'huby' | 'rt' | 'FX' | 'bby' | 'ST' | 'HT' | 'HB' | 'DT'>;
+
+/** The frame's points from a table, for a tyre of radius `rt` standing on the ground. */
+function framePoints(t: GeometryTable, rt: number): FramePoints {
+  const u = (mm: number) => mm / 500;
+  const ha = t.head_angle_deg * DEG;
+  const sa = t.seat_angle_deg * DEG;
+  const huby = GROUND + rt;
+  const bby = huby - u(t.bb_drop_mm);
+  const rx = -Math.sqrt(u(t.chainstay_mm) ** 2 - (huby - bby) ** 2);
+  const HT: V2 = [u(t.reach_mm), bby + u(t.stack_mm)];
+  const down = (l: number): V2 => [HT[0] + l * Math.cos(ha), HT[1] - l * Math.sin(ha)];
+  const hl = u(t.head_tube_mm);
+  return {
+    rx, huby, rt, bby, HT,
+    FX: rx + u(t.wheelbase_mm),
+    HB: down(hl),
+    DT: down(hl - 0.05),
+    ST: [-u(t.seat_tube_mm) * Math.cos(sa), bby + u(t.seat_tube_mm) * Math.sin(sa)],
+  };
+}
+
+/**
+ * Whether a table's values belong together: the fork it implies is one that exists (offset 25 to 70 mm; crown at most
+ * 230 mm above the tyre), and the tyres clear the frame, the crown and the battery (drawn or not).
+ */
+function fits(P: FramePoints): boolean {
+  const { d } = steerAxis(P);
+  const front: V2 = [P.FX, P.huby];
+  const w: V2 = [P.FX - P.HB[0], P.huby - P.HB[1]];
+  const offset = w[0] * d[1] - w[1] * d[0];
+  const crown: V2 = [P.HB[0] - d[0] * 0.04, P.HB[1] - d[1] * 0.04];
+  const gap = Math.hypot(front[0] - crown[0], front[1] - crown[1]) - 0.022 - P.rt;
+  return offset >= 0.05 && offset <= 0.14 && gap > 0.01 && gap < 0.46
+    && distSeg(front, [0, P.bby], P.DT) - 0.034 > P.rt + 0.01
+    && distSeg(front, ...batteryLine(P)) - 0.05 > P.rt + 0.005
+    && distSeg([P.rx, P.huby], [0, P.bby], P.ST) - 0.034 > P.rt + 0.01;
 }
 
 /**
@@ -296,12 +353,9 @@ export function geometryOf(facts: Record<string, unknown>): Partial<Record<keyof
  *   brakes.actuation hydraulic they keep the generated stand-in levers. Every other brake (coaster
  *   brakes too) gets the real ones. Every flat and riser bar with gears (hub and gearbox too)
  *   carries the library's real trigger shifter; single speed bikes have none.
- * - Bottom bracket height: 70 mm below the axles on road bikes, 65 mm on city bikes, 45 mm on
- *   mountain bikes, unless geometry.bb_drop_mm is known.
- * - geometry.*: stack and reach place the head tube, with the head angle and head tube length;
- *   the seat angle and seat tube length place the seat tube; chainstay and bottom bracket drop
- *   place the rear axle; the wheel size sets the wheel. A missing or implausible value keeps
- *   the default drawing for that part. The front wheel moves forward if it would touch the frame.
+ * - geometry.*: all or nothing. A complete table (every key of GeometryTable) whose values belong together (`fits`, and the
+ *   effective top tube where known) is drawn exactly as it says; anything else gets the kind's STANDARD table, never a mix.
+ *   The wheel size alone always counts: it changes the wheels and the ground, not the frame.
  */
 export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const cat = facts['bike.category'];
@@ -330,49 +384,21 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   // one chain line for every bike: the library crank's (its spider face plus half the chainring)
   const chainline = M.crank.ringFaceZ + RING_T / 2;
   const zs = cassette.map((_, i) => (n > 1 ? chainline + ((n - 1) / 2 - i) * sp : chainline));
-  const tt = road ? 0.028 : mtb ? 0.07 : 0.045;
+  // the tyre's radius: 28 mm wide on road bikes, 58 on mountain bikes (wider ones do not clear the seat tube of common tables), 45 otherwise
+  const tt = road ? 0.028 : mtb ? 0.058 : 0.045;
 
-  // ---- geometry: defaults, replaced by the bike's own values where known
-  const g = geometryOf(facts);
-  const u = (mm: number) => mm / 500;
-  const rt = g.wheel_bsd_mm ? u(g.wheel_bsd_mm / 2) + 2 * tt : RT;
-  const huby = GROUND + rt;
-  const bby = huby - (g.bb_drop_mm !== undefined ? u(g.bb_drop_mm) : road ? 0.14 : mtb ? 0.09 : 0.13);
-  const ha = (g.head_angle_deg ?? 72) * DEG;
-  const hl = g.head_tube_mm !== undefined ? u(g.head_tube_mm) : road ? 0.15 : 0.22;
-  const frameFacts = g.stack_mm !== undefined || g.reach_mm !== undefined;
-  // Front end: the fork follows the steering axis and is long enough for the wheel. Without
-  // stack and reach, the head tube stays where the prototype drew it (the down tube then clears
-  // the tyre); road bikes get a shorter head tube, so their bars sit lower.
-  let HB: V2 = [1.05, 1.56];
-  let HT: V2 = [HB[0] - hl * Math.cos(ha), HB[1] + hl * Math.sin(ha)];
-  if (frameFacts) {
-    const stack = g.stack_mm !== undefined ? u(g.stack_mm) : HT[1] - bby;
-    const reach = g.reach_mm !== undefined ? u(g.reach_mm) : HT[0];
-    HT = [reach, bby + stack];
-    HB = [HT[0] + hl * Math.cos(ha), HT[1] - hl * Math.sin(ha)];
-  }
-  // fork offset (45 mm) only for a bike drawn from its geometry, so the default look stays
-  const offset = Object.keys(g).length ? u(45) : 0;
-  let FX = HB[0] + (HB[1] - huby) / Math.tan(ha) + offset / Math.sin(ha);
-  // Keep the tyre clear of the down tube, the battery and the fork crown (the clearance test
-  // checks the same): with an unusual geometry the front wheel moves forward.
-  const dtPts: Array<[V2, V2]> = [[[0, bby], HB], [[HB[0] - 0.12, HB[1] - 0.06], [0.12, bby + 0.15]]];
-  const hl0 = Math.hypot(HT[0] - HB[0], HT[1] - HB[1]) || 1;
-  const crown: V2 = [HB[0] - ((HT[0] - HB[0]) / hl0) * 0.04, HB[1] - ((HT[1] - HB[1]) / hl0) * 0.04];
-  const tight = () => dtPts.some(([a, b]) => distSeg([FX, huby], a, b) - 0.05 < rt + 0.015) || Math.hypot(FX - crown[0], huby - crown[1]) - 0.022 < rt + 0.015;
-  for (let i = 0; i < 60 && tight(); i++) FX += 0.01;
-  // Rear: chainstay length sets the rear axle.
-  let rx = g.chainstay_mm !== undefined ? -Math.sqrt(Math.max(0.6, u(g.chainstay_mm) ** 2 - (huby - bby) ** 2)) : RX;
-  // Seat tube: from the bottom bracket along the seat angle, ending 0.1 unit below the top tube.
-  let ST: V2 = road ? [-0.2, 1.5] : [-0.22, 1.5];
-  if (frameFacts || g.seat_angle_deg !== undefined || g.seat_tube_mm !== undefined) {
-    const sa = (g.seat_angle_deg ?? 73) * DEG;
-    const len = g.seat_tube_mm !== undefined ? u(g.seat_tube_mm) : (Math.min(HT[1] - 0.2, 1.5 + (HT[1] - 1.7)) - bby) / Math.sin(sa);
-    ST = [-len * Math.cos(sa), bby + len * Math.sin(sa)];
-  }
-  // The rear wheel moves back if it would touch the seat tube (short chainstays, slack seat angle).
-  for (let i = 0; i < 40 && distSeg([rx, huby], [0, bby], ST) - 0.034 < rt + 0.015; i++) rx -= 0.01;
+  // ---- geometry: the bike's own table, or the standard one
+  const bsd = Number(facts['geometry.wheel_bsd_mm']);
+  const rt = (WHEELS.includes(bsd) ? bsd : 622) / 1000 + 2 * tt;
+  const own = ownTable(facts);
+  const ownPoints = own && framePoints(own, rt);
+  // the effective top tube follows from the others; one that is far off says the table mixes two bikes
+  const topTube = facts['geometry.top_tube_mm'];
+  const topFits = own && (!known(topTube) || Math.abs(own.reach_mm + own.stack_mm / Math.tan(own.seat_angle_deg * DEG) - Number(topTube)) < 30);
+  const usable = ownPoints && topFits && fits(ownPoints);
+  const ha = (usable ? own : STANDARD[kind]).head_angle_deg * DEG;
+  const P = usable ? ownPoints : framePoints(STANDARD[kind], rt);
+  const { bby, ST, HT } = P;
   // Seat post continues the seat tube: the library collar sits on its top, the post comes out as far as the library's
   // (122 mm from the collar to the saddle's clamp; 20 mm more on a road bike) and the saddle's clamp (the library saddle,
   // level, at its real size) sits on the end. The saddle follows the seat tube's position, not its angle.
@@ -400,7 +426,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
     hydraulic: facts['brakes.actuation'] === 'hydraulic',
     motor: ebike === true || ebike === 'true',
     kickstand: kind === 'city',
-    rx, huby, rt, FX, bby,
+    ...P,
     cassette,
     chainring: road ? 50 : mtb ? 32 : 44,
     tt,
@@ -410,7 +436,6 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
     chainW,
     chainline,
     zDrop: zs[0] + 0.0245,
-    ST, HT, HB,
     seatD, saddleH, saddleRest,
     xf, barXf: bx, spacer,
     C, S, barTop,
@@ -426,8 +451,8 @@ export function distSeg(p: V2, a: V2, b: V2): number {
 }
 
 /** The battery on the down tube of an e-bike, as a segment (radius 0.05). */
-export function batteryLine(B: BikeSpec): [V2, V2] {
-  return [[B.HB[0] - 0.12, B.HB[1] - 0.06], [0.12, B.bby + 0.15]];
+export function batteryLine(B: Pick<BikeSpec, 'DT' | 'bby'>): [V2, V2] {
+  return [[B.DT[0] - 0.12, B.DT[1] - 0.06], [0.12, B.bby + 0.15]];
 }
 
 /**

@@ -25,7 +25,7 @@ import { readdirSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import * as T from 'three';
 import YAML from 'yaml';
-import { BikeModel, bikeSpec, GAP_BIG, GAP_OK, GAP_SMALL, GEOMETRY_RANGES } from '../player/src/stage/bike.js';
+import { BikeModel, bikeSpec, GAP_BIG, GAP_OK, GAP_SMALL } from '../player/src/stage/bike.js';
 import { loadLibrary } from '../player/src/stage/library.js';
 import { makeAnim } from '../player/src/stage/anim.js';
 import { barrelPick } from '../player/src/stage/barrel.js';
@@ -50,11 +50,12 @@ for (const f of readdirSync(join(root, 'profiles')).filter((n) => n.endsWith('.y
   bikes.push({ name: `profile:${doc.profile.id}`, facts: doc.profile.facts ?? {} });
 }
 
-const geoKeys = Object.keys(GEOMETRY_RANGES);
-const extreme = (end: number): Facts => ({
-  'bike.category': 'road_gravel', 'bike.ebike': true, 'drive.rear_speeds': 12, 'geometry.wheel_bsd_mm': 559,
-  ...Object.fromEntries(geoKeys.map((k) => [`geometry.${k}`, GEOMETRY_RANGES[k][end]])),
-});
+// a complete geometry table of its own (a long, slack mountain bike, made up)
+const ownTable: Facts = {
+  'bike.category': 'mtb', 'bike.ebike': true, 'drive.rear_speeds': 12, 'geometry.wheel_bsd_mm': 622,
+  'geometry.stack_mm': 640, 'geometry.reach_mm': 480, 'geometry.head_tube_mm': 110, 'geometry.seat_tube_mm': 430, 'geometry.chainstay_mm': 435,
+  'geometry.wheelbase_mm': 1238, 'geometry.bb_drop_mm': 60, 'geometry.head_angle_deg': 65, 'geometry.seat_angle_deg': 77,
+};
 
 bikes.push(
   { name: 'road-drop-11', facts: { 'bike.category': 'road_gravel', 'bike.handlebar': 'drop', 'drive.gear_type': 'derailleur', 'drive.rear_speeds': 11 } },
@@ -64,8 +65,7 @@ bikes.push(
   { name: 'hub-gear', facts: { 'bike.category': 'trekking_city', 'drive.gear_type': 'hub_gear' } },
   { name: 'single-speed', facts: { 'bike.category': 'trekking_city', 'drive.gear_type': 'single_speed' } },
   { name: 'city-ebike', facts: { 'bike.category': 'trekking_city', 'bike.ebike': true, 'drive.gear_type': 'derailleur', 'drive.rear_speeds': 9 } },
-  { name: 'extreme-low', facts: extreme(0) },
-  { name: 'extreme-high', facts: extreme(1) },
+  { name: 'mtb-own-table', facts: ownTable },
 );
 
 /** split parts count as the part they were cut from */

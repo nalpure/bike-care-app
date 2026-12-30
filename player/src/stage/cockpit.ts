@@ -133,7 +133,7 @@ export function layShiftCable(m: BikeModel, a: number): void {
  */
 export function buildShiftCable(m: BikeModel): void {
   const B = m.spec;
-  const { ST, HT, HB, C, S, rx, huby, bby, zDrop: zD, chainline: zc } = B;
+  const { ST, HT, HB, DT, C, S, rx, huby, bby, zDrop: zD, chainline: zc } = B;
   const [hx, hy] = HT;
   const bt = barrelTurn(B, 'front_barrel');
   // On a derailleur the housing ends in a loop behind the axle; its last bit, to the
@@ -142,7 +142,7 @@ export function buildShiftCable(m: BikeModel): void {
   const end: V3 = derEnd ?? (B.gears === 'hub' ? [rx + 0.035, huby - 0.02, zD + 0.02] : [0.05, bby + 0.1, zc - 0.01]);
   const loop: V3[] = derEnd ? [[rx + 0.1, huby + 0.03, zD + 0.04], [rx + 0.01, huby + 0.06, zD + 0.06], ...m.der!.housingIn] : [];
   // along the down tube (u from the bottom bracket) or just above the top tube (at x)
-  const dt = (u: number): V3 => [HB[0] * (1 - u), bby + (HB[1] - bby) * u, 0.06];
+  const dt = (u: number): V3 => [DT[0] * u, bby + (DT[1] - bby) * u, 0.06];
   const tt = (x: number, z: number): V3 => [x, ST[1] + ((x - ST[0]) / (HT[0] - ST[0])) * (HT[1] - ST[1]) + 0.04, z];
   const cs = stayPts(B, 'chain', 1);
   const ss = stayPts(B, 'seat', 1);
@@ -162,7 +162,7 @@ export function buildShiftCable(m: BikeModel): void {
     start = [...bar(bt.pos, head, [head[0] + 0.02, head[1] - 0.03, head[2] - 0.17]), free([hx + 0.1, hy - 0.05, 0.09])];
   }
   const pts: CablePt[] = B.bar === 'drop'
-    ? [...start, ...frame([HB[0] * 0.7, dt(0.7)[1], 0.06], dt(0.35), [0.05, bby - 0.07, 0.05], along(cs[2], cs[4], 0.1, 0.035, 0.02), along(cs[2], cs[4], 0.6, 0.035, 0.022), ...loop, end)]
+    ? [...start, ...frame(dt(0.7), dt(0.35), [0.05, bby - 0.07, 0.05], along(cs[2], cs[4], 0.1, 0.035, 0.02), along(cs[2], cs[4], 0.6, 0.035, 0.022), ...loop, end)]
     : B.gears === 'gearbox'
       ? [...start, ...frame([HB[0] - 0.08, HB[1] - 0.05, 0.07], dt(0.4), end)]
       : [...start, ...frame(tt(HT[0] - 0.25, 0.08), tt(HT[0] - 0.45, 0.05), tt(-0.05, 0.05), tt(ST[0] + 0.02, 0.06), along(ss[0], ss[1], 0.4, 0.03, 0.02), along(ss[0], ss[1], 0.75, 0.03, 0.022), ...loop, end)];
