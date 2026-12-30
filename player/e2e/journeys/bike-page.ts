@@ -351,6 +351,20 @@ const geometry = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   // 1090 mm on a scale from 900 to 1400 is 38 %
   expect(wheelbase > 39, `the wheelbase's grey knob does not follow the bike (${wheelbase} %)`);
   await shot('04-one-number');
+
+  // Numbers no bike can have together: they are kept, and the page asks to check them.
+  for (const [i, key, n] of [[0, 'reach_mm', 330], [7, 'chainstay_mm', 390], [4, 'wheelbase_mm', 1400]] as const) {
+    await click(page, `dot-geometry.${key}`);
+    await comes(i, 'a dot');
+    await settled(page);
+    await click(page, `value-geometry.${key}`);
+    await page.locator(`[data-test="type-geometry.${key}"]`).fill(String(n));
+    await page.keyboard.press('Enter');
+  }
+  expect(/^These numbers do not fit together/.test(await text('geometry-note')), `impossible numbers say "${await text('geometry-note')}"`);
+  expect(await text('value-geometry.wheelbase_mm') === '1400 mm', 'the number that was typed is not kept');
+  await settled(page);
+  await shot('05-contradiction');
 });
 
 const textOnly = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/bike-text-only', [ROAD], async ({ page, expect, shot, text }) => {
