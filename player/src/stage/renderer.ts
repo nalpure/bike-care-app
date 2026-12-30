@@ -68,7 +68,7 @@ export class StageRenderer {
   }
 
   /**
-   * A still picture of the bike drawn from `facts` (the preview's camera, transparent
+   * A still picture of the bike drawn from `facts` (previewPose, transparent
    * background), as a PNG data URL, or null. For lists that show several bikes;
    * it does not disturb the live views. A few milliseconds per bike: cache it per bike and its
    * facts. Width and height in CSS pixels.

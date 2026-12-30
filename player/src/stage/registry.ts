@@ -70,19 +70,8 @@ export function showPartsOf(node: string): string[] {
   return bikeParts;
 }
 
-/** The node a tapped part is shown as in the garage preview: a sprocket as the sprockets, the upper wheel as the derailleur. */
+/** The node a tapped part is shown as, on a card and in full screen: a sprocket as the sprockets, the upper wheel as the derailleur. */
 export function previewNode(part: string): string {
   for (const [node, parts] of Object.entries(NODE_PARTS)) if (node !== part && !GROUP_NODES.includes(node) && parts.includes(part)) return node;
   return part;
-}
-
-/** The part's model name from the bike's facts (see NodeInfo.model_fact), or '' when unknown. */
-export function modelOf(node: string, facts: Record<string, unknown>): string {
-  const f = NODES[node]?.model_fact;
-  if (!f) return '';
-  return (Array.isArray(f) ? f : [f])
-    .map((k) => facts[k])
-    .filter((v): v is string | number => (typeof v === 'string' && v.trim() !== '' && v !== 'unknown') || typeof v === 'number')
-    .map((v) => String(v).trim())
-    .join(' ');
 }

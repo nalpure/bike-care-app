@@ -351,7 +351,7 @@ export class ViewScene {
 
   /**
    * Moves the camera one frame: a clip's Frame.cam if it has one, else the flight to the card's view. `user`: the
-   * user turns the camera (explore, preview); the caller has updated the controls and `look` follows their target.
+   * user turns the camera (explore, or a drag on a card); the caller has updated the controls and `look` follows their target.
    */
   camStep(fr: Frame, dt: number, o: { held: boolean; user: T.Vector3 | null }): void {
     const cam = this.camera;

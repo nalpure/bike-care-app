@@ -41,7 +41,7 @@ const SYSTEMS: Record<string, SystemLook> = {
   gears: {
     lead: ['chainring', 'crank', 'chain', 'cassette', 'smallest_sprocket', 'largest_sprocket', 'rear_derailleur', 'upper_pulley',
       'derailleur_hanger', 'h_screw', 'l_screw', 'b_screw', 'cable_bolt', 'rear_barrel'],
-    also: { shift_cable: 1, shifter_rear: 1, front_barrel: 1 }, yaw: -28, pitch: 8, margin: 1.08,
+    also: { shift_cable: 0.35, shifter_rear: 1, front_barrel: 1 }, yaw: -28, pitch: 8, margin: 1.08,
   },
   brakes: { lead: ['brake_lever'], also: { handlebar: 0.35 }, yaw: 62, pitch: 16, margin: 1.7 },
   wheels: { lead: ['rear_wheel', 'front_wheel', 'rear_hub'], yaw: 34, pitch: 8, margin: 1.06 },
@@ -79,6 +79,20 @@ export function lookOf(look: string | null, asking: boolean, B: BikeSpec): Look 
 /** The system a part belongs to: what a tap on it opens. */
 export function systemOf(part: string): string | undefined {
   return TAP[part] ?? Object.keys(SYSTEMS).find((id) => SYSTEMS[id].lead.includes(part));
+}
+
+/** The middle of the chain's upper run, halfway between the bottom bracket and the rear axle: where the service mark sits. */
+export function chainMark(m: BikeModel): V3 {
+  const x = m.spec.rx / 2;
+  const pts = m.chainPoints();
+  // the straight runs have no points of their own: look between two neighbours
+  for (const [i, p] of pts.entries()) {
+    const q = pts[(i + 1) % pts.length];
+    const k = (x - p[0]) / (q[0] - p[0]);
+    const y = p[1] + (q[1] - p[1]) * k;
+    if (k >= 0 && k <= 1 && y > m.spec.bby) return [x, y, p[2] + (q[2] - p[2]) * k];
+  }
+  return [x, m.spec.bby, m.spec.chainline];
 }
 
 const PLACES = ['derailleur', 'shifter', 'inline'];

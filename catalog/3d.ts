@@ -7,19 +7,11 @@
 //
 // The texts shown when a part is tapped (label, name, other names, what it does), English and German, are in
 // content/nodes.yaml; the check wants one entry per node listed here (rule node-text), and the 3D view gets them
-// from the bundle. `model_fact` stays here: it is drawing data for the garage preview, not a text.
+// from the bundle.
 
-export interface NodeInfo {
-  /**
-   * The text fact(s) holding this part's model name ("Shimano XT RD-M8100"), shown in small
-   * text under the name in the garage preview when known. Several facts are joined by spaces.
-   */
-  model_fact?: string | string[];
-}
-
-export const NODES: Record<string, NodeInfo> = {
+export const NODES: Record<string, object> = {
   bike: {},
-  frame: { model_fact: ['bike.brand', 'bike.model', 'bike.version'] },
+  frame: {},
   fork: {},
   front_wheel: {},
   rear_wheel: {},
@@ -30,13 +22,13 @@ export const NODES: Record<string, NodeInfo> = {
   kickstand: {},
   stand_clamp: {},
   motor: {},
-  chainring: { model_fact: 'drive.crankset_model' },
-  crank: { model_fact: 'drive.crankset_model' },
-  chain: { model_fact: 'drive.chain_model' },
-  cassette: { model_fact: 'drive.cassette_model' },
+  chainring: {},
+  crank: {},
+  chain: {},
+  cassette: {},
   smallest_sprocket: {},
   largest_sprocket: {},
-  rear_derailleur: { model_fact: 'drive.rear_derailleur_model' },
+  rear_derailleur: {},
   derailleur_hanger: {},
   upper_pulley: {},
   h_screw: {},
@@ -49,7 +41,7 @@ export const NODES: Record<string, NodeInfo> = {
   shift_cable: {},
   drivetrain: {},
   rear_end: {},
-  shifter_rear: { model_fact: 'drive.shifter_model' },
+  shifter_rear: {},
 };
 
 /** Nodes that only group parts for `show` and `focus`: no part is "its own" one, so a tap never means them. */

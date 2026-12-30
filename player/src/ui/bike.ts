@@ -34,7 +34,7 @@ const ui = { id: '', tab: 'components' as BikeTab, system: null as string | null
 let previewSig = '';
 export function endPreview(app: App): void {
   previewSig = '';
-  app.stage.endPreview?.();
+  app.stage.endBikePage?.();
 }
 
 /** Back on the bike page: from a system to the list of systems, else `leave` (the garage). */
@@ -290,9 +290,9 @@ export function renderBike(app: App, id: string, back: () => void): HTMLElement 
 
   const pv = h('div.pv', { 'data-test': 'preview' });
   const sig = JSON.stringify([b.id, known.values]);
-  if (app.stage.preview) {
+  if (app.stage.bikePage) {
     if (sig !== previewSig) {
-      app.stage.preview(known.values, pv, { name: b.name });
+      app.stage.bikePage(known.values, pv, { name: b.name, look: null });
       previewSig = sig;
     } else {
       pv.append(app.stage.el);

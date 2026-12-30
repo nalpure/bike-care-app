@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { BikeModel, bikeSpec, type BikeSpec } from '../../src/stage/bike.js';
-import { apart, lookOf, spotPoint, spotsFor, systemOf } from '../../src/stage/looks.js';
+import { apart, chainMark, lookOf, spotPoint, spotsFor, systemOf } from '../../src/stage/looks.js';
 import { STAND_PARTS } from '../../src/stage/registry.js';
 import { mat } from './helpers.js';
 
@@ -55,6 +55,17 @@ describe('the looks of the bike page', () => {
     const l = lookOf('geometry', false, ROAD);
     expect([l.yaw, l.pitch, l.sways, l.lead]).toEqual([0, 0, false, null]);
     expect(l.fov).toBeLessThan(10);
+  });
+});
+
+describe('the service mark', () => {
+  it('sits on the upper run of the chain, between the sprockets and the chainring', () => {
+    for (const B of [ROAD, CITY, HUB]) withModel(B, (m) => {
+      const [x, y] = chainMark(m);
+      expect(x).toBeCloseTo(B.rx / 2);
+      expect(y, 'above the chain stays').toBeGreaterThan(Math.max(B.bby, B.huby));
+      expect(y, 'not above the chainring').toBeLessThan(B.bby + B.rc + 0.02);
+    });
   });
 });
 

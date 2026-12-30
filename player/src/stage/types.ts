@@ -48,15 +48,41 @@ export interface StageView {
   facts: Record<string, unknown>;
 }
 
+/** What the bike page shows. Handed over again on every redraw; the stage finds out what changed. */
+export interface BikeScene {
+  /** the bike's name, written on its frame */
+  name?: string;
+  /** a system's id (the bundle's `systems`), 'geometry', or null: the whole bike; also for a system the view does not know */
+  look: string | null;
+  /** the fact drawn as a measure while look is 'geometry', e.g. 'geometry.reach_mm' */
+  measure?: string;
+  /** what the measure's label says, e.g. '385 mm', '73°', '?' */
+  measureText?: string;
+  /** the fact whose answers are shown as numbered dots on the bike, numbered in this order (see `Stage.spotsFor`) */
+  spots?: { fact: string; answers: string[] };
+  /** a mark on the chain: service soon or due; only drawn while look is null */
+  mark?: 'soon' | 'due';
+  /** a part was tapped: its system's id. Not in 'geometry' and not while numbered dots are shown */
+  onSystem?(id: string): void;
+  onSpot?(answer: string): void;
+  onMark?(): void;
+  /** sideways swipe over the bike while look is 'geometry'; 1: on to the next measure (the finger moved left) */
+  onSwipe?(dir: 1 | -1): void;
+}
+
 export interface Stage {
   readonly el: HTMLElement;
   show(v: StageView): void;
   /** plays a button's solution animations in the same step */
   playSolution(anims: any[]): void;
   replay(): void;
-  /** The whole bike turning slowly inside host (the garage's bike page). Only the 3D stage has it. */
-  preview?(facts: Record<string, unknown>, host: HTMLElement, opts?: { name?: string }): void;
-  endPreview?(): void;
+  /** The bike page's view inside host; called again on every redraw of the page. Only the 3D stage has it, and what follows. */
+  bikePage?(facts: Record<string, unknown>, host: HTMLElement, scene: BikeScene): void;
+  endBikePage?(): void;
+  /** whether the typed geometry is drawn as typed; false: the numbers do not fit together or are incomplete, and a typical bike is drawn */
+  drawsTable?(facts: Record<string, unknown>): boolean;
+  /** the answers of a fact that have a place on this bike (for `spots`); empty: none, so no numbers */
+  spotsFor?(facts: Record<string, unknown>, fact: string, answers: string[]): string[];
   /** Whether these facts hold a complete geometry table that the bike is drawn from (else it has the standard shape of its kind). */
   ownGeometry?(facts: Record<string, unknown>): boolean;
   /** A still picture (PNG data URL) of a bike for lists; null when it cannot be drawn. */
