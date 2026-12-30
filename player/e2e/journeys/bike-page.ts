@@ -61,6 +61,16 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
       const bad = await layout(page);
       expect(!bad, `${bike} at ${width} x ${height}: ${bad}`);
       await shot(`01-main-${bike}-${width}x${height}`);
+      const hint = await page.evaluate(() => {
+        const e = document.querySelector<HTMLElement>('[data-test="turn-hint"]');
+        const r = e?.getBoundingClientRect();
+        if (!e || !r!.width) return 'missing';
+        const pic = document.querySelector('.bk-stage')!.getBoundingClientRect();
+        const a = document.querySelector('.assist')!.getBoundingClientRect();
+        if (r!.left < pic.left || r!.right > pic.right || r!.top < pic.top + 46 || r!.bottom > pic.bottom) return 'outside the picture';
+        return r!.right > a.left && a.right > r!.left && r!.bottom > a.top && a.bottom > r!.top ? 'under the assistant' : '';
+      });
+      expect(!hint, `the hint that the bike turns is ${hint} (${bike} at ${width} x ${height})`);
     }
     await page.setViewportSize({ width: 390, height: 780 });
     await click(page, 'bike-back');
@@ -70,6 +80,21 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   expect(/^Corvana Strada SL 3, 2022 · \d+ facts known$/.test(await text('header')), `the line under the name says "${await text('header')}"`);
   expect(await page.locator('.tabbar').count() === 0 && await page.locator('canvas').count() === 1, 'the page has a tab bar, or not one 3D view');
   expect(/^Gears, \d of 4 known$/.test(await page.locator('[data-test="ring-gears"]').getAttribute('aria-label') ?? ''), 'the ring of the gears does not say how much is known');
+
+  // Told once: the hint stays until the bike is first turned, on every bike and after a new start of the app.
+  const hintGone = () => !document.querySelector<HTMLElement>('[data-test="turn-hint"]')?.offsetWidth;
+  await page.locator('[data-test="preview"] canvas').dispatchEvent('click');
+  expect(!(await page.evaluate(hintGone)), 'the hint goes away before the bike was turned');
+  const main = (await page.locator('[data-test="preview"]').boundingBox())!;
+  await page.mouse.move(main.x + 100, main.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(main.x + 160, main.y + 100, { steps: 4 });
+  await page.mouse.up();
+  expect(await until(hintGone), 'the hint stays after the bike was turned');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bike-app/v2')!).turned === true), 'it is not kept that the user can turn the bike');
+  await click(page, 'bike-back');
+  await click(page, 'bike-s1');
+  expect(await page.evaluate(hintGone), 'the hint is back after it was followed');
 
   // A system: calm list, the answer in a sheet, closed in every way there is.
   await click(page, 'ring-gears');
