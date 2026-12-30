@@ -21,39 +21,95 @@ describe('bike builder: geometry and clearance', () => {
     for (const cat of ['mtb', 'road_gravel', 'trekking_city']) expect(mm(bikeSpec({ 'bike.category': cat }))).toBeLessThan(345);
   });
 
-  it('fits the frame to plausible geometry facts and ignores the rest', () => {
-    const base = bikeSpec({ 'bike.category': 'road_gravel' });
-    const fit = bikeSpec({ 'bike.category': 'road_gravel', 'geometry.stack_mm': 560, 'geometry.reach_mm': 390, 'geometry.head_angle_deg': 73, 'geometry.chainstay_mm': 415, 'geometry.bb_drop_mm': 70, 'geometry.wheel_bsd_mm': 622 });
-    expect((fit.HT[1] - fit.bby) * 500).toBeCloseTo(560);
-    expect(fit.HT[0] * 500).toBeCloseTo(390);
-    expect(Math.hypot(fit.rx, fit.huby - fit.bby) * 500).toBeCloseTo(415);
-    expect((fit.huby - fit.bby) * 500).toBeCloseTo(70);
-    // out of range, or not a number: the default drawing
-    const odd = bikeSpec({ 'bike.category': 'road_gravel', 'geometry.stack_mm': 2000, 'geometry.reach_mm': 'long', 'geometry.wheel_bsd_mm': 600, 'geometry.chainstay_mm': 100 });
-    expect(odd).toEqual(base);
+  it('draws a complete geometry table exactly as it says', () => {
+    for (const [name, category, t] of TABLES) {
+      const B = bikeSpec({ 'bike.category': category, ...facts(t) });
+      const drawn = tableDrawn(B);
+      for (const k of Object.keys(t)) expect(drawn[k], `${name}: ${k}`).toBeCloseTo(t[k], 6);
+      expectTyresClear(B, name);
+    }
   });
 
-  it('keeps tyres, derailleur and chain clear with extreme geometry', () => {
+  it('draws the standard bike of its kind when the table is incomplete, out of range or does not fit together', () => {
+    const [, category, t] = TABLES[0];
+    const standard = bikeSpec({ 'bike.category': category });
+    const odd: Array<[string, Record<string, unknown>]> = [
+      ...Object.keys(t).map((k): [string, Record<string, unknown>] => [`without ${k}`, facts({ ...t, [k]: undefined })]),
+      ['stack out of range', facts({ ...t, stack_mm: 2000 })],
+      ['reach not a number', { ...facts(t), 'geometry.reach_mm': 'long' }],
+      ['wheelbase leaves no room for the front wheel', facts({ ...t, wheelbase_mm: 900 })],
+      ['wheelbase needs an impossible fork', facts({ ...t, wheelbase_mm: 1150 })],
+      ['chainstay too short for the wheel', facts({ ...t, chainstay_mm: 390, seat_angle_deg: 68 })],
+      ['top tube of another bike', { ...facts(t), 'geometry.top_tube_mm': 640 }],
+    ];
+    for (const [why, f] of odd) expect(bikeSpec({ 'bike.category': category, ...f }), why).toEqual(standard);
+  });
+
+  it('keeps the standard frame with every wheel size: only the wheels and the ground change', () => {
+    for (const category of ['mtb', 'road_gravel', 'trekking_city']) {
+      const tables = [559, 584, 622].map((bsd) => {
+        const B = bikeSpec({ 'bike.category': category, 'geometry.wheel_bsd_mm': bsd });
+        expectTyresClear(B, `${category} ${bsd}`);
+        return tableDrawn(B);
+      });
+      for (const t of tables) for (const k of Object.keys(t)) expect(t[k], `${category}: ${k}`).toBeCloseTo(tables[0][k], 6);
+    }
+  });
+
+  it('keeps tyres, derailleur and chain clear on every table it draws, also random ones', () => {
     const keys = Object.keys(GEOMETRY_RANGES);
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const cases: Array<Record<string, unknown>> = [];
-    for (const end of [0, 1]) cases.push(Object.fromEntries(keys.map((k) => [`geometry.${k}`, GEOMETRY_RANGES[k][end]])));
-    for (let i = 0; i < 40; i++) cases.push(Object.fromEntries(keys.filter(() => rnd() < 0.7).map((k) => [`geometry.${k}`, GEOMETRY_RANGES[k][rnd() < 0.5 ? 0 : 1]])));
+    const cases = TABLES.map(([, c, t]) => ({ 'bike.category': c, ...facts(t) }) as Record<string, unknown>);
+    for (let i = 0; i < 40; i++) {
+      // a real table with every value moved by up to 4 % of its range
+      const [, c, t] = TABLES[i % TABLES.length];
+      cases.push({ 'bike.category': c, ...facts(Object.fromEntries(keys.map((k) => [k, t[k] + (rnd() - 0.5) * 0.08 * (GEOMETRY_RANGES[k][1] - GEOMETRY_RANGES[k][0])]))) });
+    }
+    let own = 0;
     for (const [i, g] of cases.entries()) {
-      const facts = { 'bike.category': ['mtb', 'road_gravel', 'trekking_city'][i % 3], 'bike.ebike': true, 'drive.rear_speeds': 12, 'geometry.wheel_bsd_mm': [559, 584, 622][i % 3], ...g };
-      const B = bikeSpec(facts);
-      expectTyresClear(B, JSON.stringify(facts));
+      const f = { 'bike.ebike': i % 2 === 0, 'drive.rear_speeds': 12, ...g };
+      const B = bikeSpec(f);
+      if (Math.abs(tableDrawn(B).stack_mm - Number(g['geometry.stack_mm'])) < 1e-6) own++;
+      expectTyresClear(B, JSON.stringify(f));
       const m = new BikeModel(B, mat);
       for (const gear of [0, B.n - 1]) {
         m.setDer(m.zOf(gear), GAP_OK);
         const bad = meshPoints(m, ['rear_derailleur', ...partsOf('frame')], 2, { stride: 3, noPulleys: true }).find(({ p }) => Math.hypot(p.x - B.rx, p.y - B.huby) < 0.4 && hitsSprocket(B, p, 0, 0) !== undefined);
-        expect(bad?.part, JSON.stringify(facts)).toBeUndefined();
+        expect(bad?.part, JSON.stringify(f)).toBeUndefined();
       }
       m.dispose();
     }
+    expect(own, 'tables drawn as they are').toBeGreaterThan(cases.length / 2);
   });
 });
+
+/** Complete tables shaped like published ones, small road bike to long mountain bike (made up, not of real models). */
+const TABLES: Array<[string, string, Record<string, number>]> = [
+  ['road 56', 'road_gravel', { stack_mm: 560, reach_mm: 385, head_tube_mm: 150, seat_tube_mm: 520, chainstay_mm: 410, wheelbase_mm: 990, bb_drop_mm: 72, head_angle_deg: 73, seat_angle_deg: 73.5 }],
+  ['road small', 'road_gravel', { stack_mm: 520, reach_mm: 372, head_tube_mm: 115, seat_tube_mm: 460, chainstay_mm: 410, wheelbase_mm: 980, bb_drop_mm: 74, head_angle_deg: 71.5, seat_angle_deg: 74.5 }],
+  ['trekking', 'trekking_city', { stack_mm: 630, reach_mm: 395, head_tube_mm: 170, seat_tube_mm: 520, chainstay_mm: 455, wheelbase_mm: 1095, bb_drop_mm: 65, head_angle_deg: 70.5, seat_angle_deg: 73 }],
+  ['mountain', 'mtb', { stack_mm: 610, reach_mm: 440, head_tube_mm: 110, seat_tube_mm: 450, chainstay_mm: 438, wheelbase_mm: 1157, bb_drop_mm: 60, head_angle_deg: 68, seat_angle_deg: 74 }],
+  ['mountain, long and slack', 'mtb', { stack_mm: 640, reach_mm: 480, head_tube_mm: 110, seat_tube_mm: 430, chainstay_mm: 435, wheelbase_mm: 1238, bb_drop_mm: 60, head_angle_deg: 65, seat_angle_deg: 77 }],
+];
+const facts = (t: Record<string, unknown>) => Object.fromEntries(Object.entries(t).map(([k, v]) => [`geometry.${k}`, v]));
+
+/** The geometry table read back from the drawing, in mm and degrees. */
+function tableDrawn(B: BikeSpec): Record<string, number> {
+  const mm = (x: number, y: number) => Math.hypot(x, y) * 500;
+  const deg = (x: number, y: number) => (Math.atan2(y, x) * 180) / Math.PI;
+  return {
+    stack_mm: (B.HT[1] - B.bby) * 500,
+    reach_mm: B.HT[0] * 500,
+    head_tube_mm: mm(B.HT[0] - B.HB[0], B.HT[1] - B.HB[1]),
+    head_angle_deg: deg(B.HB[0] - B.HT[0], B.HT[1] - B.HB[1]),
+    seat_angle_deg: deg(-B.ST[0], B.ST[1] - B.bby),
+    seat_tube_mm: mm(B.ST[0], B.ST[1] - B.bby),
+    chainstay_mm: mm(B.rx, B.huby - B.bby),
+    bb_drop_mm: (B.huby - B.bby) * 500,
+    wheelbase_mm: (B.FX - B.rx) * 500,
+  };
+}
 
 /** Tyres clear of the frame, fork and battery, with the tubes' radii and a visible gap. */
 function expectTyresClear(B: BikeSpec, label: string): void {
