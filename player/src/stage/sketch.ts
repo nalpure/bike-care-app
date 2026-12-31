@@ -2,7 +2,7 @@
 // step stutters, the more so the more parts it has. Every line comes from the points the 3D bike is built from (BikeSpec),
 // so the two fit; a new part needs no line here. Pure (no three.js), like measures.ts.
 
-import { dropBar, gripAxis, type BikeSpec, type V2 } from './spec.js';
+import { dropBar, gripAxis, topTubeLine, type BikeSpec, type V2 } from './spec.js';
 
 export interface Sketch {
   /** `part`: the 3D part the line stands for */
@@ -23,11 +23,14 @@ export function sketchOf(B: BikeSpec): Sketch {
   const front: V2 = [B.FX, B.huby];
   const grip = gripAxis(B.barXf);
   const [sx, sy] = B.saddleH;
+  const top = topTubeLine(B);
   return {
     lines: [
-      // the front triangle in one go, then the stays
-      { part: 'frame', points: [bb, B.ST, B.HT, B.HB] },
-      { part: 'frame', points: [B.DT, bb, rear, B.ST] },
+      // seat tube, head tube, top tube, then the down tube and the stays in one go
+      { part: 'frame', points: [bb, B.ST] },
+      { part: 'frame', points: [B.HT, B.HB] },
+      { part: 'frame', points: top },
+      { part: 'frame', points: [B.DT, bb, rear, top[0]] },
       { part: 'fork', points: [B.HB, front] },
       { part: 'seat_post', points: [B.ST, B.saddleH] },
       // about as long as the saddle, from its clamp (a drawing value)

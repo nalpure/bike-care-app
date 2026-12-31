@@ -3,6 +3,7 @@
 // Session area: shared; any session may add a helper here.
 
 import * as T from 'three';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DEG, rOf, TAU, type V2, type V3 } from './spec.js';
 
 export const UP = new T.Vector3(0, 1, 0);
@@ -15,15 +16,26 @@ export const v3 = {
 };
 
 
-export function tubeGeo(a: V3, b: V3, r: number, seg = 10): T.BufferGeometry {
+/** A round tube from a to b, closed at both ends; `rb`: its radius at b, when it tapers. */
+export function tubeGeo(a: V3, b: V3, r: number, seg = 10, rb = r): T.BufferGeometry {
   const A = new T.Vector3(...a);
   const B = new T.Vector3(...b);
   const len = A.distanceTo(B);
-  const g = new T.CylinderGeometry(r, r, len, seg);
+  const g = new T.CylinderGeometry(rb, r, len, seg);
   g.translate(0, len / 2, 0);
   g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(UP, B.clone().sub(A).normalize())));
   g.translate(A.x, A.y, A.z);
   return g;
+}
+
+/** Several shapes of one part as one mesh (one draw call); the shapes themselves are used up. */
+export function mergeGeo(list: T.BufferGeometry[]): T.BufferGeometry {
+  const plain = list.map((g) => {
+    const p = g.index ? g.toNonIndexed() : g;
+    for (const name of Object.keys(p.attributes)) if (name !== 'position' && name !== 'normal') p.deleteAttribute(name);
+    return p;
+  });
+  return mergeVertices(mergeGeometries(plain), 1e-6);
 }
 
 export function curveGeo(pts: V3[], r: number, seg = 48): T.BufferGeometry {
@@ -79,10 +91,10 @@ export function gearGeo(r: number, teeth: number, thick: number, depth = 0.006):
   return g;
 }
 
-/** A flat shape between z0 and z1 with rounded (bevelled) edges. */
-export function slabGeo(s: T.Shape, z0: number, z1: number, bevel = 0.003): T.BufferGeometry {
+/** A flat shape between z0 and z1 with rounded (bevelled) edges; `fine` false: fewer points, for a shape made anew for every bike. */
+export function slabGeo(s: T.Shape, z0: number, z1: number, bevel = 0.003, fine = true): T.BufferGeometry {
   const b = Math.min(bevel, (z1 - z0) / 2.2);
-  const g = new T.ExtrudeGeometry(s, { depth: Math.max(1e-4, z1 - z0 - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b * 0.9, bevelSegments: 2, curveSegments: 10 });
+  const g = new T.ExtrudeGeometry(s, { depth: Math.max(1e-4, z1 - z0 - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b * 0.9, bevelSegments: fine ? 2 : 1, curveSegments: fine ? 10 : 7 });
   g.translate(0, 0, z0 + b);
   return g;
 }

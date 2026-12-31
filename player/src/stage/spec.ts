@@ -24,6 +24,14 @@ export const RP = rOf(11);
 /** chainring thickness (1.8 mm); its back face lies on the library crank's spider */
 export const RING_T = 1.8 / 500;
 export const DEG = Math.PI / 180;
+/**
+ * The frame tubes' radii: the same on every kind of bike, after the FEHE hardtail (down tube 45 mm across, top tube 32,
+ * head tube 49). `seat` is the seat tube below the top tube, `shell` the bottom bracket's. Drawing values.
+ */
+export const TUBE = { down: 0.045, top: 0.032, seat: 0.034, head: 0.049, shell: 0.047 };
+/** The stays' radii, and how far from the rear axle they end in the dropout plate's edge. */
+export const STAY_R = { chain: 0.016, seat: 0.0155 };
+export const SOCKET = 0.078;
 
 export type V2 = [number, number];
 export type V3 = [number, number, number];
@@ -383,9 +391,9 @@ function room(P: FramePoints): number[] {
   const gap = Math.hypot(front[0] - crown[0], front[1] - crown[1]) - 0.022 - P.rt;
   return [
     offset - 0.05, 0.14 - offset, gap - 0.01, 0.46 - gap,
-    distSeg(front, [0, P.bby], P.DT) - 0.034 - P.rt - 0.01,
+    distSeg(front, [0, P.bby], P.DT) - TUBE.down - P.rt - 0.01,
     distSeg(front, ...batteryLine(P)) - 0.05 - P.rt - 0.005,
-    distSeg([P.rx, P.huby], [0, P.bby], P.ST) - 0.034 - P.rt - 0.01,
+    distSeg([P.rx, P.huby], [0, P.bby], P.ST) - TUBE.seat - P.rt - 0.01,
   ];
 }
 /**
@@ -653,33 +661,46 @@ export function batteryLine(B: Pick<BikeSpec, 'DT' | 'bby'>): [V2, V2] {
 }
 
 /**
- * A rear stay's centre line on one side (sd = 1 drive side, -1 the other), as points for a tube.
- * Chainstays run straight from the bottom bracket inside the chainring, bend out once just behind
- * it (clearing the tyre), then run straight to the dropout. Seat stays run straight. Both meet
- * the dropout square, for the last 0.09 units, so they stay outside the sprockets.
+ * The top tube's axis, from the seat tube to the head tube. It joins the seat tube below its top, which stays free for the
+ * seat clamp, and the head tube below its top, so its upper edge ends level with it.
+ */
+export function topTubeLine(B: Pick<BikeSpec, 'ST' | 'HT' | 'HB' | 'seatD'>): [V2, V2] {
+  const { d } = steerAxis(B);
+  return [[B.ST[0] - B.seatD[0] * 0.125, B.ST[1] - B.seatD[1] * 0.125], [B.HT[0] - d[0] * 0.045, B.HT[1] - d[1] * 0.045]];
+}
+
+/**
+ * A rear stay's centre line on one side (sd = 1 drive side, -1 the other), as points for a tube, from its front end to the
+ * dropout plate's edge (SOCKET from the axle). Chainstays start inside the bottom bracket, seat stays
+ * inside the seat tube where the top tube meets it; both bend out just before the tyre's edge (the chainstay inside the
+ * chainring). Then both run straight, and the last 0.15 units before the axle at the dropout's z, so they stay outside the sprockets.
  */
 export function stayPts(B: BikeSpec, which: 'chain' | 'seat', sd: 1 | -1): V3[] {
   const { rx, huby, bby, zDrop } = B;
-  const D: V3 = [rx, huby, sd * zDrop];
   const lerp = (p: V3, q: V3, t: number): V3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
-  // the point 0.09 from the axle towards `from`, at the dropout's z
-  const end = (from: V3): V3 => {
+  // the point `far` from the axle towards `from`, at the dropout's z
+  const end = (from: V3, far: number): V3 => {
     const d = Math.hypot(from[0] - rx, from[1] - huby) || 1;
-    return [rx + ((from[0] - rx) / d) * 0.09, huby + ((from[1] - huby) / d) * 0.09, sd * zDrop];
+    return [rx + ((from[0] - rx) / d) * far, huby + ((from[1] - huby) / d) * far, sd * zDrop];
   };
   if (which === 'seat') {
-    const sy = B.ST[1] - (B.kind === 'road' ? 0.05 : 0);
-    const A: V3 = [B.ST[0], sy, sd * 0.05];
-    const E = end(A);
-    return [A, lerp(A, E, 0.85), E, D];
+    const [join] = topTubeLine(B);
+    const A: V3 = [join[0], join[1], sd * 0.022];
+    // out beside the tyre just before its edge
+    const far = Math.hypot(A[0] - rx, A[1] - huby);
+    const t = 1 - Math.min(0.9, (B.rt + 0.012) / far);
+    const K: V3 = [A[0] + (rx - A[0]) * t, A[1] + (huby - A[1]) * t, sd * Math.max(0.06, B.tt + 0.028)];
+    const E = end(A, 0.15);
+    return [A, K, lerp(K, E, 0.15), lerp(K, E, 0.85), E, end(A, SOCKET)];
   }
-  const kx = -(B.rc + 0.045);
-  const ky = bby + (huby - bby) * (kx / rx);
+  // out beside the tyre just before its edge, but not inside the bottom bracket
+  const l = Math.hypot(rx, huby - bby);
+  const t = Math.max(0.06, l - B.rt - 0.012) / l;
   const zk = Math.max(0.07, B.tt + 0.024);
-  const A: V3 = [0, bby, sd * 0.065];
-  const K: V3 = [kx, ky, sd * zk];
-  const E = end(K);
-  return [A, lerp(A, K, 0.8), K, lerp(K, E, 0.15), lerp(K, E, 0.85), E, D];
+  const A: V3 = [0, bby, sd * 0.05];
+  const K: V3 = [rx * t, bby + (huby - bby) * t, sd * zk];
+  const E = end(K, 0.15);
+  return [A, lerp(A, K, 0.8), K, lerp(K, E, 0.15), lerp(K, E, 0.85), E, end(K, SOCKET)];
 }
 
 /** z of a chainstay at x (between the bottom bracket and the axle), on one side. */

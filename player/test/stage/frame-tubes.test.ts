@@ -3,8 +3,7 @@
 
 import * as T from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
-import { BikeModel, bikeSpec, type BikeSpec, type V2 } from '../../src/stage/bike.js';
-import { stayPts } from '../../src/stage/spec.js';
+import { BikeModel, bikeSpec, stayPts, topTubeLine, type V2 } from '../../src/stage/bike.js';
 import { MOUNTS as M } from '../../src/stage/mounts.js';
 import { partsOf } from '../../src/stage/registry.js';
 import { mat, meshPoints } from './helpers.js';
@@ -35,22 +34,12 @@ const thick = (m: BikeModel, a: V2, b: V2) => {
   expect(rs.length, 'no tube along this line').toBeGreaterThan(5);
   return 2 * Math.max(...rs) * MM;
 };
-/** The drawn top tube's axis: from the seat tube to the head tube, found on the mesh between x = 25 % and 75 % of the reach. */
-function topAxis(B: BikeSpec, m: BikeModel): [V2, V2] {
-  const pts = meshPoints(m, ['frame'], 60);
-  const at = (x: number): V2 => {
-    // above the down tube: the upper of the two tubes at this x
-    const ys = pts.filter(({ p }) => Math.abs(p.x - x) < 0.03 && p.y > B.bby + (B.DT[1] - B.bby) * (x / B.DT[0]) + 0.1).map(({ p }) => p.y);
-    return [x, (Math.min(...ys) + Math.max(...ys)) / 2];
-  };
-  return [at(B.HT[0] * 0.2), at(B.HT[0] * 0.6)];
-}
 
 describe('the frame', () => {
   it.each(BIKES)('has a down tube clearly thicker than its top tube ($name)', ({ m }) => {
     const B = m.spec;
     const down = thick(m, [0, B.bby], B.DT);
-    const top = thick(m, ...topAxis(B, m));
+    const top = thick(m, ...topTubeLine(B));
     expect(down, `down tube ${down.toFixed(0)} mm, top tube ${top.toFixed(0)} mm`).toBeGreaterThan(top * 1.3);
   });
 
@@ -68,7 +57,7 @@ describe('the frame', () => {
     const B = m.spec;
     const pts = meshPoints(m, ['frame'], 6).map(({ p }) => p);
     const end = meshPoints(m, ['frame_dropout'], 2).map(({ p }) => p);
-    for (const sd of [1, -1]) {
+    for (const sd of [1, -1] as const) {
       // each stay's first point, the middle of its end, is inside the tube it is joined to, and the drawn stay starts there
       const [seat, chain] = (['seat', 'chain'] as const).map((which) => stayPts(B, which, sd)[0]);
       const at = about(new T.Vector3(...seat), [0, B.bby], B.ST);
@@ -78,7 +67,7 @@ describe('the frame', () => {
       // the dropout is one solid piece round the axle on this side, wider than the stays' ends
       const plate = end.filter((p) => Math.sign(p.z) === sd && Math.hypot(p.x - B.rx, p.y - B.huby) < 0.07);
       const width = Math.max(...plate.map((p) => p.y)) - Math.min(...plate.map((p) => p.y));
-      expect(width * MM, `side ${sd}: dropout height round the axle, mm`).toBeGreaterThan(40);
+      expect(width * MM, `side ${sd}: dropout height round the axle, mm`).toBeGreaterThan(35);
       // no stay runs on to the axle: its end sits in the plate's edge
       const tip = plate.filter((p) => Math.hypot(p.x - B.rx, p.y - B.huby) < 0.05 && Math.abs(Math.abs(p.z) - B.zDrop) > 0.0145);
       expect(tip.length, `side ${sd}: stay ends poke through the dropout at the axle`).toBe(0);

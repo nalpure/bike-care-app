@@ -2,7 +2,7 @@
 // fork, stand, hook, name decal), and moves the derailleur, the chain and the cranks (setDer). What turns with the
 // handlebar is built in one hinge group, `steer` (STEER_PARTS), turned by setSteer.
 // bikeSpec() (spec.ts) turns the bike's facts into dimensions. The rest is split by area:
-// drivetrain.ts (chainring, cranks, sprockets, chain), derailleur.ts, cockpit.ts, geo.ts.
+// drivetrain.ts (chainring, cranks, sprockets, chain), frame.ts, derailleur.ts, cockpit.ts, geo.ts.
 // This file re-exports every name it exported before the split.
 //
 // Units: 1 scene unit = 0.5 m. x points to the front wheel, y up, z to the drive side.
@@ -13,10 +13,11 @@ import * as T from 'three';
 import { buildCockpit, buildShiftCable, layShiftCable, steerPose, type CablePt } from './cockpit.js';
 import { buildChain, buildCrankset, layChain, rAt } from './drivetrain.js';
 import { buildDerailleur, derLayout, moveDerailleur, spinPulleys, type DerParts, type Turn } from './derailleur.js';
-import { curveGeoSplit, disposeTree, hullShape, outlineOf, slabGeo, tubeGeo, UP } from './geo.js';
+import { buildFrame } from './frame.js';
+import { disposeTree, outlineOf, tubeGeo, UP } from './geo.js';
 import { libGeo, type LibName } from './library.js';
 import { MOUNTS as M } from './mounts.js';
-import { batteryLine, GAP_OK, GROUND, HP, LIFT, stayPts, stayZ, steerAxis, TAU, type BikeSpec, type V2, type V3 } from './spec.js';
+import { batteryLine, GAP_OK, GROUND, HP, LIFT, stayZ, steerAxis, TAU, TUBE, type BikeSpec, type V2, type V3 } from './spec.js';
 import { SPLIT_PARTS } from './registry.js';
 import { newPath, type Circle } from './chain.js';
 import type { Pins } from './pins.js';
@@ -47,9 +48,6 @@ export interface Part {
   basePos: T.Vector3;
   center: T.Vector3;
 }
-
-/** How far from the rear axle the stays belong to the part `frame_dropout`: 13 cm (1 unit = 0.5 m). */
-const STAY_END = 0.26;
 
 /** Context groups: focus on one part keeps the others of its group visible. */
 const CTX: Record<string, string[]> = {
@@ -304,8 +302,7 @@ export class BikeModel {
 
   private build(): void {
     const B = this.spec;
-    const road = B.kind === 'road';
-    const { ST, HT, HB, DT, rx, huby, bby, zDrop: zD } = B;
+    const { ST, HB, DT, rx, huby, bby, zDrop: zD } = B;
     const FX = B.FX;
 
     // Wheels: built around their hubs so they can turn.
@@ -337,33 +334,8 @@ export class BikeModel {
     wheel('rear_wheel', this.rearHub, rx, this.bike);
     wheel('front_wheel', this.frontHub, FX, this.steer);
 
-    // Frame
-    this.part('frame');
-    // the dropout end of the stays and the dropout plates are a part of their own (node rear_end)
-    this.part('frame_dropout');
-    const ft = (a: V3, b: V3, r: number) => this.add('frame', tubeGeo(a, b, r), null, null, { tint: 'frame' });
-    const fr = B.kind === 'mountain' ? 0.03 : road ? 0.02 : 0.024;
-    const dtR = fr + 0.004;
-    // the seat tube is as wide as the library collar's bore (a fixed size, like every library part)
-    ft([0, bby, 0], [ST[0], ST[1], 0], M.seat.boreR);
-    ft([ST[0], ST[1], 0], [HT[0], HT[1], 0], fr - 0.002);
-    // head tube: 40 mm across, wide enough for the library stem's foot (a drawing value)
-    ft([HT[0], HT[1], 0], [HB[0], HB[1], 0], 0.04);
-    ft([0, bby, 0], [DT[0], DT[1], 0], fr + 0.004);
-    // rear triangle on both sides; the dropouts sit just outside the sprockets
-    for (const sd of [1, -1] as const) {
-      for (const [which, r, seg] of [['chain', 0.016, 48], ['seat', 0.012, 40]] as const) {
-        const [rest, end] = curveGeoSplit(stayPts(B, which, sd), r, seg, [rx, huby], STAY_END);
-        if (rest) this.add('frame', rest, null, null, { tint: 'frame' });
-        if (end) this.add('frame_dropout', end, null, null, { tint: 'frame' });
-      }
-      // dropout plate; on the drive side the hanger sits on its outside
-      const dz = sd > 0 ? zD - 0.0095 : -zD;
-      this.add('frame_dropout', slabGeo(hullShape([[rx, huby, 0.03], [rx + 0.045, huby - 0.012, 0.02], [rx + 0.02, huby + 0.04, 0.018]]), dz - 0.004, dz + 0.004, 0.002), null, null, { tint: 'frame' });
-    }
-    this.add('frame', new T.CylinderGeometry(0.045, 0.045, 0.15, 18), [0, bby, 0], [HP, 0, 0], { tint: 'frame' });
-    this.makeDecal([0, bby], DT, dtR);
-    this.anchor('frame', this.bike, [DT[0] / 2, (bby + DT[1]) / 2, 0.03]);
+    buildFrame(this);
+    this.makeDecal([0, bby], DT, TUBE.down);
 
     if (B.motor) {
       this.part('motor');
@@ -403,7 +375,7 @@ export class BikeModel {
         piece('fork_lower', B.forkSlide, { dark: true });
         piece('fork_axle', B.forkSlide, { k: 1.2 });
         // the lower headset cup: from the head tube's width to the crown's
-        const cup = new T.CylinderGeometry(0.04, M.fork.seatR, 0.03, 24);
+        const cup = new T.CylinderGeometry(TUBE.head, M.fork.seatR, 0.03, 24);
         cup.translate(0, 0.015, 0);
         this.add('frame', cup, [HB[0], HB[1], 0], [0, 0, Math.atan2(-d[0], d[1])], { tint: 'frame' });
       } else {
