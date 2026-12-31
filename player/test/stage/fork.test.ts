@@ -1,5 +1,5 @@
 // The library's suspension fork: its three parts lie on the steering axis as mounts.ts says, and the source's lettering is gone.
-// On the bike: every mountain bike with suspension carries it, slid to the length its geometry or its travel asks for.
+// On the bike: every bike with suspension carries it (a mountain bike unless it is known to have none), slid to the length its geometry or its travel asks for.
 
 import * as T from 'three';
 import { describe, expect, it } from 'vitest';
@@ -58,6 +58,8 @@ describe('library fork', () => {
 const MTB = { 'bike.category': 'mtb' };
 /** a long, slack mountain bike (made up) */
 const OWN = { ...MTB, 'geometry.stack_mm': 640, 'geometry.reach_mm': 480, 'geometry.head_tube_mm': 110, 'geometry.seat_tube_mm': 430, 'geometry.chainstay_mm': 435, 'geometry.wheelbase_mm': 1238, 'geometry.bb_drop_mm': 60, 'geometry.head_angle_deg': 65, 'geometry.seat_angle_deg': 77 };
+/** a city bike with a suspension fork, part of its table known (made up) */
+const CITY_OWN = { 'bike.category': 'trekking_city', 'frame.suspension': 'front', 'geometry.stack_mm': 593, 'geometry.reach_mm': 398, 'geometry.head_angle_deg': 71, 'geometry.wheelbase_mm': 1067 };
 const headAngle = (B: BikeSpec) => (Math.atan2(B.HT[1] - B.HB[1], B.HB[0] - B.HT[0]) * 180) / Math.PI;
 /** Head tube's bottom to front axle, along the steering axis and in front of it, mm. */
 function forkSize(B: BikeSpec): { length: number; offset: number } {
@@ -81,11 +83,14 @@ function drawn(B: BikeSpec): Map<string, T.Vector3[]> {
 }
 
 describe('suspension fork on the bike', () => {
-  it('is drawn on mountain bikes only, not on one without suspension', () => {
+  it('is drawn on every bike with suspension, and on a mountain bike unless it has none', () => {
     const names = ['fork_axle', 'fork_lower', 'fork_upper'];
     expect([...drawn(bikeSpec(MTB)).keys()].sort()).toEqual(names);
     for (const v of ['front', 'full', 'unknown']) expect([...drawn(bikeSpec({ ...MTB, 'frame.suspension': v })).keys()].sort(), v).toEqual(names);
-    for (const f of [{ ...MTB, 'frame.suspension': 'rigid' }, { 'bike.category': 'road_gravel' }, { 'bike.category': 'trekking_city' }]) expect([...drawn(bikeSpec(f)).keys()], JSON.stringify(f)).toEqual([]);
+    for (const cat of ['trekking_city', 'road_gravel', 'cargo', 'unknown']) for (const v of ['front', 'full']) {
+      expect([...drawn(bikeSpec({ 'bike.category': cat, 'frame.suspension': v })).keys()].sort(), `${cat}, ${v}`).toEqual(names);
+    }
+    for (const f of [{ ...MTB, 'frame.suspension': 'rigid' }, { 'bike.category': 'road_gravel' }, { 'bike.category': 'trekking_city' }, { 'bike.category': 'trekking_city', 'frame.suspension': 'rigid' }]) expect([...drawn(bikeSpec(f)).keys()], JSON.stringify(f)).toEqual([]);
   });
 
   it('has its original length on the standard mountain bike', () => {
@@ -102,6 +107,28 @@ describe('suspension fork on the bike', () => {
     expect(up, 'stack, mm').toBeGreaterThan(10);
     expect(up, 'stack, mm').toBeLessThan(45);
     expect(forkSize(bikeSpec({ ...MTB, 'frame.fork_travel_mm': 220 })).length, 'as far as the tubes reach').toBeCloseTo((M.fork.length + M.fork.slideOut) * MM, 3);
+  });
+
+  it('is shorter on a city bike than on a mountain bike, and follows its travel; the bar stays about as high', () => {
+    const [plain, usual, long] = [{}, { 'frame.suspension': 'front' }, { 'frame.suspension': 'front', 'frame.fork_travel_mm': 100 }].map((f) => bikeSpec({ 'bike.category': 'trekking_city', ...f }));
+    expect(forkSize(usual).length).toBeLessThan(forkSize(bikeSpec(MTB)).length - 30);
+    expect(forkSize(long).length - forkSize(usual).length).toBeCloseTo(40, 3);
+    expect(Math.abs(usual.HT[1] - plain.HT[1]) * MM, 'stack, mm').toBeLessThan(5);
+  });
+
+  it('fits a city bike of which some geometry is known, without moving a known number', () => {
+    const B = bikeSpec(CITY_OWN);
+    expect(B.forkKind).toBe('susp');
+    expect(B.fit).toBe('typed');
+    expect((B.HT[1] - B.bby) * MM).toBeCloseTo(593, 0);
+    expect((B.FX - B.rx) * MM).toBeCloseTo(1067, -1);
+    expect(headAngle(B)).toBeCloseTo(71, 1);
+  });
+
+  it('draws the closest bike when a road bike\'s own table leaves no room for it', () => {
+    const B = bikeSpec({ 'bike.category': 'road_gravel', 'frame.suspension': 'front', 'geometry.stack_mm': 596, 'geometry.reach_mm': 385, 'geometry.head_tube_mm': 180, 'geometry.seat_tube_mm': 530, 'geometry.chainstay_mm': 420, 'geometry.wheelbase_mm': 999, 'geometry.bb_drop_mm': 76, 'geometry.head_angle_deg': 73.5, 'geometry.seat_angle_deg': 73.25 });
+    expect(B.forkKind).toBe('susp');
+    expect(B.fit).toBe('closest');
   });
 
   it('follows a geometry table of the bike\'s own; the travel then changes nothing', () => {
@@ -123,7 +150,8 @@ describe('suspension fork on the bike', () => {
 
   it('meets the head tube and the front axle, and clears the tyre, at every length and wheel size', () => {
     const bikes = [559, 584, 622].flatMap((bsd) => [60, 100, 220].map((mm) => ({ ...MTB, 'geometry.wheel_bsd_mm': bsd, 'frame.fork_travel_mm': mm }) as Record<string, unknown>));
-    for (const f of [...bikes, OWN]) {
+    const others = ['trekking_city', 'road_gravel'].flatMap((cat) => [559, 622].flatMap((bsd) => [60, 220].map((mm) => ({ 'bike.category': cat, 'frame.suspension': 'front', 'geometry.wheel_bsd_mm': bsd, 'frame.fork_travel_mm': mm }) as Record<string, unknown>)));
+    for (const f of [...bikes, ...others, OWN, CITY_OWN]) {
       const B = bikeSpec(f);
       const parts = drawn(B);
       const label = JSON.stringify(f);
