@@ -137,3 +137,31 @@ export function sculptGeo(f: Field, min: V3, max: V3, h: number): T.BufferGeomet
   g.setIndex(index);
   return g;
 }
+
+/**
+ * The closed line where a field in the side plane is 0, as points `step` apart, counterclockwise, starting near `from`
+ * (outside, near the line). For outlines of blended pieces; the line may have no corners sharper than `step`.
+ */
+export function traceOutline(d: (x: number, y: number) => number, from: V2, step: number): V2[] {
+  const E = 1e-5;
+  const slope = (x: number, y: number): V2 => [(d(x + E, y) - d(x - E, y)) / (2 * E), (d(x, y + E) - d(x, y - E)) / (2 * E)];
+  const onto = ([x, y]: V2): V2 => {
+    for (let i = 0; i < 4; i++) {
+      const g = slope(x, y);
+      const by = d(x, y) / (g[0] ** 2 + g[1] ** 2 || 1);
+      x -= g[0] * by;
+      y -= g[1] * by;
+    }
+    return [x, y];
+  };
+  const out: V2[] = [onto(from)];
+  for (let i = 0; i < 2000; i++) {
+    const [x, y] = out[out.length - 1];
+    const g = slope(x, y);
+    const l = Math.hypot(...g) || 1;
+    const p = onto([x - (g[1] / l) * step, y + (g[0] / l) * step]);
+    if (i > 2 && Math.hypot(p[0] - out[0][0], p[1] - out[0][1]) < step * 0.8) break;
+    out.push(p);
+  }
+  return out;
+}

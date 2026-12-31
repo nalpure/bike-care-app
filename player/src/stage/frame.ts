@@ -5,7 +5,7 @@
 import * as T from 'three';
 import type { BikeModel } from './bike.js';
 import { fitFor } from './derailleur.js';
-import { dropoutGeo, stayLine } from './dropout.js';
+import { dropoutGeo, dropoutSleeves, stayLine } from './dropout.js';
 import { curveGeo, mergeGeo, tubeGeo } from './geo.js';
 import { MOUNTS as M } from './mounts.js';
 import { STAY_R, stayPts, topTubeLine, TUBE, type BikeSpec, type V2, type V3 } from './spec.js';
@@ -65,6 +65,7 @@ export function buildFrame(m: BikeModel): void {
     }
     m.add('frame_dropout', dropoutGeo(B, sd, STAY_END, B.gears === 'derailleur' ? fitFor(B).bolt : null), null, null, { tint: 'frame' });
   }
+  m.add('frame_dropout', mergeGeo(dropoutSleeves(B, B.gears === 'derailleur')), null, null, { tint: 'rims' });
   // a bridge between each pair of stays, just outside the tyre
   for (const which of ['chain', 'seat'] as const) {
     const [a, b] = ([1, -1] as const).map((sd) => stayAt(B, which, sd, B.rt + BRIDGE_GAP));

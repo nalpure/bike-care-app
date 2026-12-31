@@ -4,13 +4,18 @@
 
 import * as T from 'three';
 import { MOUNTS as M } from './mounts.js';
+import { slabGeo } from './geo.js';
 import { blend, ease, outlineDist, sculptGeo, slabField, type Field, type Slab } from './sculpt.js';
-import { STAY_R, stayPts, type BikeSpec, type V2, type V3 } from './spec.js';
+import { STAY_R, stayPts, TAU, type BikeSpec, type V2, type V3 } from './spec.js';
 
 /** The body's radius round the axle, how round its edges are, and how far the corners between its pieces are filled. */
 const BOSS = 0.034;
 const EDGE = 0.0085;
 const FILL = 0.03;
+/** The hole the axle goes through, and the metal sleeve in it. The body's own hole is hidden under the sleeve's rim. */
+export const AXLE_HOLE = 0.0125;
+const SLEEVE = 0.0185;
+const CUT_HOLE = 0.0155;
 /** Between these distances from the axle a tube goes from the body's flat faces to its own round. */
 const FLAT_TO = 0.1;
 const ROUND_FROM = 0.21;
@@ -112,7 +117,7 @@ function endGeo({ axle, tubes, faces, mount, strut, cut }: End): T.BufferGeometr
       const t = Math.min(1, Math.max(0, (w[0] * e[0] + w[1] * e[1] + w[2] * e[2]) / (e[0] ** 2 + e[1] ** 2 + e[2] ** 2)));
       d = blend(d, Math.hypot(w[0] - e[0] * t, w[1] - e[1] * t, w[2] - e[2] * t) - r, 0.012);
     }
-    return Math.max(d, far(x, y) - cut);
+    return Math.max(d, far(x, y) - cut, CUT_HOLE - far(x, y));
   };
   const box = new T.Box3();
   const add = (x: number, y: number, z0: number, z1: number, r: number) => box.expandByPoint(new T.Vector3(x - r, y - r, z0)).expandByPoint(new T.Vector3(x + r, y + r, z1));
@@ -122,6 +127,21 @@ function endGeo({ axle, tubes, faces, mount, strut, cut }: End): T.BufferGeometr
   box.expandByScalar(CELL * 1.5);
   return sculptGeo(f, box.min.toArray() as V3, box.max.toArray() as V3, CELL);
 }
+
+/** The sleeve in an axle's hole, from z0 to z1. */
+function sleeveGeo([x, y]: V2, z0: number, z1: number): T.BufferGeometry {
+  const s = new T.Shape().absarc(x, y, SLEEVE, 0, TAU, false) as T.Shape;
+  s.holes.push(new T.Path().absarc(x, y, AXLE_HOLE, 0, TAU, true) as T.Path);
+  return slabGeo(s, z0, z1, 0.0012);
+}
+
+/** The sleeves of both rear dropouts; with a hanger the drive side's ends behind it, the hanger has its own ring. */
+export const dropoutSleeves = (B: BikeSpec, hanger: boolean): T.BufferGeometry[] => [
+  sleeveGeo([B.rx, B.huby], B.zDrop + DRIVE.inner - 0.0002, B.zDrop + (hanger ? -0.0045 : DRIVE.outer + 0.0012)),
+  sleeveGeo([B.rx, B.huby], -B.zDrop - HALF - 0.0012, -B.zDrop + HALF + 0.0012),
+];
+/** The sleeve of a fork's tip at z (`forkTipGeo`). */
+export const forkSleeve = (axle: V2, z: number): T.BufferGeometry => sleeveGeo(axle, z - HALF - 0.0012, z + HALF + 0.0012);
 
 /** One rear dropout with the last stretch of its two stays, up to `cut` from the axle. `bolt`: where a derailleur's bolt is. */
 export function dropoutGeo(B: BikeSpec, sd: 1 | -1, cut: number, bolt: { x: number; y: number } | null): T.BufferGeometry {
