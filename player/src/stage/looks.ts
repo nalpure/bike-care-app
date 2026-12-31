@@ -49,7 +49,7 @@ const SYSTEMS: Record<string, SystemLook> = {
 };
 /** The brakes of a bike with discs: these parts too, seen from the left, where the discs are. */
 const DISC_BRAKES = ['front_brake_disc', 'rear_brake_disc', 'front_brake_caliper', 'rear_brake_caliper'];
-const DISC_VIEW = { yaw: 145, pitch: 8, margin: 1.1 };
+const DISC_VIEW = { yaw: 145, pitch: 8, margin: 1.2 };
 
 /** Which system a tap opens, where the looks alone do not say: a part in two looks, and parts no look frames. */
 const TAP: Record<string, string> = {
