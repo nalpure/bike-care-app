@@ -10,8 +10,8 @@ import { addHeld, shownParts, visTargets } from '../../src/stage/visibility.js';
 import { card, mat, meshPoints } from './helpers.js';
 
 describe('bike builder', () => {
-  it('builds every node on a city e-bike with a derailleur', () => {
-    const m = new BikeModel(bikeSpec({ 'bike.category': 'trekking_city', 'bike.ebike': true, 'drive.gear_type': 'derailleur' }), mat);
+  it('builds every node on a city e-bike with a derailleur and disc brakes', () => {
+    const m = new BikeModel(bikeSpec({ 'bike.category': 'trekking_city', 'bike.ebike': true, 'drive.gear_type': 'derailleur', 'brakes.kind': 'disc' }), mat);
     const missing = Object.keys(NODES).filter((n) => n !== 'bike' && !partsOf(n).some((p) => m.has(p)));
     expect(missing).toEqual([]);
     for (const n of Object.keys(NODES)) if (n !== 'bike') expect(m.anchors.has(n) || m.anchors.has(partsOf(n)[0]), n).toBe(true);
@@ -52,7 +52,7 @@ describe('bike builder', () => {
       expect(previewNode(part)).toBe(whole);
     }
     expect(partsOf('frame')).toEqual(['frame', 'frame_dropout']);
-    expect(partsOf('rear_wheel')).toEqual(['rear_wheel', 'rear_hub']);
+    expect(partsOf('rear_wheel')).toEqual(['rear_wheel', 'rear_hub', 'rear_brake_disc']);
     expect(partsOf('rear_end')).toEqual(['frame_dropout', 'rear_hub']);
     expect(previewNode('chain')).toBe('chain');
     for (const g of GROUP_NODES) expect(NODE_PARTS[g], g).toBeDefined();

@@ -91,6 +91,8 @@ export const BIKES: Array<Record<string, unknown>> = [
   ...(['drop', 'flat', 'riser'] as const).map((bar) => ({ 'bike.handlebar': bar, 'drive.gear_type': 'derailleur' })),
   ...['mtb', 'road_gravel', 'trekking_city', 'cargo', 'unknown'].flatMap((cat) => ['derailleur', 'hub_gear', 'single_speed', 'gearbox'].map((gt) => ({ 'bike.category': cat, 'drive.gear_type': gt }))),
   { 'bike.category': 'trekking_city', 'bike.ebike': true, 'drive.gear_type': 'derailleur' },
+  // brakes at the wheels: discs on the fork and in the hubs
+  { 'bike.category': 'trekking_city', 'brakes.kind': 'disc' },
 ];
 export const build = () => BIKES.map((f) => new BikeModel(bikeSpec(f), mat));
 export const name = (m: BikeModel) => `${m.spec.kind} ${m.spec.bar} ${m.spec.gears}${m.spec.motor ? ' e-bike' : ''}`;
