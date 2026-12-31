@@ -155,7 +155,7 @@ describe('3D registry', () => {
     expect(cardScene(view(ground, stand), m, pick)).toMatchObject({ pose: 'stand', poseBefore: 'stand', poseAfter: 'ground' });
     // a hidden node is off only when it is off before and after the step
     const gone = { hides: ['front_wheel'] };
-    expect([...cardScene(view(gone), m, pick).hidden]).toEqual(['front_wheel']);
+    expect([...cardScene(view(gone), m, pick).hidden]).toEqual(partsOf('front_wheel'));
     expect(cardScene(view(gone, ground), m, pick).hidden.size).toBe(0);
   });
 

@@ -44,14 +44,18 @@ const SYSTEMS: Record<string, SystemLook> = {
     also: { shift_cable: 0.35, shifter_rear: 1, front_barrel: 1 }, yaw: -28, pitch: 8, margin: 1.08,
   },
   brakes: { lead: ['brake_lever'], also: { handlebar: 0.35 }, yaw: 62, pitch: 16, margin: 1.7 },
-  wheels: { lead: ['rear_wheel', 'front_wheel', 'rear_hub'], yaw: 34, pitch: 8, margin: 1.06 },
+  wheels: { lead: ['rear_wheel', 'front_wheel', 'rear_hub'], also: { front_brake_disc: 1, rear_brake_disc: 1 }, yaw: 34, pitch: 8, margin: 1.06 },
   esystem: { lead: ['motor'], yaw: -20, pitch: 8, margin: 1.5 },
 };
+/** The brakes of a bike with discs: these parts too, seen from the left, where the discs are. */
+const DISC_BRAKES = ['front_brake_disc', 'rear_brake_disc', 'front_brake_caliper', 'rear_brake_caliper'];
+const DISC_VIEW = { yaw: 145, pitch: 8, margin: 1.1 };
 
 /** Which system a tap opens, where the looks alone do not say: a part in two looks, and parts no look frames. */
 const TAP: Record<string, string> = {
   brake_lever: 'brakes', shifter_rear: 'gears', front_barrel: 'gears', shift_cable: 'gears',
   saddle: 'cockpit', seat_post: 'cockpit', kickstand: 'frame',
+  ...Object.fromEntries(DISC_BRAKES.map((p) => [p, 'brakes'])),
 };
 
 /** The parts to look at while a question's numbered dots are shown. */
@@ -68,10 +72,12 @@ export function lookOf(look: string | null, asking: boolean, B: BikeSpec): Look 
   }
   const s = look !== null && Object.hasOwn(SYSTEMS, look) ? SYSTEMS[look] : undefined;
   if (!s || (look === 'esystem' && !B.motor)) return { ...whole, sways: true, opacity: noStand(() => 1) };
-  // the right brake lever of a drop bar is one piece with the shifter
-  const lead = look === 'brakes' && B.bar === 'drop' ? [...s.lead, 'shifter_rear'] : s.lead;
+  // the right brake lever of a drop bar is one piece with the shifter; disc brakes are at the wheels, on the left
+  const discs = look === 'brakes' && B.disc;
+  const lead = [...s.lead, ...(look === 'brakes' && B.bar === 'drop' ? ['shifter_rear'] : []), ...(discs ? DISC_BRAKES : [])];
+  const from = discs ? DISC_VIEW : s;
   return {
-    lead, yaw: s.yaw, pitch: s.pitch, margin: s.margin, fov: FOV, sways: false,
+    lead, yaw: from.yaw, pitch: from.pitch, margin: from.margin, fov: FOV, sways: false,
     opacity: noStand((p) => (lead.includes(p) ? 1 : s.also?.[p] ?? REST)),
   };
 }
