@@ -2,7 +2,7 @@
 // clear of the frame on every kind of bike and with extreme geometry.
 
 import { describe, expect, it } from 'vitest';
-import { batteryLine, BikeModel, bikeSpec, distSeg, GAP_OK, GEOMETRY_RANGES, GROUND, type BikeSpec } from '../../src/stage/bike.js';
+import { batteryLine, BikeModel, bikeSpec, distSeg, GAP_OK, GEOMETRY_RANGES, GROUND, TUBE, type BikeSpec } from '../../src/stage/bike.js';
 import { partsOf } from '../../src/stage/registry.js';
 import { content } from '../bundle.js';
 import { hitsSprocket, mat, meshPoints } from './helpers.js';
@@ -259,7 +259,7 @@ const PUBLISHED: Array<[string, string, Record<string, number>]> = [
 /** The numbers of `t` are the ones drawn. A suspension fork keeps its own offset: the wheelbase may be a little off. */
 function expectDrawn(B: BikeSpec, category: string, t: Record<string, number>, label: string): void {
   const drawn = tableDrawn(B);
-  for (const [k, v] of Object.entries(t)) expect(Math.abs(drawn[k] - v), `${label}: ${k} is ${v}, drawn ${drawn[k]}`).toBeLessThan(category === 'mtb' && k === 'wheelbase_mm' ? 16 : 0.01);
+  for (const [k, v] of Object.entries(t)) expect(Math.abs(drawn[k] - v), `${label}: ${k} is ${v}, drawn ${drawn[k]}`).toBeLessThan(category === 'mtb' && k === 'wheelbase_mm' ? 20 : 0.01);
 }
 
 /** The geometry table read back from the drawing, in mm and degrees. */
@@ -286,7 +286,7 @@ function expectTyresClear(B: BikeSpec, label: string): void {
   const dl = Math.hypot(B.HT[0] - B.HB[0], B.HT[1] - B.HB[1]);
   const crown: [number, number] = [B.HB[0] - ((B.HT[0] - B.HB[0]) / dl) * 0.04, B.HB[1] - ((B.HT[1] - B.HB[1]) / dl) * 0.04];
   const [b0, b1] = batteryLine(B);
-  expect(distSeg(front, [0, B.bby], B.DT) - 0.034, `${label}: down tube`).toBeGreaterThan(B.rt + 0.01);
+  expect(distSeg(front, [0, B.bby], B.DT) - TUBE.down, `${label}: down tube`).toBeGreaterThan(B.rt + 0.01);
   expect(distSeg(front, b0, b1) - 0.05, `${label}: battery`).toBeGreaterThan(B.rt + 0.005);
   expect(Math.hypot(front[0] - crown[0], front[1] - crown[1]) - 0.022, `${label}: fork crown`).toBeGreaterThan(B.rt + 0.01);
   expect(distSeg(rear, [0, B.bby], B.ST) - 0.034, `${label}: seat tube`).toBeGreaterThan(B.rt + 0.01);

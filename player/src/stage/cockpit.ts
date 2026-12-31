@@ -15,7 +15,7 @@ import { curveGeo, tubeGeo } from './geo.js';
 import { gripFit } from './grip.js';
 import { libGeo, type LibName } from './library.js';
 import { MOUNTS as M } from './mounts.js';
-import { dropBar, gripAxis, HP, stayPts, steerAxis, xfPt, type BikeSpec, type V3, type Xf } from './spec.js';
+import { dropBar, gripAxis, HP, stayPts, steerAxis, topTubeLine, TUBE, xfPt, type BikeSpec, type V3, type Xf } from './spec.js';
 import type { BikeModel } from './bike.js';
 
 /**
@@ -143,7 +143,8 @@ export function buildShiftCable(m: BikeModel): void {
   const loop: V3[] = derEnd ? [[rx + 0.1, huby + 0.03, zD + 0.04], [rx + 0.01, huby + 0.06, zD + 0.06], ...m.der!.housingIn] : [];
   // along the down tube (u from the bottom bracket) or just above the top tube (at x)
   const dt = (u: number): V3 => [DT[0] * u, bby + (DT[1] - bby) * u, 0.06];
-  const tt = (x: number, z: number): V3 => [x, ST[1] + ((x - ST[0]) / (HT[0] - ST[0])) * (HT[1] - ST[1]) + 0.04, z];
+  const [t0, t1] = topTubeLine(B);
+  const tt = (x: number, z: number): V3 => [x, t0[1] + ((x - t0[0]) / (t1[0] - t0[0])) * (t1[1] - t0[1]) + TUBE.top + 0.012, z];
   const cs = stayPts(B, 'chain', 1);
   const ss = stayPts(B, 'seat', 1);
   const along = (a: V3, b: V3, t: number, dy: number, dz: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + dy, a[2] + (b[2] - a[2]) * t + dz];
@@ -165,7 +166,7 @@ export function buildShiftCable(m: BikeModel): void {
     ? [...start, ...frame(dt(0.7), dt(0.35), [0.05, bby - 0.07, 0.05], along(cs[2], cs[4], 0.1, 0.035, 0.02), along(cs[2], cs[4], 0.6, 0.035, 0.022), ...loop, end)]
     : B.gears === 'gearbox'
       ? [...start, ...frame([HB[0] - 0.08, HB[1] - 0.05, 0.07], dt(0.4), end)]
-      : [...start, ...frame(tt(HT[0] - 0.25, 0.08), tt(HT[0] - 0.45, 0.05), tt(-0.05, 0.05), tt(ST[0] + 0.02, 0.06), along(ss[0], ss[1], 0.4, 0.03, 0.02), along(ss[0], ss[1], 0.75, 0.03, 0.022), ...loop, end)];
+      : [...start, ...frame(tt(HT[0] - 0.25, 0.08), tt(HT[0] - 0.45, 0.05), tt(-0.05, 0.05), tt(ST[0] + 0.02, 0.06), along(ss[1], ss[4], 0.25, 0.03, 0.02), along(ss[1], ss[4], 0.7, 0.03, 0.022), ...loop, end)];
   m.cable = { mesh: m.add('shift_cable', new T.BufferGeometry(), null, null, { k: 0.6 }), pts };
   layShiftCable(m, m.steerAngle);
   if (m.der) buildFrontBarrel(m);

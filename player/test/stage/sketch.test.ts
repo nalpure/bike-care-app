@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import { BikeModel, bikeSpec } from '../../src/stage/bike.js';
+import { partsOf } from '../../src/stage/registry.js';
 import { sketchOf } from '../../src/stage/sketch.js';
 import { mat } from './helpers.js';
 
@@ -21,7 +22,8 @@ describe('the sketch of a bike', () => {
     const m = new BikeModel(B, mat);
     const s = sketchOf(B);
     for (const { part, points } of s.lines) {
-      const box = new T.Box3().setFromObject(m.parts.get(part)!.group).expandByScalar(NEAR);
+      // the whole of it: the frame's dropouts are a part of their own
+      const box = partsOf(part).reduce((b, p) => b.expandByObject(m.parts.get(p)!.group), new T.Box3()).expandByScalar(NEAR);
       for (const [x, y] of points) expect(x >= box.min.x && x <= box.max.x && y >= box.min.y && y <= box.max.y, `${part} at ${x.toFixed(2)}, ${y.toFixed(2)}`).toBe(true);
     }
     for (const { part, at, r } of s.circles) {
