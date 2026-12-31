@@ -65,7 +65,7 @@ export interface BikeScene {
   measure?: string;
   /** what the measure's label says, e.g. '385 mm', '73°', '?' */
   measureText?: string;
-  /** the measure's number is under the finger (a slider): its line stays on the bike and the camera waits until it lifts */
+  /** the measure's number is under the finger (a slider): a line sketch stands in for the bike, and the camera waits, until it lifts */
   sliding?: boolean;
   /** the fact whose answers are shown as numbered dots on the bike, numbered in this order (see `Stage.spotsFor`) */
   spots?: { fact: string; answers: string[] };

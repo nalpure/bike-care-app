@@ -28,7 +28,10 @@ describe('the sketch of a bike', () => {
       const box = new T.Box3().setFromObject(m.parts.get(part)!.group);
       const [mid, size] = [box.getCenter(new T.Vector3()), box.getSize(new T.Vector3())];
       expect(Math.hypot(mid.x - at[0], mid.y - at[1]), `${part}: its middle`).toBeLessThan(NEAR);
-      expect(Math.abs(size.y / 2 - r), `${part}: its radius`).toBeLessThan(NEAR);
+      // a wheel's line is in its tyre
+      const edge = part.endsWith('wheel') ? 2 * B.tt : NEAR;
+      expect(r, `${part}: its radius`).toBeLessThan(size.y / 2 + 0.005);
+      expect(r, `${part}: its radius`).toBeGreaterThan(size.y / 2 - edge);
     }
     expect(new Set([...s.lines, ...s.circles].map((x) => x.part))).toEqual(new Set(['frame', 'fork', 'seat_post', 'saddle', 'handlebar', 'rear_wheel', 'front_wheel', 'chainring']));
   });

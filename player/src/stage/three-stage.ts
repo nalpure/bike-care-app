@@ -488,7 +488,7 @@ export class ThreeStage implements Stage {
     if (this.exploring) this.exitExplore();
     if (!this.page.on) this.leaveCard();
     const spec = bikeSpec(facts);
-    this.page.show(scene, JSON.stringify(spec) === this.v.specKey ? null : () => this.rebuild(spec));
+    this.page.show(scene, spec, JSON.stringify(spec) === this.v.specKey ? null : () => this.rebuild(spec));
   }
 
   /** Nothing of the last card stays: its clip, tags, marks and camera; the next `show` sets everything anew. */

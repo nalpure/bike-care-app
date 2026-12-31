@@ -142,6 +142,9 @@ export function gripAxis(bx: Xf): { a: V3; b: V3; r: number } {
   return { a: [...xfPt(bx, axisIn), gripIn], b: [...xfPt(bx, axisOut), gripOut], r };
 }
 
+/** A drop bar's curve from the side, from its clamp C through the hoods to its lower end. Drawing data. */
+export const dropBar = (C: V2): V2[] => [C, [C[0] + 0.1, C[1] + 0.01], [C[0] + 0.18, C[1] - 0.08], [C[0] + 0.16, C[1] - 0.19], [C[0] + 0.05, C[1] - 0.23]];
+
 /** The highest point of the grip's cylinder (x, y): its rest when the bike is flipped, on the rim of its higher end. */
 function gripTop(bx: Xf): V2 {
   const { a, b, r } = gripAxis(bx);

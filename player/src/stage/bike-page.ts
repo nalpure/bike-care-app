@@ -5,12 +5,13 @@
 
 import * as T from 'three';
 import { h } from '../dom.js';
-import type { V3 } from './bike.js';
+import type { BikeSpec, V3 } from './bike.js';
 import { shownPoints } from './framing.js';
 import { Hand } from './hand.js';
 import { apart, chainMark, lookOf, spotPoint, systemOf, type Look } from './looks.js';
 import { measureOn, type Measure } from './measures.js';
 import { poseVals } from './pose.js';
+import { sketchOf } from './sketch.js';
 import type { BikeScene } from './types.js';
 import { fovFor, reduceMotion, type ViewScene } from './view.js';
 import { fitPose } from './views.js';
@@ -89,6 +90,11 @@ export class BikePage {
 
   // drawn over the picture
   private overlay = h('div.pageover');
+  /** the bike as lines while a slider moves (sketch.ts): its svg, the bike it shows, and how much of it is in sight */
+  private sketch = svg('svg', 'sketch');
+  private sketchPath = svg('path', 'bike');
+  private sketched: BikeSpec | null = null;
+  private sketchK = 0;
   private lines = svg('svg', 'measure');
   private help = svg('path', 'help');
   private arc = svg('path', 'arc');
@@ -109,7 +115,9 @@ export class BikePage {
   constructor(private st: PageStage) {
     this.lines.setAttribute('aria-hidden', 'true');
     this.lines.append(this.help, this.arc, this.under, this.line, this.label);
-    this.overlay.append(this.lines, this.mark);
+    this.sketch.setAttribute('aria-hidden', 'true');
+    this.sketch.append(this.sketchPath);
+    this.overlay.append(this.sketch, this.lines, this.mark);
     const c = st.canvas;
     c.addEventListener('pointerdown', this.down);
     c.addEventListener('pointermove', this.dragged);
@@ -123,12 +131,17 @@ export class BikePage {
 
   /**
    * Shows a scene. Called again on every redraw of the page: only what differs from the scene before moves.
-   * `rebuild`: makes the bike anew when its facts changed; parts keep how much of them is drawn.
+   * `rebuild`: makes the bike anew when its facts changed; parts keep how much of them is drawn. While a slider moves the
+   * bike is not built: the sketch of `spec` stands in for it, and the bike comes back in its new shape when the finger lifts.
    */
-  show(scene: BikeScene, rebuild: (() => void) | null): void {
+  show(scene: BikeScene, spec: BikeSpec, rebuild: (() => void) | null): void {
     const v = this.st.view;
     const opening = !this.on;
     if (opening) this.enter();
+    if (scene.sliding) {
+      this.sketched = spec;
+      rebuild = null;
+    }
     if (rebuild) {
       const vis = new Map([...v.model!.parts.values()].map((p) => [p.id, p.vis]));
       rebuild();
@@ -150,12 +163,12 @@ export class BikePage {
     v.bikeName = scene.name ?? '';
     this.look = lookOf(scene.look, !!scene.spots?.answers.length, v.model!.spec);
     for (const p of v.model!.parts.values()) {
-      p.visT = this.look.opacity(p.id);
+      p.visT = scene.sliding ? 0 : this.look.opacity(p.id);
       p.hotT = 0;
       if (opening) p.vis = p.visT;
     }
     if (opening) this.move = 'jump';
-    else if (moved || letGo || (rebuild && !scene.sliding)) {
+    else if (moved || letGo || rebuild) {
       if (this.move !== 'jump') this.move = 'fly';
       if (moved) this.hand.goHome();
     }
@@ -190,7 +203,9 @@ export class BikePage {
     this.swayK = this.time = this.alpha = 0;
     this.measure = undefined;
     this.drawn = this.old = null;
+    this.sketchK = 0;
     this.hideLines();
+    this.drawSketch(0);
   }
 
   /** Closes the page: the camera gets the cards' lens back, at the distance that shows the bike as large as now. */
@@ -234,6 +249,7 @@ export class BikePage {
     this.fly(dt);
     this.placeCamera(dt);
     this.st.draw();
+    this.drawSketch(dt);
     this.drawMeasure(dt);
     this.showDots();
     this.showMark();
@@ -332,6 +348,26 @@ export class BikePage {
     return [((p.x + 1) / 2) * this.size[0], ((1 - p.y) / 2) * this.size[1]];
   }
 
+  // ------------------------------------------------------------------ the sketch
+
+  /** The bike as lines: there while a slider moves, then it fades as the bike comes back. */
+  private drawSketch(dt: number): void {
+    this.sketchK += ((this.scene.sliding ? 1 : 0) - this.sketchK) * approach(9, dt);
+    const B = this.sketched;
+    const on = !!B && this.sketchK > 0.01;
+    this.sketch.style.visibility = on ? 'visible' : 'hidden';
+    if (!on) return;
+    this.sketch.style.opacity = this.sketchK.toFixed(3);
+    const { lines, circles } = sketchOf(B);
+    const at = ([x, y]: P2) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+    const round = (c: P2, r: number) => {
+      const [left, right] = [this.px(c[0] - r, c[1]), this.px(c[0] + r, c[1])];
+      const R = (Math.hypot(right[0] - left[0], right[1] - left[1]) / 2).toFixed(1);
+      return `M${at(left)}A${R} ${R} 0 1 1 ${at(right)}A${R} ${R} 0 1 1 ${at(left)}`;
+    };
+    this.sketchPath.setAttribute('d', lines.map((l) => `M${l.points.map((p) => at(this.px(...p))).join('L')}`).join('') + circles.map((c) => round(c.at, c.r)).join(''));
+  }
+
   // ------------------------------------------------------------------ measures
 
   private hideLines(): void {
@@ -344,7 +380,7 @@ export class BikePage {
     // nearly there: the lens is flat; so the line stays while a new number only moves the camera a little
     const wanted = this.scene.look === 'geometry' && !!this.scene.measure && this.now.fov < this.look.fov + 0.3;
     this.alpha += ((wanted ? 1 : 0) - this.alpha) * approach(9, dt);
-    const m = this.measure ? measureOn(this.st.view.model!.spec, this.measure) : undefined;
+    const m = this.measure ? measureOn(this.scene.sliding ? this.sketched! : this.st.view.model!.spec, this.measure) : undefined;
     if (!m || this.alpha < 0.01) {
       this.hideLines();
       return;
