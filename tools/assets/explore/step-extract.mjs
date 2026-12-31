@@ -1,12 +1,14 @@
 // Cut named parts out of a huge STEP assembly, keeping their place in the assembly, and turn them into a small GLB.
 //
 //   node tools/assets/explore/step-extract.mjs --in <file.step> --match <regex> --out <path without extension>
-//        [--exclude <regex>] [--dry] [--no-glb] [--deflection 0.001] [--scale 0.001]
+//        [--exclude <regex>] [--near x,y,z,r] [--dry] [--no-glb] [--deflection 0.001] [--scale 0.001]
 //
 //   --match       regex tested against the STEP product (part / assembly) names. Each matched assembly is a root with all its
 //                 parts; each matched part outside a matched assembly is a root with all its instances. Match exact names
 //                 (^...$): a prefix such as ^fv1_ts also matches screws named ts_... that sit all over the bike.
 //   --exclude     regex: products with a matching name are left out, with everything below them (e.g. "screw|washer|nut|spring")
+//   --near        x,y,z,r in the STEP's mm: only meshes whose box centre is within r of the point go into the GLB (of a part that
+//                 is there front and rear, the one instance)
 //   --dry         only index the file and print what would be kept (no output files)
 //   --no-glb      write only <out>.step (the small STEP), skip the mesh conversion
 //   --deflection  tessellation tolerance as a share of each part's bounding box (default 0.001)
@@ -39,6 +41,13 @@
 //     --match "^fv1_fs_(body|crown|crownwasher|bottomtube|steerer tube|dust seal|110x15|tension adjuster part2)$" \
 //     --deflection 0.01 --angular 0.3 --out assets-src/hardtail-by-fehe/source/fork   (then delete the fork.<n>.step files)
 //
+// The front brake (assets-src/hardtail-by-fehe/source/brake.glb, about a minute): the visible parts of the caliper and its disc;
+// the steerer, crown washer and axle are there only to place them like the fork. --near leaves out the same parts at the rear wheel:
+//
+//   node tools/assets/explore/step-extract.mjs --in "assets-src/hardtail-by-fehe/fv1 - HARDTAIL by FEHE.STEP" \
+//     --match "^fv1_(bc_(oside|wside|bpholder|brakingpad|rotatingpart|rotnut|cabledir|cabledirplastic)|ts_m5HEXscrewHB20|bd_(disc|discholder)|fs_(steerer tube|crownwasher|110x15))$" \
+//     --near "-10,250,-716,420" --deflection 0.01 --angular 0.4 --out assets-src/hardtail-by-fehe/source/brake   (then delete the brake.<n>.step files)
+//
 // Part names: grep -o "PRODUCT ( '[^']*'" "<the .STEP>" | sort -u. They start with fv1_ and a prefix per assembly:
 // ts_ is the trigger shifter, hb_ the handlebar with its brake levers and grips, fs_ the fork (checked in a render); the others are
 // guesses from the names (rd_ rear derailleur, bc_ brake caliper, bd_ brake disc, ch_ chain, cs_ crankset, rh_ rear hub).
@@ -63,6 +72,7 @@ if (!input || !matchSrc || (!out && !flag('dry'))) {
 }
 const match = new RegExp(matchSrc);
 const exclude = opt('exclude') ? new RegExp(opt('exclude')) : null;
+const near = opt('near')?.split(',').map(Number);
 
 // ---- reading the STEP as entities ----------------------------------------------------------------------------
 // An entity starts on a line `#123 = ...` and ends at the line that ends with `;`. Text is read as latin1 (one byte per char).
@@ -241,13 +251,20 @@ const meshNode = (m) => {
   all.push(m);
   return doc.createNode(m.name || 'part').setMesh(doc.createMesh(m.name || 'part').addPrimitive(prim));
 };
+/** --near: whether the mesh's box centre is within r of the point */
+const nearPoint = (m) => {
+  const p = m.attributes.position.array, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < p.length; i++) { lo[i % 3] = Math.min(lo[i % 3], p[i]); hi[i % 3] = Math.max(hi[i % 3], p[i]); }
+  return Math.hypot(...lo.map((v, i) => (v + hi[i]) / 2 - near[i])) <= near[3];
+};
 for (const [k, file] of stepFiles.entries()) {
   const res = occt.ReadStepFile(new Uint8Array(fs.readFileSync(file)), {
     linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: +opt('deflection', '0.001'), angularDeflection: +opt('angular', '0.5'),
   });
   if (!res.success) { console.error(`occt-import-js could not read ${file}`); process.exit(4); }
   const node = doc.createNode(nameOfPd(roots[k]));
-  for (const m of res.meshes) node.addChild(meshNode(m));
+  for (const m of res.meshes) if (!near || nearPoint(m)) node.addChild(meshNode(m));
+  if (!node.listChildren().length) { node.dispose(); continue; }
   scene.addChild(node);
   console.log(`${nameOfPd(roots[k])}: ${res.meshes.length} meshes`);
 }

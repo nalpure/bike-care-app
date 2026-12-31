@@ -16,6 +16,7 @@
 //   fork: crown seat on the steering axis at (428.0, 391.4), its top 29.1 mm in radius; axle 510.2 mm below along the axis, 49.4 mm in front, z -81.7,78.5, radius 9.5
 //   fork: stanchions 22.0 mm in front of the axis at z +-72.5, radius 15.99, visible 100.0 mm, 166.1 mm inside; lower half meets the crown after 100.0 mm; slides out 86.1, in 95.0
 //   fork: brake tabs' faces at t -429.2,-503.4, 6.5 mm behind the axis, z -57.0,-57.0, 74.2 mm apart, 10.5,10.5 mm long
+//   brake: disc 80.0 mm in radius at z -45.05; tab faces 81.0,6.8 mm up the leg from the axle, 55.9 mm behind it, z -57.0; arm's pivot 38.9 up, 67.3 behind, outer end z -78.0
 
 export type M2 = [number, number];
 export type M3 = [number, number, number];
@@ -89,6 +90,18 @@ export const MOUNTS = {
     /** the two flat faces a caliper is bolted to, upper and lower, on the non-drive leg (move with the lower half): centres, and the way they face (backwards) */
     brakeTabs: [[1.1231, -0.03297, -0.1141], [1.17142, -0.17329, -0.1141]] as [M3, M3],
     brakeNormal: [-0.94552, -0.32557, 0] as M3,
+  },
+  /**
+   * The front brake (brake_disc, brake_caliper, brake_caliper_arm), placed with the fork at rest: the disc's middle is
+   * fork.axle. The other points are measured from the axle: `up` along the steering axis, `back` square to it, backwards.
+   */
+  brake: {
+    discZ: -0.09009,
+    discR: 0.15999,
+    /** the faces the caliper's two feet are bolted to (the fork's tabs), upper and lower: both at `back` and `z` */
+    feet: { up: [0.162, 0.0136] as M2, back: 0.1118, z: -0.1141 },
+    /** the cable arm's pivot, and its outer end in z */
+    pivot: { up: 0.07783, back: 0.13455, z: -0.15609 },
   },
   bar: {
     halfW: 0.78386,

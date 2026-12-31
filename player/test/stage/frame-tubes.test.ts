@@ -4,9 +4,10 @@
 import * as T from 'three';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BikeModel, bikeSpec, stayPts, topTubeLine, type V2 } from '../../src/stage/bike.js';
+import { stayDirs } from '../../src/stage/frame.js';
 import { MOUNTS as M } from '../../src/stage/mounts.js';
 import { partsOf } from '../../src/stage/registry.js';
-import { mat, meshPoints } from './helpers.js';
+import { facesAt, mat, meshPoints } from './helpers.js';
 
 const MM = 500;
 const table = (t: Record<string, number>) => Object.fromEntries(Object.entries(t).map(([k, v]) => [`geometry.${k}`, v]));
@@ -77,9 +78,44 @@ describe('the frame', () => {
   it.each(BIKES)('has a bridge between the seat stays, and keeps the rear triangle clear of the tyre ($name)', ({ m }) => {
     const B = m.spec;
     const pts = meshPoints(m, partsOf('frame'), 8).map(({ p }) => p).filter((p) => p.x < 0.03);
-    const gap = Math.min(...pts.map((p) => Math.hypot(Math.hypot(p.x - B.rx, p.y - B.huby) - (B.rt - B.tt), p.z) - B.tt));
+    const gap = pts.reduce((g, p) => Math.min(g, Math.hypot(Math.hypot(p.x - B.rx, p.y - B.huby) - (B.rt - B.tt), p.z) - B.tt), Infinity);
     expect(gap * MM, 'frame to tyre, mm').toBeGreaterThan(3);
     const bridge = pts.filter((p) => Math.abs(p.z) < 0.01 && p.y > B.huby + 0.3 && Math.hypot(p.x - B.rx, p.y - B.huby) < B.rt + 0.05);
     expect(bridge.length, 'nothing between the stays above the tyre').toBeGreaterThan(0);
+  });
+});
+
+describe('the dropouts, where the rear axle is held', () => {
+  it.each(BIKES)('are solid: at least 10 mm thick round the axle, on both sides ($name)', ({ m }) => {
+    const B = m.spec;
+    for (const sd of [1, -1] as const) {
+      // above and in front of the axle, away from the edge
+      const f = facesAt(m, 'frame_dropout', sd, B.rx + 0.016, B.huby + 0.016)!;
+      expect((f.outer - f.inner) * MM, `side ${sd}, mm`).toBeGreaterThan(10);
+    }
+  });
+
+  it.each(BIKES)('have a hole the axle goes through, with a wall all round it ($name)', ({ m }) => {
+    const B = m.spec;
+    for (const sd of [1, -1] as const) for (const a of [0, 1, 2, 3, 4, 5]) {
+      const at = (r: number) => facesAt(m, 'frame_dropout', sd, B.rx + r * Math.cos(a), B.huby + r * Math.sin(a));
+      for (const r of [0, 0.011]) expect(at(r), `side ${sd}: closed ${(r * MM).toFixed(1)} mm from the axle's middle`).toBeNull();
+      expect(at(0.016), `side ${sd}: no wall round the axle`).not.toBeNull();
+    }
+  });
+
+  it.each(BIKES)('run into the stays without a step: the outside changes by less than 1 mm on 3 mm of length ($name)', ({ m }) => {
+    const B = m.spec;
+    for (const sd of [1, -1] as const) for (const which of ['chain', 'seat'] as const) {
+      const { [which]: [ux, uy] } = stayDirs(B);
+      const outer: number[] = [];
+      for (let d = 0.03; d < 0.24; d += 0.006) {
+        const f = facesAt(m, 'frame_dropout', sd, B.rx + ux * d, B.huby + uy * d);
+        expect(f, `side ${sd}, ${which} stay: a gap ${(d * MM).toFixed(0)} mm from the axle`).not.toBeNull();
+        outer.push(f!.outer);
+      }
+      const step = Math.max(...outer.slice(1).map((z, i) => Math.abs(z - outer[i])));
+      expect(step * MM, `side ${sd}, ${which} stay`).toBeLessThan(1);
+    }
   });
 });

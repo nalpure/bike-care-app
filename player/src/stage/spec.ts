@@ -29,7 +29,7 @@ export const DEG = Math.PI / 180;
  * head tube 49). `seat` is the seat tube below the top tube, `shell` the bottom bracket's. Drawing values.
  */
 export const TUBE = { down: 0.045, top: 0.032, seat: 0.034, head: 0.049, shell: 0.047 };
-/** The stays' radii, and how far from the rear axle they end in the dropout plate's edge. */
+/** The stays' radii, and how far from the rear axle their centre lines end, inside the dropout. */
 export const STAY_R = { chain: 0.016, seat: 0.0155 };
 export const SOCKET = 0.078;
 
@@ -47,7 +47,9 @@ export interface BikeSpec {
   forkXf: Xf;
   gears: 'derailleur' | 'hub' | 'single' | 'gearbox';
   motor: boolean;
-  /** brakes.actuation is hydraulic: a flat or riser bar keeps its stand-in levers (the library's are cable levers) */
+  /** disc brakes at both wheels (brake.ts) */
+  disc: boolean;
+  /** brakes.actuation is hydraulic: a flat or riser bar keeps its stand-in levers (the library's are cable levers), the calipers have no arm */
   hydraulic: boolean;
   kickstand: boolean;
   /** frame colour from bike.colour (#rrggbb), or null for the theme's part colour */
@@ -530,6 +532,8 @@ function estimate(numbers: Partial<GeometryTable>, top: number | undefined, stan
  *   brakes.actuation hydraulic they keep the generated stand-in levers. Every other brake (coaster
  *   brakes too) gets the real ones. Every flat and riser bar with gears (hub and gearbox too)
  *   carries the library's real trigger shifter; single speed bikes have none.
+ * - brakes.kind: disc -> a disc and a caliper at each wheel, with their mounts on frame and fork; unknown -> only on a
+ *   mountain bike; any other -> nothing at the wheels. brakes.actuation hydraulic -> calipers without the cable's arm.
  * - geometry.*: every known number is drawn as it is, and the rest is estimated: the kind's STANDARD table, changed as little
  *   as the known numbers ask for (`estimate`). Numbers that cannot be one bike (`fits`, the ranges, the effective top tube)
  *   give way as little as they can: the closest bike that can be drawn. The wheel size always counts: it changes the wheels and the ground, not the frame.
@@ -628,6 +632,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
     forkKind: fork ? 'susp' : 'rigid',
     forkSlide: fork?.slide ?? 0,
     forkXf: steerXf(M.fork.seat, P.HB, ha),
+    disc: facts['brakes.kind'] === 'disc' || (mtb && !known(facts['brakes.kind'])),
     hydraulic: facts['brakes.actuation'] === 'hydraulic',
     motor: ebike === true || ebike === 'true',
     kickstand: kind === 'city',
@@ -671,7 +676,7 @@ export function topTubeLine(B: Pick<BikeSpec, 'ST' | 'HT' | 'HB' | 'seatD'>): [V
 
 /**
  * A rear stay's centre line on one side (sd = 1 drive side, -1 the other), as points for a tube, from its front end to the
- * dropout plate's edge (SOCKET from the axle). Chainstays start inside the bottom bracket, seat stays
+ * dropout (SOCKET from the axle). Chainstays start inside the bottom bracket, seat stays
  * inside the seat tube where the top tube meets it; both bend out just before the tyre's edge (the chainstay inside the
  * chainring). Then both run straight, and the last 0.15 units before the axle at the dropout's z, so they stay outside the sprockets.
  */

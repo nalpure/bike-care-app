@@ -3,7 +3,8 @@
  "models": {
   "touring": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
   "hardtail": "assets-src/hardtail-by-fehe/source/cockpit.glb",
-  "hardtail_fork": "assets-src/hardtail-by-fehe/source/fork.glb"
+  "hardtail_fork": "assets-src/hardtail-by-fehe/source/fork.glb",
+  "hardtail_brake": "assets-src/hardtail-by-fehe/source/brake.glb"
  },
  "units": {
   "mmPerUnit": 500
@@ -31,8 +32,8 @@
   "grip_drive": "as listed",
   "pedal_drive": "as listed"
  },
- "totalTriangles": 43960,
- "bytes": 472760,
+ "totalTriangles": 51996,
+ "bytes": 553328,
  "parts": {
   "rd_upper_body": {
    "model": "touring",
@@ -1290,6 +1291,161 @@
     19,
     18.9,
     160.2
+   ]
+  },
+  "brake_disc": {
+   "model": "hardtail_brake",
+   "file": "assets-src/hardtail-by-fehe/source/brake.glb",
+   "matrix": [
+    0,
+    0,
+    1.9999999999999996,
+    0,
+    0.08723633476461212,
+    1.99809654969344,
+    0,
+    0,
+    -1.9980965496934433,
+    0.0872363347646159,
+    0,
+    0,
+    -0.15513579942279532,
+    -0.21113997070890722,
+    0,
+    1
+   ],
+   "source": [
+    "fv1_bd_disc",
+    "fv1_bd_discholder"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.3,
+   "trisBefore": 9378,
+   "trisAfter": 2812,
+   "box": {
+    "min": [
+     1.1218409538269043,
+     -0.3094593584537506,
+     -0.09383400529623032
+    ],
+    "max": [
+     1.4412652254104614,
+     0.009964799508452415,
+     -0.08409207314252853
+    ]
+   },
+   "sizeMm": [
+    159.7,
+    159.7,
+    4.9
+   ]
+  },
+  "brake_caliper": {
+   "model": "hardtail_brake",
+   "file": "assets-src/hardtail-by-fehe/source/brake.glb",
+   "matrix": [
+    0,
+    0,
+    1.9999999999999996,
+    0,
+    0.08723633476461212,
+    1.99809654969344,
+    0,
+    0,
+    -1.9980965496934433,
+    0.0872363347646159,
+    0,
+    0,
+    -0.15513579942279532,
+    -0.21113997070890722,
+    0,
+    1
+   ],
+   "source": [
+    "fv1_bc_oside",
+    "fv1_bc_wside",
+    "fv1_bc_bpholder",
+    "fv1_bc_brakingpad",
+    "fv1_ts_m5HEXscrewHB20"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.08,
+   "trisBefore": 46266,
+   "trisAfter": 3658,
+   "box": {
+    "min": [
+     1.0551447868347168,
+     -0.19093576073646545,
+     -0.1418859213590622
+    ],
+    "max": [
+     1.1753485202789307,
+     -0.020532216876745224,
+     -0.06409206986427307
+    ]
+   },
+   "sizeMm": [
+    60.1,
+    85.2,
+    38.9
+   ]
+  },
+  "brake_caliper_arm": {
+   "model": "hardtail_brake",
+   "file": "assets-src/hardtail-by-fehe/source/brake.glb",
+   "matrix": [
+    0,
+    0,
+    1.9999999999999996,
+    0,
+    0.08723633476461212,
+    1.99809654969344,
+    0,
+    0,
+    -1.9980965496934433,
+    0.0872363347646159,
+    0,
+    0,
+    -0.15513579942279532,
+    -0.21113997070890722,
+    0,
+    1
+   ],
+   "source": [
+    "fv1_bc_rotatingpart",
+    "fv1_bc_rotnut",
+    "fv1_bc_cabledir",
+    "fv1_bc_cabledirplastic"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.07,
+   "trisBefore": 22444,
+   "trisAfter": 1566,
+   "box": {
+    "min": [
+     1.0561069250106812,
+     -0.17221088707447052,
+     -0.1560920774936676
+    ],
+    "max": [
+     1.1528407335281372,
+     -0.051309775561094284,
+     -0.11457343399524689
+    ]
+   },
+   "sizeMm": [
+    48.4,
+    60.5,
+    20.8
    ]
   }
  }

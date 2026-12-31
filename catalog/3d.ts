@@ -42,6 +42,10 @@ export const NODES: Record<string, object> = {
   drivetrain: {},
   rear_end: {},
   shifter_rear: {},
+  front_brake_disc: {},
+  rear_brake_disc: {},
+  front_brake_caliper: {},
+  rear_brake_caliper: {},
 };
 
 /** Nodes that only group parts for `show` and `focus`: no part is "its own" one, so a tap never means them. */

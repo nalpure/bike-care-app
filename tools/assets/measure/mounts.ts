@@ -219,15 +219,15 @@ say(`shifter: knob on the cable exit from (${port.a.map((v) => v.toFixed(1))}) t
  * mm along the steering axis: t up from the crown's seat (the head tube's bottom, on stem.axisP), f in front of the axis,
  * z to the drive side.
  */
-const forkOf = async () => {
-  const buf = fs.readFileSync(path.join(root, meta.parts.fork_lower.file));
+/** The source of a library part on the steering axis: the triangles of the named top nodes, three points (t, f, z) each. */
+const sourceTris = async (part: string) => {
+  const buf = fs.readFileSync(path.join(root, meta.parts[part].file));
   const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, '');
   gltf.scene.updateMatrixWorld(true);
-  const A = new T.Matrix4().fromArray(meta.parts.fork_lower.matrix);
-  /** the triangles of the named top nodes, three points each */
-  const tris = (...names: string[]): P3[] => names.flatMap((name) => {
+  const A = new T.Matrix4().fromArray(meta.parts[part].matrix);
+  return (...names: string[]): P3[] => names.flatMap((name) => {
     const top = gltf.scene.children.find((o) => (o.userData.name ?? o.name) === name);
-    if (!top) throw new Error(`fork source: no node ${name}`);
+    if (!top) throw new Error(`${part} source: no node ${name}`);
     const o: P3[] = [];
     top.traverse((m: any) => {
       if (!m.isMesh) return;
@@ -240,6 +240,9 @@ const forkOf = async () => {
     });
     return o;
   });
+};
+const forkOf = async () => {
+  const tris = await sourceTris('fork_lower');
   const body = tris('fv1_fs_body'), seals = tris('fv1_fs_dust seal'), crown = tris('fv1_fs_crown', 'fv1_fs_crownwasher');
   const tube = tris('fv1_fs_bottomtube').filter((p) => p[2] > 0);
   const axle = tris('fv1_fs_110x15');
@@ -288,6 +291,22 @@ const slideIn = Math.min(fork.touch, fork.crownLow - fork.sealTop) - CLEAR;
 say(`fork: crown seat on the steering axis at (${sa[0].toFixed(1)}, ${sa[1].toFixed(1)}), its top ${fork.crownR.toFixed(1)} mm in radius; axle ${(-fork.axleC[0]).toFixed(1)} mm below along the axis, ${fork.axleC[1].toFixed(1)} mm in front, z ${fork.axleZ.map((v) => v.toFixed(1))}, radius ${fork.axleR.toFixed(1)}`);
 say(`fork: stanchions ${fork.st.f.toFixed(1)} mm in front of the axis at z +-${fork.st.z.toFixed(1)}, radius ${fork.st.r.toFixed(2)}, visible ${(fork.crownLow - fork.sealTop).toFixed(1)} mm, ${(fork.sealTop - fork.st.bottom).toFixed(1)} mm inside; lower half meets the crown after ${fork.touch.toFixed(1)} mm; slides out ${slideOut.toFixed(1)}, in ${slideIn.toFixed(1)}`);
 say(`fork: brake tabs' faces at t ${fork.tabs.map((b) => b.c[0].toFixed(1))}, ${(-fork.tabs[0].c[1]).toFixed(1)} mm behind the axis, z ${fork.tabs.map((b) => b.c[2].toFixed(1))}, ${(fork.tabs[0].c[0] - fork.tabs[1].c[0]).toFixed(1)} mm apart, ${fork.tabs.map((b) => b.l.toFixed(1))} mm long`);
+
+// ---------------------------------------------------------------- front brake, on the fork's axle and tabs
+const brakeOf = async () => {
+  const tris = await sourceTris('brake_disc');
+  const disc = tris('fv1_bd_disc'), axle = tris('fv1_fs_110x15'), nut = tris('fv1_bc_rotnut');
+  const off = Math.hypot(mid(disc, 0) - mid(axle, 0), mid(disc, 1) - mid(axle, 1));
+  if (off > 0.2) throw new Error(`brake: the disc's middle is ${off.toFixed(2)} mm off the axle`);
+  const c = [mid(axle, 0), mid(axle, 1)];
+  return {
+    discZ: mid(disc, 2), discR: (extent(disc, 0)[1] - extent(disc, 0)[0]) / 2,
+    pivot: { up: mid(nut, 0) - c[0], back: c[1] - mid(nut, 1), z: extent(nut, 2)[0] },
+    tabs: fork.tabs.map((b) => ({ up: b.c[0] - c[0], back: c[1] - b.c[1], z: b.c[2] })),
+  };
+};
+const brake = await brakeOf();
+say(`brake: disc ${brake.discR.toFixed(1)} mm in radius at z ${brake.discZ.toFixed(2)}; tab faces ${brake.tabs.map((b) => b.up.toFixed(1))} mm up the leg from the axle, ${brake.tabs[0].back.toFixed(1)} mm behind it, z ${brake.tabs[0].z.toFixed(1)}; arm's pivot ${brake.pivot.up.toFixed(1)} up, ${brake.pivot.back.toFixed(1)} behind, outer end z ${brake.pivot.z.toFixed(1)}`);
 
 // ---------------------------------------------------------------- write
 const u = (v: number) => Number((v / MM).toFixed(5));
@@ -373,6 +392,18 @@ export const MOUNTS = {
     /** the two flat faces a caliper is bolted to, upper and lower, on the non-drive leg (move with the lower half): centres, and the way they face (backwards) */
     brakeTabs: [${fork.tabs.map((b) => u3([...forkXY(b.c[0], b.c[1]), b.c[2]])).join(', ')}] as [M3, M3],
     brakeNormal: [${(-sd[1]).toFixed(5)}, ${sd[0].toFixed(5)}, 0] as M3,
+  },
+  /**
+   * The front brake (brake_disc, brake_caliper, brake_caliper_arm), placed with the fork at rest: the disc's middle is
+   * fork.axle. The other points are measured from the axle: \`up\` along the steering axis, \`back\` square to it, backwards.
+   */
+  brake: {
+    discZ: ${u(brake.discZ)},
+    discR: ${u(brake.discR)},
+    /** the faces the caliper's two feet are bolted to (the fork's tabs), upper and lower: both at \`back\` and \`z\` */
+    feet: { up: [${brake.tabs.map((b) => u(b.up)).join(', ')}] as M2, back: ${u(brake.tabs[0].back)}, z: ${u(brake.tabs[0].z)} },
+    /** the cable arm's pivot, and its outer end in z */
+    pivot: { up: ${u(brake.pivot.up)}, back: ${u(brake.pivot.back)}, z: ${u(brake.pivot.z)} },
   },
   bar: {
     halfW: ${u(barW)},

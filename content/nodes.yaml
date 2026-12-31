@@ -164,3 +164,23 @@ nodes:
     name: { en: "Right shifter", de: "Rechter Schalthebel" }
     aliases: { en: "Also called the shift lever", de: "Auch Schaltgriff genannt" }
     about: { en: "Pulls or releases the gear cable.", de: "Zieht oder löst den Schaltzug." }
+  - id: front_brake_disc
+    label: { en: "Brake disc", de: "Bremsscheibe" }
+    name: { en: "Front brake disc", de: "Bremsscheibe vorne" }
+    aliases: { en: "Also called the rotor", de: "Auch Rotor genannt" }
+    about: { en: "Turns with the wheel. The brake pads press on it to slow you down.", de: "Dreht sich mit dem Rad. Die Bremsbeläge drücken darauf und bremsen dich." }
+  - id: rear_brake_disc
+    label: { en: "Brake disc", de: "Bremsscheibe" }
+    name: { en: "Rear brake disc", de: "Bremsscheibe hinten" }
+    aliases: { en: "Also called the rotor", de: "Auch Rotor genannt" }
+    about: { en: "Turns with the wheel. The brake pads press on it to slow you down.", de: "Dreht sich mit dem Rad. Die Bremsbeläge drücken darauf und bremsen dich." }
+  - id: front_brake_caliper
+    label: { en: "Brake caliper", de: "Bremssattel" }
+    name: { en: "Front brake caliper", de: "Bremssattel vorne" }
+    aliases: { en: "Holds the brake pads", de: "Hält die Bremsbeläge" }
+    about: { en: "Presses the brake pads on the disc when you pull the lever.", de: "Drückt die Bremsbeläge auf die Scheibe, wenn du am Hebel ziehst." }
+  - id: rear_brake_caliper
+    label: { en: "Brake caliper", de: "Bremssattel" }
+    name: { en: "Rear brake caliper", de: "Bremssattel hinten" }
+    aliases: { en: "Holds the brake pads", de: "Hält die Bremsbeläge" }
+    about: { en: "Presses the brake pads on the disc when you pull the lever.", de: "Drückt die Bremsbeläge auf die Scheibe, wenn du am Hebel ziehst." }

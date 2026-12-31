@@ -10,7 +10,8 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { layoutCirc } from './drivetrain.js';
-import { curveGeo, hullShape, once, seg, SEAT_R, slabGeo, toothOutline, UP } from './geo.js';
+import { curveGeo, once, seg, SEAT_R, toothOutline, UP } from './geo.js';
+import { buildHanger } from './hanger.js';
 import { shifterPort } from './grip.js';
 import { libGeo, type LibName } from './library.js';
 import { CAGE_DIR, CAGE_LEN, RdFit, RP_RD, type RdState } from './rd-fit.js';
@@ -458,14 +459,8 @@ export function buildDerailleur(m: BikeModel): void {
   const ref = stateFor(fit, B.zs[Math.floor(B.n / 2)], GAP_OK);
   const tab = bp.clone().addScaledVector(bd, sc.bLen).applyMatrix4(ref.pose.upper);
 
-  // Hanger, in the plane of the source's hanger, from the dropout to the bolt, with the tab the B
-  // screw's tip rests on. Built in code; rd_hanger is for measuring only.
-  m.part('derailleur_hanger');
-  const z0 = B.zDrop - 0.0055;
-  const z1 = B.zDrop + 0.0035;
-  const bolt = fit.bolt;
-  m.add('derailleur_hanger', slabGeo(hullShape([[B.rx, B.huby, 0.022], [bolt.x, bolt.y, 0.019], [tab.x, tab.y, 0.006]]), z0, z1, 0.0015), null, null, { k: 0.8 });
-  m.anchor('derailleur_hanger', m.bike, [(B.rx + bolt.x) / 2, (B.huby + bolt.y) / 2, z1 + 0.008]);
+  // Hanger, in the plane of the source's hanger. Built in code; rd_hanger is for measuring only.
+  buildHanger(m, fit.bolt, tab);
 
   // The rear barrel adjuster on the body where the housing comes in: always drawn (barrel.ts); the front
   // one is built with the cockpit (cockpit.ts).

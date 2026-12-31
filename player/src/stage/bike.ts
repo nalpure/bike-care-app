@@ -2,7 +2,7 @@
 // fork, stand, hook, name decal), and moves the derailleur, the chain and the cranks (setDer). What turns with the
 // handlebar is built in one hinge group, `steer` (STEER_PARTS), turned by setSteer.
 // bikeSpec() (spec.ts) turns the bike's facts into dimensions. The rest is split by area:
-// drivetrain.ts (chainring, cranks, sprockets, chain), frame.ts, derailleur.ts, cockpit.ts, geo.ts.
+// drivetrain.ts (chainring, cranks, sprockets, chain), frame.ts, brake.ts, derailleur.ts, hanger.ts, cockpit.ts, geo.ts.
 // This file re-exports every name it exported before the split.
 //
 // Units: 1 scene unit = 0.5 m. x points to the front wheel, y up, z to the drive side.
@@ -10,11 +10,13 @@
 // links (see the rules in bikeSpec).
 
 import * as T from 'three';
+import { buildBrakes } from './brake.js';
 import { buildCockpit, buildShiftCable, layShiftCable, steerPose, type CablePt } from './cockpit.js';
 import { buildChain, buildCrankset, layChain, rAt } from './drivetrain.js';
 import { buildDerailleur, derLayout, moveDerailleur, spinPulleys, type DerParts, type Turn } from './derailleur.js';
+import { forkSleeve, forkTipGeo } from './dropout.js';
 import { buildFrame } from './frame.js';
-import { disposeTree, outlineOf, tubeGeo, UP } from './geo.js';
+import { curveGeo, disposeTree, outlineOf, tubeGeo, UP } from './geo.js';
 import { libGeo, type LibName } from './library.js';
 import { MOUNTS as M } from './mounts.js';
 import { batteryLine, GAP_OK, GROUND, HP, LIFT, stayZ, steerAxis, TAU, TUBE, type BikeSpec, type V2, type V3 } from './spec.js';
@@ -57,6 +59,10 @@ const CTX: Record<string, string[]> = {
   front_wheel: ['front'],
   rear_wheel: ['drive', 'rear'],
   rear_hub: ['drive', 'rear'],
+  front_brake_disc: ['front'],
+  front_brake_caliper: ['front'],
+  rear_brake_disc: ['drive', 'rear'],
+  rear_brake_caliper: ['drive', 'rear'],
   saddle: ['seat'],
   seat_post: ['seat'],
   handlebar: ['cockpit', 'cable', 'front'],
@@ -88,7 +94,7 @@ const CTX: Record<string, string[]> = {
  * tag anchors and their turns in `BikeModel.steer`; everything else stays on the frame. stage/steer.test.ts checks this list
  * against what is built under `steer`.
  */
-export const STEER_PARTS: readonly string[] = ['fork', 'front_wheel', 'handlebar', 'brake_lever', 'shifter_rear', 'front_barrel'];
+export const STEER_PARTS: readonly string[] = ['fork', 'front_wheel', 'front_brake_disc', 'front_brake_caliper', 'handlebar', 'brake_lever', 'shifter_rear', 'front_barrel'];
 
 interface MatOpt {
   k?: number;
@@ -99,7 +105,7 @@ interface MatOpt {
 }
 
 /** Parts drawn with outlines: the small mechanical ones a step points at. */
-const OUTLINED = new Set(['rear_derailleur', 'upper_pulley', 'derailleur_hanger', 'h_screw', 'l_screw', 'b_screw', 'cable_bolt', 'rear_barrel', 'front_barrel', 'shifter_rear', 'brake_lever', 'crank', 'chainring', 'cassette', 'smallest_sprocket', 'largest_sprocket', 'kickstand', 'stand_clamp']);
+const OUTLINED = new Set(['rear_derailleur', 'upper_pulley', 'derailleur_hanger', 'h_screw', 'l_screw', 'b_screw', 'cable_bolt', 'rear_barrel', 'front_barrel', 'shifter_rear', 'brake_lever', 'crank', 'chainring', 'cassette', 'smallest_sprocket', 'largest_sprocket', 'kickstand', 'stand_clamp', 'front_brake_disc', 'rear_brake_disc', 'front_brake_caliper', 'rear_brake_caliper']);
 
 
 /** One generated bike, with the work stand and the hook it can be held by. */
@@ -319,7 +325,7 @@ export class BikeModel {
       this.add(id, new T.TorusGeometry(rm, B.tt, 12, 56), null, null, { k: 0.45 });
       this.add(id, new T.TorusGeometry(rim, 0.02, 8, 56), null, null, { k: 1, tint: 'rims' });
       // axle from dropout to dropout, and the hub shell between the spoke flanges (inside the sprockets)
-      const za = rear ? zD + 0.02 : 0.1;
+      const za = rear ? zD + 0.02 : B.disc ? 0.135 : 0.1;
       this.add(hubId, new T.CylinderGeometry(0.011, 0.011, 2 * za, 10), null, [HP, 0, 0], { k: 1.2 });
       const s1 = rear ? B.zs[B.n - 1] - 0.012 : 0.05;
       this.add(hubId, new T.CylinderGeometry(0.026, 0.026, s1 + 0.05, 16), [0, 0, (s1 - 0.05) / 2], [HP, 0, 0], { k: 0.9 });
@@ -382,12 +388,25 @@ export class BikeModel {
         // two straight legs, wide enough for the tyre, joined below the head tube
         const z = Math.max(0.06, B.tt + 0.026);
         const Cr: V2 = [HB[0] - d[0] * 0.04, HB[1] - d[1] * 0.04];
-        for (const sd of [z, -z]) this.add('fork', tubeGeo([HB[0], HB[1], sd], [FX, huby, sd], 0.016));
+        for (const sd of [1, -1]) {
+          if (!B.disc) {
+            this.add('fork', tubeGeo([HB[0], HB[1], sd * z], [FX, huby, sd * z], 0.016));
+            continue;
+          }
+          // with discs the legs spread outside them, and run straight down beside the disc, in line with the caliper's feet
+          const zf = sd * -M.brake.feet.z;
+          const knee = 0.23 / Math.hypot(HB[0] - FX, HB[1] - huby);
+          const mid = (k: number): V3 => [FX + (HB[0] - FX) * k, huby + (HB[1] - huby) * k, zf];
+          this.add('fork', curveGeo([[HB[0], HB[1], sd * z], mid(knee), mid(knee * 0.92)], 0.016, 16, 14));
+          this.add('fork', forkTipGeo([mid(knee * 1.05), mid(knee), [FX, huby, zf]], 0.016, sd < 0, 0.228));
+          this.add('fork', forkSleeve([FX, huby], zf), null, null, { tint: 'rims' });
+        }
         if (z > 0.06) this.add('fork', tubeGeo([HB[0], HB[1], -z], [HB[0], HB[1], z], 0.016));
         this.add('fork', tubeGeo([Cr[0], Cr[1], 0], [HB[0], HB[1], 0], 0.02));
       }
     }
 
+    buildBrakes(this);
     buildCockpit(this);
 
     // Kickstand, on the left chainstay, folded down

@@ -18,7 +18,9 @@ import { GROUP_NODES, NODES, POSES } from '../../../catalog/3d.js';
  */
 export const NODE_PARTS: Record<string, string[]> = {
   frame: ['frame', 'frame_dropout'],
-  rear_wheel: ['rear_wheel', 'rear_hub'],
+  // a brake disc comes off with its wheel, but is a node of its own (OWN_NODE)
+  front_wheel: ['front_wheel', 'front_brake_disc'],
+  rear_wheel: ['rear_wheel', 'rear_hub', 'rear_brake_disc'],
   cassette: ['cassette', 'smallest_sprocket', 'largest_sprocket'],
   rear_derailleur: ['rear_derailleur', 'upper_pulley'],
   drivetrain: [
@@ -70,8 +72,12 @@ export function showPartsOf(node: string): string[] {
   return bikeParts;
 }
 
+/** Parts of another node that a tap still names themselves. */
+const OWN_NODE: readonly string[] = ['front_brake_disc', 'rear_brake_disc'];
+
 /** The node a tapped part is shown as, on a card and in full screen: a sprocket as the sprockets, the upper wheel as the derailleur. */
 export function previewNode(part: string): string {
+  if (OWN_NODE.includes(part)) return part;
   for (const [node, parts] of Object.entries(NODE_PARTS)) if (node !== part && !GROUP_NODES.includes(node) && parts.includes(part)) return node;
   return part;
 }

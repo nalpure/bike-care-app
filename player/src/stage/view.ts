@@ -64,10 +64,10 @@ export interface Colours {
   rubber: T.Color;
 }
 
-/** Parts drawn as black alloy, as on most bikes: stem and bar, levers, shifters, seat post, cranks with their pedals. */
-const ALLOY = new Set(['handlebar', 'brake_lever', 'shifter_rear', 'seat_post', 'crank']);
+/** Parts drawn as black alloy, as on most bikes: stem and bar, levers, calipers, shifters, seat post, cranks with their pedals. */
+const ALLOY = new Set(['handlebar', 'brake_lever', 'shifter_rear', 'seat_post', 'crank', 'front_brake_caliper', 'rear_brake_caliper']);
 /** Parts drawn as metal (silver), by part id; ALLOY is looked at first. */
-const METAL = /chain|ring|cassette|cog|sprocket|pulley|cage|hub|rotor|crank|spoke|bolt|hanger|post|stem|bar|derailleur|knuckle|axle|caliper|pad|quick|screw|barrel|cable/;
+const METAL = /chain|ring|cassette|cog|sprocket|pulley|cage|hub|disc|crank|spoke|bolt|hanger|post|stem|bar|derailleur|knuckle|axle|caliper|pad|quick|screw|barrel|cable/;
 /** How much a part the card is not about steps back while another one is highlighted. */
 export const DIM = 0.25;
 /** How much a highlighted part glows in its colour. */
