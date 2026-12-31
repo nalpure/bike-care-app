@@ -18,6 +18,17 @@
 - A new clip: its name in `CLIPS`, then as data in `clip-data.ts` (below); as code in `anim.ts` only when it needs mechanics (the derailleur following the gears, a reach the links allow, a camera along the cable).
 - A new part from a source model: the `new-part` skill.
 
+## Shapes made once
+
+A geometry slider builds the whole bike anew at every step, so what a new part costs to make is felt under the finger. Placing is cheap and always runs; making a large shape and tracing its outline is not. For every new part, decide:
+
+- **A library part** (`libGeo`): nothing to do, its shape and outline are shared by every bike. A reworked copy of one (bent, stretched, re-centred) goes in `once` (`geo.ts`).
+- **A generated shape that is large or outlined, with few variants** (a sprocket by its teeth, a brake disc by its size): make it around its own origin, wrap it in `once` and place the mesh with `add`'s position and turn. The key names every value the shape depends on: one left out draws another bike's part.
+- **A shape that follows the geometry** (frame tubes, stays, cables): never in `once`, which keeps every length it ever made. Keep it small (tubes, few segments) and without an outline.
+- **A small, plain shape** (a tube, a box, a screw): leave it; sharing it saves nothing.
+
+Never change a shared shape after it is made: every bike draws it. `shared-shapes.test.ts` names a large shape that is made again although it stayed the same. It cannot see a shape built at its place on the bike instead of around its own origin: its points change as it moves. A part with a gear, brake or bar the test's bikes do not have needs a bike there.
+
 ## Proving a change
 
 - **A change that must change nothing** (refactor, split, port): `tools/stage-digest.ts` before and after (`--clips` for animations); no screenshots. A port of a code clip must leave `--clips` identical. Steps: `check-3d` skill.

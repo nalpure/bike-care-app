@@ -151,6 +151,36 @@ export function plate(mesh: T.Object3D, a: V3, b: V3, normal: V3): void {
   mesh.scale.set(1, L, 1);
 }
 
+const shared = new Map<string, T.BufferGeometry>();
+/**
+ * A shape made once and shared by every bike: marked like library geometry (`userData.lib`), so disposeTree keeps it, and
+ * never changed after it is made. `key` names everything the shape depends on; a value left out gives a bike another
+ * bike's part. When to use it: CLAUDE.md, "Shapes made once".
+ */
+export function once(key: string, make: () => T.BufferGeometry): T.BufferGeometry {
+  let g = shared.get(key);
+  if (!g) {
+    g = make();
+    g.userData.lib = true;
+    shared.set(key, g);
+  }
+  return g;
+}
+
+const outlines = new WeakMap<T.BufferGeometry, T.BufferGeometry>();
+/** The dark edges of a shape, where its faces meet at more than 35 deg. Tracing them is slow: a shared shape's are shared too. */
+export function outlineOf(g: T.BufferGeometry): T.BufferGeometry {
+  let o = outlines.get(g);
+  if (!o) {
+    o = new T.EdgesGeometry(g, 35);
+    if (g.userData.lib) {
+      o.userData.lib = true;
+      outlines.set(g, o);
+    }
+  }
+  return o;
+}
+
 /** Frees a bike's geometry and materials. Library geometry (userData.lib) is shared and survives. */
 export function disposeTree(g: T.Object3D, keep?: T.Material): void {
   g.traverse((o: any) => {

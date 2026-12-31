@@ -10,7 +10,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { layoutCirc } from './drivetrain.js';
-import { curveGeo, hullShape, seg, SEAT_R, slabGeo, toothOutline, UP } from './geo.js';
+import { curveGeo, hullShape, once, seg, SEAT_R, slabGeo, toothOutline, UP } from './geo.js';
 import { shifterPort } from './grip.js';
 import { libGeo, type LibName } from './library.js';
 import { CAGE_DIR, CAGE_LEN, RdFit, RP_RD, type RdState } from './rd-fit.js';
@@ -234,18 +234,6 @@ const KNOB_GAP = 0.0006;
 function basis(d: T.Vector3): [T.Vector3, T.Vector3] {
   const e1 = new T.Vector3(1, 0, 0).addScaledVector(d, -d.x).normalize();
   return [e1, new T.Vector3().crossVectors(d, e1)];
-}
-
-const shared = new Map<string, T.BufferGeometry>();
-/** Geometry made once and shared by every bike: marked like library geometry, so disposeTree keeps it. */
-function once(key: string, make: () => T.BufferGeometry): T.BufferGeometry {
-  let g = shared.get(key);
-  if (!g) {
-    g = make();
-    g.userData.lib = true;
-    shared.set(key, g);
-  }
-  return g;
 }
 
 /** Position and normal only, without an index (so pieces can be merged). */

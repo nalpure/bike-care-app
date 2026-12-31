@@ -111,6 +111,8 @@ export class ViewScene {
   private wall: T.Mesh | null | undefined;
   private wallMat = new T.MeshStandardMaterial({ color: 0x888888, roughness: 0.95, metalness: 0, transparent: true });
   model: BikeModel | null = null;
+  /** the bike before `model`, no longer in the scene (see `rebuild`) */
+  private before: BikeModel | null = null;
   specKey = '';
 
   /** grey until the stage reads the palette (`setColours`) */
@@ -212,12 +214,16 @@ export class ViewScene {
     this.wallMat.color.copy(C.paint).multiplyScalar(0.9);
   }
 
-  /** Builds the bike for these dimensions, in place of the one before. */
+  /**
+   * Builds the bike for these dimensions, in place of the one before. That one is freed only at the next rebuild: freed
+   * before the new one is drawn, it takes the graphics card's programs with it, and every slider step compiles them again.
+   */
   rebuild(spec: BikeSpec): void {
+    this.before?.dispose();
+    this.before = this.model;
     if (this.model) {
       this.root.remove(this.model.bike);
       this.scene.remove(this.model.standG, this.model.hookG);
-      this.model.dispose();
     }
     if (this.wall) {
       this.scene.remove(this.wall);
@@ -236,6 +242,8 @@ export class ViewScene {
 
   /** Frees the bike and the view's own geometry and materials. */
   dispose(): void {
+    this.before?.dispose();
+    this.before = null;
     if (this.model) {
       this.root.remove(this.model.bike);
       this.model.dispose();

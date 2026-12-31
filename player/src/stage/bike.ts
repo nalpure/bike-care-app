@@ -13,7 +13,7 @@ import * as T from 'three';
 import { buildCockpit, buildShiftCable, layShiftCable, steerPose, type CablePt } from './cockpit.js';
 import { buildChain, buildCrankset, layChain, rAt } from './drivetrain.js';
 import { buildDerailleur, derLayout, moveDerailleur, spinPulleys, type DerParts, type Turn } from './derailleur.js';
-import { curveGeoSplit, disposeTree, hullShape, slabGeo, tubeGeo, UP } from './geo.js';
+import { curveGeoSplit, disposeTree, hullShape, outlineOf, slabGeo, tubeGeo, UP } from './geo.js';
 import { libGeo, type LibName } from './library.js';
 import { MOUNTS as M } from './mounts.js';
 import { batteryLine, GAP_OK, GROUND, HP, LIFT, stayPts, stayZ, steerAxis, TAU, type BikeSpec, type V2, type V3 } from './spec.js';
@@ -267,7 +267,7 @@ export class BikeModel {
       // 35 deg is also the crease angle of the library meshes; their edge counts barely change from 35 to 75 deg
       // (about 200-650 segments a piece), so there is no noise to tune away.
       if (!part.lines.length) part.lines.push(new T.LineBasicMaterial({ color: 0x2a323a, transparent: true }));
-      const edges = new T.LineSegments(new T.EdgesGeometry(geo, 35), part.lines[0]);
+      const edges = new T.LineSegments(outlineOf(geo), part.lines[0]);
       edges.raycast = () => {};
       mesh.add(edges);
     }

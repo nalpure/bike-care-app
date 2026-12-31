@@ -6,7 +6,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildPath } from './chain.js';
-import { chainringGeo, sprocketGeo } from './geo.js';
+import { chainringGeo, once, sprocketGeo } from './geo.js';
 import { libGeo } from './library.js';
 import { MOUNTS as M } from './mounts.js';
 import { chordLength, layPins, newPins, pitchAngle } from './pins.js';
@@ -61,7 +61,7 @@ export function buildCrankset(m: BikeModel): void {
   m.crankset.position.set(0, bby, 0);
   m.bike.add(m.crankset);
   m.part('chainring', m.crankset);
-  m.add('chainring', chainringGeo(B.chainring, RING_T, 5, BOLT_R, TAB0), [0, 0, zc], null, { flat: true });
+  m.add('chainring', once(`chainring-${B.chainring}`, () => chainringGeo(B.chainring, RING_T, 5, BOLT_R, TAB0)), [0, 0, zc], null, { flat: true });
   m.anchor('chainring', m.bike, [0, bby + B.rc + 0.01, zc]);
   m.part('crank', m.crankset);
   // The library's crank arms (the spider without its ring), turned level (crankRest), the spindle between them, and the
@@ -86,7 +86,7 @@ export function buildCrankset(m: BikeModel): void {
   m.bike.add(m.cassetteG);
   const sprocketPart = (i: number) => (B.n === 1 ? 'cassette' : i === 0 ? 'smallest_sprocket' : i === B.n - 1 ? 'largest_sprocket' : 'cassette');
   for (const id of new Set(B.cassette.map((_, i) => sprocketPart(i)))) m.part(id, m.cassetteG);
-  B.cassette.forEach((t, i) => m.add(sprocketPart(i), sprocketGeo(t, B.sprT), [0, 0, B.zs[i]], null, { k: 0.9, flat: true }));
+  B.cassette.forEach((t, i) => m.add(sprocketPart(i), once(`sprocket-${t}-${B.sprT}`, () => sprocketGeo(t, B.sprT)), [0, 0, B.zs[i]], null, { k: 0.9, flat: true }));
   // the freehub body the sprockets sit on: part of the wheel, it turns with it
   const zEnd = B.zs[0] + B.sprT / 2;
   const zIn = B.zs[B.n - 1] - 0.012;
