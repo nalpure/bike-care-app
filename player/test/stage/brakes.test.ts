@@ -9,7 +9,7 @@ import { MOUNTS as M } from '../../src/stage/mounts.js';
 import { partsOf, previewNode } from '../../src/stage/registry.js';
 import { systemOf } from '../../src/stage/looks.js';
 import { stayDirs } from '../../src/stage/frame.js';
-import { libMeshes, mat, meshPoints } from './helpers.js';
+import { facesAt, libMeshes, mat, meshPoints } from './helpers.js';
 
 const MM = 500;
 const DISC = { 'brakes.kind': 'disc' };
@@ -82,6 +82,18 @@ describe.each(BIKES)('disc brakes on a bike ($name)', ({ m }) => {
     }
   });
 
+  it('the rear mount and the stay beside it are one flat surface: no tube stands out', () => {
+    const B = m.spec;
+    const [ux, uy] = stayDirs(B).seat;
+    const outer = [[0.05, 0], [0.09, 0], [0.13, 0], [0.05, 0.03], [0.09, 0.02], [0.13, 0.025], [0.02, 0.05]].map(([up, back]) => {
+      const [x, y] = [B.rx + ux * up - uy * back, B.huby + uy * up + ux * back];
+      const f = facesAt(m, 'frame_dropout', -1, x, y);
+      expect(f, `nothing at ${up}, ${back}`).not.toBeNull();
+      return f!.outer;
+    });
+    expect((Math.max(...outer) - Math.min(...outer)) * MM).toBeLessThan(0.3);
+  });
+
   it.each(ENDS)('the %s disc touches neither frame nor fork', (end) => {
     const disc = points(m, `${end}_brake_disc`);
     const z = middle(disc.filter((p) => off(p, axle(m, end)) > M.brake.discR - 0.01)).z;
@@ -111,13 +123,18 @@ describe('the names of the brake parts', () => {
 });
 
 describe('the derailleur hanger', () => {
-  it.each(BIKES.filter(({ m }) => m.spec.gears === 'derailleur'))('lies on the dropout, held on both of its arms, with a hole for the axle and one for the derailleur ($name)', ({ m }) => {
+  it.each(BIKES.filter(({ m }) => m.spec.gears === 'derailleur'))('is set into the dropout, held on both of its arms, with a hole for the axle and one for the derailleur ($name)', ({ m }) => {
     const B = m.spec;
     const ps = points(m, 'derailleur_hanger');
-    const plate = points(m, 'frame_dropout').filter((p) => p.z > 0 && Math.hypot(p.x - B.rx, p.y - B.huby) < 0.035);
-    expect(Math.abs(Math.min(...ps.map((p) => p.z)) - Math.max(...plate.map((p) => p.z))) * MM, 'not on the plate').toBeLessThan(0.3);
     const dirs = stayDirs(B);
     for (const [x, y] of [dirs.chain, dirs.seat]) {
+      // where the arm's screw sits: the hanger is set into the dropout and stands out of it a little
+      const here = (p: T.Vector3) => Math.hypot(p.x - B.rx - x * 0.044, p.y - B.huby - y * 0.044) < 0.01;
+      const out = facesAt(m, 'frame_dropout', 1, B.rx + x * 0.044, B.huby + y * 0.044)!.outer;
+      const zs = ps.filter(here).map((p) => p.z);
+      expect((Math.max(...zs) - out) * MM, 'the hanger is hidden in the dropout, or far off it').toBeGreaterThan(0.2);
+      expect((Math.max(...zs) - out) * MM, 'the hanger stands far out of the dropout').toBeLessThan(4);
+      expect(Math.min(...zs), 'the hanger floats beside the dropout').toBeLessThan(out);
       expect(Math.max(...ps.map((p) => (p.x - B.rx) * x + (p.y - B.huby) * y)) * MM, 'does not reach along an arm').toBeGreaterThan(23);
     }
     const { bolt } = fitFor(B);

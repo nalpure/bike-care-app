@@ -145,3 +145,17 @@ export const drawnGrip = (m: BikeModel, sd: number) => {
   const { a, b } = gripAxis(m.spec.barXf);
   return gripFrame([a[0], a[1], sd * a[2]], [b[0], b[1], sd * b[2]]);
 };
+
+/**
+ * How far out a part's inner and outer faces are on one side of the bike (sd: 1 drive side, -1 the other) at a point of the
+ * side plane: distances from the bike's centre plane, measured with a ray from the centre and one from outside.
+ */
+export function facesAt(m: BikeModel, part: string, sd: 1 | -1, x: number, y: number): { inner: number; outer: number } | null {
+  m.bike.updateMatrixWorld(true);
+  const from = (z: number, dir: number) => {
+    const hit = new T.Raycaster(new T.Vector3(x, y, z * sd), new T.Vector3(0, 0, dir * sd)).intersectObject(m.parts.get(part)!.group, true).find((h) => h.object.userData.partId === part && (h.object as T.Mesh).isMesh);
+    return hit ? hit.point.z * sd : null;
+  };
+  const [inner, outer] = [from(0, 1), from(1, -1)];
+  return inner === null || outer === null ? null : { inner, outer };
+}
