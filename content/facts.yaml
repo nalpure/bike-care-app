@@ -453,7 +453,7 @@ facts:
     min: 60
     max: 220
     safety: false
-    note: "Detail fact. Never asked. How far the suspension fork can move; the 3D view draws a mountain bike without a geometry table of its own to match it."
+    note: "Detail fact. Never asked. How far the suspension fork can move; the 3D view draws a bike with a suspension fork and no geometry table of its own to match it."
 
   - key: frame.fork_model
     label: { en: "Fork", de: "Gabel" }
