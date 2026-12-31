@@ -303,15 +303,36 @@ const geometry = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
     };
     const reach = async () => (await stored('s1')).facts['geometry.reach_mm'];
     const [x, y] = await knob();
+    // a line sketch stands in for the bike while the finger is down: the bike itself is built once, when it lifts
+    const drawn = () => page.evaluate(() => {
+      const e = document.querySelector<SVGElement>('.sketch');
+      const w = window as any;
+      const same = w.__model === w.__app.stage.v.model;
+      w.__model = w.__app.stage.v.model;
+      return { same, path: e?.querySelector('path')?.getAttribute('d') ?? '' };
+    });
+    const sketched = (on: boolean) => until((on) => {
+      const e = document.querySelector<SVGElement>('.sketch');
+      return !!e && (getComputedStyle(e).visibility === 'visible') === on;
+    }, on);
+    await drawn();
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x + 20, y, { steps: 5 });
+    await page.mouse.move(x + 10, y, { steps: 3 });
+    expect(await sketched(true), 'no sketch while the knob is pulled');
+    const first = await drawn();
+    await page.mouse.move(x + 20, y, { steps: 3 });
+    expect(await until((was) => document.querySelector('.sketch path')?.getAttribute('d') !== was, first.path), 'the sketch does not follow the knob');
+    expect(first.same && (await drawn()).same, 'the bike is built anew while the knob is pulled');
+    await shot('07-sliding');
     const shown = await text('value-geometry.reach_mm');
     expect(parseInt(shown) > 386, `the number does not follow the knob (${shown})`);
     expect(await until((t) => document.querySelector('.mlabel')?.textContent === t, shown), 'the bike does not wear the number under the finger');
     expect(await reach() === 386, 'a number is kept before the finger lifts');
     expect(Math.abs((await knob())[0] - x - 20) < 4, 'the knob is not under the finger');
     await page.mouse.up();
+    expect(await sketched(false), 'the sketch stays after the finger lifts');
+    expect(!(await drawn()).same, 'the bike does not take the new shape when the finger lifts');
     expect(await reach() === parseInt(shown), `letting go at ${shown} keeps ${await reach()}`);
     await slider.focus();
     await page.keyboard.press('ArrowRight');

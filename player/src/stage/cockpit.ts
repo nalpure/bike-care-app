@@ -15,7 +15,7 @@ import { curveGeo, tubeGeo } from './geo.js';
 import { gripFit } from './grip.js';
 import { libGeo, type LibName } from './library.js';
 import { MOUNTS as M } from './mounts.js';
-import { gripAxis, HP, stayPts, steerAxis, xfPt, type BikeSpec, type V3, type Xf } from './spec.js';
+import { dropBar, gripAxis, HP, stayPts, steerAxis, xfPt, type BikeSpec, type V3, type Xf } from './spec.js';
 import type { BikeModel } from './bike.js';
 
 /**
@@ -54,7 +54,7 @@ export function buildCockpit(m: BikeModel): void {
       const z = sd * 0.21;
       m.add('handlebar', tubeGeo([C[0], C[1], 0], [C[0], C[1], sd * 0.1], M.bar.radius));
       m.add('handlebar', tubeGeo([C[0], C[1], sd * 0.1], [C[0], C[1], z], 0.0238));
-      m.add('handlebar', curveGeo([[C[0], C[1], z], [C[0] + 0.1, C[1] + 0.01, z], [C[0] + 0.18, C[1] - 0.08, z], [C[0] + 0.16, C[1] - 0.19, z], [C[0] + 0.05, C[1] - 0.23, z]], 0.0238));
+      m.add('handlebar', curveGeo(dropBar(C).map(([x, y]) => [x, y, z]), 0.0238));
       const hood = sd > 0 && hasShifter ? 'shifter_rear' : 'brake_lever';
       m.add(hood, new T.BoxGeometry(0.08, 0.038, 0.034), [C[0] + 0.162, C[1] + 0.012, z], [0, 0, 0.28], { k: 0.42 });
       m.add(hood, new T.BoxGeometry(0.022, 0.03, 0.028), [C[0] + 0.198, C[1] + 0.036, z], [0, 0, 0.5], { k: 0.42 });
