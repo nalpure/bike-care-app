@@ -123,6 +123,24 @@ describe('the names of the brake parts', () => {
 });
 
 describe('the derailleur hanger', () => {
+  it('has a slim leg between a wider ring round the axle and a wider, round end at the bolt', () => {
+    const { m } = BIKES[0];
+    const B = m.spec;
+    const { bolt } = fitFor(B);
+    const l = Math.hypot(bolt.x - B.rx, bolt.y - B.huby);
+    const [ux, uy] = [(bolt.x - B.rx) / l, (bolt.y - B.huby) / l];
+    /** how wide the hanger is across the leg, mm, at a distance from the axle */
+    const wide = (d: number) => {
+      let n = 0;
+      for (let w = -0.04; w <= 0.04; w += 0.0005) if (facesAt(m, 'derailleur_hanger', 1, B.rx + ux * d - uy * w, B.huby + uy * d + ux * w)) n++;
+      return n * 0.0005 * MM;
+    };
+    expect(wide(l * 0.55)).toBeLessThan(15);
+    expect(wide(l * 0.55)).toBeGreaterThan(10);
+    // the bolt's hole is in the end's width: measured just before it
+    expect(wide(l - 0.0105)).toBeGreaterThan(wide(l * 0.55) + 1.5);
+  });
+
   it.each(BIKES.filter(({ m }) => m.spec.gears === 'derailleur'))('is set into the dropout, held on both of its arms, with a hole for the axle and one for the derailleur ($name)', ({ m }) => {
     const B = m.spec;
     const ps = points(m, 'derailleur_hanger');

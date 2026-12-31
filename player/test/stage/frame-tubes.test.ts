@@ -95,6 +95,15 @@ describe('the dropouts, where the rear axle is held', () => {
     }
   });
 
+  it.each(BIKES)('have a hole the axle goes through, with a wall all round it ($name)', ({ m }) => {
+    const B = m.spec;
+    for (const sd of [1, -1] as const) for (const a of [0, 1, 2, 3, 4, 5]) {
+      const at = (r: number) => facesAt(m, 'frame_dropout', sd, B.rx + r * Math.cos(a), B.huby + r * Math.sin(a));
+      for (const r of [0, 0.011]) expect(at(r), `side ${sd}: closed ${(r * MM).toFixed(1)} mm from the axle's middle`).toBeNull();
+      expect(at(0.016), `side ${sd}: no wall round the axle`).not.toBeNull();
+    }
+  });
+
   it.each(BIKES)('run into the stays without a step: the outside changes by less than 1 mm on 3 mm of length ($name)', ({ m }) => {
     const B = m.spec;
     for (const sd of [1, -1] as const) for (const which of ['chain', 'seat'] as const) {
