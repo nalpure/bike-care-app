@@ -14,6 +14,8 @@ profile:
     geometry.wheel_bsd_mm: 584
     bike.category: trekking_city
     bike.ebike: true
+    frame.suspension: front
+    frame.fork_travel_mm: 80
     drive.gear_type: hub_gear
   answers: {}
   tools: []

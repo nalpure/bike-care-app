@@ -277,27 +277,31 @@ const WHEELS = [559, 584, 622];
 const STANDARD: Record<BikeSpec['kind'], GeometryTable> = {
   road: { stack_mm: 565, reach_mm: 385, head_tube_mm: 150, head_angle_deg: 73, seat_angle_deg: 73.5, seat_tube_mm: 520, chainstay_mm: 412, wheelbase_mm: 993, bb_drop_mm: 68 },
   city: { stack_mm: 620, reach_mm: 390, head_tube_mm: 160, head_angle_deg: 70.5, seat_angle_deg: 73, seat_tube_mm: 500, chainstay_mm: 455, wheelbase_mm: 1090, bb_drop_mm: 65 },
-  mountain: mountainTable(M.fork.stanchion.visible * 500),
+  mountain: suspendedTable('mountain'),
 };
 
 /**
- * The standard mountain bike for a fork with this much travel (mm). The travel is the length of stanchion in sight, so
- * the fork is that much longer or shorter than the library's at rest; the head angle gets flatter and the head tube
- * shorter with it, as on real bikes, which keeps the bar from climbing by all of it. Stack and wheelbase follow from the fork.
+ * The standard bike of each kind with a suspension fork, for a fork with this much travel (mm; `usual` when it is not known). The travel is
+ * the length of stanchion in sight, so the fork is that much longer or shorter than the library's at rest; from the usual travel on, the head
+ * angle gets flatter and the head tube shorter with it, as on real bikes, which keeps the bar from climbing by all of it. Stack and wheelbase
+ * follow from the fork. Drawing data, as STANDARD.
  */
-function mountainTable(travel: number): GeometryTable {
-  const rest = M.fork.stanchion.visible * 500;
-  const slide = Math.max(-M.fork.slideIn * 500, Math.min(M.fork.slideOut * 500, travel - rest));
-  const head_angle_deg = 68.5 - slide * 0.05;
-  const head_tube_mm = 110 - slide * 0.3;
-  const [reach_mm, chainstay_mm, bb_drop_mm] = [430, 440, 45];
+function suspendedTable(kind: BikeSpec['kind'], travel?: number): GeometryTable {
+  const { usual, angle, tube, ...rest } = {
+    road: { usual: 40, angle: 72, tube: 100, reach_mm: 385, chainstay_mm: 425, bb_drop_mm: 68, seat_angle_deg: 73.5, seat_tube_mm: 520 },
+    city: { usual: 60, angle: 70.5, tube: 135, reach_mm: 390, chainstay_mm: 455, bb_drop_mm: 65, seat_angle_deg: 73, seat_tube_mm: 500 },
+    mountain: { usual: 100, angle: 68.5, tube: 110, reach_mm: 430, chainstay_mm: 440, bb_drop_mm: 45, seat_angle_deg: 74, seat_tube_mm: 440 },
+  }[kind];
+  const { reach_mm, chainstay_mm, bb_drop_mm } = rest;
+  const slide = Math.max(-M.fork.slideIn * 500, Math.min(M.fork.slideOut * 500, (travel ?? usual) - M.fork.stanchion.visible * 500));
+  const longer = slide + M.fork.stanchion.visible * 500 - usual;
+  const head_angle_deg = angle - longer * 0.05;
+  const head_tube_mm = Math.max(GEOMETRY_RANGES.head_tube_mm[0], tube - longer * 0.3);
   const [c, s] = [Math.cos(head_angle_deg * DEG), Math.sin(head_angle_deg * DEG)];
   const length = M.fork.length * 500 + slide;
   const offset = M.fork.offset * 500;
   return {
-    reach_mm, chainstay_mm, bb_drop_mm, head_angle_deg, head_tube_mm,
-    seat_angle_deg: 74,
-    seat_tube_mm: 440,
+    ...rest, head_angle_deg, head_tube_mm,
     stack_mm: bb_drop_mm + length * s - offset * c + head_tube_mm * s,
     wheelbase_mm: Math.sqrt(chainstay_mm ** 2 - bb_drop_mm ** 2) + reach_mm + head_tube_mm * c + length * c + offset * s,
   };
@@ -489,9 +493,10 @@ function estimate(numbers: Partial<GeometryTable>, top: number | undefined, stan
  *   sprocket thickness 1.8 (less where it would touch the chain on the next sprocket). They are
  *   drawing values, never shown as a part's compatibility. The dropouts sit 12 mm (0.0245 units)
  *   outside the smallest sprocket's middle. The sprockets are `cassetteFor` (see there).
- * - bike.category: road_gravel -> road frame; mtb -> mountain frame, with the library's suspension fork unless
- *   frame.suspension is rigid (the only kind that carries it; there is no rear suspension);
- *   anything else -> city frame with a kickstand. Cargo bikes are drawn as city bikes.
+ * - bike.category: road_gravel -> road frame; mtb -> mountain frame; anything else -> city frame with a kickstand.
+ *   Cargo bikes are drawn as city bikes.
+ * - frame.suspension: front or full -> the library's suspension fork; unknown -> only on a mountain bike; rigid -> never.
+ *   There is no rear suspension.
  * - bike.handlebar (drop, flat, riser) picks the bar; unknown -> drop on road bikes, riser on
  *   mountain bikes, flat otherwise.
  * - Library parts (mounts.ts) keep their real size on every bike; only their position follows the geometry: the crank on the
@@ -518,8 +523,8 @@ function estimate(numbers: Partial<GeometryTable>, top: number | undefined, stan
  *   as the known numbers ask for (`estimate`). Numbers that cannot be one bike (`fits`, the ranges, the effective top tube)
  *   give way as little as they can: the closest bike that can be drawn. The wheel size always counts: it changes the wheels and the ground, not the frame.
  *   Nothing of an estimate is stored or shown as a number: the same facts always give the same bike.
- * - The suspension fork's length: frame.fork_travel_mm shapes the standard mountain bike (mountainTable), else the fork is
- *   as long as its model; known geometry numbers may slide it from there (and give way where it cannot reach).
+ * - The suspension fork's length: frame.fork_travel_mm shapes the standard bike (suspendedTable), else the fork has
+ *   the usual travel of the bike's kind; known geometry numbers may slide it from there (and give way where it cannot reach).
  */
 export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const cat = facts['bike.category'];
@@ -554,9 +559,10 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   // ---- geometry: the known numbers and an estimate of the rest, or the standard table
   const bsd = Number(facts['geometry.wheel_bsd_mm']);
   const rt = (WHEELS.includes(bsd) ? bsd : 622) / 1000 + 2 * tt;
-  const susp = mtb && facts['frame.suspension'] !== 'rigid';
+  const suspension = facts['frame.suspension'];
+  const susp = suspension === 'front' || suspension === 'full' || (mtb && suspension !== 'rigid');
   const travel = Number(facts['frame.fork_travel_mm']);
-  const standard = susp && travel >= 60 && travel <= 220 ? mountainTable(travel) : STANDARD[kind];
+  const standard = susp ? suspendedTable(kind, travel >= 60 && travel <= 220 ? travel : undefined) : STANDARD[kind];
   const { numbers, top, inRange } = knownNumbers(facts);
   const count = Object.keys(numbers).length;
   const own = !inRange ? null
