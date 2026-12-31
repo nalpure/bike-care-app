@@ -78,7 +78,7 @@ describe('the frame', () => {
   it.each(BIKES)('has a bridge between the seat stays, and keeps the rear triangle clear of the tyre ($name)', ({ m }) => {
     const B = m.spec;
     const pts = meshPoints(m, partsOf('frame'), 8).map(({ p }) => p).filter((p) => p.x < 0.03);
-    const gap = Math.min(...pts.map((p) => Math.hypot(Math.hypot(p.x - B.rx, p.y - B.huby) - (B.rt - B.tt), p.z) - B.tt));
+    const gap = pts.reduce((g, p) => Math.min(g, Math.hypot(Math.hypot(p.x - B.rx, p.y - B.huby) - (B.rt - B.tt), p.z) - B.tt), Infinity);
     expect(gap * MM, 'frame to tyre, mm').toBeGreaterThan(3);
     const bridge = pts.filter((p) => Math.abs(p.z) < 0.01 && p.y > B.huby + 0.3 && Math.hypot(p.x - B.rx, p.y - B.huby) < B.rt + 0.05);
     expect(bridge.length, 'nothing between the stays above the tyre').toBeGreaterThan(0);

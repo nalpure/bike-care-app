@@ -29,7 +29,7 @@ export const DEG = Math.PI / 180;
  * head tube 49). `seat` is the seat tube below the top tube, `shell` the bottom bracket's. Drawing values.
  */
 export const TUBE = { down: 0.045, top: 0.032, seat: 0.034, head: 0.049, shell: 0.047 };
-/** The stays' radii, and how far from the rear axle they end in the dropout plate's edge. */
+/** The stays' radii, and how far from the rear axle their centre lines end, inside the dropout. */
 export const STAY_R = { chain: 0.016, seat: 0.0155 };
 export const SOCKET = 0.078;
 
@@ -676,7 +676,7 @@ export function topTubeLine(B: Pick<BikeSpec, 'ST' | 'HT' | 'HB' | 'seatD'>): [V
 
 /**
  * A rear stay's centre line on one side (sd = 1 drive side, -1 the other), as points for a tube, from its front end to the
- * dropout plate's edge (SOCKET from the axle). Chainstays start inside the bottom bracket, seat stays
+ * dropout (SOCKET from the axle). Chainstays start inside the bottom bracket, seat stays
  * inside the seat tube where the top tube meets it; both bend out just before the tyre's edge (the chainstay inside the
  * chainring). Then both run straight, and the last 0.15 units before the axle at the dropout's z, so they stay outside the sprockets.
  */

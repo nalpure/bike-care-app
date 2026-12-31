@@ -78,7 +78,7 @@ describe.each(BIKES)('disc brakes on a bike ($name)', ({ m }) => {
     const holder = points(m, end === 'front' ? 'fork' : 'frame_dropout');
     for (const tab of M.fork.brakeTabs) {
       const foot = new T.Vector3(...tab).applyMatrix4(placed);
-      expect(Math.min(...holder.map((p) => p.distanceTo(foot))) * MM, 'nothing behind a foot').toBeLessThan(6);
+      expect(holder.reduce((d, p) => Math.min(d, p.distanceTo(foot)), Infinity) * MM, 'nothing behind a foot').toBeLessThan(6);
     }
   });
 
@@ -134,7 +134,7 @@ describe('the derailleur hanger', () => {
       const zs = ps.filter(here).map((p) => p.z);
       expect((Math.max(...zs) - out) * MM, 'the hanger is hidden in the dropout, or far off it').toBeGreaterThan(0.2);
       expect((Math.max(...zs) - out) * MM, 'the hanger stands far out of the dropout').toBeLessThan(4);
-      expect(Math.min(...zs), 'the hanger floats beside the dropout').toBeLessThan(out);
+      expect(facesAt(m, 'derailleur_hanger', 1, B.rx + x * 0.044, B.huby + y * 0.044)!.inner, 'the hanger floats beside the dropout').toBeLessThan(out);
       expect(Math.max(...ps.map((p) => (p.x - B.rx) * x + (p.y - B.huby) * y)) * MM, 'does not reach along an arm').toBeGreaterThan(23);
     }
     const { bolt } = fitFor(B);

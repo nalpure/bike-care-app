@@ -14,6 +14,7 @@ import { buildBrakes } from './brake.js';
 import { buildCockpit, buildShiftCable, layShiftCable, steerPose, type CablePt } from './cockpit.js';
 import { buildChain, buildCrankset, layChain, rAt } from './drivetrain.js';
 import { buildDerailleur, derLayout, moveDerailleur, spinPulleys, type DerParts, type Turn } from './derailleur.js';
+import { forkTipGeo } from './dropout.js';
 import { buildFrame } from './frame.js';
 import { curveGeo, disposeTree, outlineOf, tubeGeo, UP } from './geo.js';
 import { libGeo, type LibName } from './library.js';
@@ -396,7 +397,8 @@ export class BikeModel {
           const zf = sd * -M.brake.feet.z;
           const knee = 0.23 / Math.hypot(HB[0] - FX, HB[1] - huby);
           const mid = (k: number): V3 => [FX + (HB[0] - FX) * k, huby + (HB[1] - huby) * k, zf];
-          this.add('fork', curveGeo([[HB[0], HB[1], sd * z], mid(knee), mid(knee * 0.8), [FX, huby, zf]], 0.016, 20));
+          this.add('fork', curveGeo([[HB[0], HB[1], sd * z], mid(knee), mid(knee * 0.92)], 0.016, 16, 14));
+          this.add('fork', forkTipGeo([mid(knee * 1.05), mid(knee), [FX, huby, zf]], 0.016, sd < 0, 0.228));
         }
         if (z > 0.06) this.add('fork', tubeGeo([HB[0], HB[1], -z], [HB[0], HB[1], z], 0.016));
         this.add('fork', tubeGeo([Cr[0], Cr[1], 0], [HB[0], HB[1], 0], 0.02));
