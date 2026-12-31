@@ -343,6 +343,28 @@ const geometry = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
     const [kx, ky] = await knob();
     await page.mouse.click(kx + 100, ky);
     expect(await reach() === parseInt(shown) + 1, 'a tap beside the knob changes the number');
+    // The camera holds still and the reach lifts no wheel, so the sketch's lowest point, the wheels', stays where it is (px).
+    // At several widths: whether a rounded radius shifts a wheel depends on its size on the screen.
+    for (const width of [388, 384, 380, 376]) {
+      await page.setViewportSize({ width, height: 780 });
+      await settled(page);
+      const [fx, fy] = await knob();
+      await page.mouse.move(fx, fy);
+      await page.mouse.down();
+      const low: number[] = [];
+      for (let i = 1; i <= 12; i++) {
+        await page.mouse.move(fx + i, fy);
+        low.push(await page.evaluate(() => new Promise<number>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+          const b = document.querySelector<SVGSVGElement>('.sketch')!.getBBox();
+          done(b.y + b.height);
+        })))));
+      }
+      await page.mouse.up();
+      const jump = Math.max(...low) - Math.min(...low);
+      expect(jump < 0.3, `${width} px wide: the sketch's wheels jump by ${jump.toFixed(1)} px while the knob is pulled`);
+    }
+    await page.setViewportSize({ width: 390, height: 780 });
+    await settled(page);
   }
 
   await click(page, 'bike-back');
