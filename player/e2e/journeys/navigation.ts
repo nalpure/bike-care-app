@@ -11,8 +11,8 @@ async function navigation(browser: Browser): Promise<Result> {
   const page = await ctx.newPage();
   const dir = join(SHOTS, 'portrait', 'navigation');
   mkdirSync(dir, { recursive: true });
+  const errors: string[] = [];
   try {
-    const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(URL);
     await click(page, 'notice-ok');
@@ -349,7 +349,7 @@ async function navigation(browser: Browser): Promise<Result> {
     return { id, ending: 'ok', expected: 'ok', error: errors.length ? errors.join('; ') : undefined };
   } catch (e: any) {
     await shot_fail(page, dir);
-    return { id, ending: 'crashed', expected: 'ok', error: crashed(e) };
+    return { id, ending: 'crashed', expected: 'ok', error: [crashed(e), ...errors].join('; ') };
   } finally {
     await ctx.close();
   }
