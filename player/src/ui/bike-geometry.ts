@@ -2,7 +2,7 @@
 // the dots and the arrow keys. The bike holds still and the 3D view draws the open measure on it (stage/bike-page.ts).
 // The pages stay in place at a redraw: a swipe or a number being typed goes on.
 
-import { fitProblem, fittingValue, numberProblem } from '../engine/bikes.js';
+import { numberProblem } from '../engine/bikes.js';
 import { geometryNote, shownValue } from '../engine/systems.js';
 import { h, icon, ICON } from '../dom.js';
 import { label, later, source, title, type Page, type Part } from './bike-parts.js';
@@ -17,7 +17,8 @@ export function geometryPart(p: Page): GeometryPart {
   const all = app.c.measures();
   const say = (values: Page['known']['values']) => {
     const missing = all.filter((m) => values[m.key] === undefined).length;
-    note.textContent = p.picture ? geometryNote(app.stage.drawnGeometry?.(values).fit ?? 'typed', missing) : '';
+    const outside = all.filter((m) => values[m.key] !== undefined && numberProblem(m, Number(values[m.key]))).map((m) => label(app, m.key));
+    note.textContent = geometryNote(p.picture ? app.stage.drawnGeometry?.(values).fit ?? 'typed' : undefined, missing, outside);
   };
   const pages = all.map((m) => measurePage(p, m, say));
   const strip = h('div.pages', { tabindex: 0, role: 'group', 'aria-label': 'Measures, one per page', 'data-test': 'measures' }, pages.map((x) => x.el));
@@ -95,11 +96,9 @@ function measurePage(p: Page, m: any, say: (values: Page['known']['values']) => 
 
   const place = (v: number) => { dot.style.left = `${Math.max(0, Math.min(1, (v - min) / (max - min))) * 100}%`; };
 
-  // While it slides only the knob, the number and the picture move; the slider's own value stays the finger's, also where
-  // the knob stops short of it: a value written into it now would cost the browser's `change` at the end.
+  // While it slides only the knob, the number and the picture move.
   const slide = () => {
-    const to = Number(slider.value);
-    const v = fittingValue(p.known.values, key, to);
+    const v = Number(slider.value);
     field = null;
     sliding = v;
     scale.classList.add('sliding');
@@ -108,8 +107,7 @@ function measurePage(p: Page, m: any, say: (values: Page['known']['values']) => 
     slider.setAttribute('aria-valuetext', shownValue(app.c, key, v));
     number(shownValue(app.c, key, v));
     from.textContent = '';
-    why.textContent = v === to ? '' : fitProblem(p.known.values, key, to, (k) => label(app, k));
-    why.hidden = v === to;
+    why.hidden = true;
     p.drawStage(v);
     say({ ...p.known.values, [key]: v });
   };
@@ -117,14 +115,11 @@ function measurePage(p: Page, m: any, say: (values: Page['known']['values']) => 
   const letGo = () => {
     if (sliding === null) return;
     const v = sliding;
-    const reason = why.hidden ? '' : why.textContent;
     sliding = null;
     scale.classList.remove('sliding');
     // (a knob put back where it was tells the bike nothing new)
     if (v !== p.known.values[key]) p.set(key, v);
     else p.redraw();
-    why.textContent = reason;
-    why.hidden = !reason;
   };
   slider.addEventListener('input', slide);
   slider.addEventListener('change', letGo);
@@ -162,7 +157,7 @@ function measurePage(p: Page, m: any, say: (values: Page['known']['values']) => 
       field = null;
       draw();
     };
-    /** false: the number cannot be right; the field stays, with the reason */
+    /** Any number is kept (`geometryNote` warns of an odd one). false: it is no number; the field stays, with the reason */
     const save = (): boolean => {
       const raw = inp.value.trim();
       if (!inp.validity.badInput && raw === before) {
@@ -171,7 +166,7 @@ function measurePage(p: Page, m: any, say: (values: Page['known']['values']) => 
       }
       const n = Number(raw);
       const problem = !raw && !inp.validity.badInput ? null
-        : numberProblem(m, raw ? n : NaN) ?? fitProblem(p.known.values, key, n, (k) => label(app, k));
+        : numberProblem(undefined, raw ? n : NaN);
       if (problem) {
         why.textContent = problem;
         why.hidden = false;

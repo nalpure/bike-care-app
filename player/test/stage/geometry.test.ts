@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { batteryLine, BikeModel, bikeSpec, distSeg, GAP_OK, GEOMETRY_RANGES, GROUND, type BikeSpec } from '../../src/stage/bike.js';
 import { partsOf } from '../../src/stage/registry.js';
+import { content } from '../bundle.js';
 import { hitsSprocket, mat, meshPoints } from './helpers.js';
 
 describe('bike builder: geometry and clearance', () => {
@@ -101,6 +102,29 @@ describe('bike builder: geometry and clearance', () => {
     }
   });
 
+  it('draws a sound bike, the closest one, for any number at all', () => {
+    for (const [, category, t] of TABLES) for (const k of [...Object.keys(t), 'top_tube_mm']) for (const v of [-50, 0, 5, 5000, 1e9]) for (const others of [{}, t]) {
+      const what = `${category}: ${k} ${v}${others === t ? ' in a complete table' : ' alone'}`;
+      const B = bikeSpec({ 'bike.category': category, ...facts({ ...others, [k]: v }) });
+      const [min, max] = GEOMETRY_RANGES[k] ?? [480, 700];
+      if (v < min || v > max) expect(B.fit, what).toBe('contradiction');
+      expectTyresClear(B, what);
+      for (const [q, [lo, hi]] of Object.entries(GEOMETRY_RANGES)) {
+        const at = tableDrawn(B)[q];
+        // the drawn suspension fork keeps its own offset: the wheelbase may be a little off
+        const off = q === 'wheelbase_mm' ? 16 : 0.5;
+        expect(at > lo - off && at < hi + off, `${what}: ${q} drawn ${at}`).toBe(true);
+      }
+    }
+  });
+
+  it('the content and the drawing have the same ranges', () => {
+    for (const m of content.measures()) {
+      const range = GEOMETRY_RANGES[m.key.replace('geometry.', '')];
+      if (range) expect([m.min, m.max], m.key).toEqual(range);
+    }
+  });
+
   it('takes published tables as they are printed, with their rounding and forks the app does not have', () => {
     for (const [name, category, t] of PUBLISHED) {
       const B = bikeSpec({ 'bike.category': category, ...facts(t) });
@@ -115,7 +139,9 @@ describe('bike builder: geometry and clearance', () => {
     let seed = 3;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (const [name, category, t] of PUBLISHED) for (let i = 0; i < 40; i++) {
-      const off = Object.fromEntries(Object.entries(t).filter(() => i % 2 || rnd() < 0.7).map(([k, v]) => [k, v + (rnd() - 0.5) * (k.endsWith('_deg') ? 1 : 6)]));
+      // (within the ranges: the longest reach is the end of its own)
+      const most = (k: string) => GEOMETRY_RANGES[k]?.[1] ?? Infinity;
+      const off = Object.fromEntries(Object.entries(t).filter(() => i % 2 || rnd() < 0.7).map(([k, v]) => [k, Math.min(most(k), v + (rnd() - 0.5) * (k.endsWith('_deg') ? 1 : 6))]));
       const f = { 'bike.category': category, 'bike.ebike': i % 3 === 0, ...(i % 4 ? { 'geometry.wheel_bsd_mm': i % 4 === 1 ? 584 : 622 } : {}), ...facts(off) };
       expect(bikeSpec(f).fit, `${name}: ${JSON.stringify(f)}`).not.toBe('contradiction');
     }
@@ -226,6 +252,8 @@ const PUBLISHED: Array<[string, string, Record<string, number>]> = [
   ['cross country XL', 'mtb', { stack_mm: 628, reach_mm: 500, head_tube_mm: 130, head_angle_deg: 65.9, seat_angle_deg: 75.5, seat_tube_mm: 500, top_tube_mm: 662, chainstay_mm: 435, wheelbase_mm: 1243, bb_drop_mm: 42 }],
   ['downhill S2', 'mtb', { stack_mm: 632, reach_mm: 426, head_tube_mm: 105, head_angle_deg: 62.8, seat_angle_deg: 78.2, seat_tube_mm: 394, chainstay_mm: 448, wheelbase_mm: 1249, bb_drop_mm: 25 }],
   ['downhill S3', 'mtb', { stack_mm: 632, reach_mm: 446, head_tube_mm: 105, head_angle_deg: 62.8, seat_angle_deg: 76.8, seat_tube_mm: 420, chainstay_mm: 448, wheelbase_mm: 1269, bb_drop_mm: 25 }],
+  ['trail S6', 'mtb', { stack_mm: 667, reach_mm: 530, head_tube_mm: 155, head_angle_deg: 64.5, seat_angle_deg: 76.5, seat_tube_mm: 465, top_tube_mm: 677, chainstay_mm: 445, wheelbase_mm: 1322, bb_drop_mm: 38 }],
+  ['electric trail S6', 'mtb', { stack_mm: 667, reach_mm: 535, head_tube_mm: 149, head_angle_deg: 64.5, seat_angle_deg: 77, seat_tube_mm: 465, top_tube_mm: 689, chainstay_mm: 435, wheelbase_mm: 1323, bb_drop_mm: 29.5 }],
 ];
 
 /** The numbers of `t` are the ones drawn. A suspension fork keeps its own offset: the wheelbase may be a little off. */
