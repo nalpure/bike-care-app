@@ -56,7 +56,7 @@ export function buildHanger(m: BikeModel, bolt: T.Vector3, tab: T.Vector3): void
   const B = m.spec;
   const b: V2 = [bolt.x - B.rx, bolt.y - B.huby];
   const t: V2 = [tab.x - B.rx, tab.y - B.huby];
-  // to whole degrees: a geometry slider then finds the shape it already made
+  // to whole degrees: bikes of nearly the same geometry then share the shape
   const dirs = stayDirs(B);
   const ears = [dirs.chain, dirs.seat].map(([x, y]) => Math.round(Math.atan2(y, x) / DEG));
   const geo = once(`hanger ${[...b, ...t].map((v) => v.toFixed(4))} ${ears}`, () => {
