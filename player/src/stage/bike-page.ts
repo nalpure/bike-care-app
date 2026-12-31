@@ -93,6 +93,8 @@ export class BikePage {
   /** the bike as lines while a slider moves (sketch.ts): its svg, the bike it shows, and how much of it is in sight */
   private sketch = svg('svg', 'sketch');
   private sketchPath = svg('path', 'bike');
+  /** real circles: an arc path whose rounded radius is a hair too large shifts by several px */
+  private sketchCircles: SVGElement[] = [];
   private sketched: BikeSpec | null = null;
   private sketchK = 0;
   private lines = svg('svg', 'measure');
@@ -360,12 +362,19 @@ export class BikePage {
     this.sketch.style.opacity = this.sketchK.toFixed(3);
     const { lines, circles } = sketchOf(B);
     const at = ([x, y]: P2) => `${x.toFixed(1)} ${y.toFixed(1)}`;
-    const round = (c: P2, r: number) => {
-      const [left, right] = [this.px(c[0] - r, c[1]), this.px(c[0] + r, c[1])];
-      const R = (Math.hypot(right[0] - left[0], right[1] - left[1]) / 2).toFixed(1);
-      return `M${at(left)}A${R} ${R} 0 1 1 ${at(right)}A${R} ${R} 0 1 1 ${at(left)}`;
-    };
-    this.sketchPath.setAttribute('d', lines.map((l) => `M${l.points.map((p) => at(this.px(...p))).join('L')}`).join('') + circles.map((c) => round(c.at, c.r)).join(''));
+    this.sketchPath.setAttribute('d', lines.map((l) => `M${l.points.map((p) => at(this.px(...p))).join('L')}`).join(''));
+    while (this.sketchCircles.length < circles.length) {
+      const c = svg('circle', 'round');
+      this.sketchCircles.push(c);
+      this.sketch.append(c);
+    }
+    circles.forEach(({ at: [x, y], r }, i) => {
+      const [mid, edge] = [this.px(x, y), this.px(x + r, y)];
+      const c = this.sketchCircles[i];
+      c.setAttribute('cx', mid[0].toFixed(2));
+      c.setAttribute('cy', mid[1].toFixed(2));
+      c.setAttribute('r', Math.hypot(edge[0] - mid[0], edge[1] - mid[1]).toFixed(2));
+    });
   }
 
   // ------------------------------------------------------------------ measures
