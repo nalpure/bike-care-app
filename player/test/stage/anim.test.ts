@@ -4,10 +4,11 @@
 import * as T from 'three';
 import { describe, expect, it } from 'vitest';
 import { dirSign, makeAnim, partColour, placeMoved } from '../../src/stage/anim.js';
-import { BikeModel, bikeSpec, GAP_OK } from '../../src/stage/bike.js';
+import { BikeModel, bikeSpec, GAP_OK, upperPulley } from '../../src/stage/bike.js';
 import { CLIPS, MOTIONS, NODES, VIEWS } from '../../../catalog/3d.js';
 import { viewPose } from '../../src/stage/views.js';
-import { ctxFor, mat } from './helpers.js';
+import { fovFor } from '../../src/stage/view.js';
+import { ctxFor, DER_BIKES, mat } from './helpers.js';
 
 describe('views and animations', () => {
   const m = new BikeModel(bikeSpec({}), mat);
@@ -15,6 +16,30 @@ describe('views and animations', () => {
   it('has a camera pose for every view', () => {
     for (const v of VIEWS) expect(viewPose(v, m.spec), v).toBeDefined();
     expect(viewPose('no_such_view', m.spec)).toBeUndefined();
+  });
+
+  it('the close-up of the gap shows the B screw and the upper pulley on every bike, also above a longer derailleur', () => {
+    for (const facts of DER_BIKES) {
+      const bike = new BikeModel(bikeSpec(facts), mat);
+      const B = bike.spec;
+      const v = viewPose('derailleur_side_close', B)!;
+      const [x, y] = upperPulley(B, B.zs[B.n - 1]);
+      bike.bike.updateMatrixWorld(true);
+      const screw = bike.bike.worldToLocal(new T.Box3().setFromObject(bike.parts.get('b_screw')!.group).getCenter(new T.Vector3()));
+      const points = { b_screw: screw, upper_pulley: new T.Vector3(x, y, B.zs[B.n - 1]) };
+      for (const aspect of [0.9, 1.1]) { // the 3D view of a phone held sideways and upright
+        const cam = new T.PerspectiveCamera(fovFor(aspect), aspect, 0.01, 50);
+        cam.position.set(...v.p);
+        cam.lookAt(...v.t);
+        cam.updateMatrixWorld(true);
+        for (const [part, p] of Object.entries(points)) {
+          const s = p.clone().project(cam);
+          const edge = ((1 - Math.max(Math.abs(s.x), Math.abs(s.y))) / 2) * 100;
+          expect(edge, `${B.cassette[0]}-${B.cassette[B.n - 1]}, aspect ${aspect}: ${part} from the picture's edge (% of its size)`).toBeGreaterThan(10);
+        }
+      }
+      bike.dispose();
+    }
   });
 
   it('plays every clip and every motion on every node', () => {
