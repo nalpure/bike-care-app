@@ -5,7 +5,8 @@
 // The pieces are stored where they sit in the source model (library space), so each piece's transform is
 // "turn it from its source pose to the new one":
 //   upper body  turns about the B-axis (the hanger bolt) by the body angle, and moves with the bolt;
-//   links       turn about their upper pins (on the upper body). The four pins are not an exact parallelogram
+//               its far end (the links' pins) sits farther out by the body's extra length, if it has one;
+//   links      turn about their upper pins (on the upper body). The four pins are not an exact parallelogram
 //               (upper pins 16.03 mm apart, lower 15.00 mm), so the inner link and the lower body follow
 //               from solving the four-bar linkage, not from copying the outer link's turn;
 //   lower body  (P-knuckle) is the four-bar's coupler;
@@ -90,9 +91,20 @@ export const LINK_SWING = { min: RIG.src.link - (30 * Math.PI) / 180, max: RIG.s
 
 export interface RdAngles { body: number; link: number; cage: number }
 
+/**
+ * Which way the upper body gets longer (library space, in the plane it turns in): about towards the
+ * cage pivot with the links swung in to the largest sprockets (-95 degrees), so a millimetre of body moves the pivot
+ * nearly a millimetre away from the bolt. Turned further back, the body has to be longer for the same gap and leans
+ * further forward, and the cage can no longer take up the chain on the smallest sprockets.
+ */
+export const BODY_DIR = new T.Vector3(1, 0, 0).applyAxisAngle(new T.Vector3(0, 0, 1), (-95 * Math.PI) / 180);
+
 /** Where each moving piece is: matrices from the piece's source pose (library space) to bike space. */
 export interface RdPose {
+  /** the upper body at the bolt */
   upper: T.Matrix4;
+  /** the upper body's far end, with the links' pins: the same turn, moved out by the body's extra length */
+  upperEnd: T.Matrix4;
   linkOuter: T.Matrix4;
   linkInner: T.Matrix4;
   lower: T.Matrix4;
@@ -101,12 +113,13 @@ export interface RdPose {
   ok: boolean;
 }
 
-/** The pose for a hanger bolt at `bolt` (bike space; the B-axis keeps its direction) and absolute angles. */
-export function rdPose(bolt: T.Vector3, ang: RdAngles, rig = RIG): RdPose {
+/** The pose for a hanger bolt at `bolt` (bike space; the B-axis keeps its direction), absolute angles and an upper body longer by `stretch`. */
+export function rdPose(bolt: T.Vector3, ang: RdAngles, stretch = 0, rig = RIG): RdPose {
   const { B, Bd, a, UO, UI, LO, LI, P, Pd, abasis } = rig;
   // upper body: turn about the bolt, then move the bolt to its place
   const upper = rotAbout(B, Bd, ang.body - rig.src.body);
   upper.premultiply(new T.Matrix4().makeTranslation(bolt.x - B.x, bolt.y - B.y, bolt.z - B.z));
+  const upperEnd = upper.clone().multiply(new T.Matrix4().makeTranslation(BODY_DIR.x * stretch, BODY_DIR.y * stretch, 0));
   // four-bar in the upper body's (source) frame, in the plane perpendicular to the pins
   const dOuter = ang.link - rig.src.link;
   const linkOuterL = rotAbout(UO, a, dOuter);
@@ -134,11 +147,12 @@ export function rdPose(bolt: T.Vector3, ang: RdAngles, rig = RIG): RdPose {
   const lowerL = rotAbout(LO, a, dCoupler).premultiply(new T.Matrix4().makeTranslation(LO1.x - LO.x, LO1.y - LO.y, LO1.z - LO.z));
   // cage: turns about the P-axis, which rides on the lower body
   const cageL = rotAbout(P, Pd, ang.cage - rig.src.cage);
-  const lower = upper.clone().multiply(lowerL);
+  const lower = upperEnd.clone().multiply(lowerL);
   return {
     upper,
-    linkOuter: upper.clone().multiply(linkOuterL),
-    linkInner: upper.clone().multiply(linkInnerL),
+    upperEnd,
+    linkOuter: upperEnd.clone().multiply(linkOuterL),
+    linkInner: upperEnd.clone().multiply(linkInnerL),
     lower,
     cage: lower.clone().multiply(cageL),
     ok,
@@ -152,7 +166,7 @@ export function pulleySpin(which: 'upper' | 'lower', ang: number, rig = RIG): T.
 
 /** The absolute angles of a pose, measured back from its pieces (for tests). */
 export function anglesOf(pose: RdPose, rig = RIG): RdAngles {
-  const inv = pose.upper.clone().invert();
+  const inv = pose.upperEnd.clone().invert();
   const tf = (m: T.Matrix4, v: T.Vector3) => v.clone().applyMatrix4(m);
   const bolt = tf(pose.upper, rig.B);
   const uo = tf(pose.upper, rig.UO);

@@ -4,7 +4,9 @@
 //
 // Every piece is stored where it sits in the source model (library space). Each moving piece hangs in a
 // frame whose matrix is "from the source pose to the pose now" (rdPose), so the piece's own geometry is
-// never moved. The screws and the barrel hang in the upper body's frame, the pulleys in the cage's.
+// never moved. The upper body has two frames, one at each end of its neck, which is longer on a wide cassette
+// (rd-fit.ts): the B screw hangs in `upper`, the H and L screws and the barrel in `upperEnd`. The pulleys hang
+// in the cage's frame.
 // All sizes are drawing data, not facts about any part (CLAUDE.md, safety values).
 
 import * as T from 'three';
@@ -15,7 +17,7 @@ import { buildHanger } from './hanger.js';
 import { shifterPort } from './grip.js';
 import { libGeo, type LibName } from './library.js';
 import { CAGE_DIR, CAGE_LEN, RdFit, RP_RD, type RdState } from './rd-fit.js';
-import { pulleySpin, RIG } from './rd-kin.js';
+import { BODY_DIR, pulleySpin, RIG } from './rd-kin.js';
 import { RD_RIG, type RigV3 } from './rd-rig.js';
 import { frontPlace, type BarrelPart } from './barrel.js';
 import { GAP_OK, TAU, type BikeSpec, type V2, type V3 } from './spec.js';
@@ -186,6 +188,38 @@ function upperBodyGeo(): T.BufferGeometry {
 }
 
 /**
+ * The upper body, made longer by `stretch` along BODY_DIR. What lies up to 17 mm from the bolt towards the outer link's
+ * pin stays (the bolt's boss, the B screw's boss and wall), what lies beyond 20 mm moves the whole stretch (the pins, the
+ * H and L screws, the barrel's bracket: everything in the frame `upperEnd`), and the plain neck between is stretched.
+ */
+function longUpperBody(stretch: number): T.BufferGeometry {
+  if (stretch <= 0) return upperBodyGeo();
+  return once(`upper-body-${stretch.toFixed(5)}`, () => {
+    const g = upperBodyGeo().clone();
+    const pos = g.attributes.position;
+    const nor = g.attributes.normal;
+    const to = RIG.UO.clone().sub(RIG.B).setZ(0).normalize();
+    const along = [0, 0, 0];
+    const v = new T.Vector3();
+    const part = (t: number) => Math.max(0, Math.min(1, (t - 0.034) / 0.006));
+    for (let i = 0; i < pos.count; i += 3) {
+      for (let j = 0; j < 3; j++) along[j] = v.fromBufferAttribute(pos, i + j).sub(RIG.B).dot(to);
+      const [a, b] = [Math.min(...along), Math.max(...along)];
+      // how fast this triangle gets longer: its normals turn with it
+      const rate = b > a ? ((part(b) - part(a)) * stretch) / (b - a) : 0;
+      for (let j = 0; j < 3; j++) {
+        v.fromBufferAttribute(pos, i + j).addScaledVector(BODY_DIR, stretch * part(along[j]));
+        pos.setXYZ(i + j, v.x, v.y, v.z);
+        v.fromBufferAttribute(nor, i + j);
+        v.addScaledVector(to, (-rate * v.dot(BODY_DIR)) / (1 + rate * to.dot(BODY_DIR))).normalize();
+        nor.setXYZ(i + j, v.x, v.y, v.z);
+      }
+    }
+    return g;
+  });
+}
+
+/**
  * The drop bar's inline adjuster: a straight run of the housing just behind the bar, from `a` (the shifter's
  * side, where the cable comes in) to `b` (towards the frame). cockpit.ts lays the housing through both points
  * and the middle. Drawing data.
@@ -214,7 +248,7 @@ export function barrelTurn(B: BikeSpec, which: BarrelPart): Turn {
   if (which === 'rear_barrel') {
     const mid = Math.floor(B.n / 2);
     const st = stateFor(fitFor(B), B.zs[mid], GAP_OK);
-    const c = BAR.head.clone().add(BAR.seat).multiplyScalar(0.5).applyMatrix4(st.pose.upper);
+    const c = BAR.head.clone().add(BAR.seat).multiplyScalar(0.5).applyMatrix4(st.pose.upperEnd);
     const d = BAR.d.clone().transformDirection(st.pose.upper);
     return { pos: c.toArray() as V3, axis: d.toArray() as V3, len: BARREL_LEN };
   }
@@ -331,7 +365,9 @@ function barrelGeo(): T.BufferGeometry {
 export interface DerParts {
   fit: RdFit;
   /** frames from library space to bike space (matrices set from the pose) */
+  /** the upper body at the bolt (with the B screw), and its far end (the pins, the H and L screws, the barrel) */
   upper: T.Group;
+  upperEnd: T.Group;
   linkOuter: T.Group;
   linkInner: T.Group;
   lower: T.Group;
@@ -341,7 +377,7 @@ export interface DerParts {
   st: RdState | null;
   /** the housing's last bend into the barrel (bike space, at the middle sprocket), ending at housingFrom along the barrel's axis */
   housingIn: V3[];
-  /** the cable: housing from housingFrom (bike space) to housingEnd; wire (3 pieces) from wireFrom out along the barrel to wireOut (upper body), straight to WIRE_IN under the clamp bolt and on to WIRE_TAIL (lower body) */
+  /** the cable: housing from housingFrom (bike space) to housingEnd; wire (3 pieces) from wireFrom out along the barrel to wireOut (upper body's far end), straight to WIRE_IN under the clamp bolt and on to WIRE_TAIL (lower body) */
   housing: T.Mesh | null;
   wire: T.Mesh[];
   housingFrom: V3;
@@ -427,6 +463,7 @@ export function buildDerailleur(m: BikeModel): void {
   const dg = m.part(D).group;
   m.part('upper_pulley');
   const upper = frame(dg);
+  const upperEnd = frame(dg);
   const linkOuter = frame(dg);
   const linkInner = frame(dg);
   const lower = frame(dg);
@@ -436,7 +473,7 @@ export function buildDerailleur(m: BikeModel): void {
   m.cage = cage;
 
   // shading: the bodies lighter, links and cage darker, pulleys dark as before
-  m.add(D, upperBodyGeo(), null, null, { parent: upper, k: 0.9 });
+  m.add(D, longUpperBody(fit.bodyStretch), null, null, { parent: upper, k: 0.9 });
   m.add(D, libGeo('rd_link_outer'), null, null, { parent: linkOuter, k: 0.62 });
   m.add(D, libGeo('rd_link_inner'), null, null, { parent: linkInner, k: 0.55 });
   m.add(D, libGeo('rd_lower_body'), null, null, { parent: lower, k: 0.85 });
@@ -445,12 +482,12 @@ export function buildDerailleur(m: BikeModel): void {
   m.add('upper_pulley', pulleyGeo('upper'), null, null, { parent: pulleyU, k: 0.35 });
   m.add(D, pulleyGeo('lower'), null, null, { parent: pulleyL, k: 0.35 }).userData.pulley = true;
   m.anchor('upper_pulley', cage, RIG.Up.clone().add(new T.Vector3(0, 0.008, 0.02)).toArray() as V3);
-  m.anchor(D, upper, RIG.B.clone().lerp(RIG.UO, 0.6).add(new T.Vector3(0, 0.012, 0.03)).toArray() as V3);
+  m.anchor(D, upperEnd, RIG.B.clone().lerp(RIG.UO, 0.6).add(new T.Vector3(0, 0.012, 0.03)).toArray() as V3);
 
   // the screws, at the spots measured on the upper body
   const sc = RD_RIG.screws;
-  screw(m, 'h_screw', V(sc.h.p), V(sc.h.d).normalize(), HL_LEN, upper);
-  screw(m, 'l_screw', V(sc.l.p), V(sc.l.d).normalize(), HL_LEN, upper);
+  screw(m, 'h_screw', V(sc.h.p), V(sc.h.d).normalize(), HL_LEN, upperEnd);
+  screw(m, 'l_screw', V(sc.l.p), V(sc.l.d).normalize(), HL_LEN, upperEnd);
   const bp = V(sc.b.p);
   const bd = V(sc.b.d).normalize();
   const bLen = sc.bLen + B_OUT;
@@ -468,11 +505,11 @@ export function buildDerailleur(m: BikeModel): void {
   const seat = BAR.seat.clone();
   const bdir = BAR.d.clone();
   const housingEnd = head.clone();
-  const spin = m.turnable('rear_barrel', { pos: head.clone().add(seat).multiplyScalar(0.5).toArray() as V3, axis: bdir.toArray() as V3, len: BARREL_LEN }, upper);
+  const spin = m.turnable('rear_barrel', { pos: head.clone().add(seat).multiplyScalar(0.5).toArray() as V3, axis: bdir.toArray() as V3, len: BARREL_LEN }, upperEnd);
   m.add('rear_barrel', barrelGeo(), null, null, { parent: spin, k: 1.0 });
   // the housing comes in along the barrel's axis from behind: cockpit.ts loops it down from the stay through
   // housingIn, which bends it round onto the axis; the short straight piece to the barrel moves with the body
-  const onAxis = (t: number) => housingEnd.clone().addScaledVector(bdir, -t).applyMatrix4(ref.pose.upper);
+  const onAxis = (t: number) => housingEnd.clone().addScaledVector(bdir, -t).applyMatrix4(ref.pose.upperEnd);
   const hb = onAxis(0.012);
   // a circular arc (radius 4 cm) in the upright plane through the barrel's axis: back along the axis, then up
   const e0 = onAxis(0.03);
@@ -486,7 +523,7 @@ export function buildDerailleur(m: BikeModel): void {
   const housingIn = [arc(115), arc(90), arc(60), arc(30), e0].map((p) => p.toArray() as V3);
   cableClamp(m, lower);
   m.der = {
-    fit, upper, linkOuter, linkInner, lower, cage, pulleyU, pulleyL, st: null,
+    fit, upper, upperEnd, linkOuter, linkInner, lower, cage, pulleyU, pulleyL, st: null,
     housing: null, wire: [],
     housingFrom: [hb.x, hb.y, hb.z],
     housingIn,
@@ -516,6 +553,7 @@ export function moveDerailleur(m: BikeModel, z: number, gap: number): void {
     g.matrixWorldNeedsUpdate = true;
   };
   set(d.upper, p.upper);
+  set(d.upperEnd, p.upperEnd);
   set(d.linkOuter, p.linkOuter);
   set(d.linkInner, p.linkInner);
   set(d.lower, p.lower);
@@ -526,11 +564,11 @@ export function moveDerailleur(m: BikeModel, z: number, gap: number): void {
   const s = tV.sub(bs.p).dot(bs.d) - RD_RIG.screws.bLen;
   bs.group.position.copy(bs.base).addScaledVector(bs.d, s);
   // cable
-  if (d.housing) seg(d.housing, d.housingFrom, tA.copy(d.housingEnd).applyMatrix4(p.upper));
+  if (d.housing) seg(d.housing, d.housingFrom, tA.copy(d.housingEnd).applyMatrix4(p.upperEnd));
   if (d.wire.length === 3) {
     // through the barrel and the bracket's bore, straight to the clamp bolt, under its washer and past it
-    tA.copy(d.wireFrom).applyMatrix4(p.upper);
-    tB.copy(d.wireOut).applyMatrix4(p.upper);
+    tA.copy(d.wireFrom).applyMatrix4(p.upperEnd);
+    tB.copy(d.wireOut).applyMatrix4(p.upperEnd);
     seg(d.wire[0], tA, tB);
     tA.copy(WIRE_IN).applyMatrix4(p.lower);
     seg(d.wire[1], tB, tA);

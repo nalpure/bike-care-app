@@ -6,7 +6,7 @@
 // every bike. The stage widens the field of view on narrow screens; the close-ups below are
 // framed for a phone in portrait (stage about 1.1 : 1) and landscape.
 
-import { barrelTurn, GAP_OK, lowerPulley, upperPulley, type BikeSpec } from './bike.js';
+import { barrelTurn, fitFor, GAP_OK, lowerPulley, upperPulley, type BikeSpec } from './bike.js';
 import { barrelPick, frontPlace, type BarrelPart } from './barrel.js';
 import type { VIEWS } from '../../../catalog/3d.js';
 
@@ -134,7 +134,8 @@ export const VIEW_POSES: Record<ViewName, (B: BikeSpec, barrel: BarrelPart) => V
   // below the caption (which covers about the top tenth of the picture).
   hanger_from_behind: (B) => fromBehind(B, B.huby + 0.04),
   // The gap between the upper pulley and the largest sprocket, seen along the sprocket's edge
-  // from behind, above and outside: the derailleur's body and links stay out of the way.
+  // from behind, above and outside: the derailleur's body and links stay out of the way. A longer upper body
+  // (wide cassettes) puts the B screw farther up, so the camera then aims higher and stands further back.
   derailleur_side_close: (B) => {
     const rl = B.rs[B.n - 1];
     const u = hasDerailleur(B) ? upperPulley(B, B.zs[B.n - 1]) : [B.rx, B.huby - rl - 0.05];
@@ -146,7 +147,10 @@ export const VIEW_POSES: Record<ViewName, (B: BikeSpec, barrel: BarrelPart) => V
     // along the sprocket's edge, towards the back and up
     const tx = ry;
     const ty = -rx;
-    return { p: [g[0] + tx * 0.3, g[1] + ty * 0.3, zN + 0.28], t: g, space: 'bike' };
+    const longer = hasDerailleur(B) ? fitFor(B).bodyStretch : 0;
+    g[1] += longer / 2;
+    const k = 1 + 4 * longer;
+    return { p: [g[0] + tx * 0.3 * k, g[1] + ty * 0.3 * k, zN + 0.28 * k], t: g, space: 'bike' };
   },
   barrel_adjuster_close: (B, barrel) => barrelClose(B, barrel),
   // The library bar is 784 mm wide (a fixed size), so the camera stands further back than for the old 400 mm bar.

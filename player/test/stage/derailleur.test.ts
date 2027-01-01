@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import * as T from 'three';
 import { anglesOf, LINK_SWING, pulleySpin, rdPose, RIG, type RdAngles, type RdPose } from '../../src/stage/rd-kin.js';
 import { libGeo, type LibName } from '../../src/stage/library.js';
+import { BikeModel, bikeSpec, fitFor, type BikeSpec } from '../../src/stage/bike.js';
+import { DER_BIKES, hitsSprocket, mat } from './helpers.js';
 
 const MM = 1 / 500; // scene units per mm
 const DEG = Math.PI / 180;
@@ -85,5 +87,63 @@ describe('rear derailleur rig', () => {
     expect(RIG.lOuter / MM).toBeCloseTo(38.5, 1);
     expect(RIG.lInner / MM).toBeCloseTo(38.5, 1);
     expect(Math.abs(RIG.Bd.z)).toBeGreaterThan(0.999);
+  });
+});
+
+describe('the rear derailleur on a wide cassette', () => {
+  const BIKES = DER_BIKES.map((facts) => bikeSpec(facts));
+  /** where things on the upper body are in the body's own frame, mm from the bolt */
+  const upperBody = (B: BikeSpec) => {
+    const m = new BikeModel(B, mat);
+    m.bike.updateMatrixWorld(true);
+    const inv = m.der!.upper.matrixWorld.clone().invert();
+    const own = (o: T.Object3D, v = new T.Vector3()) => v.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv).sub(RIG.B).divideScalar(MM);
+    const mesh = m.der!.upper.children.find((o) => (o as T.Mesh).isMesh) as T.Mesh;
+    const pos = mesh.geometry.attributes.position;
+    const at = {
+      'outer pin': own(m.der!.linkOuter, RIG.UO), 'inner pin': own(m.der!.linkInner, RIG.UI),
+      ...Object.fromEntries(['h_screw', 'l_screw', 'rear_barrel', 'b_screw'].map((id) => [id, own(m.parts.get(id)!.group)])),
+    } as Record<string, T.Vector3>;
+    const vertices = Array.from({ length: pos.count }, (_, i) => own(mesh, new T.Vector3().fromBufferAttribute(pos, i)));
+    // along every edge, in bike space: the stretched part has few vertices
+    const edges = vertices.flatMap((_, i) => {
+      const [a, b] = [i, i % 3 === 2 ? i - 2 : i + 1].map((k) => new T.Vector3().fromBufferAttribute(pos, k).applyMatrix4(mesh.matrixWorld));
+      return Array.from({ length: 20 }, (_, k) => a.clone().lerp(b, k / 20));
+    });
+    m.dispose();
+    return { at, vertices, edges };
+  };
+  const small = upperBody(BIKES[0]);
+
+  it('hangs on a short hanger, like every other cassette', () => {
+    for (const B of BIKES) {
+      const { bolt } = fitFor(B);
+      const leg = Math.hypot(bolt.x - B.rx, bolt.y - B.huby) / MM;
+      expect(leg, `hanger on ${B.cassette[0]}-${B.cassette[B.n - 1]} (mm)`).toBeGreaterThan(29);
+      expect(leg, `hanger on ${B.cassette[0]}-${B.cassette[B.n - 1]} (mm)`).toBeLessThan(36);
+    }
+  });
+
+  it('has a longer upper body: only its middle is stretched, and the pins, the H and L screws and the barrel move with its end', () => {
+    const wide = BIKES.filter((B) => B.cassette[B.n - 1] > 36);
+    expect(wide.length).toBeGreaterThan(1);
+    for (const B of wide) {
+      const label = `${B.cassette[0]}-${B.cassette[B.n - 1]}`;
+      const { at, vertices, edges } = upperBody(B);
+      const longer = at['outer pin'].clone().sub(small.at['outer pin']);
+      expect(longer.length(), `${label}: the upper body is no longer than on a small cassette (mm)`).toBeGreaterThan(5);
+      for (const what of ['inner pin', 'h_screw', 'l_screw', 'rear_barrel']) {
+        expect(at[what].clone().sub(small.at[what]).distanceTo(longer), `${label}: ${what} is off the body's end (mm)`).toBeLessThan(0.05);
+      }
+      vertices.forEach((v, i) => {
+        const was = small.vertices[i];
+        const moved = v.clone().sub(was);
+        const share = moved.dot(longer) / longer.lengthSq();
+        expect(moved.distanceTo(longer.clone().multiplyScalar(share)), `${label}: a point moves sideways (mm)`).toBeLessThan(0.05);
+        if (Math.hypot(was.x, was.y) < 14) expect(moved.length(), `${label}: the bolt's boss changes shape (mm)`).toBeLessThan(0.05);
+        if (was.distanceTo(small.at['outer pin']) < 7 || was.distanceTo(small.at['inner pin']) < 7) expect(share, `${label}: the pins' boss changes shape`).toBeCloseTo(1, 2);
+      });
+      expect(edges.find((p) => hitsSprocket(B, p, 0, 0) !== undefined), `${label}: the body cuts into a sprocket`).toBeUndefined();
+    }
   });
 });

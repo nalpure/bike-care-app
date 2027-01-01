@@ -58,7 +58,7 @@ describe('bike builder: derailleur and chain against the sprockets', () => {
         return Math.hypot(u.x - B.rx, u.y - B.huby) - B.rs[i] - RP;
       };
       // Plausible gaps on the other sprockets, measured on this derailleur: 3 to 20 mm up to a
-      // 36-tooth sprocket; on wider cassettes (a long hanger, see rd-fit.ts) up to 45 mm on the
+      // 36-tooth sprocket; on wider cassettes (a longer upper body, see rd-fit.ts) up to 45 mm on the
       // smallest ones, as a road derailleur sits far below small sprockets on a wide cassette.
       const maxGap = B.cassette[B.n - 1] > 36 ? 45 : 20;
       const zs = B.zs.flatMap((z, i) => (i ? [(B.zs[i - 1] + z) / 2, z] : [z]));

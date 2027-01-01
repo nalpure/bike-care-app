@@ -1,5 +1,5 @@
 // The measured rear derailleur (rd-kin.ts) fitted to one bike: where its hanger bolt is, how long the
-// chain is, how long the cage is, and the three angles for a derailleur position z and a B gap.
+// chain is, how long the upper body and the cage are, and the three angles for a derailleur position z and a B gap.
 // Pure maths (three.js vectors and the chain path); derailleur.ts builds and moves the meshes.
 // Session area: D (derailleur).
 //
@@ -45,11 +45,16 @@ export function cageStretch(B: BikeSpec): number {
  * axle is chosen so the B screw can open the gap on the largest sprocket to GAP_BIG and a little more
  * before the upper pulley turns away again: the farthest the upper pulley gets from the bolt is about
  * the B-axis to the cage pivot plus the cage pivot to the upper pulley (REACH, measured on the rig, less
- * 1 mm). At least BOLT_MIN (25 mm). A wide cassette (51 teeth) gets a long hanger (about 65 mm): there
- * is no source for a mountain bike derailleur with a longer B-knuckle yet.
+ * 1 mm). At least BOLT_MIN (30 mm) and at most BOLT_MAX (33 mm, what an 11-36 needs). What a wider cassette
+ * needs beyond that comes from a longer upper body (`bodyStretch`), and the bolt then sits farther behind the
+ * axle (by BOLT_BACK, reached at 10 mm of extra body): near the axle the B screw has to turn the body further
+ * forward for the right gap, and with the bolt at BOLT_DIR the chain would hang slack on the smallest sprockets.
+ * Farther back than this, the chain gets too short on the largest.
  */
 export const BOLT_DIR = -105 * DEG;
+export const BOLT_BACK = 8 * DEG;
 export const BOLT_MIN = 0.06;
+export const BOLT_MAX = 0.066;
 const GAP_TOP = GAP_BIG + 0.004;
 
 /** Illinois (regula falsi) on [a, b] with f(a), f(b) of opposite signs. */
@@ -98,6 +103,8 @@ export class RdFit {
   readonly links: number;
   /** extra cage length, units */
   readonly stretch: number;
+  /** extra length of the upper body between the bolt and the links' pins, units */
+  readonly bodyStretch: number = 0;
   private circ: Circle[];
   private path = newPath();
   private bodyCache = new Map<number, number>();
@@ -119,9 +126,11 @@ export class RdFit {
       const p = rdPose(RIG.B, { ...RIG.src, link });
       const P = RIG.P.clone().applyMatrix4(p.lower);
       const reach = Math.hypot(P.x - RIG.B.x, P.y - RIG.B.y) + Math.hypot(RIG.P.x - RIG.Up.x, RIG.P.y - RIG.Up.y) - 0.002;
-      dist = Math.max(BOLT_MIN, B.rs[n - 1] + RP_RD + GAP_TOP - reach);
+      const need = Math.max(BOLT_MIN, B.rs[n - 1] + RP_RD + GAP_TOP - reach);
+      dist = Math.min(BOLT_MAX, need);
+      this.bodyStretch = need - dist;
     }
-    const dir = opt.boltDir ?? BOLT_DIR;
+    const dir = opt.boltDir ?? BOLT_DIR - BOLT_BACK * Math.min(1, this.bodyStretch / 0.02);
     this.bolt = new T.Vector3(B.rx + dist * Math.cos(dir), B.huby + dist * Math.sin(dir), RIG.B.z + dz);
     this.circ = [
       { x: 0, y: B.bby, z: B.chainline, r: B.rc, s: 1 },
@@ -147,7 +156,7 @@ export class RdFit {
   }
 
   pose(ang: RdAngles): RdPose {
-    return rdPose(this.bolt, ang);
+    return rdPose(this.bolt, ang, this.bodyStretch);
   }
 
   /** Pulley centres in bike space for a pose (the lower one moved out along the cage by the stretch). */
