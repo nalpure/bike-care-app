@@ -423,8 +423,12 @@ const PARTS = ['chainstay_mm', 'bb_drop_mm', 'reach_mm', 'head_tube_mm', 'head_a
 const GIVE = [12, 8, 20, 25, 1.5, 1, 30, 15, 4];
 /** The same for the numbers that follow from the parts, where they are known but have to give way. */
 const GIVE_FOLLOWING = { stack_mm: 25, wheelbase_mm: 25, top_tube_mm: 20 };
-/** A known number that has to give way does so this much less readily than one that is not known. */
-const KNOWN = 0.1;
+/**
+ * A known number that has to give way does so this much less readily than one that is not known. The first value keeps the
+ * drawing from jumping where a slider leaves the numbers that fit (at 0.1 everything shifts at once); the smaller it is, the
+ * more often the search finds nothing for numbers far apart, and then the second one is used.
+ */
+const KNOWN = [0.02, 0.1];
 /** How far (mm) the effective top tube may be from what the table's other numbers make of it: tables round and measure differently. */
 const TOP_TUBE_OFF = 30;
 /**
@@ -453,11 +457,11 @@ function fromParts(x: number[]): GeometryTable {
 
 /**
  * The table nearest to the standard one that has the known numbers as they are, stays in the ranges and fits together;
- * null when there is none. `susp`: with the library's suspension fork. `loose`: the known numbers may give way too, each as
- * little as it can: the closest bike when they cannot be one. `limits`: the
+ * null when there is none. `susp`: with the library's suspension fork. `loose` (0: not at all): the known numbers may give way too, this
+ * readily (`KNOWN`). `limits`: the
  * limits it keeps to (`room`, `realRoom`).
  */
-function estimate(numbers: Partial<GeometryTable>, top: number | undefined, standard: GeometryTable, rt: number, susp: boolean, loose = false, limits = room): GeometryTable | null {
+function estimate(numbers: Partial<GeometryTable>, top: number | undefined, standard: GeometryTable, rt: number, susp: boolean, loose = 0, limits = room): GeometryTable | null {
   const from = toParts(standard);
   const give = GIVE.slice();
   // the suspension fork is a part with one offset: an estimate leaves it (nearly) alone
@@ -466,7 +470,7 @@ function estimate(numbers: Partial<GeometryTable>, top: number | undefined, stan
     const v = numbers[k];
     if (v === undefined) return;
     from[i] = v;
-    give[i] = loose ? give[i] * KNOWN : 0;
+    give[i] *= loose;
   });
   // the top tube follows when the numbers it is made of are all known; bikeSpec then checks it as in a complete table
   const topFree = top !== undefined && [numbers.reach_mm, numbers.stack_mm, numbers.seat_angle_deg].includes(undefined);
@@ -479,7 +483,7 @@ function estimate(numbers: Partial<GeometryTable>, top: number | undefined, stan
   const missed = from.length;
   if (loose) for (const [, , g] of follows) {
     from.push(0);
-    give.push(g * KNOWN);
+    give.push(g * loose);
   }
   const x = nearest(from, give, (p) => {
     const t = fromParts(p);
@@ -494,6 +498,15 @@ function estimate(numbers: Partial<GeometryTable>, top: number | undefined, stan
     return { equal, atLeast };
   });
   return x && { ...fromParts(x), ...(loose ? {} : numbers) };
+}
+
+/** The closest bike when the known numbers cannot be one: each gives way as little as it can. */
+function closest(numbers: Partial<GeometryTable>, top: number | undefined, standard: GeometryTable, rt: number, susp: boolean, limits = room): GeometryTable | null {
+  for (const loose of KNOWN) {
+    const t = estimate(numbers, top, standard, rt, susp, loose, limits);
+    if (t) return t;
+  }
+  return null;
 }
 
 /**
@@ -588,7 +601,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const topFits = own && (top === undefined || Math.abs(topTube(own) - top) < TOP_TUBE_OFF);
   const ownFork = susp && ownPoints ? suspend(ownPoints) : null;
   const usable = ownPoints && topFits && fits(ownPoints) && (!susp || (ownFork && fits(ownFork.P)));
-  const drawn = usable ? own : estimate(numbers, top, standard, rt, susp, true) ?? standard;
+  const drawn = usable ? own : closest(numbers, top, standard, rt, susp) ?? standard;
   const ha = drawn.head_angle_deg * DEG;
   const base = framePoints(drawn, rt);
   const fork = susp ? suspend(base) : null;
@@ -598,7 +611,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   /** whether a real bike could have these numbers (`realRoom`; the smallest rim when the wheels are not known) */
   const possible = () => {
     const rim = (WHEELS.includes(bsd) ? bsd : WHEELS[0]) / 1000;
-    const t = estimate(numbers, top, standard, rt, false, true, (Q) => realRoom(Q, rim));
+    const t = closest(numbers, top, standard, rt, false, (Q) => realRoom(Q, rim));
     return !!t && nearly(t);
   };
   const fit: Fit = !inRange ? 'contradiction'
