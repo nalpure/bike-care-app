@@ -492,6 +492,7 @@ export class App {
         h('p.s', 'Spotted something odd? On any step, tap Help, then "Tell us". You find all notes in the Notes tab.'),
         // Every model in the parts library (player/public/parts/CREDITS.txt) is credited here while its parts ship; never
         // drop one. The touring bike's licence (CC BY 4.0) requires it; the hardtail is used with its creator's written permission.
+        // The rigid fork's model ships no part, so CREDITS.txt does not list it; it is credited while stage/fork.ts follows its shape.
         h('p.s', { 'data-test': 'credits' },
           '3D parts based on "Rigid Bike [Touring Bike]" (',
           h('a', { href: 'https://skfb.ly/pAzTT', target: '_blank', rel: 'noopener' }, 'https://skfb.ly/pAzTT'),
@@ -499,7 +500,9 @@ export class App {
           h('a', { href: 'http://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener' }, 'http://creativecommons.org/licenses/by/4.0/'),
           '), and on "fv1 - HARDTAIL by FEHE" (',
           h('a', { href: 'https://grabcad.com/library/fv1-hardtail-by-fehe-1', target: '_blank', rel: 'noopener' }, 'https://grabcad.com/library/fv1-hardtail-by-fehe-1'),
-          ') by fehe, used with the creator\'s written permission. Changed: split into parts, simplified, re-oriented.'),
+          ') by fehe, used with the creator\'s written permission. Changed: split into parts, simplified, re-oriented. The rigid fork is modelled on the one of "Road Bike" (',
+          h('a', { href: 'https://sketchfab.com/3d-models/road-bike-cb03b0657fbc4693b59194124ba713db', target: '_blank', rel: 'noopener' }, 'https://sketchfab.com/3d-models/road-bike-cb03b0657fbc4693b59194124ba713db'),
+          ') by tanity, licensed under CC BY 4.0; redrawn, no part of the model is included.'),
         // The fonts' licence (SIL OFL 1.1) travels with the files: their texts are in public/fonts/.
         h('p.s', { 'data-test': 'credits-fonts' },
           'Fonts, licensed under the SIL Open Font License 1.1: ',

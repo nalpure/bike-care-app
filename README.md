@@ -92,7 +92,7 @@ A test build. The repair steps are unverified drafts, not tested mechanics, and 
 
 ## Credits
 
-3D parts: "Rigid Bike [Touring Bike]" (https://skfb.ly/pAzTT) by Mohamed Farhan, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/); "fv1 - HARDTAIL by FEHE" (https://grabcad.com/library/fv1-hardtail-by-fehe-1) by fehe, used with the creator's written permission. Changed: split into parts, simplified, re-oriented.
+3D parts: "Rigid Bike [Touring Bike]" (https://skfb.ly/pAzTT) by Mohamed Farhan, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/); "fv1 - HARDTAIL by FEHE" (https://grabcad.com/library/fv1-hardtail-by-fehe-1) by fehe, used with the creator's written permission. Changed: split into parts, simplified, re-oriented. The rigid fork is modelled on the one of "Road Bike" (https://sketchfab.com/3d-models/road-bike-cb03b0657fbc4693b59194124ba713db) by tanity, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/); redrawn, no part of the model is included.
 
 ## License
 
