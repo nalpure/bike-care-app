@@ -67,6 +67,12 @@ describe.each(BIKES)('the rigid fork ($name)', ({ m }) => {
     expect(r, 'the crown stands out of the head tube').toBeLessThan(TUBE.head);
   });
 
+  it('spends few triangles: the flat and straight areas are drawn with large ones', () => {
+    let tris = 0;
+    m.parts.get('fork')!.group.traverse((o) => { if (o instanceof T.Mesh) tris += (o.geometry.index ?? o.geometry.getAttribute('position')).count / 3; });
+    expect(tris, 'triangles in the fork').toBeLessThan(5000);
+  });
+
   it('leaves room for the tyre', () => {
     const gap = min(ps.map((p) => Math.hypot(Math.hypot(p.x - B.FX, p.y - B.huby) - (B.rt - B.tt), p.z) - B.tt));
     expect(gap * MM).toBeGreaterThan(3);
