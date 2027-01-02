@@ -9,6 +9,8 @@
 
 import * as T from 'three';
 import { BikeModel, bikeSpec } from './bike.js';
+import { shownPoints } from './framing.js';
+import { lookOf, lookPose } from './looks.js';
 import { previewPose } from './views.js';
 import { addLights, fovFor, restColour, type Colours } from './view.js';
 
@@ -71,9 +73,9 @@ export class StageRenderer {
    * A still picture of the bike drawn from `facts` (previewPose, transparent
    * background), as a PNG data URL, or null. For lists that show several bikes;
    * it does not disturb the live views. A few milliseconds per bike: cache it per bike and its
-   * facts. Width and height in CSS pixels.
+   * facts. Width and height in CSS pixels. `look`: a system's id (looks.ts), drawn as the bike page shows it.
    */
-  snapshot(facts: Record<string, unknown>, width: number, height: number, name: string | undefined, COL: Colours, standMat: T.Material): string | null {
+  snapshot(facts: Record<string, unknown>, width: number, height: number, name: string | undefined, COL: Colours, standMat: T.Material, look?: string): string | null {
     const gl = this.gl;
     if (typeof document === 'undefined') return null;
     const k = 2;
@@ -83,19 +85,23 @@ export class StageRenderer {
     const target = new T.WebGLRenderTarget(W, H);
     try {
       const frameCol = m.spec.colour ? new T.Color(m.spec.colour) : null;
+      const l = look === undefined ? undefined : lookOf(look, false, m.spec);
       for (const p of m.parts.values()) {
+        const op = l ? l.opacity(p.id) : 1;
+        p.group.visible = op > 0;
+        for (const line of p.lines) line.opacity = op;
         for (const mat of p.mats) {
-          mat.opacity = 1;
-          mat.depthWrite = true;
+          mat.opacity = op;
+          mat.depthWrite = op === 1;
           restColour(p.id, mat, COL, frameCol, mat.color);
         }
       }
-      m.drawDecal(name ?? '', frameCol ?? COL.paint, 1);
+      m.drawDecal(name ?? '', frameCol ?? COL.paint, l ? l.opacity('frame') : 1);
       this.snapScene.add(m.bike);
-      const vp = previewPose(m.spec);
       const cam = this.snapCam;
       cam.aspect = W / H;
-      cam.fov = fovFor(cam.aspect);
+      cam.fov = l?.fov ?? fovFor(cam.aspect);
+      const vp = l?.lead ? lookPose(l, shownPoints(m, new Set(l.lead)), Math.tan((cam.fov * Math.PI) / 360), cam.aspect) : previewPose(m.spec);
       cam.updateProjectionMatrix();
       cam.position.set(...vp.p);
       cam.lookAt(...vp.t);
@@ -108,6 +114,11 @@ export class StageRenderer {
       gl.readRenderTargetPixels(target, 0, 0, W, H, px);
       gl.setRenderTarget(null);
       gl.setClearAlpha(clear);
+      // a see-through part's colour comes multiplied by its alpha; a picture wants it plain
+      for (let i = 0; i < px.length; i += 4) {
+        const a = px[i + 3];
+        if (a && a < 255) for (let j = i; j < i + 3; j++) px[j] = Math.min(255, (px[j] * 255) / a);
+      }
       // WebGL rows run bottom to top; draw at double size, then scale down for smooth edges
       const big = document.createElement('canvas');
       big.width = W;

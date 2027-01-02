@@ -84,6 +84,7 @@ export function restColour(partId: string, mat: T.MeshStandardMaterial, C: Colou
     u.look = u.dark || (/wheel|tyre|tire/.test(partId) && u.k < 0.6) ? 'rubber'
       : u.tint === 'frame' ? 'frame'
         : u.tint === 'rims' ? 'rim'
+          : u.tint === 'lowers' ? 'lowers'
           : ALLOY.has(partId) ? 'alloy'
             : METAL.test(partId) ? 'metal' : 'paint';
     const [rough, metal] = u.look === 'rubber' ? [0.88, 0] : u.look === 'metal' || u.look === 'rim' ? [0.5, 0.15] : u.look === 'alloy' ? [0.42, 0.15] : u.look === 'frame' ? [0.3, 0.1] : [0.5, 0.1];
@@ -96,6 +97,8 @@ export function restColour(partId: string, mat: T.MeshStandardMaterial, C: Colou
     case 'metal': return out.copy(C.metal).multiplyScalar(Math.min(1.15, 0.75 + 0.25 * u.k));
     case 'rim': return out.copy(C.rim).multiplyScalar(Math.min(1, 0.75 + 0.25 * u.k));
     case 'alloy': return out.copy(C.alloy).multiplyScalar(Math.min(1, 0.75 + 0.25 * u.k));
+    // a suspension fork's lower half: dark as on most bikes, but not black, or its legs vanish when the fork stands alone
+    case 'lowers': return out.copy(C.paint).multiplyScalar(0.62);
     default: return out.copy(C.paint).multiplyScalar(0.8 + 0.3 * u.k);
   }
 }

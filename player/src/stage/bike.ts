@@ -378,7 +378,7 @@ export class BikeModel {
           this.add('fork', libGeo(name), [tx - d[0] * slide, ty - d[1] * slide, 0], [0, 0, Math.atan2(s, c)], opt).name = name;
         };
         piece('fork_upper', 0, { k: 1.1 });
-        piece('fork_lower', B.forkSlide, { dark: true });
+        piece('fork_lower', B.forkSlide, { tint: 'lowers' });
         piece('fork_axle', B.forkSlide, { k: 1.2 });
         // the lower headset cup: from the head tube's width to the crown's
         const cup = new T.CylinderGeometry(TUBE.head, M.fork.seatR, 0.03, 24);

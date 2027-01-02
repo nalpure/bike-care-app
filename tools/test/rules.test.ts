@@ -693,7 +693,7 @@ describe("the bike's systems, models and components, broken on purpose", () => {
     expect(e[0].message).toContain('drive.rear_derailleur_screws');
   });
 
-  it('a fact in two systems, and a fact in a system and the header', () => {
+  it('a fact in two systems', () => {
     const r = sandbox()
       .edit(FACTS, (d) => {
         sys(d, 'brakes').values.push('drive.gear_type');
@@ -701,6 +701,47 @@ describe("the bike's systems, models and components, broken on purpose", () => {
       })
       .run();
     expect(ids(r, 'system-once'), show(r)).toEqual(['system brakes', 'system cockpit']);
+  });
+
+  it('a fact in two systems is fine only when no bike can show both, also while the value is not known', () => {
+    // the fork: with the frame, or with the suspension on a bike that has one
+    const places = (edit: (frame: any, suspension: any) => void) => ids(sandbox().edit(FACTS, (d) => edit(sys(d, 'frame'), sys(d, 'suspension'))).run(), 'system-once');
+    expect(places(() => {})).toEqual([]);
+    const twice = ['system suspension'];
+    expect(places((frame) => delete frame.parts[0].when), 'the frame always shows it').toEqual(twice);
+    expect(places((frame) => (frame.parts[0].when = { 'frame.suspension': ['rigid', 'front'] })), 'both on a bike with a suspension fork').toEqual(twice);
+    expect(places((frame) => (frame.parts[0].when = { 'bike.ebike': [false] })), 'another fact').toEqual(twice);
+    // a part whose value is not known is shown: two parts with opposite conditions would both be
+    expect(places((_, suspension) => {
+      suspension.parts[0].when = { 'frame.suspension': ['front', 'full'] };
+      suspension.when = { 'bike.ebike': [true] };
+    }), 'both while it is not known').toEqual(twice);
+  });
+
+  it('a system that can be added, without one fact that adds it, or without a value that takes it away', () => {
+    const broken = (edit: (s: any) => void) => errorsOf(sandbox().edit(FACTS, (d) => edit(sys(d, 'suspension'))).run(), 'system-add').map((e) => e.id);
+    expect(broken(() => {})).toEqual([]);
+    expect(broken((s) => delete s.when), 'no when').toEqual(['system suspension']);
+    expect(broken((s) => (s.when = { 'frame.suspension': ['front'], 'bike.ebike': [true] })), 'two facts').toEqual(['system suspension']);
+    expect(broken((s) => (s.when = { any_of: [{ 'frame.suspension': ['front'] }, { 'frame.suspension': ['full'] }] })), 'any_of').toEqual(['system suspension']);
+    expect(broken((s) => (s.add.without = 'full')), 'removing it would keep it').toEqual(['system suspension']);
+    expect(broken((s) => (s.add.without = 'none')), 'no value of the fact').toEqual(['system suspension']);
+  });
+
+  it('a header whose facts are not the values of one system every bike shows', () => {
+    const broken = (edit: (d: any) => void) => ids(sandbox().edit(FACTS, edit).run(), 'header-system');
+    expect(broken(() => {})).toEqual([]);
+    expect(broken((d) => d.header.push('bike.version')), 'in no system').toEqual(['header']);
+    expect(broken((d) => d.header.push('bike.handlebar')), 'in another system').toEqual(['header']);
+    expect(broken((d) => (d.header = ['esystem.motor'])), 'in a system some bikes lack').toEqual(['header']);
+  });
+
+  it('the row of the measures: after no value of its system, in two systems, or in none', () => {
+    const broken = (edit: (d: any) => void) => ids(sandbox().edit(FACTS, edit).run(), 'system-measures');
+    expect(broken(() => {})).toEqual([]);
+    expect(broken((d) => (sys(d, 'frame').measures_after = 'bike.handlebar'))).toEqual(['system frame']);
+    expect(broken((d) => (sys(d, 'cockpit').measures_after = 'bike.handlebar'))).toEqual(['system cockpit']);
+    expect(broken((d) => delete sys(d, 'frame').measures_after)).toEqual(['header']);
   });
 
   it('values that do not fit their fact: a model, a size, a component and a condition', () => {

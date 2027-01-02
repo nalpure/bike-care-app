@@ -15,9 +15,9 @@ import { decide, evaluate, substCondition, substParams, UNKNOWN, type Condition,
 
 /** The content lists of the bundle. Each tutorial case has its way's sequence and finish inlined as `case`. */
 export interface BundleData {
-  /** the facts that say which bike it is, shown above the bike's tabs (content/facts.yaml, header) */
+  /** the facts that say which bike it is, in the line under its name (content/facts.yaml, header) */
   header: string[];
-  /** { id, label, icon, when?, values: fact keys, parts: { fact, when? }[] } in display order (content/facts.yaml) */
+  /** { id, label, icon, when?, add?: { label, text, remove, without }, values: fact keys, measures_after?, parts: { fact, when? }[] } in display order (content/facts.yaml) */
   systems: any[];
   facts: any[];
   /** fictional bike models { id, brand, model, version?, years, facts?, components?, year_changes?, sizes? } (content/models.yaml) */

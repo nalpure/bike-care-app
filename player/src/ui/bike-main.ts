@@ -1,10 +1,9 @@
 // The bike page's main screen, under the picture: the name, who the bike is, one line that opens Service, and the rings
 // that lead to everything known about the bike.
 
-import { UNKNOWN } from '../../../core/conditions.js';
 import type { Finding } from '../../../core/garage.js';
 import { serviceLine, type ServiceLine } from '../engine/service-page.js';
-import { aboutLine } from '../engine/systems.js';
+import { aboutLine, headerSystem } from '../engine/systems.js';
 import { today } from '../engine/store.js';
 import { h } from '../dom.js';
 import type { App } from './app.js';
@@ -20,14 +19,14 @@ const lineOf = (p: Page): ServiceLine => serviceLine(p.bike, [...p.app.c.ix.jobs
 export function mainPart(p: Page): Part {
   return builtPart(() => {
     const { app, bike, known } = p;
-    const facts = Object.values(known.values).filter((v) => String(v) !== UNKNOWN).length;
     const line = lineOf(p);
+    const header: string[] = app.c.bundle.header ?? [];
     const grid = h('div.bk-grid', { 'data-test': 'rings' });
     rings(grid, p, false);
     return h('div.bk-part', { 'data-test': 'bike-main' },
       h('div.bk-head', { 'data-test': 'bike-head' },
         p.s.naming ? nameField(p) : title(bike.name),
-        h('button.bk-about', { 'data-test': 'header', onclick: () => p.go('about') }, aboutLine(app.c.bundle.header ?? [], known, app.c, bike.name, facts)),
+        h('button.bk-about', { 'data-test': 'header', onclick: () => p.go(headerSystem(p.systems, header) ?? null) }, aboutLine(header, known, app.c)),
       ),
       h('button.bk-svc', { class: line.tone, 'data-test': 'service-line', onclick: () => p.go('service') },
         h('i.bk-dot'), h('span.tx', h('b', line.title), line.sub ? h('span', line.sub) : null), chevron()),

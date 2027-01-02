@@ -89,12 +89,23 @@
 .ring[aria-pressed="true"] .arc { stroke: var(--care); }
 .ring[aria-pressed="true"] .track { fill: color-mix(in srgb, var(--care) 13%, transparent); }
 .ring.empty[aria-pressed="true"] .track { stroke: var(--care); }
+/* something the bike can still get: a quiet dashed ring, without an arc */
+.bikepage .ring.more { color: var(--ink2); }
+.ring.more .track { stroke: var(--faint); stroke-dasharray: 5 4.87; }
+.ring.more .arc { stroke: none; }
+/* just added */
+.bikepage .ring.new { color: var(--care); }
+.ring.new .arc, .ring.new.empty .track { stroke: var(--care); }
 .bk-dock { flex: none; display: flex; justify-content: space-between; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border-top: 1px solid var(--line); }
+/* a long name takes the room a short one leaves */
+.bikepage .bk-dock .ring { flex: 1 1 auto; min-width: 44px; }
+.bk-dock.four { padding-inline: 4px; }
 .bikepage .bk-dock.four .ring { font-size: 12px; }
 @media (max-width: 370px) {
-  .bk-dock { padding-inline: 4px; }
+  .bikepage .bk-grid.four .ring { font-size: 13px; }
+  .bk-dock, .bk-dock.four { padding-inline: 1px; }
   .bikepage .bk-dock .ring { font-size: 12px; }
-  .bikepage .bk-dock.four .ring { font-size: 10.5px; letter-spacing: -.01em; }
+  .bikepage .bk-dock.four .ring { font-size: 10px; letter-spacing: -.01em; }
   .bk-dock.four .ring svg { width: 40px; height: 40px; }
 }
 
@@ -109,6 +120,7 @@
 .bikepage input[type="color"]::-webkit-color-swatch { border: 2px solid var(--ink); border-radius: 14px; }
 .bikepage input[type="color"]::-moz-color-swatch { border: 2px solid var(--ink); border-radius: 14px; }
 .bk-fact.no input[type="color"] { margin-right: 0; width: 28px; }
+.bikepage .bk-remove { width: 100%; min-height: 54px; border-top: 1px solid var(--line); color: var(--bad); font-weight: 600; }
 .bk-parts { border-top: 1px solid var(--line); }
 .bk-parts summary { min-height: 54px; display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer; color: var(--ink2); }
 .bk-parts summary::-webkit-details-marker { display: none; }
@@ -141,6 +153,12 @@
 .bikepage .bk-answers.numbers b { font: 700 23px/1 var(--f-display); }
 .bikepage .bk-answers.numbers [aria-pressed="true"] { background: var(--tint); box-shadow: inset 0 0 0 1.5px var(--care); }
 .bk-nr { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--care); color: var(--bg); font: 700 17px/1 var(--f-display); }
+/* the sheet of the Add ring */
+.bikepage .bk-offer { width: 100%; min-height: 108px; margin-top: 10px; padding-right: 16px; display: flex; align-items: center; gap: 16px; border-radius: 16px; overflow: hidden; background: var(--bg); }
+.bk-offer .pic { flex: none; align-self: stretch; width: 108px; display: grid; place-items: center; background: var(--raised); color: var(--ink-body); }
+.bk-offer img { display: block; width: 108px; height: 108px; }
+.bk-offer .pic svg { width: 44px; height: 44px; }
+.bk-offer > svg { flex: none; width: 24px; height: 24px; color: var(--care); }
 .bk-field { padding: 8px 0 14px; }
 .bk-field .inl { align-items: center; }
 .bk-field .unit { color: var(--ink2); }

@@ -116,7 +116,7 @@ describe('the names of the brake parts', () => {
       expect(partsOf(`${end}_wheel`)).toContain(`${end}_brake_disc`);
       for (const p of [`${end}_brake_disc`, `${end}_brake_caliper`]) {
         expect(previewNode(p)).toBe(p);
-        expect(systemOf(p), p).toBe('brakes');
+        expect(systemOf(p, ['wheels', 'brakes']), p).toBe('brakes');
       }
     }
   });

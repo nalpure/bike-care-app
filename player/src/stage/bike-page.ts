@@ -8,13 +8,12 @@ import { h } from '../dom.js';
 import type { BikeSpec, V3 } from './bike.js';
 import { shownPoints } from './framing.js';
 import { Hand } from './hand.js';
-import { apart, chainMark, lookOf, spotPoint, systemOf, type Look } from './looks.js';
+import { apart, chainMark, lookOf, lookPose, spotPoint, systemOf, type Look } from './looks.js';
 import { measureOn, type Measure } from './measures.js';
 import { poseVals } from './pose.js';
 import { sketchOf } from './sketch.js';
 import type { BikeScene } from './types.js';
 import { fovFor, reduceMotion, type ViewScene } from './view.js';
-import { fitPose } from './views.js';
 
 const FLIGHT = 0.9; // s
 const GLIDE = 0.55; // s, from one measure to the next
@@ -274,17 +273,16 @@ export class BikePage {
   private shot(): Shot {
     const l = this.look;
     const [w, hgt] = this.size;
-    const yaw = rad(l.yaw);
-    const pitch = rad(l.pitch);
-    const dir = new T.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     // The whole bike stays below what the page lays over the top of the picture (--stage-top, px): it is fitted into
     // the rest, and the picture is moved down by half of the strip.
     const top = l.lead ? 0 : Math.min(hgt / 2, parseFloat(getComputedStyle(this.st.el).getPropertyValue('--stage-top')) || 0);
     const rest = (hgt - top) / hgt;
     const tan = tanOf(l.fov);
-    const f = fitPose({ p: dir.toArray(), t: [0, 0, 0], space: 'bike' }, this.framed(l), tan * rest, w / hgt / rest, l.margin);
+    const f = lookPose(l, this.framed(l), tan * rest, w / hgt / rest);
     const target = new T.Vector3(...f.t);
-    const half = new T.Vector3(...f.p).distanceTo(target) * tan;
+    const dir = new T.Vector3(...f.p).sub(target);
+    const half = dir.length() * tan;
+    dir.normalize();
     target.y += half * (top / hgt);
     return { dir, half, target, fov: l.fov };
   }
@@ -574,11 +572,12 @@ export class BikePage {
     ray.setFromCamera(new T.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), this.st.view.camera);
     // the gear cable runs along the frame and is too thin to mean: a tap goes through it
     const hit = ray.intersectObject(m.bike, true).find(({ object: o }) => o.userData.partId !== 'shift_cable' && (m.parts.get(o.userData.partId)?.vis ?? 0) > 0.01);
-    if (hit) return systemOf(hit.object.userData.partId);
+    const shown = this.scene.systems ?? [];
+    if (hit) return systemOf(hit.object.userData.partId, shown);
     const at = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 0, 1), 0), new T.Vector3());
     const B = m.spec;
     const inWheel = at && [B.rx, B.FX].some((hub) => Math.hypot(at.x - hub, at.y - B.huby) < B.rt + 0.05);
-    return inWheel ? systemOf('rear_wheel') : undefined;
+    return inWheel ? systemOf('rear_wheel', shown) : undefined;
   }
 
   /** For checks without pictures (scratch scripts): what is drawn now, in numbers. */

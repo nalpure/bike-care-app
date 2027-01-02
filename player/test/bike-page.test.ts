@@ -1,12 +1,12 @@
 // The garage's bike page as data: a value typed in the garage keeps where it came from; which systems and parts a
-// bike shows, a system's summary, the line under the name, how a value is answered (src/engine/systems.ts), and where each value came from
+// bike shows, which can be added and taken away, a system's summary, the line under the name, how a value is answered (src/engine/systems.ts), and where each value came from
 // (core/known.ts's sourceLine, shared with "Made for your bike").
 // The real bundle's systems, header and texts, with one hand-made model and component (made-up names).
 
 import { describe, expect, it } from 'vitest';
 import { decide } from '../../core/conditions.js';
 import { knownBike, sourceLine, type KnownInput } from '../../core/known.js';
-import { aboutLine, answerParts, answerWay, geometryNote, knownShare, systemsOf, systemView } from '../src/engine/systems.js';
+import { aboutLine, addChoice, addable, answerParts, answerWay, geometryNote, headerSystem, knownShare, measuresSystem, shareText, systemsOf, systemView } from '../src/engine/systems.js';
 import { memoryKV, Store, today } from '../src/engine/store.js';
 import { content as c } from './bundle.js';
 
@@ -63,6 +63,79 @@ describe('the systems a bike shows', () => {
   });
 });
 
+const shown = (id: string, facts: Record<string, string | boolean>) => view(id, verdict({ facts })).parts.map((p) => p.key);
+const offers = (known: ReturnType<typeof verdict>) => addable(c.bundle.systems, known, decide).map((s: any) => s.id);
+
+describe('systems only some bikes have', () => {
+  it('suspension shows only on a bike known to have it', () => {
+    expect(ids(verdict({}))).not.toContain('suspension');
+    expect(ids(verdict({ facts: { 'frame.suspension': 'rigid' } }))).not.toContain('suspension');
+    for (const v of ['front', 'full']) expect(ids(verdict({ facts: { 'frame.suspension': v } }))).toContain('suspension');
+  });
+
+  it('a bike is offered what it lacks, and nothing once it has all', () => {
+    expect(offers(verdict({}))).toEqual(['esystem', 'suspension']);
+    expect(offers(strada)).toEqual(['esystem', 'suspension']);
+    expect(offers(verdict({ facts: { 'bike.ebike': true } }))).toEqual(['suspension']);
+    expect(offers(verdict({ facts: { 'bike.ebike': true, 'frame.suspension': 'full' } }))).toEqual([]);
+  });
+
+  it('says which value adds a system: one is set at once, of several the user is asked', () => {
+    expect(addChoice(system('esystem'))).toEqual({ fact: 'bike.ebike', values: [true] });
+    expect(addChoice(system('suspension'))).toEqual({ fact: 'frame.suspension', values: ['front', 'full'] });
+  });
+
+  it('the fork is a part of the suspension when there is one, else of the frame, never of both', () => {
+    const fork = 'frame.fork_model';
+    for (const facts of [{}, { 'frame.suspension': 'rigid' }, { 'frame.suspension': 'front' }, { 'frame.suspension': 'full' }] as Array<Record<string, string>>) {
+      const sprung = ids(verdict({ facts })).includes('suspension');
+      expect(shown('frame', facts).includes(fork), JSON.stringify(facts)).toBe(!sprung);
+      if (sprung) expect(shown('suspension', facts)).toContain(fork);
+    }
+    expect(shown('suspension', { 'frame.suspension': 'front' })).not.toContain('frame.shock_model');
+    expect(shown('suspension', { 'frame.suspension': 'full' })).toContain('frame.shock_model');
+  });
+
+  it('taking a system away overrides the catalog, and keeps the names that were typed', () => {
+    const model = { ...catalog.models[0], id: 'e-tour', facts: { 'bike.ebike': true, 'frame.suspension': 'front' } };
+    const own = knownBike({ ...catalog, models: [model] }, { facts: {}, spec: { model: 'e-tour', year: 2022 } });
+    expect(ids(own)).toEqual(expect.arrayContaining(['esystem', 'suspension']));
+    const facts: Record<string, string | boolean> = { 'esystem.battery_model': 'My battery', 'frame.fork_model': 'My fork' };
+    for (const id of ['esystem', 'suspension']) facts[addChoice(system(id)).fact] = system(id).add.without;
+    const without = knownBike({ ...catalog, models: [model] }, { facts, spec: { model: 'e-tour', year: 2022 } });
+    expect(ids(without)).toEqual(['frame', 'cockpit', 'gears', 'brakes', 'wheels']);
+    expect(offers(without)).toEqual(['esystem', 'suspension']);
+    expect(without.values).toMatchObject({ 'esystem.battery_model': 'My battery', 'frame.fork_model': 'My fork' });
+  });
+
+  it('bikes stored before these systems could be added show them at once, with every fact kept', () => {
+    const facts = { 'bike.category': 'trekking_city', 'bike.version': 'SL 3', 'bike.ebike': true, 'esystem.motor': 'hub', 'frame.suspension': 'front', 'frame.fork_travel_mm': 80, 'frame.fork_model': 'My fork' };
+    const kv = memoryKV();
+    kv.set('bike-app/v2', JSON.stringify({ version: 2, tools: [], notes: [], noticeSeen: true, textOnly: false, bikes: [
+      { id: 'old', name: 'Old', facts, findings: [], added: '2026-12-01', done: {} },
+      { id: 'plain', name: 'Plain', facts: { 'bike.ebike': false, 'frame.suspension': 'rigid', 'frame.fork_model': 'Steel' }, findings: [], added: '2026-12-01', done: {} },
+    ] }));
+    const [old, plain] = new Store(kv).garage();
+    expect(old.facts).toEqual(facts);
+    expect(ids(verdict(old))).toEqual(['frame', 'cockpit', 'gears', 'brakes', 'wheels', 'esystem', 'suspension']);
+    expect(ids(verdict(plain))).toEqual(['frame', 'cockpit', 'gears', 'brakes', 'wheels']);
+    expect(shown('frame', plain.facts as Record<string, string>)).toEqual(['frame.fork_model']);
+  });
+});
+
+describe('the frame', () => {
+  it('says which bike it is, then its colour; type, version and e-bike are on no page', () => {
+    expect(system('frame').values).toEqual(['bike.brand', 'bike.model', 'bike.year', 'bike.colour']);
+    const all = c.bundle.systems.flatMap((s: any) => [...s.values, ...s.parts.map((p: any) => p.fact)]);
+    for (const k of ['bike.category', 'bike.version', 'bike.ebike']) expect(all).not.toContain(k);
+  });
+  it('is what the line under the name opens, and where the measures have their row', () => {
+    expect(headerSystem(c.bundle.systems, c.bundle.header)).toBe('frame');
+    expect(measuresSystem(c.bundle.systems)).toBe('frame');
+    expect(system('frame').measures_after).toBe('bike.year');
+  });
+});
+
 describe("a system's summary", () => {
   it('lists the known values and part names, from the model and its components', () => {
     expect(view('gears').summary).toBe('Chain and derailleur · With a cable · Rear speeds 11 · Velox R11');
@@ -88,28 +161,24 @@ describe("a system's summary", () => {
   });
 
   it('gives a colour as a swatch, not as text', () => {
-    const v = view('frame', verdict({ facts: { 'bike.colour': '#c0392b', 'frame.suspension': 'rigid' } }));
+    const v = view('frame', verdict({ facts: { 'bike.colour': '#c0392b', 'frame.fork_model': 'Steel' } }));
     expect(v.colour).toBe('#c0392b');
-    expect(v.summary).toBe('No suspension');
+    expect(v.summary).toBe('Steel');
   });
 });
 
 describe('the line under the name', () => {
-  const line = (known = strada, name = '', facts = 23) => aboutLine(c.bundle.header, known, c, name, facts);
+  const line = (known: ReturnType<typeof verdict>) => aboutLine(c.bundle.header, known, c);
 
-  it('says what kind of bike it is, its year and how many facts are known', () => {
-    expect(line(strada, 'corvana strada SL3')).toBe('Road or gravel bike, 2022 · 23 facts known');
-    expect(line(verdict({ facts: { 'bike.ebike': true } }), 'X', 1)).toBe('E-bike · 1 fact known');
+  it('says brand, model and year, as far as they are known, and no version', () => {
+    expect(line(strada)).toBe('Corvana Strada, 2022');
+    expect(line(verdict({ facts: { 'bike.brand': 'Corvana' } }))).toBe('Corvana');
+    expect(line(verdict({ facts: { 'bike.year': 2019 } }))).toBe('2019');
   });
 
-  it('names the model when the bike is called something else', () => {
-    expect(line(strada, 'My road bike')).toBe('Corvana Strada SL 3, 2022 · 23 facts known');
-  });
-
-  it('asks for brand, model and type while none of them is known; a no counts as known', () => {
-    expect(line(verdict({}), 'X', 0)).toBe('Add brand, model and type');
-    expect(line(verdict({ facts: { 'drive.shifting': 'mechanical' } }), 'X', 1)).toBe('Add brand, model and type');
-    expect(line(verdict({ facts: { 'bike.ebike': false } }), 'X', 1)).toBe('1 fact known');
+  it('asks for brand, model and year while none of them is known', () => {
+    expect(line(verdict({}))).toBe('Add brand, model and year');
+    expect(line(verdict({ facts: { 'drive.shifting': 'mechanical', 'bike.version': 'SL 3', 'bike.ebike': true } }))).toBe('Add brand, model and year');
   });
 });
 
@@ -118,6 +187,13 @@ describe('how much of a system is known', () => {
   it('counts its answers, not the names of its parts', () => {
     expect(share('gears')).toEqual({ known: 3, of: 4 });
     expect(share('gears', verdict({ facts: { 'drive.chain_model': 'X' } }))).toEqual({ known: 0, of: 4 });
+  });
+});
+
+describe('a share in words', () => {
+  it('says "All known" once nothing is missing', () => {
+    expect(shareText({ known: 10, of: 10 })).toBe('All known');
+    expect(shareText({ known: 3, of: 10 })).toBe('3 of 10 known');
   });
 });
 

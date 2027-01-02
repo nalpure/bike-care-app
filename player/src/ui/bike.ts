@@ -9,17 +9,18 @@ import type { Bike } from '../../../core/garage.js';
 import type { Known } from '../../../core/known.js';
 import { chainMark } from '../engine/service-page.js';
 import { today } from '../engine/store.js';
-import { answerWay, shownValue, systemsOf } from '../engine/systems.js';
+import { addable, answerWay, measuresSystem, shownValue, systemsOf } from '../engine/systems.js';
 import { h, icon, ICON } from '../dom.js';
 import type { App, View } from './app.js';
 import { placeSoon } from './assistant.js';
+import { ADD, addContent } from './bike-add.js';
 import { geometryPart, type GeometryPart } from './bike-geometry.js';
 import { mainPart } from './bike-main.js';
 import { later, newState, rings, swap, verdict, type BikeState, type Page, type Part } from './bike-parts.js';
 import { ridingPart } from './bike-riding.js';
 import { servicePart } from './bike-service.js';
 import { pullDown, sheetContent } from './bike-sheet.js';
-import { ABOUT, systemPart } from './bike-system.js';
+import { systemPart } from './bike-system.js';
 
 type BikeView = Extract<View, { k: 'bike' }>;
 
@@ -35,24 +36,31 @@ const stateOf = (view: BikeView): BikeState => (view.s ??= newState());
 /** The name of the open screen, for `#root[data-view]`: `bike:<id>`, `bike:<id>:gears`. */
 export const bikeKey = (view: BikeView): string => ['bike', view.id, stateOf(view).at].filter(Boolean).join(':');
 
-/** What Back does: the sheet or the menu closes first, then one screen up, then `leave` (the garage). */
+/** The screen Back leads to. */
+const above = (app: App, at: string): string | null => (at === 'riding' ? 'service' : at === 'geometry' ? measuresSystem(app.c.bundle.systems) ?? null : null);
+
+/** What Back does: the sheet or the menu closes first (the Add ring's question goes back to the offers), then one screen up, then `leave` (the garage). */
 export function bikeBack(app: App, view: BikeView, leave: () => void): () => void {
   const s = stateOf(view);
   if (s.sheet || s.menu) {
     return () => {
-      s.sheet = null;
+      s.sheet = s.sheet?.startsWith(`${ADD}:`) ? ADD : null;
       s.menu = false;
       app.render();
     };
   }
-  if (s.at === null) return leave;
-  return () => open?.go(s.at === 'riding' ? 'service' : null);
+  const { at } = s;
+  if (at === null) return leave;
+  return () => open?.go(above(app, at));
 }
 
 /** Escape closes the sheet or the menu, nothing else. */
 export function bikeEscape(app: App, view: BikeView): void {
   const s = stateOf(view);
-  if (s.sheet || s.menu) bikeBack(app, view, () => {})();
+  if (!s.sheet && !s.menu) return;
+  s.sheet = null;
+  s.menu = false;
+  app.render();
 }
 
 let open: BikePageView | null = null;
@@ -89,6 +97,7 @@ class BikePageView implements Page {
   bike!: Bike;
   known!: Known;
   systems: any[] = [];
+  offers: any[] = [];
   readonly el: HTMLElement;
 
   private part: Part | null = null;
@@ -97,7 +106,7 @@ class BikePageView implements Page {
   private row: string | null = null;
   private sheet: HTMLElement | null = null;
   private sheetKey: string | null = null;
-  /** where a press began while the sheet was open */
+  /** where a press beside the open sheet began */
   private press: { x: number; y: number } | null = null;
   private wide = matchMedia(WIDE);
   private size = new ResizeObserver(() => {
@@ -176,13 +185,14 @@ class BikePageView implements Page {
   drawStage(sliding?: number): void {
     if (!this.picture) return;
     const { app, s } = this;
-    const look = s.at === ABOUT || SMALL.has(s.at ?? '') ? null : s.at;
+    const look = SMALL.has(s.at ?? '') ? null : s.at;
     const measure = look === 'geometry' ? app.c.measures()[s.measure]?.key : undefined;
     const values = measure && sliding !== undefined ? { ...this.known.values, [measure]: sliding } : this.known.values;
     const answers = s.sheet ? this.spots(s.sheet) : [];
     app.stage.bikePage!(values, this.host, {
       name: this.bike.name,
       look,
+      systems: this.systems.map((x) => x.id),
       measure,
       measureText: measure && (values[measure] === undefined ? '?' : shownValue(app.c, measure, values[measure])),
       sliding: sliding !== undefined,
@@ -211,15 +221,17 @@ class BikePageView implements Page {
     this.bike = app.store.bike(this.view.id)!;
     this.known = verdict(app, this.bike);
     this.systems = systemsOf(app.c.bundle.systems ?? [], this.known, decide);
+    this.offers = addable(app.c.bundle.systems ?? [], this.known, decide);
     // an answer can take a system away (no e-bike after all)
-    if (s.at !== null && !['geometry', ABOUT, ...SMALL].includes(s.at) && !this.systems.some((x) => x.id === s.at)) s.at = null;
+    if (s.at !== null && !['geometry', ...SMALL].includes(s.at) && !this.systems.some((x) => x.id === s.at)) s.at = null;
 
     const focus = document.activeElement as HTMLElement | null;
     const had = focus && this.el.contains(focus) ? focus.dataset.key ?? focus.dataset.test : undefined;
     const before = this.sheetKey;
     const turned = this.at !== s.at;
 
-    this.backText.textContent = s.at === null ? 'Garage' : s.at === 'riding' ? 'Service' : this.bike.name;
+    const up = s.at === null ? undefined : above(app, s.at);
+    this.backText.textContent = s.at === null ? 'Garage' : up === 'service' ? 'Service' : up ? app.c.t(this.systems.find((x) => x.id === up)?.label) : this.bike.name;
     this.back.setAttribute('aria-label', `Back to ${this.backText.textContent}`);
     this.showMenu();
     // without WebGL there is no bike to turn
@@ -273,7 +285,7 @@ class BikePageView implements Page {
       const field = this.sheet!.querySelector<HTMLInputElement>('input.text');
       focus(field ?? this.sheet);
       field?.select();
-    } else if (sheetBefore && !this.sheetKey) focus(find(`row-${sheetBefore}`));
+    } else if (sheetBefore && !this.sheetKey) focus(find(!sheetBefore.startsWith(ADD) ? `row-${sheetBefore}` : `ring-${this.s.added ?? ADD}`));
     else if (had && !this.el.contains(document.activeElement)) focus((turned ? null : find(had)) ?? this.panel.querySelector('.bk-title'));
   }
 
@@ -283,10 +295,13 @@ class BikePageView implements Page {
       this.s.sheet = null;
       this.redraw();
     };
-    if (this.sheet && key && key === this.sheetKey) swap(this.sheet.firstElementChild as HTMLElement, sheetContent(this, key, close));
-    else if (key !== this.sheetKey) {
+    const content = (key: string) => (key.startsWith(ADD) ? addContent(this, key, close) : sheetContent(this, key, close));
+    if (this.sheet && key) {
+      swap(this.sheet.firstElementChild as HTMLElement, content(key));
+      this.sheetKey = key;
+    } else if (key !== this.sheetKey) {
       this.sheet?.remove();
-      this.sheet = key ? h('div.bk-sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title', tabindex: -1, 'data-test': 'sheet' }, sheetContent(this, key, close)) : null;
+      this.sheet = key ? h('div.bk-sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title', tabindex: -1, 'data-test': 'sheet' }, content(key)) : null;
       this.sheetKey = key;
       if (this.sheet) {
         pullDown(this.sheet, close);
@@ -305,7 +320,8 @@ class BikePageView implements Page {
 
   private pressed = (e: PointerEvent): void => {
     const on = e.target as HTMLElement;
-    this.press = this.s.sheet ? { x: e.clientX, y: e.clientY } : null;
+    // in the sheet, a tap can put other content in place of what it hit: whether it was beside the sheet is known only now
+    this.press = this.sheet && !this.sheet.contains(on) ? { x: e.clientX, y: e.clientY } : null;
     if (this.s.menu && !this.menu.contains(on) && !this.more.contains(on)) {
       this.s.menu = false;
       this.showMenu();
@@ -317,7 +333,7 @@ class BikePageView implements Page {
     const { press } = this;
     this.press = null;
     const on = e.target as HTMLElement;
-    if (!press || !this.s.sheet || this.sheet!.contains(on) || on.closest('.bk-top, .spot')) return;
+    if (!press || !this.s.sheet || on.closest('.bk-top, .spot')) return;
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP) return;
     this.s.sheet = null;
     this.redraw();

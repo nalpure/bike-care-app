@@ -13,7 +13,7 @@
 ## Where to change what
 
 - Which bike the facts produce: `bikeSpec`. Write a new rule as a comment above it and ask the owner at the end of the session.
-- The bike page: what it shows of each system, a tap's system and the places of the numbered dots `looks.ts`; the measures on the bike `measures.ts`; camera, drawing and touch events `bike-page.ts`; how the fingers turn, tilt, zoom and move the bike `hand.ts`. A new system in the bundle: its look in `SYSTEMS` (without one it shows the whole bike), and every new part needs a system (`looks.test.ts`).
+- The bike page: what it shows of each system, a tap's system and the places of the numbered dots `looks.ts`; the measures on the bike `measures.ts`; camera, drawing and touch events `bike-page.ts`; how the fingers turn, tilt, zoom and move the bike `hand.ts`. A new system in the bundle: its look in `SYSTEMS` (without one it shows the whole bike; the same look draws its picture in the sheet "What else does it have?"), and every new part needs a system (`looks.test.ts`).
 - Camera of the cards: `views.ts`. Look and lights: `view.ts`. Holding poses: the `scene` of a state label says which, `pose.ts` draws each of `POSES` (plus `ground` and `parked`); a new pose: `POSES` in the catalog, `Pose`, `poseVals`, and a test in `parts.test.ts`.
 - A new clip: its name in `CLIPS`, then as data in `clip-data.ts` (below); as code in `anim.ts` only when it needs mechanics (the derailleur following the gears, a reach the links allow, a camera along the cable).
 - A new part from a source model: the `new-part` skill.

@@ -1,4 +1,4 @@
-// Static rules for the bike data: the header and the systems (content/facts.yaml), the fictional bike
+// Static rules for the bike data: the header and the systems (content/facts.yaml), the bike
 // models (content/models.yaml) and components (content/components.yaml). run.ts calls it after
 // checkStatic; ids are already unique (content.ts, rule duplicate-id).
 
@@ -77,25 +77,71 @@ function checkWhen(x: Ctx, cond: Condition | undefined, loc: Loc): void {
   }
 }
 
+/** A place a fact is shown in: the `when` of its system and, for a slot, its own. */
+interface Place {
+  where: string;
+  system: Condition | undefined;
+  slot: Condition | undefined;
+}
+
+/**
+ * No bike shows both places: they ask one fact for different values, and while that fact is not known at least one of them
+ * is hidden (a system is; a slot is not). `any_of` is not looked into.
+ */
+function neverBoth(a: Place, b: Place): boolean {
+  const wants = (p: Place) => [[p.system, true], [p.slot, false]].flatMap(([cond, hides]) =>
+    Object.entries((cond as Condition | undefined) ?? {}).filter(([k]) => k !== 'any_of').map(([k, vs]) => ({ k, vs: vs.map(String), hides })));
+  return wants(a).some((x) => wants(b).some((y) => x.k === y.k && (x.hides || y.hides) && !x.vs.some((v) => y.vs.includes(v))));
+}
+
+/** A system that can be added: one fact in its `when` adds it, and `without` takes it away. */
+function checkAdd(x: Ctx, s: any, loc: Loc): void {
+  const [key, ...more] = Object.keys(s.when ?? {});
+  const f = key && !more.length && key !== 'any_of' ? factDef(x.c, key)?.def : undefined;
+  if (!f || (f.type !== 'enum' && f.type !== 'boolean')) {
+    err(x, loc, 'system-add', `System ${s.id} can be added, but its when is not one fact with fixed values: the app would not know what to set.`);
+    return;
+  }
+  const why = misfit(f, s.add.without);
+  if (why) err(x, sub(loc, 'add', 'without'), 'system-add', `System ${s.id} sets ${key} to "${s.add.without}" when it is removed, but ${key} ${why}.`);
+  else if (s.when[key].map(String).includes(String(s.add.without))) err(x, sub(loc, 'add', 'without'), 'system-add', `System ${s.id} sets ${key} to "${s.add.without}" when it is removed, but its when shows it for that value.`);
+}
+
 export function checkBikeData(c: Content, issues: Issues): void {
   const x: Ctx = { c, issues };
 
-  // header and systems: every fact exists, parts are text facts, each fact in one place only
-  const placed = new Map<string, string>();
+  // header: every fact exists and is a value of one system without a `when`
+  const systems = [...c.systems.values()].map((e) => e.def);
   const factsFile = c.files.find((f) => f.rel === 'content/facts.yaml');
-  if (factsFile)
+  if (factsFile) {
+    const head = (i: number): Loc => ({ file: factsFile, path: ['header', i], id: 'header' });
+    const home = systems.find((s) => !s.when && s.values.includes(c.header[0]));
     c.header.forEach((k, i) => {
-      if (fact(x, { file: factsFile, path: ['header', i], id: 'header' }, k, 'The header')) placed.set(k, 'the header');
+      if (fact(x, head(i), k, 'The header') && !home?.values.includes(k)) err(x, head(i), 'header-system', `${k} is not a value of ${home ? `system ${home.id}, as ${c.header[0]} is` : 'a system that every bike shows'}: the line under the bike's name opens one system.`);
     });
+    if (!systems.some((s) => s.measures_after)) err(x, head(0), 'system-measures', "No system has measures_after, so the bike's measures (Geometry) cannot be opened.");
+  }
+
+  // systems: every fact exists, parts are text facts, a fact in two places only when no bike shows both
+  const placed = new Map<string, Place[]>();
+  let measures: string | undefined;
   const slots = new Set<string>();
   for (const e of c.systems.values()) {
     const loc = locOf(e, 'system');
     const s = e.def;
     checkWhen(x, s.when, sub(loc, 'when'));
-    const place = (k: string, l: Loc) => {
-      const prev = placed.get(k);
-      if (prev) err(x, l, 'system-once', `${k} is already in ${prev}. A fact is in one system at most, and not also in the header.`);
-      else placed.set(k, `system ${s.id}`);
+    if (s.add) checkAdd(x, s, loc);
+    if (s.measures_after) {
+      if (measures) err(x, sub(loc, 'measures_after'), 'system-measures', `System ${measures} already has the row of the bike's measures.`);
+      else if (!s.values.includes(s.measures_after)) err(x, sub(loc, 'measures_after'), 'system-measures', `measures_after names ${s.measures_after}, which is not a value of system ${s.id}.`);
+      measures ??= s.id;
+    }
+    const place = (k: string, l: Loc, slot?: Condition) => {
+      const here: Place = { where: `system ${s.id}`, system: s.when, slot };
+      const list = placed.get(k) ?? [];
+      const prev = list.find((p) => !neverBoth(p, here));
+      if (prev) err(x, l, 'system-once', `${k} is already in ${prev.where}, and a bike could show both. Give the two places conditions that exclude each other, or keep one.`);
+      placed.set(k, [...list, here]);
     };
     s.values.forEach((k: string, i: number) => {
       const l = sub(loc, 'values', i);
@@ -108,7 +154,7 @@ export function checkBikeData(c: Content, issues: Issues): void {
       if (!f) return;
       if (f.type !== 'text') err(x, l, 'system-part', `Part ${p.fact} is a ${f.type} fact. A part is a slot: a text fact that names the component there. Put ${p.fact} under values.`);
       else slots.add(p.fact);
-      place(p.fact, l);
+      place(p.fact, l, p.when);
     });
   }
 

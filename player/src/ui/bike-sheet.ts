@@ -14,8 +14,7 @@ export function sheetContent(p: Page, key: string, close: () => void): HTMLEleme
   const { way, values } = answerWay(f, c.factValues(key), c);
   const from = source(p, key);
   return h('div.in', { 'data-test': `sheet-${key}` },
-    h('div.bk-row', { 'data-test': 'sheet-head' }, h('h2', { id: 'sheet-title' }, label(p.app, key)),
-      h('button.bk-x', { 'aria-label': 'Close', 'data-test': 'sheet-close', onclick: close }, icon(ICON.close))),
+    sheetHead(label(p.app, key), close),
     values.length ? answers(p, key, values, way === 'numbers') : field(p, key, f, way === 'number'),
     from ? h('div.bk-row.src', { 'data-test': 'sheet-source' },
       h('span', { 'data-test': `src-${key}` }, from),
@@ -24,14 +23,18 @@ export function sheetContent(p: Page, key: string, close: () => void): HTMLEleme
   );
 }
 
-function answers(p: Page, key: string, values: Value[], numbers: boolean): HTMLElement {
+export const sheetHead = (title: string, close: () => void): HTMLElement => h('div.bk-row', { 'data-test': 'sheet-head' }, h('h2', { id: 'sheet-title' }, title),
+  h('button.bk-x', { 'aria-label': 'Close', 'data-test': 'sheet-close', onclick: close }, icon(ICON.close)));
+
+/** `pick`: what a tap on an answer does; without it the bike keeps the answer. */
+export function answers(p: Page, key: string, values: Value[], numbers: boolean, pick = (v: Value) => p.set(key, v)): HTMLElement {
   const spots = p.spots(key);
   const cur = p.known.values[key];
   return h(numbers ? 'div.bk-answers.numbers' : 'div.bk-answers', { role: 'group', 'aria-labelledby': 'sheet-title', 'data-test': 'answers' }, values.map((v) => {
     const on = String(cur) === String(v);
     const [text, remark] = answerParts(p.app.c.valueText(key, v));
     const n = spots.indexOf(String(v)) + 1;
-    return h('button', { 'aria-pressed': String(on), 'data-test': `fact-${key}-${v}`, onclick: () => p.set(key, v) },
+    return h('button', { 'aria-pressed': String(on), 'data-test': `fact-${key}-${v}`, onclick: () => pick(v) },
       n ? h('i.bk-nr', String(n)) : null,
       h('span.tx', h('b', text), remark ? h('span', remark) : null),
       on && !numbers ? icon(ICON.check) : null);

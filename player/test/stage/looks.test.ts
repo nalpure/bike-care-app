@@ -9,6 +9,7 @@ import { mat } from './helpers.js';
 const ROAD = bikeSpec({ 'bike.category': 'road_gravel', 'bike.handlebar': 'drop', 'drive.gear_type': 'derailleur' });
 const CITY = bikeSpec({ 'bike.category': 'trekking_city', 'bike.handlebar': 'flat', 'drive.gear_type': 'derailleur', 'bike.ebike': true });
 const HUB = bikeSpec({ 'bike.category': 'trekking_city', 'drive.gear_type': 'hub_gear' });
+const TREKKING = bikeSpec({ 'bike.category': 'trekking_city', 'frame.suspension': 'front' });
 const FACT = 'drive.barrel_adjuster';
 const PLACES = ['derailleur', 'shifter', 'inline'];
 const SYSTEMS = ['frame', 'cockpit', 'gears', 'brakes', 'wheels'];
@@ -21,9 +22,24 @@ const withModel = (B: BikeSpec, f: (m: BikeModel) => void) => {
 describe('the looks of the bike page', () => {
   it('every part of the bike belongs to a system, so a tap on it opens one', () => {
     for (const B of [ROAD, CITY, HUB]) withModel(B, (m) => {
-      for (const id of m.parts.keys()) if (!STAND_PARTS.includes(id)) expect(systemOf(id), id).toBeDefined();
+      for (const id of m.parts.keys()) if (!STAND_PARTS.includes(id)) expect(systemOf(id, [...SYSTEMS, 'esystem']), id).toBeDefined();
     });
-    expect(['chain', 'saddle', 'brake_lever', 'front_wheel', 'fork', 'motor'].map(systemOf)).toEqual(['gears', 'cockpit', 'brakes', 'wheels', 'frame', 'esystem']);
+    const at = (part: string) => systemOf(part, [...SYSTEMS, 'esystem']);
+    expect(['chain', 'saddle', 'brake_lever', 'front_wheel', 'fork', 'motor'].map(at)).toEqual(['gears', 'cockpit', 'brakes', 'wheels', 'frame', 'esystem']);
+  });
+
+  it('a tap on the fork opens the suspension on a bike that has one, else the frame', () => {
+    expect(systemOf('fork', [...SYSTEMS, 'suspension'])).toBe('suspension');
+    expect(systemOf('fork', SYSTEMS)).toBe('frame');
+    expect(systemOf('motor', SYSTEMS), 'a system the bike does not show').toBeUndefined();
+  });
+
+  it('the suspension shows the fork alone, turned so that both legs and the arch are seen', () => {
+    const l = lookOf('suspension', false, TREKKING);
+    expect(l.lead).toEqual(['fork']);
+    expect([l.opacity('fork'), l.opacity('front_wheel'), l.opacity('frame')]).toEqual([1, 0, 0]);
+    expect(l.yaw).toBeGreaterThan(40);
+    expect(l.yaw).toBeLessThan(60);
   });
 
   it('a system keeps its own parts and dims the rest', () => {
@@ -43,7 +59,7 @@ describe('the looks of the bike page', () => {
   });
 
   it('the whole bike sways and hides nothing but the work stand, also for a system the view does not know', () => {
-    for (const l of [lookOf(null, false, ROAD), lookOf('lights', false, ROAD), lookOf('esystem', false, ROAD)]) {
+    for (const l of [lookOf(null, false, ROAD), lookOf('lights', false, ROAD), lookOf('esystem', false, ROAD), lookOf('suspension', false, ROAD)]) {
       expect(l.lead).toBeNull();
       expect(l.sways).toBe(true);
       expect([l.opacity('chain'), l.opacity('frame'), l.opacity('stand_clamp')]).toEqual([1, 1, 0]);

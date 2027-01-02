@@ -85,6 +85,20 @@ describe('bike builder', () => {
     expect(road.has('motor')).toBe(false);
   });
 
+  it('a bike of no known type takes its shape from the handlebar and the suspension; a suspension fork alone is no mountain bike', () => {
+    const kind = (facts: Record<string, string | undefined>) => bikeSpec(facts).kind;
+    expect(kind({ 'bike.handlebar': 'drop' })).toBe('road');
+    expect(kind({ 'bike.handlebar': 'riser' })).toBe('mountain');
+    expect(kind({ 'frame.suspension': 'full' })).toBe('mountain');
+    expect(kind({ 'bike.category': 'unknown', 'bike.handlebar': 'drop' })).toBe('road');
+    for (const facts of [{}, { 'bike.handlebar': 'flat' }, { 'frame.suspension': 'front' }, { 'frame.suspension': 'rigid' }]) expect(kind(facts), JSON.stringify(facts)).toBe('city');
+    // a known type always wins
+    expect(kind({ 'bike.category': 'trekking_city', 'bike.handlebar': 'riser', 'frame.suspension': 'full' })).toBe('city');
+    // the suspension fork itself is not guessed from a guess: it comes when the user adds it
+    expect(bikeSpec({ 'bike.handlebar': 'riser' }).forkKind).not.toBe('susp');
+    expect(bikeSpec({ 'bike.handlebar': 'riser', 'frame.suspension': 'front' }).forkKind).toBe('susp');
+  });
+
   it('builds every kind of bike and moves the derailleur and chain without errors', () => {
     for (const cat of ['mtb', 'road_gravel', 'trekking_city', 'cargo', 'unknown']) {
       for (const gt of ['derailleur', 'hub_gear', 'single_speed', 'gearbox', 'unknown']) {

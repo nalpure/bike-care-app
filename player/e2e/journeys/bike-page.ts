@@ -1,9 +1,11 @@
 // extras/bike-page: the bike page's main screen and its systems: it fits the phone, a ring opens a system, a fact is
 // asked in a sheet with numbered dots on the bike, which zooms and turns, every way to close the sheet, Back at every level, rename and delete.
+// extras/bike-add: adding what only some bikes have (battery and motor, suspension) and taking it away; where the fork's row is;
+// the rings and the bottom bar with everything there is; a catalog bike that comes with both.
 // extras/bike-geometry: one measure per page, turned by the finger, over the bike, the arrows, dots and keys; typing one, sliding one.
 // extras/bike-text-only: the page without a picture.
 import type { Browser, Page } from 'playwright';
-import { click, finger, inWebkit, onGarage, swipe, view, type E2eTest, type Result } from '../lib.js';
+import { URL, click, finger, inWebkit, onGarage, swipe, view, type E2eTest, type Result } from '../lib.js';
 
 /** A catalog model (content/models.yaml) with a colour and one answer from a guide. */
 const ROAD = {
@@ -13,6 +15,10 @@ const ROAD = {
   spec: { model: 'specialized-allez-elite', year: 2020, size: '56' },
 };
 const EBIKE = { id: 'e1', name: 'E-bike', added: '2026-05-01', findings: [], done: {}, facts: { 'bike.category': 'trekking_city', 'bike.ebike': true } };
+/** A catalog bike without motor and suspension, one with both, and one stored before suspension was a system of its own. */
+const SIRRUS = { id: 'p1', name: 'Sirrus', added: '2026-05-01', findings: [], done: {}, facts: { 'frame.fork_model': 'My carbon fork' }, spec: { model: 'specialized-sirrus-2', year: 2021 } };
+const COMO = { id: 'c1', name: 'Como', added: '2026-05-01', findings: [], done: {}, facts: {}, spec: { model: 'specialized-turbo-como-3-igh', year: 2023 } };
+const OLD = { id: 'o1', name: 'Old', added: '2026-05-01', findings: [], done: {}, facts: { 'bike.category': 'trekking_city', 'bike.ebike': true, 'frame.suspension': 'front', 'frame.fork_model': 'My fork' } };
 const NEW = { id: 'n1', name: 'New bike', added: '2026-05-01', findings: [], done: {}, facts: {} };
 
 const sheetGone = () => !document.querySelector('[data-test="sheet"]');
@@ -51,6 +57,7 @@ const layout = (page: Page) => page.evaluate(() => {
 });
 
 const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/bike-page', [ROAD, EBIKE, NEW], async ({ page, expect, shot, text, stored, until }) => {
+  // (the last ring is "Add")
   for (const [bike, rings] of [['s1', 6], ['e1', 7]] as const) {
     await click(page, `bike-${bike}`);
     expect(await view(page) === `bike:${bike}`, `the bike page is called "${await view(page)}"`);
@@ -77,7 +84,7 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   }
 
   await click(page, 'bike-s1');
-  expect(/^Specialized Allez Elite, 2020 · \d+ facts known$/.test(await text('header')), `the line under the name says "${await text('header')}"`);
+  expect(await text('header') === 'Specialized Allez, 2020', `the line under the name says "${await text('header')}"`);
   expect(await page.locator('.tabbar').count() === 0 && await page.locator('canvas').count() === 1, 'the page has a tab bar, or not one 3D view');
   expect(/^Gears, \d of 4 known$/.test(await page.locator('[data-test="ring-gears"]').getAttribute('aria-label') ?? ''), 'the ring of the gears does not say how much is known');
 
@@ -182,14 +189,21 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   await page.locator('[data-test="colour"]').fill('#2e7d32');
   await page.locator('[data-test="colour"]').blur();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('bike-app/v2')!).bikes[0].facts['bike.colour'] === '#2e7d32', undefined, { timeout: 3000 }).catch(() => expect(false, 'the picked colour is not kept'));
-  await click(page, 'row-frame.fork_travel_mm');
-  await page.locator('[data-test="fact-frame.fork_travel_mm"]').fill('900');
+  await click(page, 'row-bike.year');
+  await page.locator('[data-test="fact-bike.year"]').fill('20');
   await click(page, 'fact-save');
   expect(!!(await text('fact-error')), 'an impossible number is taken');
-  await page.locator('[data-test="fact-frame.fork_travel_mm"]').fill('120');
+  await page.locator('[data-test="fact-bike.year"]').fill('2020');
   await page.keyboard.press('Enter');
   expect(await until(sheetGone), 'Enter in the field does not close the sheet');
-  expect((await text('row-frame.fork_travel_mm')).includes('120 mm'), `the fork travel says "${await text('row-frame.fork_travel_mm')}"`);
+  expect((await text('row-bike.year')).includes('2020'), `the model year says "${await text('row-bike.year')}"`);
+  const rows = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.bk-panel [data-test^="row-"]')].map((e) => e.dataset.test).join());
+  expect(rows === 'row-bike.brand,row-bike.model,row-bike.year,row-geometry,row-bike.colour,row-frame.fork_model', `Frame lists ${rows}`);
+  await click(page, 'row-frame.fork_model');
+  await page.locator('[data-test="fact-frame.fork_model"]').fill('A steel fork');
+  await click(page, 'fact-save');
+  expect((await text('row-frame.fork_model')).includes('A steel fork'), 'the typed fork does not show');
+  await shot('05-frame');
   await click(page, 'ring-wheels');
   expect(await page.locator('[data-test="row-geometry.wheel_bsd_mm"]').count() === 1, 'Wheels does not show the wheel size');
   await shot('03-wheels');
@@ -198,7 +212,7 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   await click(page, 'ring-wheels');
   expect(await view(page) === 'bike:s1', 'a tap on the open ring does not lead to the main screen');
   await click(page, 'header');
-  expect(await view(page) === 'bike:s1:about' && (await text('system-page-about')).startsWith('About this bike'), 'the line under the name does not open "About this bike"');
+  expect(await view(page) === 'bike:s1:frame', `the line under the name opens "${await view(page)}", not Frame`);
   await page.goBack();
   expect(await until(viewIs, 'bike:s1'), 'the browser\'s Back does not lead from a system to the main screen');
 
@@ -208,7 +222,7 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   await page.locator('[data-test="bike-name"]').fill('Specialized Allez Elite');
   await page.keyboard.press('Enter');
   expect(await until(() => document.querySelector('[data-test="bike-head"] h1')?.textContent === 'Specialized Allez Elite'), 'the new name does not show');
-  expect(/^Road or gravel bike, 2020 · /.test(await text('header')), `the renamed bike's line says "${await text('header')}"`);
+  expect(await text('header') === 'Specialized Allez, 2020', `the renamed bike's line says "${await text('header')}"`);
   await click(page, 'bike-menu');
   await click(page, 'remove-bike');
   await click(page, 'confirm-cancel');
@@ -228,7 +242,11 @@ const geometry = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
     expect(ok, `${how} leads to measure ${(await at()) + 1}, not ${n + 1}`);
   };
   await click(page, 'bike-s1');
-  await click(page, 'ring-geometry');
+  await click(page, 'ring-frame');
+  expect((await text('row-geometry')).endsWith('All known'), `the row of a complete geometry says "${await text('row-geometry')}"`);
+  await click(page, 'row-geometry');
+  expect(await view(page) === 'bike:s1:geometry', `the row opens "${await view(page)}"`);
+  expect(await page.locator('[data-test="dock"] [aria-pressed="true"]').getAttribute('data-test') === 'ring-frame', 'the dock does not mark Frame, where Geometry belongs');
   expect(await page.locator('.pg').count() === 10 && await page.locator('[data-test="measure-geometry.wheel_bsd_mm"]').count() === 0, 'Geometry does not have its ten measures');
   await settled(page);
   const covers = await page.evaluate(() => {
@@ -370,10 +388,17 @@ const geometry = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
     await settled(page);
   }
 
+  await page.goBack();
+  expect(await until(viewIs, 'bike:s1:frame'), 'the browser\'s Back does not lead from Geometry to Frame');
+  await click(page, 'row-geometry');
+  await click(page, 'ring-frame');
+  expect(await view(page) === 'bike:s1:frame', 'the ring of Frame does not lead from Geometry to Frame');
   await click(page, 'bike-back');
   await click(page, 'bike-back');
   await click(page, 'bike-n1');
-  await click(page, 'ring-geometry');
+  await click(page, 'ring-frame');
+  expect((await text('row-geometry')).endsWith('0 of 10 known'), `the row of an empty geometry says "${await text('row-geometry')}"`);
+  await click(page, 'row-geometry');
   expect(await text('value-geometry.reach_mm') === 'Add', 'an unknown measure does not say "Add"');
   expect(/estimates the measures you have not added/.test(await text('geometry-note')), `a new bike's Geometry says "${await text('geometry-note')}"`);
   expect(await page.locator('[data-test="slide-geometry.reach_mm"]').getAttribute('aria-valuetext') === 'Not known', 'the slider of an unknown measure claims a number');
@@ -426,11 +451,142 @@ const textOnly = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   await click(page, 'row-drive.barrel_adjuster');
   expect(await page.locator('.bk-nr').count() === 0, 'the answers have numbers without a bike to find them on');
   await click(page, 'fact-drive.barrel_adjuster-shifter');
-  await click(page, 'ring-geometry');
+  await click(page, 'ring-frame');
+  await click(page, 'row-geometry');
   await click(page, 'measure-next');
   expect(await page.waitForFunction(() => document.querySelectorAll('.pips button')[1].getAttribute('aria-pressed') === 'true', undefined, { timeout: 3000 }).then(() => true, () => false), 'the measures cannot be turned');
   expect(await text('geometry-note') === '', 'it speaks of a picture that is not there');
   await shot('01-geometry');
+  await click(page, 'bike-back');
+  await click(page, 'bike-back');
+  await click(page, 'ring-add');
+  expect(await page.locator('[data-test="sheet-add"] img').count() === 0 && await page.locator('[data-test="add-suspension"] svg').count() > 0, 'without pictures the sheet does not show the system\'s icon');
 }, { textOnly: true });
 
-export const tests: E2eTest[] = [{ id: 'extras/bike-page', run: bikePage }, { id: 'extras/bike-geometry', run: geometry }, { id: 'extras/bike-text-only', run: textOnly }];
+/** What of the bottom bar cannot be read: a name that leaves the screen or touches the next one, a ring too small to touch. */
+const dockProblems = (page: Page) => page.evaluate(() => {
+  const bad: string[] = [];
+  const rings = [...document.querySelectorAll<HTMLElement>('[data-test="dock"] .ring')];
+  const names = rings.map((e) => {
+    const range = document.createRange();
+    range.selectNodeContents(e.querySelector('span')!);
+    return { name: e.textContent!, r: range.getBoundingClientRect() };
+  });
+  names.forEach(({ name, r }, i) => {
+    if (r.left < 0 || r.right > innerWidth) bad.push(`${name} leaves the screen`);
+    if (i && r.left - names[i - 1].r.right < 2) bad.push(`${name} touches ${names[i - 1].name}`);
+    const box = rings[i].getBoundingClientRect();
+    if (box.width < 43.5 || box.height < 43.5) bad.push(`${name} is ${Math.round(box.width)} x ${Math.round(box.height)} px`);
+  });
+  return bad.join(', ');
+});
+
+const add = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/bike-add', [SIRRUS, COMO, OLD], async ({ page, expect, shot, text, stored, until }) => {
+  const ids = (box: string) => page.evaluate((box) => [...document.querySelectorAll<HTMLElement>(`[data-test="${box}"] .ring`)].map((e) => e.dataset.test!.slice(5)).join(), box);
+  await click(page, 'bike-p1');
+  expect(await ids('rings') === 'frame,cockpit,gears,brakes,wheels,add', `a plain bike shows ${await ids('rings')}`);
+
+  // The sheet offers what the bike lacks. Suspension asks where: nothing is stored before the answer.
+  await click(page, 'ring-add');
+  const head = await page.locator('#sheet-title').textContent();
+  expect(head === 'What else does it have?', `the sheet is headed "${head}"`);
+  expect((await text('add-esystem')).startsWith('Battery and motor') && (await text('add-suspension')).startsWith('Suspension'), 'the sheet does not offer the battery and the suspension');
+  expect(await until(() => [...document.querySelectorAll<HTMLImageElement>('[data-test="sheet-add"] img')].filter((i) => i.complete && i.naturalWidth > 0).length === 2), 'the sheet does not show two pictures');
+  await shot('01-sheet');
+  await click(page, 'sheet-close');
+  expect(await until(sheetGone) && await until(focusOn, 'ring-add'), 'the closed sheet does not give the focus back to Add');
+  await click(page, 'ring-add');
+  await click(page, 'add-suspension');
+  const where = await page.evaluate(() => [...document.querySelectorAll('[data-test="answers"] button')].map((e) => e.textContent).join());
+  expect(where === 'Suspension fork,Front and rear', `the sheet asks where with ${where}`);
+  expect((await stored('p1')).facts['frame.suspension'] === undefined, 'suspension is stored before it is said where');
+  await shot('02-where');
+  await page.goBack();
+  expect(await until(() => !!document.querySelector('[data-test="sheet-add"]')), 'Back does not lead from the question to what can be added');
+  await page.goBack();
+  expect(await until(sheetGone) && await view(page) === 'bike:p1', 'Back does not close the sheet');
+  await click(page, 'ring-add');
+  await click(page, 'add-suspension');
+  await click(page, 'fact-frame.suspension-front');
+  expect(await until(sheetGone) && (await stored('p1')).facts['frame.suspension'] === 'front', 'the answer does not add the suspension');
+  expect(await ids('rings') === 'frame,cockpit,gears,brakes,wheels,suspension,add', `after adding suspension: ${await ids('rings')}`);
+  const marked = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ring.new')].map((e) => e.dataset.test).join());
+  expect(await marked() === 'ring-suspension', `marked as new: ${await marked()}`);
+  expect(await until(focusOn, 'ring-suspension'), 'the focus does not go to the new ring');
+  expect(await page.evaluate(() => (window as any).__app.stage.v.model.spec.forkKind) === 'susp', 'the bike in the picture does not get the fork');
+  await shot('03-added');
+
+  // The fork is in one place at a time, with the name it had.
+  await click(page, 'ring-suspension');
+  expect(await until(() => document.querySelector('[data-test="row-frame.fork_model"]')?.textContent?.includes('My carbon fork')), 'Suspension does not show the fork with its name');
+  expect((await text('row-frame.suspension')).includes('Suspension fork') && await page.locator('[data-test="row-frame.shock_model"]').count() === 0, 'a bike with a suspension fork asks for a rear shock');
+  expect(await ids('dock') === 'frame,cockpit,gears,brakes,wheels,suspension', `the bottom bar shows ${await ids('dock')}`);
+  await settled(page);
+  await shot('04-suspension');
+  await click(page, 'row-frame.suspension');
+  await click(page, 'fact-frame.suspension-full');
+  expect(await page.locator('[data-test="row-frame.shock_model"]').count() === 1, 'full suspension does not ask for the rear shock');
+  await click(page, 'ring-frame');
+  expect(await page.locator('[data-test="row-frame.fork_model"]').count() === 0, 'the fork is in Frame and in Suspension');
+
+  // Battery and motor: one tap. Then nothing is left to add, and every ring and name has room.
+  await click(page, 'bike-back');
+  expect(await marked() === '', 'the new ring stays marked after it was opened');
+  await click(page, 'ring-add');
+  expect(await page.locator('[data-test="add-suspension"]').count() === 0, 'the sheet offers what the bike has');
+  await click(page, 'add-esystem');
+  expect(await until(sheetGone) && (await stored('p1')).facts['bike.ebike'] === true, 'battery and motor are not added with one tap');
+  expect(await ids('rings') === 'frame,cockpit,gears,brakes,wheels,esystem,suspension', `with everything: ${await ids('rings')}`);
+  for (const [width, height] of [[390, 780], [390, 664], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await settled(page);
+    const bad = await layout(page);
+    expect(!bad, `everything at ${width} x ${height}: ${bad}`);
+    await shot(`05-all-${width}x${height}`);
+    await click(page, 'ring-esystem');
+    await settled(page);
+    const names = await dockProblems(page);
+    expect(!names, `the bottom bar at ${width} px: ${names}`);
+    await shot(`06-esystem-${width}x${height}`);
+    await click(page, 'bike-back');
+  }
+  await page.setViewportSize({ width: 390, height: 780 });
+
+  // Taking away: back on the main screen, the typed name is kept.
+  await click(page, 'ring-suspension');
+  await click(page, 'remove-suspension');
+  expect(await until(viewIs, 'bike:p1') && (await stored('p1')).facts['frame.suspension'] === 'rigid', 'Remove does not take the suspension away');
+  expect(await ids('rings') === 'frame,cockpit,gears,brakes,wheels,esystem,add', `after removing: ${await ids('rings')}`);
+  await click(page, 'ring-frame');
+  expect((await text('row-frame.fork_model')).includes('My carbon fork'), 'the name of the fork is lost');
+  await click(page, 'bike-back');
+  await click(page, 'bike-back');
+
+  // Bikes that come with both, from the catalog or stored before: no Add; what the catalog says can be taken away too.
+  for (const id of ['c1', 'o1']) {
+    await click(page, `bike-${id}`);
+    expect(await ids('rings') === 'frame,cockpit,gears,brakes,wheels,esystem,suspension', `${id} shows ${await ids('rings')}`);
+    await click(page, 'ring-esystem');
+    await click(page, 'remove-esystem');
+    expect(await until(viewIs, `bike:${id}`) && (await stored(id)).facts['bike.ebike'] === false, `${id}: Remove does not take the motor away`);
+    expect(await ids('rings') === 'frame,cockpit,gears,brakes,wheels,suspension,add', `${id} without its motor: ${await ids('rings')}`);
+    await click(page, 'bike-back');
+  }
+
+  // Without WebGL the sheet shows the systems' icons.
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+    // three.js reports the missing WebGL; here it is meant
+    const { error } = console;
+    console.error = (...a) => String(a[0]).includes('Error creating WebGL context') || error(...a);
+  });
+  await page.goto('about:blank');
+  await page.goto(URL);
+  await page.waitForFunction(() => !!(window as any).__app);
+  await page.locator('.tabbar button[data-tab="garage"]').click();
+  await click(page, 'bike-p1');
+  await click(page, 'ring-add');
+  expect(await page.locator('[data-test="sheet-add"] img').count() === 0 && await page.locator('[data-test="add-suspension"] svg').count() > 0, 'without WebGL the sheet does not show the icon');
+});
+
+export const tests: E2eTest[] = [{ id: 'extras/bike-page', run: bikePage }, { id: 'extras/bike-add', run: add }, { id: 'extras/bike-geometry', run: geometry }, { id: 'extras/bike-text-only', run: textOnly }];

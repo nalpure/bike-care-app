@@ -61,6 +61,8 @@ export interface BikeScene {
   name?: string;
   /** a system's id (the bundle's `systems`), 'geometry', or null: the whole bike; also for a system the view does not know */
   look: string | null;
+  /** the ids of the systems this bike shows: a tap on a part opens one of them */
+  systems?: string[];
   /** the fact drawn as a measure while look is 'geometry', e.g. 'geometry.reach_mm' */
   measure?: string;
   /** what the measure's label says, e.g. '385 mm', '73°', '?' */
@@ -97,6 +99,6 @@ export interface Stage {
    * `numbers`: every measure as drawn, by fact; those not known are estimates, to place a knob with, never to show as numbers.
    */
   drawnGeometry?(facts: Record<string, unknown>): { fit: Fit; numbers: Record<string, number> };
-  /** A still picture (PNG data URL) of a bike for lists; null when it cannot be drawn. */
-  snapshot?(facts: Record<string, unknown>, width?: number, height?: number, name?: string): string | null;
+  /** A still picture (PNG data URL) of a bike for lists, or of one of its systems as the bike page shows it (`look`); null when it cannot be drawn. */
+  snapshot?(facts: Record<string, unknown>, width?: number, height?: number, name?: string, look?: string): string | null;
 }
