@@ -155,10 +155,13 @@ const tapped = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/
   await click(page, 'intro-start');
   await shot('01-find');
   await fits(g, 'the finder on a small phone');
-  await type(page, 'shimano cable');
+  // the count question by itself: which words lead to it depends on the parts in the content
+  await page.evaluate(() => { (window as any).__app.journey.partAnswer = () => ({ kind: 'ask', what: 'count', options: ['9', '10', '11', '12'], parts: [], read: [], skipped: [] }); });
+  await type(page, 'x');
   expect(await shown(page, '[data-test="count-picture"]') && await page.locator('[data-test="count-how"] li').count() >= 3, 'the count is asked without a picture and steps');
   await shot('01b-count');
   await fits(g, 'the count on a small phone');
+  await page.evaluate(() => { delete (window as any).__app.journey.partAnswer; });
   await click(page, 'part-clear');
   await click(page, 'word-Deore');
   await click(page, 'pick-mechanical');
