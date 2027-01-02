@@ -198,8 +198,19 @@ function answer(app: App, slot: string, ev: Evidence, a: Answer, send: (ev: Evid
   const t = texts(app);
   const parts = partsOf(app, slot, a.parts);
   const card = (title: string, ...body: Array<HTMLElement | HTMLElement[] | null>) => h('section.card', { 'data-test': `answer-${a.kind}` }, h('h2.h2', title), ...body);
-  const chips = (list: string[], tap: (x: string) => Evidence, num = false) =>
-    h('div.chips', list.map((x) => h(`button.cb${num ? '.num' : ''}`, { 'data-test': `pick-${x}`, onclick: () => send(tap(x)) }, x)));
+  /** the commonest first (the wall's order); of a long list only the start, as a screen full of words is not read */
+  const chips = (list: string[], tap: (x: string) => Evidence, num = false) => {
+    const wall: string[] = app.c.bundle.wall;
+    const rank = (x: string) => (wall.includes(x) ? wall.indexOf(x) : wall.length);
+    const all = [...list].sort((x, y) => rank(x) - rank(y))
+      .map((x) => h(`button.cb${num ? '.num' : ''}`, { 'data-test': `pick-${x}`, onclick: () => send(tap(x)) }, x));
+    if (all.length <= FEW + 2) return h('div.chips', all);
+    const box = h('div.chips', all.slice(0, FEW), h('button.cb.more', { 'data-test': 'pick-more', onclick: () => {
+      box.replaceChildren(...all);
+      all[FEW]!.focus();
+    } }, 'More'));
+    return box;
+  };
   const next = (label: string, to: Evidence, test = 'part-next') => h('button.btn.next', { 'data-test': test, onclick: () => send(to) }, label);
   /** not every clue is a dead end: an evidence without its count, or from the start */
   const { count: _, ...uncounted } = ev;
@@ -278,6 +289,8 @@ function answer(app: App, slot: string, ev: Evidence, a: Answer, send: (ev: Evid
   return [body, ...(read.textContent ? [read] : [])];
 }
 
+/** How many words or codes to tap are shown at once. */
+const FEW = 12;
 const NOT_COMPARED = 'Nobody has compared our steps with its manual yet.';
 
 /** Two families that look alike: what tells them apart, as two drawings to tap. Ordered by id, so the order says nothing. */
@@ -314,7 +327,9 @@ export function renderPartLook(app: App, j: Journey, s: Look): HTMLElement {
     drawing(s.slot, s.family.drawing, { marks: look.map((l) => l.at), caption: 'Drawing. Compare only the numbered points.', label: look.map((l, i) => `${i + 1}: ${l.text}`).join('. ') }),
     h('div.partside', head('h1', s.saved ? 'Still this one on your bike?' : 'Yours must look like this'),
     s.saved ? h('p.lead', { 'data-test': 'part-saved' }, s.saved) : null,
-    h('ul.musts', { 'data-test': 'part-musts' }, [...look.map((l) => l.text), ...(s.ev.count ? [fillN(t.counted, s.ev.count)] : [])].map((x, i) => h('li', h('i', String(i + 1)), h('span', x)))),
+    h('ul.musts', { 'data-test': 'part-musts' }, look.map((l, i) => h('li', h('i', String(i + 1)), h('span', l.text))),
+      // what was counted is not in the drawing, so it has no number
+      s.ev.count ? h('li', h('i', { 'aria-hidden': 'true' }, '+'), h('span', fillN(t.counted, s.ev.count))) : null),
     h('p.s', [
       typed && !s.saved ? `You read “${typed}”.` : '',
       s.names.length > 1 ? `It could be ${s.names.length <= 4 ? s.names.join(', ') : `one of ${s.names.length} parts`}. All take the same steps.` : '',

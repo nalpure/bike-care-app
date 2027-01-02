@@ -88,8 +88,8 @@ export const PART_DRAWINGS: Record<string, PartDrawing> = {
       cable: { front: [56, 60, 122, 92], rear: [56, 190, 62, 134], none: [60, 190, 140, 146] },
       barrel: { front: [52, 120, 113, 100], rear: [104, 212, 112, 156] },
       mount: [300, 40, 192, 86],
-      switch: [300, 132, 231, 118],
-      body: [300, 190, 232, 166],
+      switch: [300, 118, 227, 130],
+      body: [300, 176, 206, 138],
     },
   },
 };
