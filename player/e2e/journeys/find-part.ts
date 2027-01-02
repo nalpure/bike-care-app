@@ -22,6 +22,7 @@ async function toTheEnd(page: Garage['page']): Promise<string[]> {
     const [, kind, id] = v.split(':');
     if (kind === 'question') await click(page, 'answer-shifter');
     else if (kind === 'tools') await click(page, 'tools-ok');
+    else if (kind === 'keep') await click(page, 'keep-skip');
     else if (kind === 'choice') await click(page, 'choice-upside_down');
     else if (kind === 'card') {
       seen.push(id!);
@@ -80,9 +81,18 @@ const typed = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/f
   await type(page, 'shimno doere');
   await shot('06-ask-cable');
   await click(page, 'pick-mechanical');
-  expect(await view(page) === 'journey:part-look:', `a cable does not settle which Deore it is (${await view(page)})`);
+  expect(await view(page) === 'journey:find-part:', `"Deore" and a cable are taken for one family (${await view(page)})`);
   await shot('07-after-cable');
-  await click(page, 'back');
+  // a brand alone: a few words to tap, the rest on demand
+  await type(page, 'shimano');
+  const words = page.locator('[data-test="answer-ask"] .cb');
+  const few = await words.count();
+  await shot('07b-words');
+  expect(few > 5 && few <= 13, `a brand alone offers ${few} words at once`);
+  if (await shown(page, '[data-test="pick-more"]')) {
+    await click(page, 'pick-more');
+    expect(await words.count() > few && await words.nth(few - 1).evaluate((e) => e === document.activeElement), '"More" shows no more words, or loses the focus');
+  }
   await type(page, 'SL-M6100');
   await shot('08-shifter');
   expect(await shown(page, '[data-test="where-on-bike"] .pb-read') && await shown(page, '[data-test="where-on-bike"] .pb-need'), 'another part than asked for: the bike does not show both places');
@@ -165,11 +175,11 @@ const tapped = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/
   await click(page, 'part-clear');
   await click(page, 'word-Deore');
   await click(page, 'pick-mechanical');
-  for (let i = 0; i < 3 && await view(page) === 'journey:find-part:'; i++) {
-    await shot(`02-count-${i}`);
-    await fits(g, 'the count');
-    await click(page, 'pick-12');
-  }
+  await shot('02-count');
+  await click(page, 'pick-12');
+  await shot('02b-lever');
+  await fits(g, 'with or without a lever');
+  await click(page, 'look-shimano-switch');
   await shot('03-look');
   await fits(g, 'the comparison on a small phone');
   await click(page, 'part-accept');
