@@ -87,6 +87,11 @@ describe('stops', () => {
     const k = open({});
     k.setPart({ nothing: true, count: 12, shifting: 'mechanical' });
     expect(of(k, 'part-stop').why).toBe('unknown');
+    // a question nobody can answer
+    const m = open({});
+    m.setPart({ text: 'RD-X' });
+    m.setPart({ text: 'Tourney', nothing: true });
+    expect(of(m, 'part-stop').why).toBe('unknown');
   });
 
   it('"My bike has no part like this" asks the kind of gears: another kind stops with the job\'s text, a derailleur goes back', () => {

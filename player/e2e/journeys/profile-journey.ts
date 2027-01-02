@@ -6,7 +6,7 @@ import YAML from 'yaml';
 import type { Browser, Page } from 'playwright';
 import { URL, REPO, CHECK, SHOTS, addStyle, watchErrors, click, view, answer, nextCard, cardNow, type E2eTest, type Result } from '../lib.js';
 
-/** The profile journey of the browser run: a diagnosis with a stand, ending on the unsafe stop of the test ride. */
+/** The profile journey of the browser run: the old version of the gears guide with a stand, ending on the unsafe stop of the test ride. */
 const JOURNEY = { profile: 'road-bike-stand', id: 'chain-falls-off-on-test-ride' };
 
 function expectedEndings(): Map<string, string> {
@@ -15,12 +15,13 @@ function expectedEndings(): Map<string, string> {
   return out;
 }
 
-/** Plays the profile journey (a diagnosis on the profile's test bike) to its end and says where it ended. */
+/** Plays the profile journey (on the profile's test bike) to its end and says where it ended. */
 async function walk(page: Page, p: any, j: any, shotDir: string): Promise<{ ending: string; error?: string }> {
   let n = 0;
   const shot = async (name: string) => page.screenshot({ path: join(shotDir, `${String(++n).padStart(2, '0')}-${name.replace(/[^a-z0-9-]+/gi, '_')}.png`) });
-  await click(page, 'door-diagnosis');
-  await click(page, `diagnosis-${j.start.diagnosis}`);
+  const kind = j.start.tutorial ? 'tutorial' : 'diagnosis';
+  await click(page, `door-${kind}`);
+  await click(page, `${kind}-${j.start[kind]}`);
   await shot('pick');
   await click(page, `pick-${p.id}`);
   let lastCard = '';

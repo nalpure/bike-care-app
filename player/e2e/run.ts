@@ -24,6 +24,8 @@
 //                                every level, geometry by finger and keys, without a picture; adding and removing
 //                                what only some bikes have
 //   journeys/bike-service.ts     service: done, undone, history, a check's to-do, the first questions; the km graph
+//   journeys/find-part.ts        the guide that asks for its part: each family from the menu to the last card, the stops,
+//                                the part remembered on the bike
 //   journeys/add-bike.ts         adding a bike by name, field by field, in the garage and before a flow
 //
 // The server (`vite preview`) sends the headers the test build's host sends (dist/_headers), and anything their

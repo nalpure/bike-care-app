@@ -13,9 +13,9 @@ const ago = (n: number) => {
 };
 const pace = [{ from: ago(200), km: 300 }];
 const base = { added: ago(200), findings: [], facts: { 'drive.gear_type': 'derailleur' } };
-const USED = { ...base, id: 'a', name: 'In use', pace, done: { 'chain-care': [ago(60), ago(40)], 'adjust-rear-shifting': [ago(40)] } };
+const USED = { ...base, id: 'a', name: 'In use', pace, done: { 'chain-care': [ago(60), ago(40)], 'adjust-rear-gears': [ago(40)] } };
 const BENT = {
-  ...base, id: 'b', name: 'Bent', pace, done: { 'chain-care': [ago(2)], 'adjust-rear-shifting': [ago(2)] },
+  ...base, id: 'b', name: 'Bent', pace, done: { 'chain-care': [ago(2)], 'adjust-rear-gears': [ago(2)] },
   findings: [{ inspection: 'derailleur-alignment', state: 'crooked', source: 'routine-check', job: 'derailleur-check-at-shop', urgency: 'do_not_ride', date: ago(1) }],
 };
 const fresh = (id: string) => ({ ...base, id, name: `Bike ${id}`, done: {} });
@@ -48,12 +48,12 @@ const service = (browser: Browser): Promise<Result> => onGarage(browser, 'extras
   expect(await pressed(false) && !(await stored('a')).done['chain-care'].includes(ago(0)), 'a second press does not undo it');
 
   // To a guide and back: the page is as it was left.
-  await click(page, 'job-adjust-rear-shifting');
+  await click(page, 'job-adjust-rear-gears');
   await click(page, 'job-how');
   expect((await view(page)).startsWith('journey:'), `"Show me how" opened "${await view(page)}"`);
   await page.goBack();
   expect(await until(viewIs, 'bike:a:service'), `Back from the guide leads to "${await view(page)}"`);
-  expect(await page.locator('[data-test="job-adjust-rear-shifting"]').getAttribute('aria-expanded') === 'true', 'the open job is closed after the guide');
+  expect(await page.locator('[data-test="job-adjust-rear-gears"]').getAttribute('aria-expanded') === 'true', 'the open job is closed after the guide');
 
   // The history: take a day away and put it back, move one, add one; never a day to come.
   await click(page, 'job-chain-care');
