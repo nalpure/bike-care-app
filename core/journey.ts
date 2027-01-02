@@ -127,7 +127,7 @@ export interface Card {
   /** the chosen answer's turn helper is open (`turn`); the card waits for it */
   turn?: TurnView;
   /** a card that counts turns (`turn` with turned and undo). taps: made here; left: still to give back */
-  count?: { control: string; direction?: Direction; effect?: string; seen: string; amount: string; taps: number; left?: number };
+  count?: { control: string; direction?: Direction; effect?: string; seen: string; amount: string; taps: number; /** what was turned on this card so far */ done?: string; left?: number };
   /** the chain moves on this card: what to offer when it came off (`chainOff`) */
   chainOff?: { label: string; question: string; buttons: CardButton[] };
   /** how often this card came before on the way, when it did: a detour can bring it back */
@@ -1568,7 +1568,7 @@ export class Journey {
     // After a detour the steps are counted on the straight list, where the user can also be sent back.
     const n = t.extra?.length ? this.stepsDone(t, run) : t.path.length;
     const progress = t.extra?.length ? (n - 1) / (n + remaining) : Math.max(t.progress ?? 0, (n - 1) / (n + remaining));
-    const helper = this.turnView(t, sub ?? chosen);
+    const helper = this.turnView(t, sub ?? chosen, stage3d(it.def, t.params));
     const asks = chosen?.buttons && !helper ? { question: chosen.question as string, buttons: this.fitting(t, chosen.buttons).map((b) => ({ id: `${chosen.id}/${b.id}`, label: b.label as string })), ...(sub ? { chosen: tap } : {}) } : undefined;
     const before = t.path.slice(0, -1).filter((i) => all[i]?.id === it.id).length;
     const card: Card = {
@@ -1588,7 +1588,7 @@ export class Journey {
       chosen: tap?.split('/')[0],
       chosenText: o.text === undefined ? undefined : this.c.fill(o.text, this.factValue, t.params),
       chosenTone: o.kind === 'block' || o.kind === 'exit' ? 'bad' : o.kind === 'continue' ? (it.kind === 'inspect' ? 'good' : 'info') : undefined,
-      solution: helper?.solution ?? (it.kind === 'step' && tap !== undefined ? substNames(buttonOf(it, tap)?.solution, t.params) : undefined),
+      solution: helper ? helper.solution : (it.kind === 'step' && tap !== undefined ? substNames(buttonOf(it, tap)?.solution, t.params) : undefined),
       ...(asks ? { ask: asks } : {}),
       ...(helper ? { turn: helper.view } : {}),
       ...(it.def.turn ? { count: this.countView(t, it) } : {}),
@@ -1604,7 +1604,7 @@ export class Journey {
       warnings: [...labels].map((l) => this.c.stateLabel(l)?.warning).filter(Boolean),
       labels: [...labels],
       jumped: t.jumped,
-      stage: { ...stage3d(it.def, t.params), scene: this.c.scene(labels), sceneBefore: this.c.scene(this.labelsAt(t, all, p - 1)) },
+      stage: { ...stage3d(it.def, t.params), scene: this.c.scene(labels), sceneBefore: this.c.scene(this.labelsAt(t, all, p - 1)), ...helper?.stage },
     };
     return { kind: 'card', card };
   }
@@ -1802,7 +1802,7 @@ export class Journey {
   }
 
   /** How the open helper reads, with the turn to play in 3D. */
-  private turnView(t: TutState, b: any): { view: TurnView; solution: any[] } | undefined {
+  private turnView(t: TutState, b: any, { focus, show }: Pick<Card['stage'], 'focus' | 'show'>): { view: TurnView; solution?: any[]; stage?: Partial<Card['stage']> } | undefined {
     const h = t.helper;
     const c = h && this.c.controls().find((x) => x.node === h.node);
     if (!h || !c || !b?.turn) return undefined;
@@ -1814,7 +1814,9 @@ export class Journey {
         ...(b.turn.stop && h.phase === 'turn' && h.dir === h.first ? { stop: b.turn.stop.label } : {}),
         ...(h.said === 'same' && c.hint ? { hint: c.hint } : {}),
       },
-      solution: [{ target: c.node, motion: 'rotate', direction: directionOf(h.dir), amount: words.amount, caption: `${c.name}: ${words.amount}${words.direction ? ` ${words.direction}` : ''}` }],
+      // While the user tests, nothing on screen asks to turn, and the card's own picture is back.
+      ...(h.phase === 'test' ? {} : { stage: { focus: [c.node], show: show && [...new Set([...focus, ...show])].filter((n) => n !== c.node), view: c.view, animation: undefined } }),
+      solution: h.phase === 'test' ? undefined : [{ target: c.node, motion: 'rotate', direction: directionOf(h.dir), amount: words.amount, caption: `${c.name}: ${words.amount}${words.direction ? ` ${words.direction}` : ''}` }],
     };
   }
 
@@ -1828,7 +1830,7 @@ export class Journey {
     const { control, dir } = cureOf(this.c.controls(), it.def.fixes)!;
     const step = STEP[it.def.turn.step as 'quarter' | 'half'];
     return {
-      ...this.wordsOf(t, control, dir, step), taps: t.taps_here ?? 0,
+      ...this.wordsOf(t, control, dir, step), taps: t.taps_here ?? 0, ...(t.taps_here ? { done: amountText(t.taps_here * step) } : {}),
       left: it.def.turn.back ? Math.max(0, Math.round((-dir * (t.turns?.counted[control.node] ?? 0)) / step)) : undefined,
     };
   }

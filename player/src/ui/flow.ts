@@ -3,12 +3,13 @@
 
 import { UNKNOWN } from '../../../core/conditions.js';
 import type { Card, Journey, Peek, Screen, ShopSummary } from '../../../core/journey.js';
-import { roughMinutes } from '../../../core/journey.js';
+import { roughMinutes, visitKey } from '../../../core/journey.js';
 import type { StageView } from '../stage/types.js';
 import type { App } from './app.js';
 import { bikeTitle } from '../engine/bikes.js';
 import { copyLinkButton } from './dev.js';
 import { TOOL_ICONS } from '../../../catalog/icons.js';
+import { countBox, turnBox } from './turn.js';
 import { renderFindPart, renderPartLook, renderPartStop } from './part.js';
 import { h, icon, ICON, KIND } from '../dom.js';
 
@@ -627,7 +628,7 @@ function slot(key: string, d: number, content: HTMLElement[], locked = false): H
   }, content);
 }
 
-const cardKey = (c: Card) => `card:${c.flow}:${c.id}`;
+const cardKey = (c: Card) => `card:${c.flow}:${visitKey(c)}`;
 
 /** Another screen of the path as it will look: a card, or the heading of a screen that is no card. No test ids, no actions. */
 function peekSlot(app: App, p: Peek, d: number, locked = false): HTMLElement {
@@ -681,6 +682,9 @@ function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textO
       captions,
     )
     : null;
+  if (card.turn) {
+    return h(live ? 'article.step' : 'div.step', { 'data-test': `card-${card.id}`, 'data-flow': card.flowKind }, head, turnBox(app, card.turn, captions));
+  }
   // The card starts with a row: the flow's symbol and the count in its colour, Help as a bare "?"
   // (feedback is in Help). The tools are on the tools screen, not on the card.
   return h(live ? 'article.step' : 'div.step', { 'data-test': `card-${card.id}`, 'data-flow': card.flowKind },
@@ -688,9 +692,13 @@ function cardBody(app: App, card: Card, live: { tap: (id: string) => void; textO
     card.jumped ? h('p.jumpnote', 'You jumped ahead in this guide to put the bike back.') : null,
     card.warnings.map((w) => h('div.standing', w)),
     h('h2', card.title, card.safety ? h('span.tag', { 'data-test': 'safety-tag' }, 'Safety') : null),
-    fixing ? [h('span.fixlabel', 'Fix'), h('p.fix', card.chosenText ?? '')] : h('p', card.text),
+    fixing ? [h('span.fixlabel', 'Fix'), card.chosenText ? h('p.fix', card.chosenText) : null] : h('p', card.text),
     card.details.map((d) => h('p.detail', d)),
     fixing ? captions : null,
+    card.count ? countBox(app, card.count, !!live) : null,
+    card.ask && !card.ask.chosen
+      ? h('div.q', h('div.kicker', card.ask.question), card.ask.buttons.map((b) => h('button.opt', { 'data-test': `btn-${b.id}`, onclick: live ? () => live.tap(b.id) : undefined }, b.label)))
+      : null,
     inSheet
       ? h(`button.askchip${fixing ? '.on' : ''}`, { 'data-test': 'ask-chip', 'aria-haspopup': 'dialog', onclick: live ? () => app.openOverlay({ k: 'answers' }) : undefined },
         h('span', chosenBtn?.label ?? card.question ?? ''), icon(ICON.up))
@@ -767,6 +775,7 @@ const OK_MS = 1700;
 function countText(card: Card): string {
   const p = card.position;
   if (!p) return KIND[card.flowKind].name;
+  if (card.detour) return `Extra step, then ${p.n} of ${p.of}`;
   return card.flowKind === 'tutorial' ? `Step ${p.n} of ${p.of}` : card.flowKind === 'diagnosis' ? `${card.kindLabel} ${p.n} of ${p.of}` : `${p.n} of ${p.of}`;
 }
 
@@ -883,7 +892,8 @@ function startOk(app: App, card: Card): void {
 /** What the 3D view shows for a card, with the bike's facts at that card. */
 function stageView(app: App, card: Card, facts: Record<string, unknown>): StageView {
   return {
-    id: `${card.flow}:${card.id}`, chosen: card.chosen, bike: app.bikeName,
+    // the turn helper's turn stops while the user tests
+    id: `${card.flow}:${card.id}`, chosen: card.turn ? `${card.chosen}|${card.turn.phase}` : card.chosen, bike: app.bikeName,
     focus: card.stage.focus, show: card.stage.show, view: card.stage.view, animation: card.stage.animation, scene: card.stage.scene, sceneBefore: card.stage.sceneBefore, facts: facts as StageView['facts'],
   };
 }
@@ -919,7 +929,8 @@ function cardParts(app: App, j: Journey, card: Card): CardParts {
   // Solutions play by themselves (R2TutFixing): a picked answer's solution loops in the 3D view
   // while the card shows it, from the pick on and again when the card is come back to; not restarted by a screen update.
   const sol = !textOnly && card.chosen !== undefined && card.solution?.length ? card.solution : null;
-  const solKey = sol ? `${key}|${card.chosen}` : '';
+  // the turn helper's turn changes its way under the same answer
+  const solKey = sol ? `${key}|${card.chosen}|${sol.map((a: any) => a.caption).join()}` : '';
   if (sol && solKey !== COL.solKey) app.stage.playSolution(sol);
   COL.solKey = solKey;
   COL.solution = sol;
@@ -1056,14 +1067,15 @@ function renderExit(app: App, s: Extract<Screen, { kind: 'exit' }>): HTMLElement
   if (s.exitKind === 'not_needed') {
     buttons.push(h(`button.btn${s.canJump ? '' : '.primary'}.wide`, { 'data-test': 'done', onclick: () => app.closeJourney() }, 'Done'));
   } else {
-    buttons.push(h(`button.btn${s.canJump ? '' : '.primary'}.wide`, { 'data-test': 'find-shop', onclick: () => app.act((x) => x.exitFindShop()) }, 'Find a shop'));
+    buttons.push(h(`button.btn${s.canJump ? '' : '.primary'}.wide`, { 'data-test': 'find-shop', onclick: () => app.act((x) => x.exitFindShop()) }, s.ending ? 'Show this to a shop' : 'Find a shop'));
   }
-  if (s.exitKind === 'not_covered') buttons.push(h('button.btn.wide', { 'data-test': 'ask', onclick: () => app.openOverlay({ k: 'assistant' }) }, 'Ask the assistant'));
+  if (s.exitKind === 'not_covered' || s.ending) buttons.push(h('button.btn.wide', { 'data-test': 'ask', onclick: () => app.openOverlay({ k: 'assistant' }) }, 'Ask the assistant'));
   const head = top(app, app.bikeName, s.exitKind === 'unsafe' ? 'Stop' : 'End of this guide');
   const body = [
-    h('h1.h2q', EXIT_TITLE[s.exitKind]),
+    h('h1.h2q', s.ending?.title ?? EXIT_TITLE[s.exitKind]),
     h(`p${s.exitKind === 'unsafe' ? '.note.bad' : ''}`, s.message),
     s.putBack.length ? h('div.section', h('span.eyebrow', 'Still to put back'), h('ul.bul', s.putBack.map((p) => h('li', p)))) : null,
+    s.ending?.ride.length ? h('div.section', h('span.eyebrow', 'Riding'), s.ending.ride.map((p) => h('p', p))) : null,
     s.canBack ? h('button.link', { 'data-test': 'back-to-step', onclick: () => app.back() }, 'Back to the step') : null,
   ];
   // With something still apart, the stage shows the bike as it is held now (in the stand, hung,

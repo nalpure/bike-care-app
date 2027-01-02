@@ -21,6 +21,7 @@
           "node": { "description": "The control's 3D name.", "$ref": "common.schema.json#/$defs/nodeName" },
           "also": { "description": "Other 3D names of the same control. An animation turns node, never these.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/nodeName" } },
           "say": { "description": "Words every text that tells to turn it must hold.", "type": "string", "minLength": 1 },
+          "view": { "description": "The 3D view the app shows it in while the user is asked to turn it.", "$ref": "common.schema.json#/$defs/nodeName" },
           "clip": { "description": "The 3D clip that turns it.", "$ref": "common.schema.json#/$defs/nodeName" },
           "clockwise": { "$ref": "#/$defs/faults" },
           "counterclockwise": { "$ref": "#/$defs/faults" },
@@ -64,6 +65,7 @@
           "node",
           "name",
           "seen",
+          "view",
           "clip",
           "clockwise",
           "counterclockwise"

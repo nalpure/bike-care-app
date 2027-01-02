@@ -8,6 +8,7 @@
 # say: words every text that tells to turn it must hold, so the right control is named, or the side to look from.
 # name, seen, effect, limit, halves, leave, worse_stays, hint: what the turn helper and the endings say and how far they
 # go (each explained in schema/controls.schema.json). The limits are how often the guide lets a user try, not a part's range.
+# view: the 3D view the turn helper shows it in.
 # clip: the 3D clip that turns it; cards reach it only through `motion: rotate` with a direction.
 #
 # Sources: every row read in at least two, at least one of them a maker's. It holds for a derailleur whose spring
@@ -24,6 +25,7 @@ controls:
     limit: [{ quarters: 4 }]
     leave: { clockwise: "Leave the H screw as it is now. This keeps the chain away from the frame." }
     hint: "No letters on the screws? Nothing has changed? Turn it back by the same amount and take the other one."
+    view: derailleur_from_behind
     clip: limit-screw-align
     clockwise:
       too-far-out-at-smallest: "On the smallest sprocket the derailleur stops too far out: the chain can fall off towards the frame."
@@ -41,6 +43,7 @@ controls:
     leave: { clockwise: "Leave the L screw as it is now. This keeps the chain away from the spokes." }
     worse_stays: [clockwise]
     hint: "No letters on the screws? Nothing has changed? Turn it back by the same amount and take the other one."
+    view: derailleur_from_behind
     clip: limit-screw-align
     clockwise:
       too-far-in-at-largest: "On the largest sprocket the derailleur goes too far in: the chain can fall into the spokes."
@@ -55,6 +58,7 @@ controls:
     seen: "facing the screw"
     limit: [{ quarters: 8 }]
     leave: { clockwise: "Leave the third screw as it is now: the guide wheel runs free." }
+    view: derailleur_side_close
     clip: b-gap-adjust
     clockwise:
       gap-too-small: "The upper toothed wheel touches the largest sprocket, or almost."
@@ -73,6 +77,7 @@ controls:
     halves: true
     also: [rear_barrel, front_barrel]
     say: "from the side where the cable goes in"
+    view: barrel_adjuster_close
     clip: cable-tension-shift
     clockwise:
       slow-to-smaller: "The chain is slow to move to a smaller sprocket, or does not get there: the cable is too tight."

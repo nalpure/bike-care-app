@@ -10,6 +10,8 @@ export type Direction = 'clockwise' | 'counterclockwise';
 /** One control of content/controls.yaml, as far as the app reads it. */
 export interface Control {
   node: string;
+  /** the 3D view that shows it well */
+  view: string;
   name: string;
   seen: string;
   effect?: Record<Direction, string>;
@@ -51,7 +53,7 @@ export interface Helper {
   flipped?: boolean;
   /** this turn only puts the last one back, then the guide ends */
   last?: boolean;
-  said?: 'same' | 'wrong-way' | 'too-far' | 'turn-back';
+  said?: 'better' | 'same' | 'wrong-way' | 'too-far' | 'turn-back';
 }
 
 /** What is remembered per card, so that coming back to it does not start the tries again. */
@@ -147,7 +149,7 @@ export function press(h: Helper, key: Exclude<TurnKey, 'stop'>, c: Control, turn
   }
   if (key === 'better') {
     tries.same = 0;
-    return ask(again, c, turns, read);
+    return ask({ ...again, said: 'better' }, c, turns, read);
   }
   if (key === 'same') {
     if (c.halves && h.step <= STEP.quarter && ++tries.same >= MAX_SAME) return { end: 'end' };

@@ -368,6 +368,22 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .askchip { align-self: flex-start; min-height: 40px; padding: 6px 12px 6px 14px; border-radius: 14px; border: 1px solid var(--line); background: none; color: var(--ink-body); font-weight: 600; font-size: 15px; line-height: 1.25; text-align: left; display: inline-flex; align-items: center; gap: 6px; }
 .askchip svg { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .askchip.on { border-color: color-mix(in srgb, var(--kind) 70%, transparent); color: color-mix(in srgb, var(--kind) 55%, var(--ink)); }
+/* The turn helper and the counter (ui/turn.ts): big enough for dirty hands at arm's length */
+.turnbox, .countbox { max-width: 62ch; display: flex; flex-direction: column; gap: 10px; }
+.turnline { display: flex; align-items: center; gap: 14px; }
+.turnarrow { flex: none; color: var(--kind); }
+.turnarrow svg { display: block; width: 84px; height: 84px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.turnline .tx { min-width: 0; display: flex; flex-direction: column; font-size: 15px; line-height: 1.3; color: var(--ink-body); }
+.turnline .what { font-size: 16px; color: var(--ink); }
+.turnline .much { font: 700 clamp(26px, 7.4vw, 34px)/1.05 var(--f-display); color: var(--ink); }
+.turnline .way { font-size: 18px; font-weight: 700; color: var(--kind); }
+.btn.big { min-height: 64px; font-size: 21px; border-radius: 16px; }
+.turnbox .test { font-size: 19px; line-height: 1.3; font-weight: 600; color: var(--ink); }
+.turnbox .said { font-weight: 600; color: var(--ink); }
+.turnbox .link { align-self: flex-start; min-height: 44px; }
+.judge { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.judge .btn { min-height: 54px; padding: 0 6px; }
+.countrow { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink-body); font-size: 15px; }
 .fixlabel { font: 500 11px/1.35 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--kind); }
 .step p.fix { color: var(--ink); }
 /* A routine check's problem answer (R2Finding): "Needs work", the to-do it makes, the two ways on */

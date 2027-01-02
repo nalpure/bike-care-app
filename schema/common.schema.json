@@ -296,7 +296,7 @@
         },
         "turn": { "$ref": "#/$defs/turn" },
         "twice": { "description": "The ending when the guide would come to this card a second time. Coming back with here does not count.", "$ref": "#/$defs/id" },
-        "chain_moves": { "description": "The chain moves on this card, so it offers the job's chain_off.", "const": true }
+        "chain_moves": { "description": "Do not use: no screen offers chain_off.", "const": true }
       },
       "required": ["id", "kind", "title", "minutes", "text", "why", "how"],
       "additionalProperties": false,

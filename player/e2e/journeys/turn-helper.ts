@@ -1,5 +1,5 @@
 // extras/turn-helper: turning a control on a card, read with dirty hands at arm's length: what to turn and the one big
-// button fit the screen without scrolling, the 3D view turns the same way, the chain that came off, the counter card, a
+// button fit the screen without scrolling, the 3D view turns the same way, an extra step, the counter card, a
 // small question, and an ending with what to put back. On a made-up job (tools/test/turn-job.ts).
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -81,28 +81,26 @@ async function size(browser: Browser, name: keyof typeof SIZES, bundle: string):
     expect(await page.locator(`${cur} .turnbox`).count() === 0, 'the helper stays open after "Good now"');
     await shot('04-good');
 
-    // the chain came off, from a card on which it moves
-    await click(page, 'chain-off');
-    await shot('05-chain');
-    await page.locator('.modal [data-test="chain-frame"]').click();
+    // cards an answer leads to are marked as extra, and the count stays
+    await open((j) => { to(j, 'climb'); j.tap('largest'); j.next(); });
     t = await text(cur);
-    expect(t.includes('Put the chain back on') && /extra step/i.test(t), `the chain's way does not start with its own card, marked as extra: ${t}`);
-    await shot('06-detour');
+    expect(t.includes('Push it there by hand') && /extra step, then 6 of 9/i.test(t), `the card an answer leads to is not marked as extra: ${t}`);
+    await shot('05-extra');
 
     // the small question under an answer
     await open((j) => { to(j, 'smallest'); j.tap('stays'); });
     expect(/is it tight or loose\?/i.test(await text(cur)), 'the small question does not show');
     await page.locator(`${cur} [data-test="btn-stays/tight"]`).scrollIntoViewIfNeeded();
-    await shot('07-question');
+    await shot('06-question');
     await click(page, 'btn-stays/tight');
     expect((await text(`${cur} [data-test="turn-stop"]`)) === 'It goes in no further', 'no button for a screw that goes no further');
-    await shot('08-stop');
+    await shot('07-stop');
 
     // an adjuster in the middle of the cable: no clock words, so no arrow either
     await open((j) => { to(j, 'climb'); j.tap('late'); }, 'inline');
     t = await text(cur);
     expect(/longer/.test(t) && !/clockwise/.test(t) && await page.locator(`${cur} [data-test="turn-arrow"]`).count() === 0, `without a side to look from, the helper still names a way round: ${t}`);
-    await shot('09-no-clock');
+    await shot('08-no-clock');
 
     // a card that only counts
     await open((j) => to(j, 'loosen'));
@@ -110,7 +108,7 @@ async function size(browser: Browser, name: keyof typeof SIZES, bundle: string):
     await click(page, 'count-add');
     await click(page, 'count-add');
     expect(/1 full turn/.test(await text(`${cur} .countbox`)), `the counter does not count (${await text(`${cur} .countbox`)})`);
-    await shot('10-count');
+    await shot('09-count');
     await click(page, 'count-less');
     expect(/half a turn/i.test(await text(`${cur} .countbox`)), `"One less" does not take one back (${await text(`${cur} .countbox`)})`);
 
@@ -119,7 +117,7 @@ async function size(browser: Browser, name: keyof typeof SIZES, bundle: string):
     t = await text('section.screen');
     expect(t.includes('Turning more does not help') && t.includes('Cable adjuster: 1 full turn clockwise') && t.includes('You can ride gently.'), `the ending does not say what happened, what to undo and if riding is fine: ${t}`);
     for (const b of ['find-shop', 'ask', 'back-to-step']) expect(await page.locator(`[data-test="${b}"]`).count() === 1, `the ending has no ${b}`);
-    await shot('11-ending');
+    await shot('10-ending');
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(wide <= 0, `the ending is ${wide} px too wide`);
     await click(page, 'back-to-step');

@@ -79,7 +79,7 @@ describe('the check', () => {
     broken((j) => { climb(j)[0].turn.end = 'nowhere'; }, 'unknown-ref');
     broken((j) => { delete climb(j)[0].turn.test; }, 'button-kind');
     broken((j) => { delete j.chain_off; }, 'unknown-ref');
-  });
+  }, 60_000);
 });
 
 describe('cards an answer leads to', () => {

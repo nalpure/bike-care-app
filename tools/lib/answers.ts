@@ -74,5 +74,6 @@ export function checkAnswers(x: Ctx, t: any, loc: Loc): void {
     if (!used.has(e.id)) x.issues.warn(at.file.rel, at.id, 'unused', `No answer leads to ending "${e.id}".`);
     for (const m of e.tell.matchAll(/\{([^}]*)\}/g)) if (!['part', 'turned'].includes(m[1])) err(x, at as Loc & { path: YPath }, 'placeholder-form', `The message of ending "${e.id}" may hold {part} and {turned}, not {${m[1]}}.`);
   });
+  for (const c of x.c.controls.values()) if (c.def.view && !x.c.catalog.views.has(c.def.view)) err(x, { file: c.file, path: c.path, id: `control ${c.def.node}` }, 'unknown-view', `View "${c.def.view}" is not in ${x.c.catalog.source}.`);
   for (const c of x.c.controls.values()) for (const k of Object.keys(c.def.no_clock ?? {})) if (!factDef(x.c, k)) err(x, { file: c.file, path: c.path, id: `control ${c.def.node}` }, 'unknown-fact', `no_clock reads "${k}", which is not in content/facts.yaml.`);
 }

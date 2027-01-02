@@ -15,8 +15,8 @@
 //   journeys/link.ts             a link to a card opens it read-only; a link made with other content warns
 //   journeys/tutorial.ts         a tutorial card with a mouse: the pager, the hint, the answers' sheet and the fix;
 //                                "Made for your bike" and parts that disagree
-//   journeys/turn-helper.ts      turning a control: the arrow, the test, the chain that came off, an ending with what to
-//                                put back, on three screen sizes (a made-up job, tools/test/turn-job.ts)
+//   journeys/turn-helper.ts      turning a control: the arrow, the test, an extra step, an ending with what to put
+//                                back, on three screen sizes (a made-up job, tools/test/turn-job.ts)
 //   journeys/quick-swipe.ts      quick swipes in a row, before the column comes to rest, each go one card on
 //   journeys/full-screen.ts      a card's 3D view: turned in place, the next card flies from there, full screen
 //                                covers the screen with its help and Focus / Bike, closing it resets the view

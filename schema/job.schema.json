@@ -188,7 +188,7 @@
       "additionalProperties": false
     },
     "chain_off": {
-      "description": "What the app offers on every card with chain_moves: the chain came off, and where to. Each button sets its state label and names the cards that put it right.",
+      "description": "Do not use: no screen offers it. Meant for every card with chain_moves: the chain came off, and where to. Each button sets its state label and names the cards that put it right.",
       "type": "object",
       "properties": {
         "label": { "description": "The button on the card.", "$ref": "common.schema.json#/$defs/text" },
