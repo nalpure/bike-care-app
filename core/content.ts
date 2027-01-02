@@ -3,6 +3,7 @@
 
 import { fillText, substNames, UNKNOWN, type Value } from './conditions.js';
 import { factOf, indexBundle, posify, type BundleData, type Index } from './resolve.js';
+import type { Coverage, PartData } from './find-part.js';
 import { modelName, type CatalogData, type SourceNames } from './known.js';
 
 export interface Bundle extends BundleData {
@@ -84,6 +85,18 @@ export class Content {
 
   jobTitle(id: string): string {
     return this.ix.jobs.get(id)?.title ?? id;
+  }
+
+  /** What the finder reads for a slot (core/find-part.ts); components without codes are names it does not offer. */
+  partData(slot: string): PartData {
+    const b = this.bundle;
+    const all = b.components.filter((x) => x.slot === slot);
+    return { slot, all, parts: all.filter((x) => x.codes), families: b.families, kinds: b.part_words, complete: b.complete, models: b.models };
+  }
+
+  /** Which families of parts a job covers (content/coverage/<job id>.yaml). */
+  coverage(jobId: string): Coverage {
+    return this.bundle.coverage.find((x) => x.job === jobId)?.families ?? [];
   }
 
   /** "no estimate yet" for a placeholder price such as "<range>". */
