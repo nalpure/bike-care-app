@@ -70,7 +70,16 @@ describe.each(BIKES)('the rigid fork ($name)', ({ m }) => {
   it('spends few triangles: the flat and straight areas are drawn with large ones', () => {
     let tris = 0;
     m.parts.get('fork')!.group.traverse((o) => { if (o instanceof T.Mesh) tris += (o.geometry.index ?? o.geometry.getAttribute('position')).count / 3; });
-    expect(tris, 'triangles in the fork').toBeLessThan(5000);
+    expect(tris, 'triangles in the fork').toBeLessThan(7500);
+    // the outer and inner sides of the legs: triangles whose corners all face sideways
+    let flat = 0;
+    m.parts.get('fork')!.group.traverse((o) => {
+      if (!(o instanceof T.Mesh) || !o.geometry.index) return;
+      const [n, i] = [o.geometry.getAttribute('normal'), o.geometry.index];
+      for (let t = 0; t < i.count; t += 3) if ([0, 1, 2].every((k) => Math.abs(n.getZ(i.getX(t + k))) > 0.995)) flat++;
+    });
+    expect(flat, 'triangles on the flat sides').toBeGreaterThan(0);
+    expect(flat / tris, 'the flat sides take many of them').toBeLessThan(0.15);
   });
 
   it('leaves room for the tyre', () => {

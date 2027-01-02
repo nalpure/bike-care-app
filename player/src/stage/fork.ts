@@ -7,14 +7,14 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { forkSleeve, forkTipGeo } from './dropout.js';
-import { mergeGeo } from './geo.js';
+import { mergeGeo, once } from './geo.js';
 import { MOUNTS as M } from './mounts.js';
-import { blend, ease, sculptGeo, type Field } from './sculpt.js';
+import { blend, ease, sculptGeo, thinGeo, type Field } from './sculpt.js';
 import { HP, steerAxis, TAU, TUBE, type BikeSpec, type V2, type V3 } from './spec.js';
 
-/** Half a leg's width from front to back, and half its thickness, at the tip and at the crown. */
-const WIDE = { tip: 0.022, crown: 0.046 };
-const THICK = { tip: 0.0125, crown: 0.021 };
+/** Half a leg's width from front to back, and half its thickness: at the tip, where the tip's solid ends, and at the crown. */
+const WIDE = { tip: 0.022, cut: 0.03, crown: 0.046 };
+const THICK = { tip: 0.0125, cut: 0.0155, crown: 0.021 };
 /** How far out the tips sit on a bike without discs (a disc's caliper says it on the others). */
 const TIP_Z = 0.106;
 /** Room between tyre and leg, and between tyre and crown. */
@@ -22,15 +22,27 @@ const BESIDE = 0.016;
 const ABOVE = 0.012;
 /** How far the underside of the crown is below the head tube, where the tyre leaves that much room. */
 const CROWN = 0.085;
-/** Above a disc the legs start to bend in. */
-const STRAIGHT = 0.19;
-/** Where the tip's solid ends and the leg goes on; the pieces overlap by `LAP`. */
+/**
+ * Where the tip's solid ends and the leg goes on, overlapping by `LAP`. Up to here, past a disc, the legs are straight and
+ * the same on every bike, so the tips are made once.
+ */
 const TIP_CUT = 0.228;
 const LAP = 0.006;
 /** The crown's own edges come out ragged, so they are hidden: its top in the head tube, this far up and this much slimmer, and its lower ends in the legs. */
 const HIDE = { up: 0.012, in: 0.0012 };
-/** The cells of the crown's mesh. */
-const CELL = 0.009;
+/** The cells of the crown's mesh, and how far the tips may be off their shape (0.15 mm) to save triangles. */
+const CELL = 0.011;
+const TOL = 0.0003;
+
+/** A leg's size at a height: from the tip to the cut alike on every bike, then wider up to `spring`. */
+const size = (s: typeof WIDE, y: number, spring: number): number => (y < TIP_CUT ? s.tip + ((s.cut - s.tip) * Math.max(0, y)) / TIP_CUT
+  : s.cut + (s.crown - s.cut) * Math.min(1, (y - TIP_CUT) / (spring - TIP_CUT)));
+
+/** The tip's middle line: several points, as the mesh's box is laid round those near the tip. */
+const TIP_LINE = Array.from({ length: 8 }, (_, i): V3 => [0, (TIP_CUT + 0.03) * (1 - i / 7), 0]);
+/** A tip in the fork's frame, at z = 0; `mount`: with a disc brake's mount. Shared by every bike: move a copy. */
+const tipGeo = (mount: boolean): T.BufferGeometry => once(`fork-tip${mount ? '-mount' : ''}`, () =>
+  thinGeo(forkTipGeo(TIP_LINE, (y) => [size(WIDE, y, Infinity), size(THICK, y, Infinity)], mount, TIP_CUT), TOL));
 
 /** Half the legs' distance at the axle. */
 export const forkTipZ = (B: Pick<BikeSpec, 'disc'>): number => (B.disc ? -M.brake.feet.z : TIP_Z);
@@ -48,16 +60,14 @@ export function rigidFork(B: BikeSpec): { body: T.BufferGeometry; sleeves: T.Buf
   const under = Math.max(B.rt + ABOVE, L - CROWN);
   const top = under + THICK.crown;
   const spring = top - topZ;
-  const from = B.disc ? STRAIGHT : 0.04;
-  const legZ = (y: number) => tipZ + (topZ - tipZ) * ease(from, spring, y);
-  const along = (y: number) => Math.min(1, Math.max(0, y / spring));
-  const wide = (y: number) => WIDE.tip + (WIDE.crown - WIDE.tip) * along(y);
-  const thick = (y: number) => THICK.tip + (THICK.crown - THICK.tip) * along(y);
+  const legZ = (y: number) => tipZ + (topZ - tipZ) * ease(TIP_CUT, spring, y);
+  const wide = (y: number) => size(WIDE, y, spring);
+  const thick = (y: number) => size(THICK, y, spring);
 
   // the crown, one solid: the arch with the tops of the legs, and a collar on the steering axis up to the head tube
   const { d } = steerAxis(B);
   const axis: V2 = [(d[0] * hy - d[1] * hx) / L, (d[0] * hx + d[1] * hy) / L];
-  const low = spring - 0.05;
+  const low = spring - 0.045;
   const field: Field = (x, y, z0) => {
     const z = Math.abs(z0);
     const q = y < spring ? z - legZ(y) : Math.sqrt(z * z + (y - spring) ** 2) - topZ;
@@ -77,9 +87,9 @@ export function rigidFork(B: BikeSpec): { body: T.BufferGeometry; sleeves: T.Buf
   const pieces = [crown];
   const sleeves: T.BufferGeometry[] = [];
   for (const sd of [1, -1] as const) {
-    pieces.push(legGeo(TIP_CUT - LAP, low + 0.02, (y) => ({ z: sd * legZ(y), wide: wide(y), thick: thick(y) })));
-    const line = Array.from({ length: 8 }, (_, i): V3 => { const y = (TIP_CUT + 0.04) * (1 - i / 7); return [0, y, sd * legZ(y)]; });
-    pieces.push(forkTipGeo(line, (far) => [wide(far), thick(far)], B.disc && sd < 0, TIP_CUT));
+    // the leg ends a cell above where the crown has its full size: nearer, the slant of the slimmer end shows as a line
+    pieces.push(legGeo(TIP_CUT - LAP, low + 0.02 + 1.5 * CELL, (y) => ({ z: sd * legZ(y), wide: wide(y), thick: thick(y) })));
+    pieces.push(tipGeo(B.disc && sd < 0).clone().translate(0, 0, sd * tipZ));
     sleeves.push(forkSleeve([0, 0], sd * tipZ));
   }
   const toBike = new T.Matrix4().makeRotationZ(Math.atan2(hy, hx) - HP).setPosition(B.FX, B.huby, 0);
@@ -89,7 +99,7 @@ export function rigidFork(B: BikeSpec): { body: T.BufferGeometry; sleeves: T.Buf
 
 /** A leg between two heights: at each one an oval, flat on its sides and round in front and behind. */
 function legGeo(y0: number, y1: number, at: (y: number) => { z: number; wide: number; thick: number }): T.BufferGeometry {
-  const [RINGS, ROUND] = [16, 20];
+  const [RINGS, ROUND] = [7, 20];
   const pos: number[] = [];
   const index: number[] = [];
   for (let i = 0; i <= RINGS; i++) {
