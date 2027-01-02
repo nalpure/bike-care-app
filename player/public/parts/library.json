@@ -4,7 +4,8 @@
   "touring": "assets-src/rigid-bike-touring-bike/source/iWwsHSl6/rigid_bike.gltf",
   "hardtail": "assets-src/hardtail-by-fehe/source/cockpit.glb",
   "hardtail_fork": "assets-src/hardtail-by-fehe/source/fork.glb",
-  "hardtail_brake": "assets-src/hardtail-by-fehe/source/brake.glb"
+  "hardtail_brake": "assets-src/hardtail-by-fehe/source/brake.glb",
+  "road_cockpit": "assets-src/roadbike-bicycle-canyon-endurace-cf/source/cockpit.glb"
  },
  "units": {
   "mmPerUnit": 500
@@ -32,8 +33,8 @@
   "grip_drive": "as listed",
   "pedal_drive": "as listed"
  },
- "totalTriangles": 51996,
- "bytes": 553328,
+ "totalTriangles": 58415,
+ "bytes": 622388,
  "parts": {
   "rd_upper_body": {
    "model": "touring",
@@ -1446,6 +1447,399 @@
     48.4,
     60.5,
     20.8
+   ]
+  },
+  "drop_stem": {
+   "model": "road_cockpit",
+   "file": "assets-src/roadbike-bicycle-canyon-endurace-cf/source/cockpit.glb",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    -0.020946053759540395,
+    1.9998903127001497,
+    0,
+    0,
+    1.9998903127001495,
+    0.020946053759540506,
+    0,
+    0,
+    0.30835807420092765,
+    -0.9092206717806645,
+    0,
+    1
+   ],
+   "source": [
+    "stem",
+    "spacer"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.5,
+   "trisBefore": 2528,
+   "trisAfter": 1258,
+   "box": {
+    "min": [
+     0.7889150381088257,
+     0.7420283555984497,
+     -0.03996608033776283
+    ],
+    "max": [
+     1.0642646551132202,
+     0.9100795388221741,
+     0.040033917874097824
+    ]
+   },
+   "sizeMm": [
+    137.7,
+    84,
+    40
+   ]
+  },
+  "drop_bar": {
+   "model": "road_cockpit",
+   "file": "assets-src/roadbike-bicycle-canyon-endurace-cf/source/cockpit.glb",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    -0.020946053759540395,
+    1.9998903127001497,
+    0,
+    0,
+    1.9998903127001495,
+    0.020946053759540506,
+    0,
+    0,
+    0.30835807420092765,
+    -0.9092206717806645,
+    0,
+    1
+   ],
+   "source": [
+    "bar"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.08,
+   "trisBefore": 10148,
+   "trisAfter": 864,
+   "box": {
+    "min": [
+     0.9791613817214966,
+     0.5761970281600952,
+     -0.4318293333053589
+    ],
+    "max": [
+     1.2227473258972168,
+     0.894806981086731,
+     0.4318294823169708
+    ]
+   },
+   "sizeMm": [
+    121.8,
+    159.3,
+    431.8
+   ]
+  },
+  "drop_tape": {
+   "model": "road_cockpit",
+   "file": "assets-src/roadbike-bicycle-canyon-endurace-cf/source/cockpit.glb",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    -0.020946053759540395,
+    1.9998903127001497,
+    0,
+    0,
+    1.9998903127001495,
+    0.020946053759540506,
+    0,
+    0,
+    0.30835807420092765,
+    -0.9092206717806645,
+    0,
+    1
+   ],
+   "source": [
+    "tape"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.2,
+   "trisBefore": 8988,
+   "trisAfter": 1797,
+   "box": {
+    "min": [
+     0.9778843522071838,
+     0.5710129737854004,
+     -0.4367954134941101
+    ],
+    "max": [
+     1.2284921407699585,
+     0.896747887134552,
+     0.43721088767051697
+    ]
+   },
+   "sizeMm": [
+    125.3,
+    162.9,
+    437
+   ]
+  },
+  "drop_hood_drive": {
+   "model": "road_cockpit",
+   "file": "assets-src/roadbike-bicycle-canyon-endurace-cf/source/cockpit.glb",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    -0.020946053759540395,
+    1.9998903127001497,
+    0,
+    0,
+    1.9998903127001495,
+    0.020946053759540506,
+    0,
+    0,
+    0.30835807420092765,
+    -0.9092206717806645,
+    0,
+    1
+   ],
+   "source": [
+    "hood_drive"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 1,
+   "trisBefore": 712,
+   "trisAfter": 712,
+   "box": {
+    "min": [
+     1.102525234222412,
+     0.7997568249702454,
+     0.3637998104095459
+    ],
+    "max": [
+     1.342118263244629,
+     0.9854920506477356,
+     0.43126368522644043
+    ]
+   },
+   "sizeMm": [
+    119.8,
+    92.9,
+    33.7
+   ]
+  },
+  "drop_hood_nondrive": {
+   "model": "road_cockpit",
+   "file": "assets-src/roadbike-bicycle-canyon-endurace-cf/source/cockpit.glb",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    -0.020946053759540395,
+    1.9998903127001497,
+    0,
+    0,
+    1.9998903127001495,
+    0.020946053759540506,
+    0,
+    0,
+    0.30835807420092765,
+    -0.9092206717806645,
+    0,
+    1
+   ],
+   "source": [
+    "hood_nondrive"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 1,
+   "trisBefore": 712,
+   "trisAfter": 712,
+   "box": {
+    "min": [
+     1.102525234222412,
+     0.7997568249702454,
+     -0.4312637746334076
+    ],
+    "max": [
+     1.342118263244629,
+     0.9854920506477356,
+     -0.36379989981651306
+    ]
+   },
+   "sizeMm": [
+    119.8,
+    92.9,
+    33.7
+   ]
+  },
+  "drop_blade_drive": {
+   "model": "road_cockpit",
+   "file": "assets-src/roadbike-bicycle-canyon-endurace-cf/source/cockpit.glb",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    -0.020946053759540395,
+    1.9998903127001497,
+    0,
+    0,
+    1.9998903127001495,
+    0.020946053759540506,
+    0,
+    0,
+    0.30835807420092765,
+    -0.9092206717806645,
+    0,
+    1
+   ],
+   "source": [
+    "blade_drive"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 1,
+   "trisBefore": 442,
+   "trisAfter": 442,
+   "box": {
+    "min": [
+     1.2852016687393188,
+     0.6739457845687866,
+     0.38533294200897217
+    ],
+    "max": [
+     1.3696308135986328,
+     0.9699184894561768,
+     0.4212377667427063
+    ]
+   },
+   "sizeMm": [
+    42.2,
+    148,
+    18
+   ]
+  },
+  "drop_blade_nondrive": {
+   "model": "road_cockpit",
+   "file": "assets-src/roadbike-bicycle-canyon-endurace-cf/source/cockpit.glb",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    -0.020946053759540395,
+    1.9998903127001497,
+    0,
+    0,
+    1.9998903127001495,
+    0.020946053759540506,
+    0,
+    0,
+    0.30835807420092765,
+    -0.9092206717806645,
+    0,
+    1
+   ],
+   "source": [
+    "blade_nondrive"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 1,
+   "trisBefore": 442,
+   "trisAfter": 442,
+   "box": {
+    "min": [
+     1.2852016687393188,
+     0.6739457845687866,
+     -0.4212377965450287
+    ],
+    "max": [
+     1.3696308135986328,
+     0.9699184894561768,
+     -0.38533297181129456
+    ]
+   },
+   "sizeMm": [
+    42.2,
+    148,
+    18
+   ]
+  },
+  "drop_paddle": {
+   "model": "road_cockpit",
+   "file": "assets-src/roadbike-bicycle-canyon-endurace-cf/source/cockpit.glb",
+   "matrix": [
+    0,
+    0,
+    -2,
+    0,
+    -0.020946053759540395,
+    1.9998903127001497,
+    0,
+    0,
+    1.9998903127001495,
+    0.020946053759540506,
+    0,
+    0,
+    0.30835807420092765,
+    -0.9092206717806645,
+    0,
+    1
+   ],
+   "source": [
+    "paddle"
+   ],
+   "drop": [],
+   "clip": null,
+   "cut": null,
+   "front": false,
+   "ratio": 0.3,
+   "trisBefore": 644,
+   "trisAfter": 192,
+   "box": {
+    "min": [
+     1.2914958000183105,
+     0.7178835272789001,
+     0.4088781476020813
+    ],
+    "max": [
+     1.326121211051941,
+     0.8098806142807007,
+     0.4145941138267517
+    ]
+   },
+   "sizeMm": [
+    17.3,
+    46,
+    2.9
    ]
   }
  }

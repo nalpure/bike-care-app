@@ -17,6 +17,7 @@
 #   fit.seat:  node whose top along that axis (where the head tube's bottom sits) lands on the first steering cup's centre
 #              (mounts.ts, stem.axisP); fit.axle: node of the front axle, which comes out in front of the steering axis.
 #              All parts move as one piece, the model's middle plane onto z = 0. No `side`.
+#   fit.angle: (optional) the model's head angle in degrees, where `steerer` is too short to measure it on (a ring).
 #   parts.<name>.round: (a fork's lower legs) points within `tol` of the legs' round surface go exactly onto it, which removes
 #              lettering in shallow relief; radius `r`, axes `f` in front of the steering axis at `z` and -`z` (mm).
 #   fit.grip:  nodes of that model's grip (each holds one mesh per instance, left and right). Each part is moved so that
@@ -115,3 +116,23 @@ models:
       brake_disc: { nodes: ['fv1_bd_disc', 'fv1_bd_discholder'], ratio: 0.3, error: 0.005 }
       brake_caliper: { nodes: ['fv1_bc_oside', 'fv1_bc_wside', 'fv1_bc_bpholder', 'fv1_bc_brakingpad', 'fv1_ts_m5HEXscrewHB20'], ratio: 0.08, error: 0.01 }
       brake_caliper_arm: { nodes: ['fv1_bc_rotatingpart', 'fv1_bc_rotnut', 'fv1_bc_cabledir', 'fv1_bc_cabledirplastic'], ratio: 0.07, error: 0.01 }
+  road_cockpit:
+    # stem, drop bar and brake-shift levers, cut from the one-mesh FBX by tools/assets/explore/fbx-extract.mjs (call in its header).
+    # The spacer stands for the steerer (both are round about the steering axis); its top, where the stem sits, lands on
+    # stem.axisP. The angle is that of the flat faces of stem, spacer and head tube (71.5 to 71.8 deg). Every piece that moves on a real lever (blade, paddle) is a part of its own, so it can be animated
+    source: assets-src/roadbike-bicycle-canyon-endurace-cf/source/cockpit.glb
+    credit: assets-src/roadbike-bicycle-canyon-endurace-cf/credit.txt
+    fit:
+      steerer: spacer
+      seat: spacer
+      axle: bar
+      angle: 71.6
+    parts:
+      drop_stem: { nodes: [stem, spacer], ratio: 0.5, error: 0.005 }
+      drop_bar: { nodes: [bar], ratio: 0.08, error: 0.002 }
+      drop_tape: { nodes: [tape], ratio: 0.2, error: 0.003 }
+      drop_hood_drive: { nodes: [hood_drive], ratio: 1 }
+      drop_hood_nondrive: { nodes: [hood_nondrive], ratio: 1 }
+      drop_blade_drive: { nodes: [blade_drive], ratio: 1 }
+      drop_blade_nondrive: { nodes: [blade_nondrive], ratio: 1 }
+      drop_paddle: { nodes: [paddle], ratio: 0.3, error: 0.005 }

@@ -26,8 +26,8 @@ interface PartCfg { nodes: string[]; drop?: string[]; clip?: { r: number; z: [nu
 /** a part of a further model: `side` is the touring grip it is fitted beside; `round` (a fork's): see library.yaml */
 interface ModelPartCfg extends PartCfg { side: 'drive' | 'nondrive'; round?: { f: number; z: number; r: number; tol: number } }
 interface GripFit { grip: string[] }
-/** a fork: node names of its steerer tube, of the part whose top is the head tube's seat, and of its axle */
-interface SteerFit { steerer: string; seat: string; axle: string }
+/** on the steering axis: node names of its steerer tube, of the part whose top is the seat, and of its axle; `angle`: see library.yaml */
+interface SteerFit { steerer: string; seat: string; axle: string; angle?: number }
 interface ModelCfg { source: string; credit: string; fit: GripFit | SteerFit; parts: Record<string, ModelPartCfg> }
 const parts: Record<string, PartCfg> = cfg.parts;
 const models: Record<string, ModelCfg> = cfg.models ?? {};
@@ -282,7 +282,11 @@ function steerFrame(s: Src, fit: SteerFit): { o: V3; F: V3[] } {
   const centre = (Q: V3[], e: V3) => { const v = Q.map((p) => dot(p, e)); return (Math.min(...v) + Math.max(...v)) / 2; };
   const tube = of(fit.steerer);
   let d: V3 = [0, 1, 0], c: V3 = [0, 0, 0];
-  for (let k = 0; k < 10; k++) {
+  if (fit.angle) {
+    d = [-Math.cos((fit.angle * Math.PI) / 180), Math.sin((fit.angle * Math.PI) / 180), 0];
+    const e: V3 = [d[1], -d[0], 0], m = centre(tube, e);
+    c = [e[0] * m, e[1] * m, 0];
+  } else for (let k = 0; k < 10; k++) {
     const e: V3 = [d[1], -d[0], 0];
     const h = tube.map((p) => dot(p, d));
     const lo = Math.min(...h), hi = Math.max(...h), w = 0.03 * (hi - lo);

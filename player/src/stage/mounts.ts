@@ -17,6 +17,7 @@
 //   fork: stanchions 22.0 mm in front of the axis at z +-72.5, radius 15.99, visible 100.0 mm, 166.1 mm inside; lower half meets the crown after 100.0 mm; slides out 86.1, in 95.0
 //   fork: brake tabs' faces at t -429.2,-503.4, 6.5 mm behind the axis, z -57.0,-57.0, 74.2 mm apart, 10.5,10.5 mm long
 //   brake: disc 80.0 mm in radius at z -45.05; tab faces 81.0,6.8 mm up the leg from the axle, 55.9 mm behind it, z -57.0; arm's pivot 38.9 up, 67.3 behind, outer end z -78.0
+//   drop bar: stem's foot t -14.7 mm; bar clamp (515.1,433.5); drive hood's middle (611.2,446.3,198.8), highest point (657.1,492.7,202.7); bend 549,438 574,431 592,414 600,390 598,367 584,350 573,336 561,325 546,314
 
 export type M2 = [number, number];
 export type M3 = [number, number, number];
@@ -128,4 +129,16 @@ export const MOUNTS = {
    *  (where the housing leaves), its outer end b at the shifter's body, its largest radius */
   shifterPort: { a: [0.87105, 1.1861, 0.3509] as M3, b: [0.8709, 1.19349, 0.39817] as M3, r: 0.01317 },
   shifter: { z: 0.41452, at: [0.85414, 1.25971] as M2 },
+  /**
+   * The road cockpit (drop_*), on the steering axis above (stem.axisP, stem.axisD): the stem's foot along it (the spacer's
+   * underside, on the head tube's top), the bar's middle in the clamp, the drive hood's middle and highest point (the rest of a
+   * flipped bike), and the bar's bend seen from the side, from its top to its lower end.
+   */
+  drop: {
+    footT: -0.02945,
+    clamp: [1.03022, 0.86707] as M2,
+    hood: [1.22232, 0.89262, 0.39753] as M3,
+    top: [1.31429, 0.98549] as M2,
+    bend: [[1.09823, 0.87568], [1.14704, 0.8616], [1.18476, 0.8273], [1.19973, 0.77974], [1.19625, 0.73368], [1.16704, 0.69952], [1.14562, 0.6729], [1.12106, 0.65076], [1.09189, 0.62761]] as M2[],
+  },
 } as const;
