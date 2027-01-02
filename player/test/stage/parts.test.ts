@@ -147,14 +147,15 @@ describe('library parts, placed per bike', () => {
         const B = bikeSpec({ 'bike.category': ['mtb', 'road_gravel', 'trekking_city'][i % 3], 'bike.handlebar': bar, ...g });
         // the stem's foot on the head tube's top, lifted by the spacers along the steering axis
         const ha = Math.atan2(B.HT[1] - B.HB[1], B.HB[0] - B.HT[0]);
-        const foot = xfPt(B.xf, [M.stem.axisP[0] + M.stem.axisD[0] * M.stem.footT, M.stem.axisP[1] + M.stem.axisD[1] * M.stem.footT]);
+        const footT = bar === 'drop' ? M.drop.footT : M.stem.footT;
+        const foot = xfPt(B.xf, [M.stem.axisP[0] + M.stem.axisD[0] * footT, M.stem.axisP[1] + M.stem.axisD[1] * footT]);
         expect(foot[0]).toBeCloseTo(B.HT[0] - Math.cos(ha) * B.spacer, 9);
         expect(foot[1]).toBeCloseTo(B.HT[1] + Math.sin(ha) * B.spacer, 9);
         expect(B.spacer).toBe(bar === 'riser' ? 0.04 : 0);
         // the stem's axis keeps the library's direction relative to the head tube: it is turned to the head angle
         const dir: [number, number] = [-Math.cos(ha), Math.sin(ha)];
         const tip = xfPt(B.xf, [M.stem.axisP[0] + M.stem.axisD[0] * M.stem.topT, M.stem.axisP[1] + M.stem.axisD[1] * M.stem.topT]);
-        const along = ((tip[0] - foot[0]) * dir[0] + (tip[1] - foot[1]) * dir[1]) / (M.stem.topT - M.stem.footT);
+        const along = ((tip[0] - foot[0]) * dir[0] + (tip[1] - foot[1]) * dir[1]) / (M.stem.topT - footT);
         expect(along).toBeCloseTo(1, 4);
         // the saddle's clamp is on the seat tube's axis, above its top by the post's length
         const sx = B.saddleH[0] - B.ST[0];
@@ -162,7 +163,7 @@ describe('library parts, placed per bike', () => {
         expect(Math.abs(sx * B.seatD[1] - sy * B.seatD[0])).toBeLessThan(1e-9);
         expect(sx * B.seatD[0] + sy * B.seatD[1]).toBeGreaterThan(0.2);
         // the bar's centre is at the stem's clamp
-        expect(B.C).toEqual(xfPt(B.xf, M.stem.clamp));
+        expect(B.C).toEqual(xfPt(B.xf, bar === 'drop' ? M.drop.clamp : M.stem.clamp));
       }
     }
   });
@@ -197,9 +198,9 @@ describe('how the bike is held', () => {
       expect(lowest('saddle')).toBeGreaterThan(GROUND - 0.002);
       expect(lowest('saddle')).toBeLessThan(GROUND + 0.002);
       // the bar's grips (flat, riser) or hoods (drop) touch it too
-      const bar = lowest('handlebar');
+      const bar = lowest(m.spec.bar === 'drop' ? 'shifter_rear' : 'handlebar');
       expect(bar).toBeGreaterThan(GROUND - 0.004);
-      expect(bar).toBeLessThan(GROUND + (m.spec.bar === 'drop' ? 0.02 : 0.004));
+      expect(bar).toBeLessThan(GROUND + 0.004);
       // and nothing else of the bike is below the ground
       expect(lowest(null)).toBeGreaterThan(GROUND - 0.004);
     }
