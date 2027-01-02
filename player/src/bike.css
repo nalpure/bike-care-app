@@ -105,7 +105,7 @@
   .bikepage .bk-grid.four .ring { font-size: 13px; }
   .bk-dock, .bk-dock.four { padding-inline: 1px; }
   .bikepage .bk-dock .ring { font-size: 12px; }
-  .bikepage .bk-dock.four .ring { font-size: 10.5px; letter-spacing: -.01em; }
+  .bikepage .bk-dock.four .ring { font-size: 10px; letter-spacing: -.01em; }
   .bk-dock.four .ring svg { width: 40px; height: 40px; }
 }
 
