@@ -1633,7 +1633,7 @@ export class Journey {
   private goToPart(t: TutState, ev: Evidence): void {
     const a = this.partAnswer(ev);
     const text = ev.text !== undefined && ev.text === t.find?.ev.text && t.find.saved;
-    t.find = { ev, step: a.kind === 'fits' ? 'look' : a.kind === 'not-covered' || a.kind === 'unknown' ? 'stop' : 'find', ...(text ? { saved: true } : {}) };
+    t.find = { ev, step: a.kind === 'fits' ? 'look' : a.kind === 'not-covered' || a.kind === 'unknown' || ev.nothing ? 'stop' : 'find', ...(text ? { saved: true } : {}) };
     if (a.kind !== 'fits') return;
     const parts = this.c.partData(this.slotOf(this.c.ix.tutorials.get(t.id))!).parts.filter((p) => a.parts.includes(p.id));
     t.find.facts = {

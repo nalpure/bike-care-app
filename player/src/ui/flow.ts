@@ -9,6 +9,7 @@ import type { App } from './app.js';
 import { bikeTitle } from '../engine/bikes.js';
 import { copyLinkButton } from './dev.js';
 import { TOOL_ICONS } from '../../../catalog/icons.js';
+import { renderFindPart, renderPartLook, renderPartStop } from './part.js';
 import { h, icon, ICON, KIND } from '../dom.js';
 
 const EXIT_TITLE: Record<string, string> = {
@@ -20,7 +21,7 @@ const EXIT_TITLE: Record<string, string> = {
 
 const POSITION_LABEL: Record<string, string> = { front: 'Front', rear: 'Rear' };
 
-function top(app: App, title: string, small: string, opts: { close?: boolean } = {}): HTMLElement {
+export function top(app: App, title: string, small: string, opts: { close?: boolean } = {}): HTMLElement {
   return h('div.wh',
     h('button.ib', { 'aria-label': opts.close ? 'Close' : 'Back', 'data-test': opts.close ? 'close' : 'back', onclick: () => (opts.close ? app.closeJourney() : app.back()) }, icon(opts.close ? ICON.close : ICON.back)),
     h('div.t', h('small', small), h('b', title)),
@@ -28,7 +29,7 @@ function top(app: App, title: string, small: string, opts: { close?: boolean } =
   );
 }
 
-function screenWith(head: HTMLElement, body: (HTMLElement | null)[], cta?: (HTMLElement | null)[]): HTMLElement {
+export function screenWith(head: HTMLElement, body: (HTMLElement | null)[], cta?: (HTMLElement | null)[]): HTMLElement {
   return h('section.screen', head, h('div.scroll', body), cta ? h('div.cta', cta) : null);
 }
 
@@ -143,6 +144,12 @@ export function renderJourney(app: App, j: Journey): HTMLElement {
       return renderKeep(app, j, s);
     case 'made-for':
       return renderMadeFor(app, s);
+    case 'find-part':
+      return renderFindPart(app, j, s);
+    case 'part-look':
+      return renderPartLook(app, j, s);
+    case 'part-stop':
+      return renderPartStop(app, j, s);
     case 'parts-fix':
       return screenWith(top(app, app.bikeName, 'About your bike'), [
         h('h1.h2q', s.parts.length === 1 ? 'A part on your list may be wrong' : 'Parts on your list may be wrong'),
@@ -191,6 +198,7 @@ function renderIntro(app: App, s: Extract<Screen, { kind: 'intro' }>): HTMLEleme
         s.rides ? stat(String(s.rides), plural(s.rides, 'test ride')) : null,
         s.difficulty ? stat(`${s.difficulty} of 3`, 'difficulty') : null,
       ),
+      s.parts ? h('button.link', { 'data-test': 'intro-parts', onclick: () => app.openOverlay({ k: 'part', sheet: 'list' }) }, `Made for ${s.parts} ${plural(s.parts, app.c.sourceNames().slot(app.c.job(app.c.ix.tutorials.get(s.flow)?.job)?.part))}`) : null,
       h('p.s.bikeline', app.bikeName),
     ),
     h('div.cta', h('button.btn.next', { 'data-test': 'intro-start', onclick: () => app.act((x) => x.startFlow(), 'next') }, 'Start')),
@@ -1092,6 +1100,7 @@ function renderJob(app: App, s: Extract<Screen, { kind: 'job' }>): HTMLElement {
       ? h('button.card.handover', { 'data-test': 'diy', 'data-kind': 'tutorial', onclick: () => app.act((x) => x.jobDiy(), 'next') },
         h('div.top', h('b.t', 'Do it myself'), h('span.kchip', icon(KIND.tutorial.icon), KIND.tutorial.name)),
         h('span.s', `${s.diy.minutes ? `${s.diy.minutes} for this bike` : 'Time depends on your bike'}${s.diy.difficulty ? ` · difficulty ${s.diy.difficulty} of 3` : ''}`),
+        s.job.part ? h('span.s', `First we look at one part together: the ${app.c.sourceNames().slot(s.job.part)}.`) : null,
       )
       : h('div.note', 'There is no guide for this yet. A shop can do it.'),
     h('button.card', { 'data-test': 'shop', onclick: () => app.act((x) => x.jobShop(), 'next') },

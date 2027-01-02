@@ -53,6 +53,8 @@ export interface Content {
   manuals: Map<string, Entry>;
   /** kinds of part a rider may name by mistake (content/part-words.yaml) */
   partWords: Map<string, Entry>;
+  /** what the finder's screens say about the part (same file) */
+  partTexts: Record<string, any>;
   /** job id -> its families and their verdicts (content/coverage/<job id>.yaml), as { job, families } */
   coverage: Map<string, Entry>;
   /** fictional bike models by id (content/models.yaml) */
@@ -84,7 +86,7 @@ export function loadContent(root: string, issues: Issues, catalog?: CatalogOverr
   const c: Content = {
     root,
     files: [],
-    facts: new Map(), header: [], systems: new Map(), components: new Map(), families: new Map(), wall: [], complete: [], manuals: new Map(), partWords: new Map(), coverage: new Map(), models: new Map(), choices: new Map(), states: new Map(), tools: new Map(), toolSets: new Map(), parts: new Map(), nodeTexts: new Map(),
+    facts: new Map(), header: [], systems: new Map(), components: new Map(), families: new Map(), wall: [], complete: [], manuals: new Map(), partWords: new Map(), partTexts: {}, coverage: new Map(), models: new Map(), choices: new Map(), states: new Map(), tools: new Map(), toolSets: new Map(), parts: new Map(), nodeTexts: new Map(),
     inspections: new Map(), jobs: new Map(), steps: new Map(), procedures: new Map(),
     tutorials: new Map(), diagnoses: new Map(), checks: new Map(), profiles: new Map(),
     catalog: { nodes: new Set(), views: new Set(), clips: new Set(), motions: new Set(), poses: new Set(), positions: [], source: '' },
@@ -159,7 +161,10 @@ export function loadContent(root: string, issues: Issues, catalog?: CatalogOverr
   const manualsF = load('content/manuals.yaml', 'manuals');
   if (manualsF) register(c.manuals, 'manual', manualsF, 'manuals');
   const wordsF = load('content/part-words.yaml', 'part-words');
-  if (wordsF) register(c.partWords, 'kind', wordsF, 'kinds');
+  if (wordsF) {
+    register(c.partWords, 'kind', wordsF, 'kinds');
+    c.partTexts = wordsF.data?.texts ?? {};
+  }
   for (const rel of listYaml(root, 'content/coverage')) {
     const f = load(rel, 'coverage');
     const job = posix.basename(rel).replace(/\.ya?ml$/, '');

@@ -1,6 +1,21 @@
 # What a rider may type that is not on a rear derailleur. prefixes: how the codes of another part start (SL-M6100).
 # words: names of that part. teeth: a range of teeth such as 11-51 means this part. title: "That is your shifter".
 # not_covered: the word names gears without a derailleur, and why they end here.
+# texts: what the finder's screens say about this part (player/src/ui/part.ts); the player holds no such text itself.
+
+texts:
+  question: "What is written on this part?"
+  where: "It hangs below the sprockets at the back wheel. Wipe it, then tap or type what you can read."
+  none: "My bike has no part like this"
+  count: "Count the sprockets at the back"
+  count_how: "The smallest one counts too."
+  counted: "{n} sprockets at the back"
+  shifting: "Does a thin cable go into it?"
+  cable: "Yes"
+  battery: "No, it has a battery"
+  photo: ["Wipe the part with a rag.", "Hold the phone behind it and take a photo. Small codes are often on its back.", "Zoom in. Any word or number helps."]
+  ask: "What rear derailleur is this? I want to adjust my gears."
+  ask_count: "Sprockets at the back: {n}."
 
 kinds:
   - { id: shifter, title: "That is your shifter", prefixes: [SL, ST], words: [shifter, trigger] }

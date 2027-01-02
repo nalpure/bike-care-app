@@ -50,6 +50,7 @@ export function bundleOf(c: Content): BundleView {
     complete: [...c.complete],
     manuals: defs(c.manuals),
     part_words: defs(c.partWords),
+    part_texts: c.partTexts,
     coverage: defs(c.coverage),
     choices: defs(c.choices),
     states: defs(c.states),

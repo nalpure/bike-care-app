@@ -32,6 +32,8 @@ export interface BundleData {
   manuals: any[];
   /** kinds of part a rider may name by mistake (content/part-words.yaml) */
   part_words: any[];
+  /** what the finder's screens say about the part (same file, `texts`) */
+  part_texts: Record<string, any>;
   /** { job, families: [{ family, not_covered?, checked?, cards? }] } per file in content/coverage/ */
   coverage: any[];
   choices: any[];

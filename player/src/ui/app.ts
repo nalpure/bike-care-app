@@ -11,6 +11,7 @@ import { today, type Store } from '../engine/store.js';
 import { h, icon, ICON } from '../dom.js';
 import { currentLink } from './dev.js';
 import { answerSheet, moveCard, patchCard, renderJourney, toolSheet } from './flow.js';
+import { partSheet, type PartSheet } from './part.js';
 import { bikeBack, bikeEscape, bikeKey, bikeShown, leaveBike, patchBike, renderBike } from './bike.js';
 import type { BikeState } from './bike-parts.js';
 import { renderDoor, renderGarage, renderHome, renderNotes, renderShopTab, type DoorKind } from './home.js';
@@ -48,6 +49,8 @@ type Overlay =
   | { k: 'tool'; id: string }
   /** a tutorial card's problem answers, opened by its chip (`answerSheet` in flow.ts) */
   | { k: 'answers' }
+  /** a sheet of the finder (ui/part.ts) */
+  | { k: 'part'; sheet: PartSheet }
   /** a warning before something that cannot be undone; `plain`: the ok button is not red (stopping, not deleting) */
   | { k: 'confirm'; title: string; text: string; ok: string; cancel?: string; plain?: boolean; run: () => void };
 
@@ -553,6 +556,7 @@ export class App {
     }
     if (o.k === 'help') return modal(this.helpSheet());
     if (o.k === 'tool') return modal(toolSheet(this, o.id, this.closeOverlay));
+    if (o.k === 'part') return modal(partSheet(this, o.sheet, this.closeOverlay));
     if (o.k === 'answers') return modal(answerSheet(this) ?? h('div.card', h('button.btn', { onclick: this.closeOverlay }, 'Close')));
     // feedback
     const ctx = this.journey?.context() ?? { facts: {}, state: [], path: [] };

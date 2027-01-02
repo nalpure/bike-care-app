@@ -4,6 +4,78 @@
   "title": "content/part-words.yaml: what a rider may type that is not on the part the finder asks for",
   "type": "object",
   "properties": {
+    "texts": {
+      "description": "What the finder's screens say about the part.",
+      "type": "object",
+      "properties": {
+        "question": {
+          "description": "The title of the finder.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "where": {
+          "description": "Where the part is and what to do first.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "none": {
+          "description": "The link for a bike without this part.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "count": {
+          "description": "The question for the sprocket count.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "count_how": {
+          "description": "How to count.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "counted": {
+          "description": "The count as a point to compare; {n} is the number.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "shifting": {
+          "description": "The question that tells a cable from a battery.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "cable": {
+          "description": "Its answer for a cable.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "battery": {
+          "description": "Its answer for a battery.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "photo": {
+          "description": "What to do when nothing can be read, step by step.",
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/text"
+          }
+        },
+        "ask": {
+          "description": "The start of the message to someone who knows parts.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
+        "ask_count": {
+          "description": "The count in that message; {n} is the number.",
+          "$ref": "common.schema.json#/$defs/text"
+        }
+      },
+      "required": [
+        "question",
+        "where",
+        "none",
+        "count",
+        "count_how",
+        "counted",
+        "shifting",
+        "cable",
+        "battery",
+        "photo",
+        "ask",
+        "ask_count"
+      ],
+      "additionalProperties": false
+    },
     "kinds": {
       "type": "array",
       "items": {
@@ -48,6 +120,7 @@
     }
   },
   "required": [
+    "texts",
     "kinds"
   ],
   "additionalProperties": false

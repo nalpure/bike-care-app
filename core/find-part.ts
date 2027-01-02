@@ -21,7 +21,7 @@ export interface Evidence {
   shifting?: 'mechanical' | 'electronic';
   /** the family tapped in a comparison */
   look?: string;
-  /** "I can't read anything" */
+  /** nothing more can be read or told: what does not fit by now ends the search */
   nothing?: boolean;
 }
 
