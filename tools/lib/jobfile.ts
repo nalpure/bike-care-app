@@ -14,6 +14,8 @@ import { lineAt, type YamlFile, type YPath } from './yamlfile.js';
 
 /** Header keys that belong to the tutorial, not to the job entry. */
 const TUTORIAL_KEYS = ['params', 'difficulty', 'area', 'choices', 'parts'];
+/** Parts of the file that stand beside the flow and belong to the tutorial. */
+const TOP_KEYS = ['endings', 'chain_off'];
 /** The name of the only way of a flow without ways. */
 export const ONE_WAY = 'main';
 
@@ -119,6 +121,7 @@ export function expandJobFile(f: YamlFile, issues: Issues): ExpandedJob | null {
     });
   }
   if (flow.questions) def.questions = flow.questions;
+  for (const k of TOP_KEYS) if (f.data[k]) def[k] = f.data[k];
   def.cases = ways.map((w) => (flow.ways ? { when: wayDefs[w].when, way: w } : { way: w }));
   def.id = id;
   def.job = id;
@@ -131,6 +134,7 @@ export function expandJobFile(f: YamlFile, issues: Issues): ExpandedJob | null {
     }
     if (TUTORIAL_KEYS.includes(k as string)) return ['job', k, ...rest];
     if (k === 'questions') return ['flow', k, ...rest];
+    if (TOP_KEYS.includes(k as string)) return [k, ...rest];
     if (k === 'cases') {
       const i = rest[0];
       if (!flow.ways || typeof i !== 'number') return ['flow', 'ways'];

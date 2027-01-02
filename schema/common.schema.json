@@ -155,10 +155,23 @@
           "minItems": 1,
           "items": { "$ref": "#/$defs/id" }
         },
-        "when": { "$ref": "#/$defs/condition" }
+        "when": { "$ref": "#/$defs/condition" },
+        "question": { "description": "A small question under the chosen answer, with its own buttons. Text comes first when there is one.", "$ref": "#/$defs/text" },
+        "buttons": {
+          "description": "The answers of that question: 2 or 3, like the card's own but without a further question. One without text acts at once; with nothing but a label it means go on.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/button" }
+        },
+        "turn": { "$ref": "#/$defs/turn" },
+        "go": { "$ref": "#/$defs/go" },
+        "end": { "$ref": "#/$defs/end" },
+        "sets": { "description": "State labels this answer sets, such as the chain being off.", "type": "array", "items": { "$ref": "#/$defs/stateLabel" } }
       },
       "required": ["id", "label"],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "dependentRequired": { "question": ["buttons"], "buttons": ["question"], "turn": ["fixes", "text"] }
     },
     "helpWhy": {
       "description": "Help icon, first part: why this is done, what goes wrong without it. Informative, a few short sentences. The card's text stays as plain as possible; this is where the reason goes.",
@@ -169,16 +182,20 @@
       "$ref": "#/$defs/text"
     },
     "details": {
-      "description": "Extra lines shown only when every fact in needs is known. Facts used only here are never asked.",
+      "description": "Extra lines under the text, shown only when every fact in needs is known and when fits (facts and run choices). Facts used only here are never asked.",
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "needs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/factKey" } },
+          "when": { "$ref": "#/$defs/condition" },
           "text": { "$ref": "#/$defs/text" }
         },
-        "required": ["needs", "text"],
-        "additionalProperties": false
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "anyOf": [{ "required": ["needs"] }, { "required": ["when"] }]
       }
     },
     "lead": {
@@ -255,7 +272,11 @@
         "tools": { "$ref": "#/$defs/toolUse" },
         "parts": { "type": "array", "items": { "$ref": "#/$defs/id" } },
         "sets": { "type": "array", "items": { "$ref": "#/$defs/stateLabel" } },
-        "clears": { "type": "array", "items": { "$ref": "#/$defs/stateLabel" } },
+        "clears": {
+          "description": "State labels this card puts right. A label that forbids riding (no_riding) is cleared only when the card is passed without a problem. The name of a control (content/controls.yaml) forgets its counted turns.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/stateLabel" }
+        },
         "forbidden_while": { "type": "array", "items": { "$ref": "#/$defs/stateLabel" } },
         "focus": { "type": "array", "items": { "$ref": "#/$defs/nodeName" } },
         "show": {
@@ -272,11 +293,19 @@
           "minItems": 1,
           "maxItems": 3,
           "items": { "$ref": "#/$defs/button" }
-        }
+        },
+        "turn": { "$ref": "#/$defs/turn" },
+        "twice": { "description": "The ending when the guide would come to this card a second time. Coming back with here does not count.", "$ref": "#/$defs/id" },
+        "chain_moves": { "description": "The chain moves on this card, so it offers the job's chain_off.", "const": true }
       },
       "required": ["id", "kind", "title", "minutes", "text", "why", "how"],
       "additionalProperties": false,
-      "dependentRequired": { "when": ["if_unknown"], "if_unknown": ["when"], "question": ["buttons"] }
+      "dependentRequired": {
+        "when": ["if_unknown"],
+        "if_unknown": ["when"],
+        "question": ["buttons"],
+        "turn": ["fixes"]
+      }
     },
     "outcomes": {
       "description": "Per state of the inspection: continue, block or exit.",
@@ -284,6 +313,49 @@
       "minProperties": 2,
       "maxProperties": 3,
       "additionalProperties": { "$ref": "#/$defs/outcome" }
+    },
+    "go": {
+      "description": "The cards that come next, after this answer's text. After the last one the guide goes on behind it. here: this card again, then everything that was still waiting. A card already waiting as the last one: everything before it is dropped. A card of the main line as the last one: the main line goes on from there, also backwards. A card whose when does not fit the bike is left out. A fact that only such cards read is not asked: read it on the main line too, or mark it ask: never.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": ["string", "object"],
+        "pattern": "^[a-z0-9<>]+(-[a-z0-9<>]+)*$",
+        "properties": { "procedure": { "$ref": "#/$defs/id" } },
+        "required": ["procedure"],
+        "additionalProperties": false
+      }
+    },
+    "end": {
+      "description": "Ends the guide with this ending (the job file's endings). The app adds what to put back from the turns and state labels of this run.",
+      "$ref": "#/$defs/id"
+    },
+    "turn": {
+      "description": "On an answer: opens the turn helper. The app says which control, which way and how far, lets the user turn, then asks to repeat the test: Good now, Better, Same or Worse. Good now goes to the answer's go, or back to the card. On an action card: a counter, one tap per turn. Control and direction come from fixes (content/controls.yaml), the most turns from the control's limit.",
+      "type": "object",
+      "properties": {
+        "step": { "description": "How far one turn goes.", "enum": ["quarter", "half"] },
+        "test": { "description": "On an answer: the test to repeat after each turn, one short sentence (\"Push the derailleur again.\").", "$ref": "#/$defs/text" },
+        "end": {
+          "description": "The ending when turning more does not help: the limit, 4 quarter turns without a change, or worse both ways. Needed on an answer.",
+          "$ref": "#/$defs/id"
+        },
+        "too_far": { "description": "The ending after going too far three times on this card; end when left out.", "$ref": "#/$defs/id" },
+        "stop": {
+          "description": "An extra button while turning, for a control that cannot go on (\"It goes in no further\"), and where it leads.",
+          "type": "object",
+          "properties": { "label": { "$ref": "#/$defs/text" }, "go": { "$ref": "#/$defs/go" }, "end": { "$ref": "#/$defs/id" } },
+          "required": ["label"],
+          "oneOf": [{ "required": ["go"] }, { "required": ["end"] }],
+          "additionalProperties": false
+        },
+        "back": {
+          "description": "On an action card: gives back what an earlier counting card turned on this control. Left out when nothing was counted.",
+          "const": true
+        }
+      },
+      "required": ["step"],
+      "additionalProperties": false
     }
   }
 }

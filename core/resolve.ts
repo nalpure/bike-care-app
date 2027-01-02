@@ -36,6 +36,8 @@ export interface BundleData {
   part_texts: Record<string, any>;
   /** { job, families: [{ family, not_covered?, checked? (every card was compared with every manual of the family; the day of the oldest comparison) }] } per file in content/coverage/ */
   coverage: any[];
+  /** what each control does when it is turned, and what the turn helper says (content/controls.yaml) */
+  controls: any[];
   choices: any[];
   states: any[];
   tools: any[];

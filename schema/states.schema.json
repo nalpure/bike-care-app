@@ -29,10 +29,20 @@
             "description": "Step ids that every path must pass after the step that clears this label.",
             "type": "array",
             "items": { "$ref": "common.schema.json#/$defs/id" }
-          }
+          },
+          "no_riding": {
+            "description": "While this label holds, every ending says this in place of its riding advice (\"Do not ride. ...\").",
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "tell": { "description": "A line for the shop while this label holds.", "$ref": "common.schema.json#/$defs/text" },
+          "before_riding": { "description": "Added to the riding advice of an ending when this label was set at any time in the run.", "$ref": "common.schema.json#/$defs/text" }
         },
-        "required": ["id", "description", "put_back"],
-        "additionalProperties": false
+        "required": [
+          "id",
+          "description"
+        ],
+        "additionalProperties": false,
+        "anyOf": [{ "required": ["put_back"] }, { "required": ["no_riding"] }]
       }
     }
   },

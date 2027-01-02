@@ -23,9 +23,51 @@
           "say": { "description": "Words every text that tells to turn it must hold.", "type": "string", "minLength": 1 },
           "clip": { "description": "The 3D clip that turns it.", "$ref": "common.schema.json#/$defs/nodeName" },
           "clockwise": { "$ref": "#/$defs/faults" },
-          "counterclockwise": { "$ref": "#/$defs/faults" }
+          "counterclockwise": { "$ref": "#/$defs/faults" },
+          "name": { "description": "What the user reads for it: \"Cable adjuster\".", "$ref": "common.schema.json#/$defs/text" },
+          "seen": { "description": "From where clockwise is meant: \"facing the screw\".", "$ref": "common.schema.json#/$defs/text" },
+          "effect": {
+            "description": "What a turn does to it: \"it gets shorter\".",
+            "type": "object",
+            "properties": { "clockwise": { "$ref": "common.schema.json#/$defs/text" }, "counterclockwise": { "$ref": "common.schema.json#/$defs/text" } },
+            "additionalProperties": false,
+            "required": ["clockwise", "counterclockwise"]
+          },
+          "no_clock": { "description": "While this fits, no side makes clockwise clear: the app says only the effect.", "$ref": "common.schema.json#/$defs/condition" },
+          "limit": {
+            "description": "The most quarter turns one way, counted over the whole guide; the first entry whose when fits.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": { "when": { "$ref": "common.schema.json#/$defs/condition" }, "quarters": { "type": "integer", "minimum": 1 } },
+              "required": ["quarters"],
+              "additionalProperties": false
+            }
+          },
+          "halves": { "description": "Can be tried the other way and in half steps. Without it, a turn that makes it worse ends the guide.", "const": true },
+          "leave": {
+            "description": "After turns this way it is not turned back at an ending; this line says so and why.",
+            "type": "object",
+            "properties": { "clockwise": { "$ref": "common.schema.json#/$defs/text" }, "counterclockwise": { "$ref": "common.schema.json#/$defs/text" } },
+            "additionalProperties": false,
+            "minProperties": 1
+          },
+          "worse_stays": {
+            "description": "Turned this way and worse: it is not turned back before the guide ends.",
+            "type": "array",
+            "items": { "enum": ["clockwise", "counterclockwise"] }
+          },
+          "hint": { "description": "Help shown after Same.", "$ref": "common.schema.json#/$defs/text" }
         },
-        "required": ["node", "clip", "clockwise", "counterclockwise"],
+        "required": [
+          "node",
+          "name",
+          "seen",
+          "clip",
+          "clockwise",
+          "counterclockwise"
+        ],
         "additionalProperties": false
       }
     }

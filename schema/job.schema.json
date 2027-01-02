@@ -157,11 +157,55 @@
       "type": "array",
       "minItems": 1,
       "items": { "$ref": "common.schema.json#/$defs/card" }
+    },
+    "endings": {
+      "description": "The endings answers name with end, each written once. The app puts in front what to put back (counted turns, state labels) and adds the riding advice; while the chain came off and was not tested since, that is always: do not ride.",
+      "type": "object",
+      "properties": {
+        "ride": { "description": "The riding advice of every ending that allows riding and has none of its own.", "$ref": "common.schema.json#/$defs/text" },
+        "list": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "$ref": "common.schema.json#/$defs/id" },
+              "kind": {
+                "description": "unsafe: do not ride. shop_only: a shop has to do this, riding gently is all right. not_covered: this part is not covered.",
+                "enum": ["unsafe", "shop_only", "not_covered"]
+              },
+              "title": { "$ref": "common.schema.json#/$defs/text" },
+              "text": { "$ref": "common.schema.json#/$defs/text" },
+              "ride": { "description": "Riding advice in place of the common one.", "$ref": "common.schema.json#/$defs/text" },
+              "tell": { "description": "The message for the shop. {part}: the part found; {turned}: the turns that stay.", "$ref": "common.schema.json#/$defs/text" }
+            },
+            "required": ["id", "kind", "title", "text", "tell"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["ride", "list"],
+      "additionalProperties": false
+    },
+    "chain_off": {
+      "description": "What the app offers on every card with chain_moves: the chain came off, and where to. Each button sets its state label and names the cards that put it right.",
+      "type": "object",
+      "properties": {
+        "label": { "description": "The button on the card.", "$ref": "common.schema.json#/$defs/text" },
+        "question": { "$ref": "common.schema.json#/$defs/text" },
+        "buttons": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "$ref": "common.schema.json#/$defs/button" } }
+      },
+      "required": ["label", "question", "buttons"],
+      "additionalProperties": false
     }
   },
   "required": ["job"],
   "additionalProperties": false,
-  "dependentRequired": { "cards": ["flow"] },
+  "dependentRequired": {
+    "cards": ["flow"],
+    "endings": ["flow"],
+    "chain_off": ["flow"]
+  },
   "if": { "required": ["flow"] },
   "then": { "properties": { "job": { "type": "object", "required": ["difficulty", "area"] } } }
 }

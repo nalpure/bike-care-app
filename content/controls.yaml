@@ -6,6 +6,8 @@
 # clockwise, counterclockwise: the faults this turn cures, each once in the whole table, with what it means.
 # Clockwise is seen looking at the head of the screw; for the adjuster, from the end where the cable goes in.
 # say: words every text that tells to turn it must hold, so the right control is named, or the side to look from.
+# name, seen, effect, limit, halves, leave, worse_stays, hint: what the turn helper and the endings say and how far they
+# go (each explained in schema/controls.schema.json). The limits are how often the guide lets a user try, not a part's range.
 # clip: the 3D clip that turns it; cards reach it only through `motion: rotate` with a direction.
 #
 # Sources: every row read in at least two, at least one of them a maker's. It holds for a derailleur whose spring
@@ -16,7 +18,12 @@ controls:
   # SRAM Apex 1x12 (docs.sram.com), Derailleur Installation: counter-clockwise "further outboard (away from the wheel)".
   # Alpkit, How to adjust a rear derailleur: clockwise "towards the spokes", anti-clockwise "towards the frame".
   - node: h_screw
+    name: "H screw"
+    seen: "facing the screw"
     say: "marked H"
+    limit: [{ quarters: 4 }]
+    leave: { clockwise: "Leave the H screw as it is now. This keeps the chain away from the frame." }
+    hint: "No letters on the screws? Nothing has changed? Turn it back by the same amount and take the other one."
     clip: limit-screw-align
     clockwise:
       too-far-out-at-smallest: "On the smallest sprocket the derailleur stops too far out: the chain can fall off towards the frame."
@@ -27,7 +34,13 @@ controls:
   # SRAM Apex 1x12, Derailleur Installation: counter-clockwise "more inboard (closer to the wheel)".
   # Alpkit: clockwise "away from the spokes", anti-clockwise "towards the spokes".
   - node: l_screw
+    name: "L screw"
+    seen: "facing the screw"
     say: "marked L"
+    limit: [{ quarters: 4 }]
+    leave: { clockwise: "Leave the L screw as it is now. This keeps the chain away from the spokes." }
+    worse_stays: [clockwise]
+    hint: "No letters on the screws? Nothing has changed? Turn it back by the same amount and take the other one."
     clip: limit-screw-align
     clockwise:
       too-far-in-at-largest: "On the largest sprocket the derailleur goes too far in: the chain can fall into the spokes."
@@ -38,6 +51,10 @@ controls:
   # microSHIFT RD008-001 p.20: counter-clockwise until the wheel is "as close to the largest cog as can be".
   # BikeRadar, How to adjust a rear derailleur: "clockwise will increase the gap".
   - node: b_screw
+    name: "Third screw"
+    seen: "facing the screw"
+    limit: [{ quarters: 8 }]
+    leave: { clockwise: "Leave the third screw as it is now: the guide wheel runs free." }
     clip: b-gap-adjust
     clockwise:
       gap-too-small: "The upper toothed wheel touches the largest sprocket, or almost."
@@ -49,6 +66,11 @@ controls:
   # Two sprockets at once: Park Tool and BikeRadar, rear derailleur adjustment: clockwise.
   # The side to look from: Unior, barrel adjuster: counter-clockwise is "out", "away from the cable stop".
   - node: barrel_adjuster
+    name: "Cable adjuster"
+    seen: "seen from the side where the cable goes in"
+    effect: { clockwise: "it gets shorter", counterclockwise: "it gets longer" }
+    no_clock: { drive.barrel_adjuster: [inline] }
+    halves: true
     also: [rear_barrel, front_barrel]
     say: "from the side where the cable goes in"
     clip: cable-tension-shift

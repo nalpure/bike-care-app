@@ -55,7 +55,7 @@ export interface Content {
   partWords: Map<string, Entry>;
   /** what the finder's screens say about the part (same file) */
   partTexts: Record<string, any>;
-  /** what each control does when it is turned, by its 3D name (content/controls.yaml); only the check reads it */
+  /** what each control does when it is turned, by its 3D name (content/controls.yaml) */
   controls: Map<string, Entry>;
   /** job id -> its families and what the manuals say (content/coverage/<job id>.yaml), as { job, families, not_described, chapters } */
   coverage: Map<string, Entry>;
