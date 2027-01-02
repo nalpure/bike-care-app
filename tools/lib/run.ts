@@ -4,6 +4,7 @@
 // profile journeys, 4 output. A stage runs only when the stages before it found no errors.
 
 import { loadContent, type CatalogOverride, type Content } from './content.js';
+import { checkCoverage, checkVerdicts } from './coverage.js';
 import { buildFlows, type Flows } from './flows.js';
 import { Issues } from './issues.js';
 import { Content as CoreContent } from '../../core/content.js';
@@ -44,6 +45,7 @@ export function runCheck(root: string, opts: RunOptions): RunResult {
   checkBikeData(content, issues);
   checkParts(content, issues);
   checkTurns(content, issues);
+  checkCoverage(content, issues);
   if (issues.errors.length) {
     result.summary.push('Stopped after reference checks. Fix the errors above first.');
     return result;
@@ -51,7 +53,7 @@ export function runCheck(root: string, opts: RunOptions): RunResult {
   const flows = buildFlows(content, issues);
   result.flows = flows;
   // The profile journeys walk through core on the very bundle the app gets.
-  const bundle = bundleObject(content);
+  const bundle = bundleObject(content, checkVerdicts(content, issues));
   const core = new CoreContent(bundle);
   for (const p of content.profiles.values()) result.profiles.set(p.def.id, runProfile(content, core, p, issues));
 

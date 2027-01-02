@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import type { Bundle } from '../../core/content.js';
 import { bundleOf } from './bundle.js';
 import type { Content } from './content.js';
+import type { Checked } from './coverage.js';
 import type { Flows } from './flows.js';
 import { formatIssue, type Issues } from './issues.js';
 import type { JourneyResult } from './journey-file.js';
@@ -84,9 +85,14 @@ export function renderReport(
   return L.join('\n');
 }
 
-/** The bundle as an object: the header and the bundle data (shared with `bundleOf`, never changed). */
-export function bundleObject(c: Content): Bundle {
-  const payload = bundleOf(c).data;
+/**
+ * The bundle as an object: the header and the bundle data (shared with `bundleOf`, never changed), with the day each
+ * covered family is checked since.
+ */
+export function bundleObject(c: Content, checked: Checked): Bundle {
+  const data = bundleOf(c).data;
+  const since = (job: string, f: any) => (checked.get(job)?.has(f.family) ? { ...f, checked: checked.get(job)!.get(f.family) } : f);
+  const payload = { ...data, coverage: data.coverage.map((x) => ({ ...x, families: x.families.map((f: any) => since(x.job, f)) })) };
   const hash = createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 16);
   return { format: 1, content_hash: hash, notice: NOTICE, unverified: true, ...payload };
 }
