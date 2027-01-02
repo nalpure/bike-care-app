@@ -76,3 +76,10 @@ What the schema cannot express yet, and what slows agents down and could be fixe
 - Problem: a part of a system can have a `when`, a value cannot, so the bike page offers the barrel adjuster on a bike with a hub gear. The ring of such a system can never fill.
 - Meanwhile: it is listed there with "Add" or "Choose".
 - Proposal: `values` also takes `{ fact, when }`, as `parts` does.
+
+## R-17 Turning the cable adjuster moves the derailleur in the 3D view
+- 2027-01-02, the agent that wrote the turning rules. Schema change: no. Importance: 2
+- Needed for: the clip `cable-tension-shift` (`player/src/stage/anim.ts`), shown by every card that turns `barrel_adjuster`
+- Problem: the adjuster and its arrow turn, but the upper wheel stays where it is and only changes its colour. So `player/test/stage/controls.test.ts` proves the direction of the turn, not that it moves the wheel the way `content/controls.yaml` says (`NOT_SHOWN`).
+- Meanwhile: the three screws are proven; the adjuster's direction rests on the table and its sources.
+- Proposal: the wheel starts a little beside the middle sprocket's line, out for `counterclockwise`, in for `clockwise`, and comes into line as the adjuster turns; then the three faults move from `NOT_SHOWN` to `START` in the test.
