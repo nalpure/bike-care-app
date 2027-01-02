@@ -46,6 +46,16 @@ async function fits({ page, expect }: Garage, where: string): Promise<void> {
   expect(!bad.length, `${where}: ${bad.join(', ')}`);
 }
 
+/** The part screens have the assistant in their top bar: the floating button would lie on the picture. */
+async function assistantAside({ page, expect }: Garage, where: string): Promise<void> {
+  const seen = await page.evaluate(() => ({
+    floats: !!document.querySelector<HTMLElement>('.assist')?.checkVisibility(),
+    inBar: !!document.querySelector('.partscreen .wh [data-test="part-assistant"], .partscreen .cta [data-test="ask"]'),
+  }));
+  expect(!seen.floats && seen.inBar, `${where}: the assistant floats over the content or is missing (${JSON.stringify(seen)})`);
+}
+const shown = (page: Garage['page'], selector: string) => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].some((e) => e.checkVisibility()), selector);
+
 /** Typed with a slip, remembered; the next start takes one confirm. */
 const typed = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/find-part-eagle', [bike('a')], async (g) => {
   const { page, expect, shot, text, stored } = g;
@@ -62,6 +72,9 @@ const typed = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/f
   expect(await view(page) === 'journey:find-part:', `the guide does not open with the finder (${await view(page)})`);
   await shot('04-find');
   await fits(g, 'the finder');
+  await assistantAside(g, 'the finder');
+  expect(await shown(page, '[data-test="where-on-bike"] .pb-need'), 'the finder does not show where on the bike the part is');
+  expect(await shown(page, '[data-test="part-nothing"]'), 'the finder has no way on for who can read nothing');
   await type(page, 'm61');
   await shot('05-typing');
   await type(page, 'shimno doere');
@@ -72,9 +85,28 @@ const typed = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/f
   await click(page, 'back');
   await type(page, 'SL-M6100');
   await shot('08-shifter');
+  expect(await shown(page, '[data-test="where-on-bike"] .pb-read') && await shown(page, '[data-test="where-on-bike"] .pb-need'), 'another part than asked for: the bike does not show both places');
+  await type(page, 'chorus');
+  expect((await text('answer-unknown')).includes('chorus') && await shown(page, '.partscreen .partpic'), 'an unknown word is not named, or the picture that helps to read is gone');
+  // the keyboard hides the lower part of the page: what it hides can be scrolled up
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport!, 'height', { value: innerHeight - 300, configurable: true });
+    visualViewport!.dispatchEvent(new Event('resize'));
+  });
+  const room = await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('.partscreen .scroll')!;
+    const v = parseFloat(getComputedStyle(el).paddingBottom);
+    Reflect.deleteProperty(visualViewport!, 'height');
+    visualViewport!.dispatchEvent(new Event('resize'));
+    return [v, parseFloat(getComputedStyle(el).paddingBottom)];
+  });
+  expect(room[0]! >= 300 && room[1]! < 120, `with the keyboard open the page has ${room[0]} px below, without it ${room[1]}`);
   // a sheet over the finder does not lose what is typed
   await type(page, 'sx eagel');
-  await click(page, 'part-nothing');
+  expect(!await shown(page, '[data-test="part-nothing"]'), '"I can\'t read anything" stands under an answer');
+  const answer = await page.locator('[data-test="part-answer"]').textContent();
+  expect(!/skipped|read as/i.test(answer ?? '') && /took that as SX Eagle/i.test(answer ?? ''), `the answer says "${answer}"`);
+  await page.evaluate(() => (window as any).__app.openOverlay({ k: 'part', sheet: 'photo' }));
   await shot('09-photo');
   await click(page, 'photo-found');
   expect(await page.locator('[data-test="part-text"]').inputValue() === 'sx eagel', 'the sheet lost the typed text');
@@ -83,6 +115,16 @@ const typed = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/f
   expect(await view(page) === 'journey:part-look:', `the answer does not lead to the comparison (${await view(page)})`);
   await shot('11-look');
   await fits(g, 'the comparison');
+  await assistantAside(g, 'the comparison');
+  await page.setViewportSize({ width: 780, height: 390 });
+  await shot('11-look-landscape');
+  await fits(g, 'the comparison in landscape');
+  const beside = await page.evaluate(() => {
+    const pic = document.querySelector('.partscreen .partpic')!.getBoundingClientRect();
+    return document.querySelector('.partscreen .musts')!.getBoundingClientRect().left >= pic.right && pic.bottom <= innerHeight;
+  });
+  expect(beside, 'in landscape the numbered points do not stand beside the whole picture');
+  await page.setViewportSize({ width: 390, height: 780 });
   await click(page, 'part-checked');
   await shot('12-checked');
   await click(page, 'part-sheet-close');
@@ -113,6 +155,11 @@ const tapped = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/
   await click(page, 'intro-start');
   await shot('01-find');
   await fits(g, 'the finder on a small phone');
+  await type(page, 'shimano cable');
+  expect(await shown(page, '[data-test="count-picture"]') && await page.locator('[data-test="count-how"] li').count() >= 3, 'the count is asked without a picture and steps');
+  await shot('01b-count');
+  await fits(g, 'the count on a small phone');
+  await click(page, 'part-clear');
   await click(page, 'word-Deore');
   await click(page, 'pick-mechanical');
   for (let i = 0; i < 3 && await view(page) === 'journey:find-part:'; i++) {
@@ -148,10 +195,16 @@ const stops = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/f
   await type(page, 'sram eagle 12 cable');
   await shot('01-compare');
   await fits(g, 'two drawings');
+  const pair = await page.evaluate(() => [...document.querySelectorAll<SVGSVGElement>('.partpair svg')].map((s) => {
+    const r = s.getBoundingClientRect(); // how many pixels one unit of the drawing gets
+    return Math.min(r.width / s.viewBox.baseVal.width, r.height / s.viewBox.baseVal.height);
+  }));
+  expect(pair.length === 2 && pair.every((x) => x > 1), `the two pictures do not show the difference large (${pair.map((x) => x.toFixed(2))} px a unit)`);
   await click(page, 'look-sram-transmission');
   expect(await view(page) === 'journey:part-stop:' && (await text('why')).includes('screws'), `a part that is not covered: ${await view(page)}, "${await text('why')}"`);
   await shot('02-stop');
   await fits(g, 'the stop');
+  await assistantAside(g, 'the stop');
   await click(page, 'part-ask');
   expect((await page.locator('[data-test="ask-message"]').inputValue()).includes('sram eagle 12 cable'), 'the message does not say what was read');
   await shot('03-ask');
