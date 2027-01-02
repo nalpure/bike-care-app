@@ -1,5 +1,5 @@
 // One smooth solid from several pieces, for the places where tubes run into a forged end: the rear dropouts with the brake
-// mount, and the tip of a rigid fork (dropout.ts). `sculptGeo` meshes any solid given as a distance function; `Slab` is the
+// mount, the tips of a rigid fork (dropout.ts) and its crown (fork.ts). `sculptGeo` meshes any solid given as a distance function; `Slab` is the
 // solid used here: an outline in the side plane, drawn out sideways, whose thickness changes from place to place.
 // Pure; no bike knowledge.
 

@@ -9,6 +9,9 @@ import { steerAxis, TUBE } from '../../src/stage/spec.js';
 import { facesAt, mat, meshPoints } from './helpers.js';
 
 const MM = 500;
+// not Math.max(...v): too many points for one call
+const max = (v: number[]) => v.reduce((a, b) => Math.max(a, b), -Infinity);
+const min = (v: number[]) => v.reduce((a, b) => Math.min(a, b), Infinity);
 const ROAD = { 'bike.category': 'road_gravel' };
 const CITY = { 'bike.category': 'trekking_city' };
 const FACTS: Array<[string, Record<string, unknown>]> = [
@@ -52,23 +55,26 @@ describe.each(BIKES)('the rigid fork ($name)', ({ m }) => {
     expect(width(m, 1, 0.55) / thick(0.55), 'the leg is round, not oval').toBeGreaterThan(1.5);
   });
 
-  it('meets the head tube with a crown as wide as it, on the steering axis, and does not reach into it', () => {
+  it('meets the head tube with a crown as wide as it, on the steering axis, with no gap between them', () => {
     const { p, d } = steerAxis(B);
     const up = (q: T.Vector3) => (q.x - p[0]) * d[0] + (q.y - p[1]) * d[1];
     const top = ps.filter((q) => up(q) > -0.006);
-    expect(Math.max(...ps.map(up)) * MM, 'the crown ends below the head tube, or in it').toBeCloseTo(0, 0);
-    const r = Math.max(...top.map((q) => Math.hypot((q.x - p[0]) * d[1] - (q.y - p[1]) * d[0], q.z)));
+    const end = max(ps.map(up)) * MM;
+    expect(end, 'the crown ends below the head tube').toBeGreaterThanOrEqual(0);
+    expect(end, 'the crown reaches far into the head tube').toBeLessThan(8);
+    const r = max(top.map((q) => Math.hypot((q.x - p[0]) * d[1] - (q.y - p[1]) * d[0], q.z)));
     expect(Math.abs(r - TUBE.head) * MM, 'not as wide as the head tube').toBeLessThan(2);
+    expect(r, 'the crown stands out of the head tube').toBeLessThan(TUBE.head);
   });
 
   it('leaves room for the tyre', () => {
-    const gap = Math.min(...ps.map((p) => Math.hypot(Math.hypot(p.x - B.FX, p.y - B.huby) - (B.rt - B.tt), p.z) - B.tt));
+    const gap = min(ps.map((p) => Math.hypot(Math.hypot(p.x - B.FX, p.y - B.huby) - (B.rt - B.tt), p.z) - B.tt));
     expect(gap * MM).toBeGreaterThan(3);
   });
 
   it('holds the axle on both sides: a flat tip with a hole, and the axle reaches through it', () => {
     const { at } = leg(B);
-    const axle = Math.max(...meshPoints(m, ['front_wheel'], 1).map(({ p }) => p).filter((p) => Math.hypot(p.x - B.FX, p.y - B.huby) < 0.012).map((p) => p.z));
+    const axle = max(meshPoints(m, ['front_wheel'], 1).map(({ p }) => p).filter((p) => Math.hypot(p.x - B.FX, p.y - B.huby) < 0.012).map((p) => p.z));
     for (const sd of [1, -1] as const) {
       expect(facesAt(m, 'fork', sd, B.FX, B.huby), 'no hole').toBeNull();
       const f = facesAt(m, 'fork', sd, ...at(0.04, 0.012));

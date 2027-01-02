@@ -23,7 +23,7 @@
 - **While a geometry slider moves, nothing:** the bike is not built; the line sketch (`sketch.ts`) stands in for it, drawn from the points in `BikeSpec`. The 3D bike is built once, when the finger lifts. Never build it per slider step. A new part needs no line in the sketch, unless the bike cannot be recognised without it.
 - **Every other time a bike is built** (opening a bike, each picture in the garage, the finger lifting) the part is made and its outline traced. Library parts and their outlines are made once and shared. Do the same for a large generated shape with few variants (a sprocket by its teeth, a brake disc by its size): make it around its own origin and wrap it in `once` (`geo.ts`); the key names every value the shape depends on, or a bike gets another bike's part. Never for a shape that follows the geometry (tubes, stays, cables): `once` keeps every length it ever made. Small plain shapes are not worth it.
 - Never change a shared shape after it is made: every bike draws it.
-- A solid with smooth joints (`sculpt.ts`: the dropouts, a rigid fork's tips) is worked out for every bike, 15 to 30 ms each on a laptop: use it only where tubes run into one body, in a small box.
+- A solid with smooth joints (`sculpt.ts`: the dropouts, a rigid fork's tips and crown) is worked out for every bike, 10 to 30 ms each on a laptop: use it only where tubes run into one body, in a small box. Join such pieces with three's `mergeGeometries`: `mergeGeo` looks for shared points and takes longer than making them.
 
 ## Proving a change
 
