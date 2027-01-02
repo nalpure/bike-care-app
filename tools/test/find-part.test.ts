@@ -49,6 +49,8 @@ const PARTS = [
   part('rival22', 'SRAM', 'Rival 22', 'RD-RIV-B1', [11], 'sram'),
   part('advent', 'microSHIFT', 'Advent', 'RD-M619M', [9], 'micro'),
   part('marvo', 'microSHIFT', 'Marvo', 'RD-M46L', [8, 9], 'micro'),
+  part('m2', 'SunRace', 'M2', 'RDM2T', [6, 7]),
+  part('t700', 'L-Twoo', 'T', 'RD-T700-L', [7]),
   part('orion', 'Tektro', 'Orion', 'RD-M6000-L', [10, 11]),
 ];
 const pair = (family: string) => [{ family, at: 'mount', ask: 'Which?', mine: 'This', other: 'That' }];
@@ -125,6 +127,8 @@ describe('finding a part from scraps', () => {
     [['deore m61'], 'typing RD-M610, RD-M6100'],
     [['rd-ty', 'ty'], 'typing RD-TY300'],
     [['m6000'], 'ask word: Shimano, Tektro'],
+    [['m2'], 'typing RD-M2000'],
+    [['sunrace m2', 'l-twoo t', { text: 'L-Twoo', word: 'T' }], 'not covered: '],
     // counts
     [['3x7 shimano cable'], SEVEN],
     [['altus 8 fach', 'Altus 24 gang', 'altus 3 x 8', 'altus 11-34', { text: 'altus', count: 9 }], 'fits plain'],
