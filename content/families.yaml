@@ -21,7 +21,7 @@ families:
     name: "Shimano without a switch"
     # A third screw is not confirmed for TY18, TY21, TY200 and A050, and the sheets of TY22, TZ30 and TZ31 have no step for it.
     facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.clutch_switch: false }
-    drawing: { body: plain, cable: rear, mount: hanger, barrel: true }
+    drawing: { body: plain, cable: rear, mount: hanger }   # no barrel adjuster: many of these codes have none there
     look:
       - { at: cable, text: "A thin cable goes into it" }              # the manuals clamp one
       - { at: switch, text: "It has no small lever you can flip" }    # the manuals have no step for one
@@ -54,7 +54,7 @@ families:
     drawing: { body: plain, cable: rear, mount: hanger }
     look:
       - { at: cable, text: "A thin cable goes into it" }   # the manuals clamp one
-      - { at: body, text: "It says microSHIFT" }           # no photo checked; its codes look like Shimano's, so the name decides
+      - { at: body, text: "It says microSHIFT, or a name like ADVENT or ACOLYTE" }   # the cover drawings of Advent and Acolyte show no microSHIFT; no photo checked
 
   - id: shimano-reverse
     name: "Shimano with a reversed spring"
