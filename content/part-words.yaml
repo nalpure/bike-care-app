@@ -1,6 +1,6 @@
 # What a rider may type that is not on a rear derailleur. prefixes: how the codes of another part start (SL-M6100).
 # words: names of that part. teeth: a range of teeth such as 11-51 means this part. title: "That is your shifter".
-# not_covered: the word names gears without a derailleur, and why they end here.
+# not_covered: the word names gears without a derailleur, or a derailleur in no list, and why it ends here.
 # texts: what the finder's screens say about this part (player/src/ui/part.ts); the player holds no such text itself.
 
 texts:

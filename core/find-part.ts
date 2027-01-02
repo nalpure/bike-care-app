@@ -295,7 +295,7 @@ function readText(data: PartData, text: string): Scrap {
         // one or two letters are the beginning of a word, not yet a name
         if (first.length > 2) takeWords(begun);
         else if (s.named) s.skipped.push(token);
-        else { takeWords(begun); s.named = false; }
+        else keep((p) => begun.some((w) => x.vocab.get(p)!.has(w)));
         continue;
       }
     }
@@ -352,10 +352,16 @@ export function findPart(data: PartData, coverage: Coverage, ev: Evidence): Answ
     const models = bikesNamed(data, ev.text);
     if (models.length) return end({ kind: 'bike', models });
   }
-  if (s.typing?.length) return end({ kind: 'typing', codes: s.typing });
+  const made = (b?: string) => data.parts.filter((p) => p.brand === b).length;
+  /** of the codes that begin like the typed one: one per part, the biggest maker's first, then the shortest */
+  const offer = (codes: string[]) => {
+    const found = data.parts.flatMap((p) => { const code = p.codes!.find((c) => codes.includes(c)); return code ? [{ code, n: made(p.brand) }] : []; });
+    return unique(found.sort((a, b) => b.n - a.n || a.code.length - b.code.length || a.code.localeCompare(b.code, 'en')).map((x) => x.code));
+  };
+  if (s.typing?.length) return end({ kind: 'typing', codes: offer(s.typing) });
   if (s.near?.length) return end({ kind: 'near', codes: s.near });
   if (s.skipped.some((t) => /\d/.test(t) && !/^(19|20)\d\d$/.test(t))) return end({ kind: 'unknown' });
-  if (text && !ev.part && !ev.word && !s.named && !s.brand && !s.shifting && (!s.read.length || (s.bare && s.skipped.length))) return end({ kind: 'unknown' });
+  if (text && !ev.part && !ev.word && !s.named && !s.brand && !s.shifting && ((!s.read.length && s.parts.length === data.parts.length) || (s.bare && s.skipped.length))) return end({ kind: 'unknown' });
 
   const entry = (p: ComponentEntry) => coverage.find((c) => c.family === p.family);
   const covered = (p: ComponentEntry) => !!entry(p) && !entry(p)!.not_covered;
@@ -378,7 +384,7 @@ export function findPart(data: PartData, coverage: Coverage, ev: Evidence): Answ
   }
   if (!s.parts.length) return end({ kind: 'unknown' });
   if (!s.parts.some(covered)) {
-    if (s.longer?.length && !ev.word) return end({ kind: 'typing', codes: s.longer });
+    if (s.longer?.length && !ev.word) return end({ kind: 'typing', codes: offer(s.longer) });
     const why = unique(s.parts.map((p) => entry(p)?.not_covered ?? ''));
     return end({ kind: 'not-covered', why: why.length === 1 ? why[0]! : '' });
   }
@@ -404,7 +410,6 @@ export function findPart(data: PartData, coverage: Coverage, ev: Evidence): Answ
     const sorted = (list: ComponentEntry[]) => unique(list.map(nameOf).filter((w): w is string => !!w && w !== s.parts[0]!.brand)).sort((a, b) => a.localeCompare(b, 'en'));
     return unique([...sorted(parts.filter((p) => !counts || p.sprockets)), ...sorted(parts)]);
   };
-  const made = (b: string) => data.parts.filter((p) => p.brand === b).length;
   const brands = unique(s.parts.map((p) => p.brand).filter((b): b is string => !!b)).sort((a, b) => made(b) - made(a));
   if (!s.named) {
     const list = names(s.parts);

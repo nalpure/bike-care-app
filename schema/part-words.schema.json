@@ -120,7 +120,7 @@
             "const": true
           },
           "not_covered": {
-            "description": "The word names a bike without the part: why it ends here.",
+            "description": "The word names gears without the part, or a part that is in no list: why it ends here.",
             "$ref": "common.schema.json#/$defs/text"
           }
         },
