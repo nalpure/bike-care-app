@@ -118,6 +118,18 @@ describe('a family is covered only by cards compared with its manuals', () => {
     expect(errors(b, 'part-refs')[0]).toContain('component velmar-v1');
   });
 
+  it('a card only an answer leads to needs a verdict too, unless it is not for this family', () => {
+    const detour = (when?: object) => (j: any) => {
+      step(j, 'set-h').buttons[0].go = ['side-card', 'here'];
+      j.cards.push({ id: 'side-card', kind: 'action', title: 'Aside', text: 'Look aside.', why: 'The reason.', how: 'More.', minutes: 1, ...when });
+    };
+    expect(errors(coveredBox(() => {}, detour()), 'coverage-matrix')[0]).toContain('side-card (text:');
+    box.dispose();
+    expect(warnings(coveredBox(() => {}, detour({ when: { 'drive.shifting': ['electronic'] }, if_unknown: 'skip' })), 'coverage-matrix')).toEqual([]);
+    box.dispose();
+    expect(errors(coveredBox(() => {}, detour({ when: { 'drive.clutch_switch': [true] }, if_unknown: 'skip' })), 'family-facts')[0]).toContain('drive.clutch_switch');
+  });
+
   it('a family not covered needs no verdict', () => {
     expect(warnings(coveredBox((c) => { c.coverage[0].not_covered = 'Not yet.'; c.chapters = []; }), 'coverage-matrix')).toEqual([]);
   });

@@ -19,6 +19,9 @@ describe('which way a control is turned', () => {
   };
   const button = (job: any, card: string, i = 0) => step(job, card).buttons[i];
 
+  /** a card in content/steps/ that no real job uses */
+  const shared = (d: any) => d.steps.push({ id: 'shared-card', kind: 'action', title: 'Shared', minutes: 1, text: 'Hold it.', why: 'The reason.', how: 'Turn the lever clockwise.' });
+
   it('the right directions pass', () => {
     box = partBox();
     const r = box.run();
@@ -87,9 +90,62 @@ describe('which way a control is turned', () => {
   });
 
   it('a shared card of the job is held to it too', () => {
-    box = partBox((d) => d.flow.work.unshift('clamp-in-stand')).edit('content/steps/holding.yaml', (d) => (step(d, 'clamp-in-stand').how = 'Turn the lever clockwise.'));
+    box = partBox((d) => d.flow.work.unshift('shared-card')).edit('content/steps/holding.yaml', shared);
     const r = box.run();
-    expect(errorsOf(r, 'turn-direction').map((e) => e.id), show(r)).toEqual(['step clamp-in-stand']);
+    expect(errorsOf(r, 'turn-direction').map((e) => e.id), show(r)).toEqual(['step shared-card']);
+  });
+
+  /** set-h asks a small question first; its answers turn. */
+  const nested = (text: string, more: object = { fixes: 'too-far-out-at-smallest' }) => (d: any) => {
+    step(d, 'set-h').buttons = [{
+      id: 'off', label: 'Not in line', text: 'Look again.', question: 'Which side?',
+      buttons: [{ id: 'out', label: 'Too far out', text, ...more }, { id: 'neither', label: 'I cannot tell' }],
+    }];
+  };
+
+  it('an answer of a small question is held to it too', () => {
+    box = partBox(nested('Turn the screw marked H clockwise.'));
+    expect(errorsOf(box.run(), 'turn-direction')).toEqual([]);
+    box.dispose();
+    expect(broken(nested('Turn the screw marked H counterclockwise.'))[0]).toContain('button "out" says counterclockwise');
+    box.dispose();
+    const solution = [{ target: 'h_screw', motion: 'rotate', direction: 'clockwise', caption: 'Look' }];
+    expect(broken(nested('Turn it.', { solution }))[0]).toContain('no fixes');
+  });
+
+  it('a line for some bikes only (details) on a card that turns goes the same way', () => {
+    const detail = (text: string) => (d: any) => (step(d, 'turn-b').details = [{ needs: ['drive.rear_derailleur_model'], text }]);
+    box = partBox(detail('Keep still and turn it clockwise.'));
+    expect(errorsOf(box.run(), 'turn-direction')).toEqual([]);
+    box.dispose();
+    expect(broken(detail('Keep still and turn it counterclockwise.'))[0]).toContain('details');
+  });
+
+  it('a card that gives counted turns back need not say the direction, but never the wrong one', () => {
+    const back = (text: string) => (d: any) => {
+      const c = step(d, 'turn-b');
+      c.turn = { step: 'quarter', back: true };
+      c.text = text;
+    };
+    box = partBox(back('Turn it back.'));
+    expect(errorsOf(box.run(), 'turn-direction')).toEqual([]);
+    box.dispose();
+    expect(broken(back('Turn it back counterclockwise.'))[0]).toContain('says counterclockwise');
+  });
+
+  it('an ending, and what to do when the chain is off, name no direction', () => {
+    const e = broken((d) => {
+      d.endings = { list: [{ id: 'over', kind: 'shop_only', title: 'Over', text: 'Turn it clockwise.', tell: 'x' }] };
+      button(d, 'last-look').end = 'over';
+      delete button(d, 'last-look').block;
+    });
+    expect(e[0]).toContain('endings');
+  });
+
+  it('a shared card an answer leads to is held to it too', () => {
+    box = partBox((d) => (button(d, 'set-h').go = ['shared-card'])).edit('content/steps/holding.yaml', shared);
+    const r = box.run();
+    expect(errorsOf(r, 'turn-direction').map((e) => e.id), show(r)).toEqual(['step shared-card']);
   });
 
   it('a fault listed twice in the table', () => {
