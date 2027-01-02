@@ -551,9 +551,19 @@ const add = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/bik
   }
   await page.setViewportSize({ width: 390, height: 780 });
 
-  // Taking away: back on the main screen, the typed name is kept.
+  // Taking away asks first; then back on the main screen, the typed name is kept.
   await click(page, 'ring-suspension');
   await click(page, 'remove-suspension');
+  const asks = page.locator('[role="alertdialog"]');
+  const asked = await asks.count() === 1;
+  expect(asked, 'Remove takes the suspension away without asking');
+  if (!asked) return;
+  expect(await asks.getAttribute('aria-label') === 'Remove suspension?', `it asks "${await asks.getAttribute('aria-label')}"`);
+  await shot('07-remove');
+  await click(page, 'confirm-cancel');
+  expect(await view(page) === 'bike:p1:suspension' && (await stored('p1')).facts['frame.suspension'] !== 'rigid', 'Cancel does not keep the suspension');
+  await click(page, 'remove-suspension');
+  await click(page, 'confirm-ok');
   expect(await until(viewIs, 'bike:p1') && (await stored('p1')).facts['frame.suspension'] === 'rigid', 'Remove does not take the suspension away');
   expect(await ids('rings') === 'frame,cockpit,gears,brakes,wheels,esystem,add', `after removing: ${await ids('rings')}`);
   await click(page, 'ring-frame');
@@ -567,6 +577,7 @@ const add = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/bik
     expect(await ids('rings') === 'frame,cockpit,gears,brakes,wheels,esystem,suspension', `${id} shows ${await ids('rings')}`);
     await click(page, 'ring-esystem');
     await click(page, 'remove-esystem');
+    await click(page, 'confirm-ok');
     expect(await until(viewIs, `bike:${id}`) && (await stored(id)).facts['bike.ebike'] === false, `${id}: Remove does not take the motor away`);
     expect(await ids('rings') === 'frame,cockpit,gears,brakes,wheels,suspension,add', `${id} without its motor: ${await ids('rings')}`);
     await click(page, 'bike-back');
