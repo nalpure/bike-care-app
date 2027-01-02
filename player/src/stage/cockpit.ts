@@ -1,5 +1,5 @@
-// The cockpit: the library stem, the bar (the library's flat bar with plain cylinders as grips, or a generated drop bar with levers),
-// brake levers, the right shifter, and the gear cable that runs from the shifter to the derailleur (or hub, or gearbox).
+// The cockpit: the stem, the bar (the library's flat bar with plain cylinders as grips, or its drop bar with tape and levers, which
+// has a stem of its own), brake levers, the right shifter, and the gear cable that runs from the shifter to the derailleur (or hub, or gearbox).
 // The stem is placed by BikeSpec.xf (spec.ts: cockpitXf); the flat bar and its grips by BikeSpec.barXf, the same place turned
 // in the stem's clamp (grips backwards and up). The real brake levers and trigger shifter (library, fitted beside the
 // grips) are placed by gripFit (grip.ts); the stand-in levers (hydraulic brakes) sit at the spot measured on the bar
@@ -15,7 +15,7 @@ import { curveGeo, tubeGeo } from './geo.js';
 import { gripFit } from './grip.js';
 import { libGeo, type LibName } from './library.js';
 import { MOUNTS as M } from './mounts.js';
-import { dropBar, gripAxis, HP, stayPts, steerAxis, topTubeLine, TUBE, xfPt, type BikeSpec, type V3, type Xf } from './spec.js';
+import { gripAxis, HP, stayPts, steerAxis, topTubeLine, TUBE, xfPt, type BikeSpec, type V3, type Xf } from './spec.js';
 import type { BikeModel } from './bike.js';
 
 /**
@@ -33,14 +33,14 @@ export function steerPose(B: BikeSpec, a: number, pos = new T.Vector3(), quat = 
 /** Stem, bar, levers and the right shifter, in the steering hinge. */
 export function buildCockpit(m: BikeModel): void {
   const B = m.spec;
-  const { HT, C, S, xf, barXf: bx } = B;
+  const { HT, S, xf, barXf: bx } = B;
   const hasShifter = B.gears !== 'single';
   m.part('handlebar', m.steer);
   m.part('brake_lever', m.steer);
   if (hasShifter) m.part('shifter_rear', m.steer);
   /** a library part of the cockpit, placed by `f` (the stem's xf or the bar's) */
-  const put = (lib: LibName, f: Xf, opt: { k?: number; dark?: boolean }) => m.add('handlebar', libGeo(lib), [f.tx, f.ty, 0], [0, 0, Math.atan2(f.s, f.c)], opt);
-  put('stem', xf, { k: 1 });
+  const put = (lib: LibName, f: Xf, opt: { k?: number; dark?: boolean }, part = 'handlebar') => m.add(part, libGeo(lib), [f.tx, f.ty, 0], [0, 0, Math.atan2(f.s, f.c)], opt);
+  put(B.bar === 'drop' ? 'drop_stem' : 'stem', xf, { k: 1 });
   if (B.spacer > 0) {
     // spacers under the stem (a riser bar): a stack on the steering axis, up to the stem's foot
     const foot = xfPt(xf, [M.stem.axisP[0] + M.stem.axisD[0] * M.stem.footT, M.stem.axisP[1] + M.stem.axisD[1] * M.stem.footT]);
@@ -48,22 +48,19 @@ export function buildCockpit(m: BikeModel): void {
   }
 
   if (B.bar === 'drop') {
-    // Drop bar: the hoods hold combined brake and shift levers. The brake lever hangs in front
-    // of the curve; on the right, the shift paddle sits behind it. The middle is as thick as the stem's clamp.
-    for (const sd of [1, -1]) {
-      const z = sd * 0.21;
-      m.add('handlebar', tubeGeo([C[0], C[1], 0], [C[0], C[1], sd * 0.1], M.bar.radius));
-      m.add('handlebar', tubeGeo([C[0], C[1], sd * 0.1], [C[0], C[1], z], 0.0238));
-      m.add('handlebar', curveGeo(dropBar(C).map(([x, y]) => [x, y, z]), 0.0238));
-      const hood = sd > 0 && hasShifter ? 'shifter_rear' : 'brake_lever';
-      m.add(hood, new T.BoxGeometry(0.08, 0.038, 0.034), [C[0] + 0.162, C[1] + 0.012, z], [0, 0, 0.28], { k: 0.42 });
-      m.add(hood, new T.BoxGeometry(0.022, 0.03, 0.028), [C[0] + 0.198, C[1] + 0.036, z], [0, 0, 0.5], { k: 0.42 });
-      m.add('brake_lever', curveGeo([[C[0] + 0.2, C[1] + 0.005, z], [C[0] + 0.218, C[1] - 0.07, z], [C[0] + 0.2, C[1] - 0.14, z], [C[0] + 0.165, C[1] - 0.19, z]], 0.009, 24), null, null, { k: 1.15 });
-      if (sd > 0 && hasShifter) {
-        m.add('shifter_rear', curveGeo([[C[0] + 0.188, C[1] - 0.01, z], [C[0] + 0.198, C[1] - 0.07, z - 0.004], [C[0] + 0.182, C[1] - 0.12, z - 0.012]], 0.0065, 16), null, null, { k: 0.7 });
-      }
-    }
-    m.anchor('brake_lever', m.steer, [C[0] + 0.22, C[1] - 0.09, 0.21]);
+    // The road cockpit, all of it placed as one with its stem. The hoods hold combined brake and shift levers: the right one
+    // is the rear shifter (hood and the paddle behind the blade) on a bike with gears. Blades and paddle are meshes of
+    // their own, so a clip can move them once a card needs it.
+    put('drop_bar', xf, { k: 1 });
+    put('drop_tape', xf, { dark: true });
+    const right = hasShifter ? 'shifter_rear' : 'brake_lever';
+    put('drop_hood_nondrive', xf, { k: 0.3 }, 'brake_lever');
+    put('drop_hood_drive', xf, { k: 0.3 }, right);
+    put('drop_blade_nondrive', xf, { k: 1.15 }, 'brake_lever');
+    const blade = put('drop_blade_drive', xf, { k: 1.15 }, 'brake_lever');
+    if (hasShifter) put('drop_paddle', xf, { k: 0.8 }, right);
+    blade.updateMatrix();
+    m.anchor('brake_lever', m.steer, new T.Box3().setFromBufferAttribute(blade.geometry.getAttribute('position') as T.BufferAttribute).getCenter(new T.Vector3()).applyMatrix4(blade.matrix).toArray() as V3);
   } else {
     // Flat and riser bars are the same library bar and grips (the riser on spacers, see bikeSpec).
     put('bar_flat', bx, { k: 1 });
@@ -154,9 +151,9 @@ export function buildShiftCable(m: BikeModel): void {
   const frame = (...p: V3[]): CablePt[] => p.map((q) => ({ p: q, steer: 0 }));
   let start: CablePt[];
   if (B.bar === 'drop') {
-    // from the hood along the bar, then out behind it through a straight run (the inline adjuster's place)
+    // from the hood round the bend and along the bar under its tape, then out below it through a straight run (the inline adjuster's place)
     const { a, b } = inlineRun(B);
-    start = [...bar([S[0] - 0.035, S[1] - 0.02, S[2] - 0.005], [C[0] + 0.07, C[1] - 0.012, 0.2], a, bt.pos, b), free([HB[0] + 0.02, HB[1] + 0.01, 0.07])];
+    start = [...bar(S, [C[0] + 0.09, C[1], S[2] - 0.01], [C[0] + 0.01, C[1], 0.32], [C[0] - 0.01, C[1] - 0.005, 0.2], [C[0] - 0.012, C[1] - 0.02, 0.14], a, bt.pos, b), free([HB[0] + 0.02, HB[1] + 0.01, 0.07])];
   } else {
     // from inside the real shifter through the front barrel, out of its head where the housing leaves (barrelTurn)
     const head: V3 = [0, 1, 2].map((i) => bt.pos[i] - bt.axis[i] * bt.len / 2) as V3;

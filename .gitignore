@@ -3,8 +3,11 @@ node_modules/
 .DS_Store
 build/
 dist/
-# source models not used yet (large); of the hardtail only the parts cut out for the library and the credit are committed
-assets-src/roadbike-bicycle-canyon-endurace-cf/
+# source models not used yet (large); of the hardtail and the Canyon only the parts cut out for the library and the credit are committed
+assets-src/roadbike-bicycle-canyon-endurace-cf/*
+!assets-src/roadbike-bicycle-canyon-endurace-cf/source/
+assets-src/roadbike-bicycle-canyon-endurace-cf/source/*.fbx
+!assets-src/roadbike-bicycle-canyon-endurace-cf/credit.txt
 assets-src/roadbike-by-tanya/
 assets-src/santa-cruz-v10-downhill-mountain-bicycle/
 assets-src/hardtail-by-fehe/*

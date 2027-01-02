@@ -11,7 +11,8 @@ export const LIB_NAMES = ['rd_upper_body', 'rd_barrel', 'rd_link_outer', 'rd_lin
   'rd_cage_outer', 'rd_cage_inner', 'rd_pulley_upper', 'rd_pulley_lower', 'rd_hanger',
   'crank_arms', 'pedal_drive', 'pedal_nondrive', 'saddle', 'seat_collar', 'stem', 'bar_flat',
   'grip_drive', 'grip_nondrive', 'brake_lever_drive', 'brake_lever_nondrive', 'shifter_trigger',
-  'fork_upper', 'fork_lower', 'fork_axle', 'brake_disc', 'brake_caliper', 'brake_caliper_arm'] as const;
+  'fork_upper', 'fork_lower', 'fork_axle', 'brake_disc', 'brake_caliper', 'brake_caliper_arm',
+  'drop_stem', 'drop_bar', 'drop_tape', 'drop_hood_drive', 'drop_hood_nondrive', 'drop_blade_drive', 'drop_blade_nondrive', 'drop_paddle'] as const;
 export type LibName = (typeof LIB_NAMES)[number];
 
 const CREASE = T.MathUtils.degToRad(35);

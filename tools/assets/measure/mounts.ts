@@ -308,6 +308,26 @@ const brakeOf = async () => {
 const brake = await brakeOf();
 say(`brake: disc ${brake.discR.toFixed(1)} mm in radius at z ${brake.discZ.toFixed(2)}; tab faces ${brake.tabs.map((b) => b.up.toFixed(1))} mm up the leg from the axle, ${brake.tabs[0].back.toFixed(1)} mm behind it, z ${brake.tabs[0].z.toFixed(1)}; arm's pivot ${brake.pivot.up.toFixed(1)} up, ${brake.pivot.back.toFixed(1)} behind, outer end z ${brake.pivot.z.toFixed(1)}`);
 
+// ---------------------------------------------------------------- drop bar cockpit, on the steering axis
+const dropOf = () => {
+  const ring = pts('drop_bar').filter((p) => Math.abs(p[2]) > 40 && Math.abs(p[2]) < 60); // straight here, just beside the clamp
+  const hood = pts('drop_hood_drive');
+  const clamp: [number, number] = [mid(ring, 0), mid(ring, 1)];
+  // the bend seen from the side: the middle of the tape in 9 directions from the middle of the bend, top to lower end
+  const bend = pts('drop_tape').filter((p) => p[2] > 190);
+  const o = [mid(bend, 0) - 15, mid(bend, 1)];
+  const line = [80, 60, 40, 20, 0, -20, -40, -60, -80].map((deg): [number, number] => {
+    const a = (deg * Math.PI) / 180, e = [Math.cos(a), Math.sin(a)];
+    const r = bend.map((p) => [p[0] - o[0], p[1] - o[1]]).filter((q) => Math.abs(Math.atan2(q[1] * e[0] - q[0] * e[1], q[0] * e[0] + q[1] * e[1])) < 0.2).map((q) => Math.hypot(q[0], q[1]));
+    if (r.length < 8) throw new Error(`drop bar: only ${r.length} points of the bend at ${deg} deg`);
+    const m = (Math.min(...r) + Math.max(...r)) / 2;
+    return [o[0] + e[0] * m, o[1] + e[1] * m];
+  });
+  return { footT: Math.min(...pts('drop_stem').map(sT)), clamp, line, hood: [mid(hood, 0), mid(hood, 1), mid(hood, 2)] as P3, top: hood.reduce((a, p) => (p[1] > a[1] ? p : a)) };
+};
+const drop = dropOf();
+say(`drop bar: stem's foot t ${drop.footT.toFixed(1)} mm; bar clamp (${drop.clamp.map((v) => v.toFixed(1))}); drive hood's middle (${drop.hood.map((v) => v.toFixed(1))}), highest point (${drop.top.map((v) => v.toFixed(1))}); bend ${drop.line.map((p) => p.map((v) => v.toFixed(0))).join(' ')}`);
+
 // ---------------------------------------------------------------- write
 const u = (v: number) => Number((v / MM).toFixed(5));
 const u2 = (p: [number, number]) => `[${u(p[0])}, ${u(p[1])}]`;
@@ -430,6 +450,18 @@ export const MOUNTS = {
    *  (where the housing leaves), its outer end b at the shifter's body, its largest radius */
   shifterPort: { a: ${u3(port.a)} as M3, b: ${u3(port.b)} as M3, r: ${u(port.r)} },
   shifter: { z: ${u(shiftZ)}, at: ${u2(lineAt(shiftZ))} as M2 },
+  /**
+   * The road cockpit (drop_*), on the steering axis above (stem.axisP, stem.axisD): the stem's foot along it (the spacer's
+   * underside, on the head tube's top), the bar's middle in the clamp, the drive hood's middle and highest point (the rest of a
+   * flipped bike), and the bar's bend seen from the side, from its top to its lower end.
+   */
+  drop: {
+    footT: ${u(drop.footT)},
+    clamp: ${u2(drop.clamp)} as M2,
+    hood: ${u3(drop.hood)} as M3,
+    top: ${u2([drop.top[0], drop.top[1]])} as M2,
+    bend: [${drop.line.map(u2).join(', ')}] as M2[],
+  },
 } as const;
 `;
 fs.writeFileSync(path.join(root, 'player/src/stage/mounts.ts'), body);
