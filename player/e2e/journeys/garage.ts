@@ -75,11 +75,11 @@ async function garageList(browser: Browser): Promise<Result> {
     expect(await page.getByRole('button', { name: /^Specialized Allez Elite Service due 600 km a month$/ }).count() === 1, 'a row is not one button named by the bike, its light and its km');
     expect((await page.locator('[data-test="add-bike"]').textContent()) === 'Add another bike', 'the button below the bikes is not "Add another bike"');
     expect(!(await collisions()), `390 px: ${await collisions()}`);
-    // The assistant button rests clear of the service lights and of "Add another bike".
+    // The assistant button rests clear of the service lights, the km and "Add another bike".
     await standsStill(page, '[data-test="assistant"]');
     const under = await page.evaluate(() => {
       const a = document.querySelector('.assist')!.getBoundingClientRect();
-      return [...document.querySelectorAll('.bikerow .light, [data-test="add-bike"]')].filter((e) => {
+      return [...document.querySelectorAll('.bikerow .light, .bikerow .about, [data-test="add-bike"]')].filter((e) => {
         const b = e.getBoundingClientRect();
         return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
       }).map((e) => e.textContent).join(', ');
