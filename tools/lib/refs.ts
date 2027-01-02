@@ -3,6 +3,7 @@
 import { TOOL_ICONS } from '../../catalog/icons.js';
 import type { Content, Entry } from './content.js';
 import { conditionPairs, PLACEHOLDER, type Condition } from '../../core/conditions.js';
+import { answersOf, checkAnswers } from './answers.js';
 import type { Issues } from './issues.js';
 import { lineAt, type YamlFile, type YPath } from './yamlfile.js';
 
@@ -11,17 +12,17 @@ export interface Ctx {
   issues: Issues;
 }
 
-interface Loc {
+export interface Loc {
   file: YamlFile;
   path: YPath;
   id: string;
 }
 
-const err = (x: Ctx, loc: Loc, rule: string, msg: string) =>
+export const err = (x: Ctx, loc: Loc, rule: string, msg: string) =>
   x.issues.error(loc.file.rel, loc.id, rule, msg, lineAt(loc.file, loc.path));
 const warn = (x: Ctx, loc: Loc, rule: string, msg: string) =>
   x.issues.warn(loc.file.rel, loc.id, rule, msg, lineAt(loc.file, loc.path));
-const sub = (loc: Loc, ...p: YPath): Loc => ({ ...loc, path: [...loc.path, ...p] });
+export const sub = (loc: Loc, ...p: YPath): Loc => ({ ...loc, path: [...loc.path, ...p] });
 const locOf = (e: Entry, kind: string): Loc => ({ file: e.file, path: e.path, id: `${kind} ${e.def.id ?? e.def.key}` });
 
 /**
@@ -141,7 +142,7 @@ function sentences(text: string): number {
 /** Every text of a step or inspection the user reads on its card, lower-cased, for the mention rule. */
 function cardText(def: any): string {
   const parts: string[] = [def.text, def.generic_text, def.question, ...(def.details ?? []).map((d: any) => d.text)];
-  for (const b of def.buttons ?? []) parts.push(b.label, b.text, b.block, b.exit?.text);
+  for (const b of (def.buttons ?? []).flatMap((b: any) => [b, ...(b.buttons ?? [])])) parts.push(b.label, b.text, b.block, b.exit?.text);
   for (const s of def.states ?? []) parts.push(s.label, s.meaning);
   return parts.filter(Boolean).join(' \n ').toLowerCase();
 }
@@ -243,17 +244,19 @@ function checkScene(x: Ctx, def: any, loc: Loc): void {
 
 function checkDetails(x: Ctx, def: any, loc: Loc): void {
   (def.details ?? []).forEach((d: any, i: number) => {
-    for (const k of d.needs) if (!factDef(x.c, k)) err(x, sub(loc, 'details', i), 'unknown-fact', `details.needs names fact "${k}", which is not in content/facts.yaml.`);
+    for (const k of d.needs ?? []) if (!factDef(x.c, k)) err(x, sub(loc, 'details', i), 'unknown-fact', `details.needs names fact "${k}", which is not in content/facts.yaml.`);
+    checkCondition(x, d.when, sub(loc, 'details', i, 'when'));
     checkText(x, d.text, sub(loc, 'details', i), d.needs);
     for (const m of d.text.matchAll(PLACEHOLDER)) {
-      if (!d.needs.includes(m[1])) err(x, sub(loc, 'details', i), 'details-needs', `details text uses {${m[1]}}, which is not listed in its needs.`);
+      if (!d.needs?.includes(m[1])) err(x, sub(loc, 'details', i), 'details-needs', `details text uses {${m[1]}}, which is not listed in its needs.`);
     }
   });
 }
 
-function checkLabels(x: Ctx, labels: string[] | undefined, loc: Loc, field: string): void {
+export function checkLabels(x: Ctx, labels: string[] | undefined, loc: Loc, field: string): void {
   (labels ?? []).forEach((l, i) => {
-    if (!stateLabelExists(x.c, l)) err(x, sub(loc, field, i), 'unknown-state-label', `State label "${l}" is not in content/states.yaml.`);
+    // a control's name in clears forgets its counted turns
+    if (!stateLabelExists(x.c, l) && !(field === 'clears' && x.c.controls.has(l))) err(x, sub(loc, field, i), 'unknown-state-label', `State label "${l}" is not in content/states.yaml.`);
   });
 }
 
@@ -295,7 +298,7 @@ function checkButtons(x: Ctx, step: any, loc: Loc): void {
     }
     if (b.block && b.exit) err(x, bl, 'button-kind', `Button "${b.label}" has both block and exit. Choose one.`);
     if (b.exit && b.solution) err(x, bl, 'no-solution-on-exit', `Button "${b.label}" ends the tutorial, so it cannot offer a solution.`);
-    if (!b.text && !b.block && !b.exit) err(x, bl, 'button-needs-text', `Button "${b.label}" needs text, block or exit.`);
+    if (!b.text && !b.block && !b.exit && !b.go && !b.end && !b.buttons) err(x, bl, 'button-needs-text', `Button "${b.label}" needs text, block, exit, end, go or a question of its own.`);
     if (b.skips) {
       if (b.block || b.exit) err(x, bl, 'button-kind', `Button "${b.label}" cannot both skip steps and ${b.block ? 'block' : 'exit'}.`);
       if (step.kind === 'action') err(x, bl, 'skip-unsafe', 'Only check steps can skip later steps.');
@@ -322,14 +325,14 @@ function checkButtons(x: Ctx, step: any, loc: Loc): void {
   // One button per result: buttons that lead to the same thing are one answer.
   const seen = new Map<string, string>();
   buttons.forEach((b, i) => {
-    const key = canonical({ text: b.text, block: b.block, exit: b.exit, solution: b.solution, skips: b.skips, when: b.when });
+    const key = canonical({ text: b.text, block: b.block, exit: b.exit, solution: b.solution, skips: b.skips, when: b.when, go: b.go, end: b.end, turn: b.turn, buttons: b.buttons, fixes: b.fixes });
     const first = seen.get(key);
     if (first !== undefined) {
       err(x, sub(loc, 'buttons', i), 'same-outcome', `Buttons "${first}" and "${b.label}" lead to the same result. Merge them into one button, or make what follows differ.`);
     } else seen.set(key, b.label);
   });
   // A tutorial can be swiped from start to end: only a question leaves Next open on a card that can stop.
-  if (!step.question && buttons.some((b) => b.block || b.exit)) {
+  if (!step.question && buttons.some((b) => b.block || b.exit || b.end)) {
     err(x, sub(loc, 'buttons'), 'tutorial-swipe', 'A tutorial card can be passed with Next: a step with a block or exit button needs a question, so its buttons are only the problems and Next means the goal is met.');
   }
   if (!step.question && buttons.some((b) => b.block) && !buttons.some((b) => !b.block && !b.exit)) {
@@ -530,6 +533,7 @@ function checkQuestions(x: Ctx, list: string[] | undefined, loc: Loc): void {
 function checkTutorial(x: Ctx, t: any, e: Entry & { cases?: Map<string, YamlFile> }): void {
   const loc = locOf(e, 'tutorial');
   checkQuestions(x, t.questions, loc);
+  checkAnswers(x, t, loc);
   (t.choices ?? []).forEach((ch: string, i: number) => {
     if (!x.c.choices.has(ch)) err(x, sub(loc, 'choices', i), 'unknown-choice', `Choice "${ch}" is not in content/choices.yaml.`);
   });
@@ -642,7 +646,7 @@ function checkProfile(x: Ctx, e: Entry): void {
         if (!insp.def.states.some((st: any) => st.id === v)) err(x, sub(jl, 'tutorial_sees', k), 'unknown-state', `Inspection ${k} has no state "${v}".`);
         else if (v === insp.def.default) err(x, sub(jl, 'tutorial_sees', k), 'unknown-button', `"${v}" is the default of ${k}: in a tutorial it has no button. Leave tutorial_sees.${k} out; the owner taps Next.`);
       } else if (step) {
-        if (!(step.def.buttons ?? []).some((b: any) => b.id === v)) err(x, sub(jl, 'tutorial_sees', k), 'unknown-button', `Step ${k} has no button with id "${v}".`);
+        if (!(step.def.buttons ?? []).some((b: any) => (b.buttons ?? [b]).some((n: any) => (b.buttons ? `${b.id}/${n.id}` : b.id) === v))) err(x, sub(jl, 'tutorial_sees', k), 'unknown-button', `Step ${k} has no button with id "${v}".`);
       } else err(x, sub(jl, 'tutorial_sees', k), 'unknown-ref', `"${k}" is neither an inspection nor a step.`);
     }
   });
@@ -762,6 +766,8 @@ function checkUnused(x: Ctx): void {
         if (it.inspect) usedInsp.add(it.inspect);
       }
   }
+  for (const t of x.c.tutorials.values())
+    for (const { go } of answersOf(x.c, t.def)) for (const it of go) (typeof it === 'string' ? usedSteps : usedProcs).add(typeof it === 'string' ? it : it.procedure);
   for (const d of x.c.diagnoses.values()) for (const ch of d.def.checks) usedInsp.add(ch.inspect);
   for (const ch of x.c.checks.values()) for (const it of ch.def.inspections) usedInsp.add(it.inspect);
   const isUsed = (set: Set<string>, id: string) => set.has(id) || [...set].some((u) => u.replace(/(front|rear)/, '<pos>') === id);

@@ -1,8 +1,9 @@
 // The content bundle as the player sees it: the shared index plus small lookups for display.
 // Every text shown to the user comes from here. The player holds no repair text of its own.
 
-import { fillText, substNames, UNKNOWN, type Value } from './conditions.js';
+import { evaluate, fillText, substCondition, substNames, UNKNOWN, type Value } from './conditions.js';
 import { factOf, indexBundle, posify, type BundleData, type Index } from './resolve.js';
+import type { Control } from './turns.js';
 import type { Coverage, PartData } from './find-part.js';
 import { modelName, type CatalogData, type ComponentEntry, type FamilyEntry, type SourceNames } from './known.js';
 
@@ -122,6 +123,11 @@ export class Content {
     return `${p} EUR${job.shop.price_source && !/^<.*>$/.test(job.shop.price_source) ? ` (${job.shop.price_source})` : ''}`;
   }
 
+  /** What can be turned, in the order an ending lists it (content/controls.yaml). */
+  controls(): Control[] {
+    return this.bundle.controls ?? [];
+  }
+
   /** The state label definition for a session label such as wheel_out.front. */
   stateLabel(label: string): any | undefined {
     return this.ix.states.get(label) ?? this.ix.states.get(label.replace(/\.(front|rear)$/, '.<pos>'));
@@ -221,12 +227,12 @@ export class Content {
     });
   }
 
-  /** details lines whose facts are all known. */
-  details(def: any, known: (key: string) => Value | undefined, params: Record<string, string> = {}): string[] {
+  /** details lines whose facts are all known and whose `when` fits (`read` also knows the run choices). */
+  details(def: any, known: (key: string) => Value | undefined, params: Record<string, string> = {}, read: (key: string) => Value = (k) => known(k) ?? UNKNOWN): string[] {
     const out: string[] = [];
     for (const d of def?.details ?? []) {
       const needs: string[] = d.needs ?? [];
-      if (needs.every((k) => {
+      if (evaluate(substCondition(d.when, params), read) && needs.every((k) => {
         const v = known(k);
         return v !== undefined && String(v) !== UNKNOWN;
       })) out.push(this.fill(d.text, known, params));

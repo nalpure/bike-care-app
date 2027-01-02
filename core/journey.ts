@@ -7,14 +7,15 @@
 //
 // It is plain TypeScript without DOM access, so the journey test can drive it like a user.
 
-import { evaluate, substCondition, substNames, substParams, UNKNOWN, type Value } from './conditions.js';
+import { conditionKeys, evaluate, substCondition, substNames, substParams, UNKNOWN, type Value } from './conditions.js';
 import {
-  combined, enumerate, factsAhead, findJumpTarget, knownCoverageExit, leadsOf, minutesOf, NeedKey, neverAsked, nextQuestion, readRoutine, resolveDiagnosis, resolveTutorial, skippedBy,
+  combined, enumerate, factsAhead, findJumpTarget, knownCoverageExit, leadsOf, minutesOf, NeedKey, neverAsked, nextQuestion, readRoutine, resolveCards, resolveDiagnosis, resolveTutorial, skippedBy,
   type DiagnosisRun, type Lead, type PathItem, type Reader, type ToolList, type ToolSetUse, type TutorialRun, mergeTools,
 } from './resolve.js';
 import type { Bundle, Content, Scene } from './content.js';
 import { findPart, textOf, type Answer, type Evidence } from './find-part.js';
 import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult, type Told } from './garage.js';
+import { amountText, count, cureOf, directionOf, forget, noTurns, open, pastLimit, press, STEP, undoOf, type Direction, type Helper, type Next, type TurnKey, type Turns } from './turns.js';
 import { componentFacts, disagreement, knownBike, lostParts, sourceLine, SPROCKETS_FACT, type CatalogData, type FamilyEntry, type Known, type SourceNames } from './known.js';
 
 // ---------------------------------------------------------------- session
@@ -53,7 +54,7 @@ export const ACTIONS = [
   'answerPosition', 'answerFact', 'answerTool', 'choose', 'toggleTool', 'startTutorial', 'tap', 'untap', 'next', 'back',
   'backCard', 'exitShowHow', 'exitFindShop', 'jobDiy', 'jobShop', 'notFixed', 'markDone', 'openTodo', 'keepSave', 'keepSkip', 'close',
   'startFlow', 'stopCheck', 'finishCheck', 'acceptMadeFor', 'reaskFact', 'markNotSure', 'leaveParts',
-  'setPart', 'acceptPart', 'rejectPart', 'noSuchPart',
+  'setPart', 'acceptPart', 'rejectPart', 'noSuchPart', 'turn', 'chainOff',
 ] as const;
 
 /**
@@ -121,8 +122,46 @@ export interface Card {
   /** session state labels (what is apart or not ready to ride) after this card; the assistant's context */
   labels: string[];
   jumped: boolean;
+  /** the chosen answer asks a small question; its buttons' ids are `<answer>/<button>` */
+  ask?: { question: string; buttons: CardButton[]; chosen?: string };
+  /** the chosen answer's turn helper is open (`turn`); the card waits for it */
+  turn?: TurnView;
+  /** a card that counts turns (`turn` with turned and undo). taps: made here; left: still to give back */
+  count?: { control: string; direction?: Direction; effect?: string; seen: string; amount: string; taps: number; left?: number };
+  /** the chain moves on this card: what to offer when it came off (`chainOff`) */
+  chainOff?: { label: string; question: string; buttons: CardButton[] };
+  /** how often this card came before on the way, when it did: a detour can bring it back */
+  again?: number;
+  /** a card an answer led to, off the guide's straight list; `position` stays at the step it belongs to */
+  detour?: boolean;
   /** what the 3D stage shows; `scene` is what the set state labels change after this card, `sceneBefore` before it (a step that sets or clears one shows the change) */
   stage: { focus: string[]; show?: string[]; view?: string; animation?: any; scene: Scene; sceneBefore: Scene };
+}
+
+/** The open turn helper. `turn`: turn now, the wheel stands still; `test`: repeat the test, then judge. */
+export interface TurnView {
+  phase: 'turn' | 'test';
+  control: string;
+  /** missing where no side makes it clear (an adjuster in the middle of the cable): say `effect` only */
+  direction?: Direction;
+  amount: string;
+  seen: string;
+  effect?: string;
+  /** the test to repeat */
+  test: string;
+  /** what the last tap meant, when it changed the plan */
+  said?: Helper['said'];
+  /** the extra button's label, while the control turns the way the answer asked */
+  stop?: string;
+  /** help after "Same" */
+  hint?: string;
+}
+
+/** An ending the job wrote (`endings`), with the riding advice this run leads to. */
+export interface EndingView {
+  id: string;
+  title: string;
+  ride: string[];
 }
 
 export interface ShopSummary {
@@ -190,7 +229,7 @@ export type Screen =
    */
   | { kind: 'part-stop'; slot: string; why: 'other' | 'not-covered' | 'unknown'; message: string; ev: Evidence; names: string[]; canBack: boolean }
   | { kind: 'card'; card: Card }
-  | { kind: 'exit'; exitKind: ExitKind; message: string; canJump: boolean; putBack: string[]; /** state labels still set, and what they change in 3D: the stage shows the bike as it is held */ labels: string[]; scene: Scene; canBack: boolean }
+  | { kind: 'exit'; exitKind: ExitKind; message: string; canJump: boolean; putBack: string[]; /** state labels still set, and what they change in 3D: the stage shows the bike as it is held */ labels: string[]; scene: Scene; canBack: boolean; /** one of the job's endings: its title and riding advice; putBack then holds the turns to undo too */ ending?: EndingView }
   /**
    * wrongBike: a tutorial started on its own (the tutorials list or a garage to-do) does not fit this
    * bike's facts; the UI offers to change the bike. message is the job's not_covered text, '' when none matches.
@@ -246,6 +285,15 @@ interface FindState {
   asking?: string;
 }
 
+/** A card an answer led to: shown once more on the way, or waiting. */
+interface Visit {
+  id: string;
+  /** the same card of the guide's straight list, by its index there: the list goes on behind it */
+  main?: number;
+  /** the card the user left, come back to (`here`) */
+  here?: boolean;
+}
+
 interface TutState {
   id: string;
   params: Record<string, string>;
@@ -255,8 +303,22 @@ interface TutState {
   ticked: string[];
   toolAnswers: Record<string, boolean>;
   started: boolean;
-  /** visited item indexes into the combined list, in order */
+  /** visited item indexes into the list of `itemsOf` (the combined list, then `extra`), in order */
   path: number[];
+  /** the visits answers led to, in order; each has its own place behind the combined list, so a card can come twice */
+  extra?: Visit[];
+  /** the cards an answer still leads to, before the straight list goes on */
+  ahead?: Visit[];
+  /** turns made in this run; absent until the first */
+  turns?: Turns;
+  /** the turn helper under the current card's answer */
+  helper?: Helper;
+  /** the `count` of the current card: turns tapped here */
+  taps_here?: number;
+  /** state labels an answer set (the chain is off), until a card that clears them is passed without a problem */
+  marks?: string[];
+  /** an ending of the job is showing */
+  end?: string;
   /** tapped button or state id per item index */
   taps: Record<string, string>;
   jumped: boolean;
@@ -590,8 +652,12 @@ export class Journey {
   backCard(): void {
     const id = () => {
       const s = this.screen();
-      return s.kind === 'card' ? s.card.id : null;
+      return s.kind === 'card' ? visitKey(s.card) : null;
     };
+    const now = this.screen();
+    // Inside the turn helper Back takes back one tap, a turn counted by mistake with it.
+    if (now.kind === 'card' && now.card.turn) return this.back();
+    const turned = this.st.stage.k === 'tut' ? clone(this.st.stage.t.turns) : undefined;
     const from = id();
     this.back();
     while (from !== null && this.canBack && id() === from) this.back();
@@ -601,6 +667,8 @@ export class Journey {
       return (s.k === 'diag' || s.k === 'routine') && s.tap !== undefined;
     };
     while (to !== null && to !== from && this.canBack && answered() && id() === to) this.back();
+    // A turn that was made stays made: an ending must name it, also after going back past its card.
+    if (turned && this.st.stage.k === 'tut') this.st.stage.t.turns = turned;
   }
 
   // ------------------------------------------------------------ peeking
@@ -654,15 +722,15 @@ export class Journey {
   peekBack(n = 1): Peek[] {
     const out: Peek[] = [];
     const s = this.screen();
-    if (s.kind !== 'card') return out;
+    if (s.kind !== 'card' || s.card.turn) return out;
     this.peek((j) => {
-      for (let id = s.card.id; out.length < n && j.canBack;) {
+      for (let id = visitKey(s.card); out.length < n && j.canBack;) {
         j.backCard();
         const t = j.screen();
-        if (t.kind === 'card' && t.card.id === id) break;
+        if (t.kind === 'card' && visitKey(t.card) === id) break;
         out.push(j.here());
         if (t.kind !== 'card') break;
-        id = t.card.id;
+        id = visitKey(t.card);
       }
     });
     return out;
@@ -676,7 +744,7 @@ export class Journey {
    */
   peekNext(n = 1): (Peek & { open: boolean })[] {
     const s = this.screen();
-    if (s.kind !== 'card') return [];
+    if (s.kind !== 'card' || s.card.turn || s.card.ask) return [];
     const card = s.card;
     if (card.nextEnabled) {
       const out: (Peek & { open: boolean })[] = [];
@@ -684,7 +752,7 @@ export class Journey {
         for (let t = j.screen(); out.length < n && t.kind === 'card' && t.card.nextEnabled;) {
           j.next();
           const to = j.screen();
-          if (to.kind === 'card' && to.card.id === t.card.id) break;
+          if (to.kind === 'card' && visitKey(to.card) === visitKey(t.card)) break;
           out.push({ ...j.here(), open: true });
           t = to;
         }
@@ -1067,6 +1135,7 @@ export class Journey {
       const idx = s.t.path[s.t.path.length - 1];
       delete s.t.taps[String(idx)];
       s.t.exitAt = undefined;
+      s.t.helper = undefined;
     }
   }
 
@@ -1406,7 +1475,7 @@ export class Journey {
       if (o && typeof o === 'object' && o.exit) return { kind: 'exit', exit: o.exit, text: st?.meaning };
       return { kind: 'continue', text: st?.meaning, good: true };
     }
-    const b = it.buttons.find((x) => x.id === tap);
+    const b = buttonOf(it, tap);
     if (!b) return { kind: 'none' };
     if (b.block) return { kind: 'block', text: b.block };
     if (b.exit) return { kind: 'exit', exit: b.exit, text: b.text };
@@ -1433,14 +1502,14 @@ export class Journey {
    * after a jump (finish is skipped), and not an inspection already answered in this session
    * before the work started (content-model.md: never the same check twice). Returns the index and the auto-answered items passed on the way.
    */
-  private nextIndex(t: TutState, all: PathItem[], run: TutorialRun, from: number): { idx?: number; auto: Array<{ idx: number; state: string }> } {
+  private nextIndex(t: TutState, all: PathItem[], run: TutorialRun, from: number = this.mainAt(t, run)): { idx?: number; auto: Array<{ idx: number; state: string }> } {
     const skipped = this.skippedSet(t, all);
-    const limit = t.jumped ? run.sequence.length : all.length;
+    const limit = run.sequence.length + (t.jumped ? 0 : run.finish.length);
     let workStarted = t.path.some((i) => all[i].kind === 'step');
     const auto: Array<{ idx: number; state: string }> = [];
     for (let i = from + 1; i < limit; i++) {
-      if (skipped.has(i)) continue;
       const it = all[i];
+      if (skipped.has(i) || this.nothingBack(t, it)) continue;
       if (it.kind === 'inspect' && !workStarted) {
         const earlier = this.session.answers[it.id];
         if (earlier !== undefined) {
@@ -1467,11 +1536,13 @@ export class Journey {
     const res = this.tutRun(t);
     if (!('ok' in res)) return this.questionScreen(res.need, t.params);
     const run = res.ok;
-    const all = combined(run);
+    const all = this.itemsOf(t, run);
     const p = t.path.length - 1;
     const idx = t.path[p];
     const it = all[idx];
     const labels = this.labelsAt(t, all, p);
+    for (const l of this.marksNow(t, it)) labels.add(l);
+    if (t.end) return this.endScreen(t, def, all, labels);
     if (t.exitAt !== undefined && t.exitAt === idx) {
       const o = this.outcomeOf(it, t.taps[String(idx)]);
       const ex = o.exit;
@@ -1490,10 +1561,16 @@ export class Journey {
     // The default state (taken by Next) has no button: the card shows it as not answered.
     const tap = it.kind === 'inspect' && t.taps[String(idx)] === it.def.default ? undefined : t.taps[String(idx)];
     const o = this.outcomeOf(it, tap);
-    const nxt = this.nextIndex(t, all, run, idx);
-    const remaining = this.countRemaining(t, all, run, idx);
-    const n = t.path.length;
-    const progress = Math.max(t.progress ?? 0, (n - 1) / (n + remaining));
+    const chosen = tap === undefined ? undefined : it.buttons.find((b) => b.id === tap.split('/')[0]);
+    const sub = chosen && tap!.includes('/') ? buttonOf(it, tap!) : undefined;
+    const nxt = this.nextIndex(t, all, run);
+    const remaining = this.countRemaining(t, all, run);
+    // After a detour the steps are counted on the straight list, where the user can also be sent back.
+    const n = t.extra?.length ? this.stepsDone(t, run) : t.path.length;
+    const progress = t.extra?.length ? (n - 1) / (n + remaining) : Math.max(t.progress ?? 0, (n - 1) / (n + remaining));
+    const helper = this.turnView(t, sub ?? chosen);
+    const asks = chosen?.buttons && !helper ? { question: chosen.question as string, buttons: this.fitting(t, chosen.buttons).map((b) => ({ id: `${chosen.id}/${b.id}`, label: b.label as string })), ...(sub ? { chosen: tap } : {}) } : undefined;
+    const before = t.path.slice(0, -1).filter((i) => all[i]?.id === it.id).length;
     const card: Card = {
       flow: t.id, flowKind: 'tutorial', itemKind: it.kind, id: it.id,
       unit: `card:${it.kind === 'inspect' ? 'inspection' : 'step'}:${it.def.id}`,
@@ -1501,20 +1578,26 @@ export class Journey {
       safety: it.kind !== 'inspect' && it.def.kind === 'safety_check',
       title: it.def.title,
       text: this.c.fill(it.generic ? it.def.generic_text : it.def.text, this.factValue, t.params),
-      details: this.c.details(it.def, this.factValue, t.params),
+      details: this.c.details(it.def, this.factValue, t.params, this.reader(t).peek),
       help: { why: this.c.fill(it.def.why, this.factValue, t.params), how: this.c.fill(it.def.how, this.factValue, t.params) },
       needs: [...it.tools.required.map((x) => this.c.toolName(x)), ...it.tools.one_of.map((u) => u.options.map((x) => this.c.toolName(x)).join(' or '))],
       question: it.def.question ?? (it.kind === 'inspect' || it.buttons.length ? 'What do you see on your bike?' : undefined),
       buttons: it.kind === 'inspect'
         ? it.def.states.filter((x: any) => x.id !== it.def.default).map((x: any) => ({ id: x.id, label: x.label }))
         : it.buttons.map((b) => ({ id: b.id, label: b.label })),
-      chosen: tap,
-      chosenText: o.text,
+      chosen: tap?.split('/')[0],
+      chosenText: o.text === undefined ? undefined : this.c.fill(o.text, this.factValue, t.params),
       chosenTone: o.kind === 'block' || o.kind === 'exit' ? 'bad' : o.kind === 'continue' ? (it.kind === 'inspect' ? 'good' : 'info') : undefined,
-      solution: it.kind === 'step' ? substNames(it.buttons.find((b) => b.id === tap)?.solution, t.params) : undefined,
+      solution: helper?.solution ?? (it.kind === 'step' && tap !== undefined ? substNames(buttonOf(it, tap)?.solution, t.params) : undefined),
+      ...(asks ? { ask: asks } : {}),
+      ...(helper ? { turn: helper.view } : {}),
+      ...(it.def.turn ? { count: this.countView(t, it) } : {}),
+      ...(it.def.chain_moves && def.chain_off ? { chainOff: { label: def.chain_off.label, question: def.chain_off.question, buttons: def.chain_off.buttons.map((b: any) => ({ id: b.id, label: b.label })) } } : {}),
+      ...(before ? { again: before } : {}),
+      ...(this.detourAt(t, run) ? { detour: true } : {}),
       nextAnswers: this.nextAnswers(it),
-      nextEnabled: this.nextAnswers(it) || o.kind === 'continue' || (o.kind === 'none' && !this.needsTap(it)),
-      nextLabel: nxt.idx === undefined ? 'Finish' : 'Next',
+      nextEnabled: !helper && !(asks && !sub) && (this.nextAnswers(it) || o.kind === 'continue' || (o.kind === 'none' && !this.needsTap(it))),
+      nextLabel: nxt.idx === undefined && !t.ahead?.length && !buttonOf(it, tap ?? '')?.go ? 'Finish' : 'Next',
       canBack: this.canBack,
       progress,
       position: { n, of: n + remaining },
@@ -1527,7 +1610,7 @@ export class Journey {
   }
 
   /** Cards still ahead after `idx` on the straight path (without taps that are not made yet). */
-  private countRemaining(t: TutState, all: PathItem[], run: TutorialRun, idx: number): number {
+  private countRemaining(t: TutState, all: PathItem[], run: TutorialRun, idx: number = this.mainAt(t, run)): number {
     let n = 0;
     let at = idx;
     const probe: TutState = { ...t, path: [...t.path] };
@@ -1538,6 +1621,244 @@ export class Journey {
       probe.path.push(nx.idx);
       at = nx.idx;
     }
+  }
+
+  // ------------------------------------------------------------ detours, turns, endings
+
+  /** The cards of this run by the indexes of `path`: the straight list, then every visit an answer led to. */
+  private itemsOf(t: TutState, run: TutorialRun): PathItem[] {
+    const main = combined(run);
+    return [...main, ...(t.extra ?? []).map((v) => (v.main !== undefined ? main[v.main] : this.cardsFor(t, [v.id])[0]))];
+  }
+
+  private cardsFor(t: TutState, go: any[]): PathItem[] {
+    const look = this.reader(t).branch;
+    return resolveCards(this.c.ix, go, { ask: look, branch: look, peek: look }, t.params);
+  }
+
+  /** The straight list's card the user is on, or was on before the detour; -1 before the first. */
+  private mainAt(t: TutState, run: TutorialRun): number {
+    const len = run.sequence.length + run.finish.length;
+    for (let p = t.path.length - 1; p >= 0; p--) {
+      const i = t.path[p];
+      const main = i < len ? i : t.extra![i - len].main;
+      if (main !== undefined) return main;
+    }
+    return -1;
+  }
+
+  private detourAt(t: TutState, run: TutorialRun): boolean {
+    const i = t.path[t.path.length - 1] - run.sequence.length - run.finish.length;
+    return i >= 0 && t.extra![i].main === undefined;
+  }
+
+  /** How many steps of the straight list are behind the user, with the one they are on. */
+  private stepsDone(t: TutState, run: TutorialRun): number {
+    const len = run.sequence.length + run.finish.length;
+    const at = this.mainAt(t, run);
+    return Math.max(1, new Set(t.path.map((i) => (i < len ? i : t.extra![i - len].main)).filter((i) => i !== undefined && i <= at)).size);
+  }
+
+  /** A card that gives back counted turns has nothing to do while none are counted. */
+  private nothingBack(t: TutState, it: PathItem): boolean {
+    return !!it.def.turn?.back && !t.turns?.counted[cureOf(this.c.controls(), it.def.fixes)?.control.node ?? ''];
+  }
+
+  /** The labels answers set, with the current answer's. */
+  private marksNow(t: TutState, it: PathItem): string[] {
+    const b = it.kind === 'step' ? buttonOf(it, t.taps[String(t.path[t.path.length - 1])] ?? '') : undefined;
+    return [...new Set([...(t.marks ?? []), ...(b?.sets ?? [])])];
+  }
+
+  private fitting(t: TutState, buttons: any[]): any[] {
+    return buttons.filter((b) => evaluate(substCondition(b.when, t.params), this.reader(t).peek));
+  }
+
+  /** The user went on from this card. clean: without a problem, so a label it clears is right again. */
+  private passed(t: TutState, it: PathItem, clean: boolean): void {
+    for (const l of it.def.clears ?? []) if (t.turns) forget(t.turns, l);
+    if (clean) t.marks = t.marks?.filter((l) => !(it.def.clears ?? []).includes(l));
+    t.taps_here = undefined;
+  }
+
+  /** Puts an answer's cards in front of what waits (schema: go), and goes to the first. */
+  private goTo(t: TutState, run: TutorialRun, from: PathItem, go: any[]): void {
+    const main = combined(run);
+    const visit = (id: string): Visit => {
+      const i = main.findIndex((x) => x.id === id);
+      return i < 0 ? { id } : { id, main: i };
+    };
+    const list = go.flatMap((g): Visit[] => (g === 'here' ? [{ ...visit(from.id), here: true }] : this.cardsFor(t, [g]).map((x) => visit(x.id))))
+      .filter((v, i, all) => !(v.here && all[i - 1]?.id === v.id));
+    const last = list[list.length - 1];
+    const waiting = t.ahead ?? [];
+    const at = last && !last.here ? waiting.findIndex((v) => v.id === last.id) : -1;
+    // The last card decides what still waits: behind it where it waits already, nothing where the straight list takes over.
+    const left = at >= 0 ? waiting.slice(at + 1) : last?.main !== undefined && !last.here ? [] : waiting;
+    t.ahead = [...list, ...left];
+    t.helper = undefined;
+    t.taps_here = undefined;
+    if (!this.toAhead(t, run)) this.tutNext(t);
+  }
+
+  /** To the next card that waits; false when none does. */
+  private toAhead(t: TutState, run: TutorialRun): boolean {
+    while (t.ahead?.length) {
+      const v = t.ahead.shift()!;
+      const it = v.main !== undefined ? combined(run)[v.main] : this.cardsFor(t, [v.id])[0];
+      if (!it || this.nothingBack(t, it)) continue;
+      const all = this.itemsOf(t, run);
+      const len = run.sequence.length + run.finish.length;
+      if (it.def.twice && !v.here && t.path.some((i) => all[i].id === it.id && !t.extra?.[i - len]?.here)) {
+        t.end = it.def.twice;
+        return true;
+      }
+      t.extra = [...(t.extra ?? []), v];
+      const idx = len + t.extra.length - 1;
+      t.path.push(idx);
+      t.progress = undefined;
+      this.onArrive(t, this.itemsOf(t, run), idx);
+      return true;
+    }
+    return false;
+  }
+
+  /** The chain came off on this card: one of the job's `chain_off` answers, which leads to its cards at once. */
+  chainOff(id: string): void {
+    const s = this.st.stage;
+    const scr = this.screen();
+    if (s.k !== 'tut' || scr.kind !== 'card' || !scr.card.chainOff?.buttons.some((b) => b.id === id)) return;
+    const t = s.t;
+    const res = this.tutRun(t);
+    if (!('ok' in res)) return;
+    this.snapshot();
+    const b = this.c.ix.tutorials.get(t.id).chain_off.buttons.find((x: any) => x.id === id);
+    const idx = t.path[t.path.length - 1];
+    const it = this.itemsOf(t, res.ok)[idx];
+    delete t.taps[String(idx)];
+    t.marks = [...new Set([...(t.marks ?? []), ...(b.sets ?? [])])];
+    this.goTo(t, res.ok, it, b.go);
+  }
+
+  private openHelper(t: TutState, it: PathItem, b: any): void {
+    const cure = cureOf(this.c.controls(), b.fixes);
+    if (!cure) return;
+    t.turns ??= noTurns();
+    this.helped(t, it, b, open(cure.control, cure.dir, b.turn.step, t.turns, it.id, this.reader(t).peek));
+  }
+
+  private helped(t: TutState, it: PathItem, b: any, next: Next): void {
+    t.helper = 'helper' in next ? next.helper : undefined;
+    if ('end' in next) {
+      t.marks = this.marksNow(t, it);
+      t.end = next.end === 'too_far' ? b.turn.too_far ?? b.turn.end : b.turn.end;
+    }
+    if (!('good' in next)) return;
+    const idx = t.path[t.path.length - 1];
+    t.marks = this.marksNow(t, it);
+    delete t.taps[String(idx)];
+    const res = b.go ? this.tutRun(t) : undefined;
+    if (res && 'ok' in res) this.goTo(t, res.ok, it, b.go);
+  }
+
+  /** A tap in the turn helper, or on a card that counts turns ("turned", "undo"). */
+  turn(key: TurnKey | 'undo'): void {
+    const s = this.st.stage;
+    const scr = this.screen();
+    if (s.k !== 'tut' || scr.kind !== 'card' || !fitsTurn(scr.card, key)) return;
+    const t = s.t;
+    const res = this.tutRun(t);
+    if (!('ok' in res)) return;
+    this.snapshot();
+    const idx = t.path[t.path.length - 1];
+    const it = this.itemsOf(t, res.ok)[idx];
+    if (!scr.card.turn) return this.countTurn(t, it, key === 'undo' ? -1 : 1);
+    const b = buttonOf(it, t.taps[String(idx)]);
+    if (key === 'stop') {
+      t.marks = this.marksNow(t, it);
+      if (b.turn.stop.end) t.end = b.turn.stop.end;
+      else {
+        delete t.taps[String(idx)];
+        this.goTo(t, res.ok, it, b.turn.stop.go);
+      }
+      return;
+    }
+    const control = this.c.controls().find((c) => c.node === t.helper!.node)!;
+    this.helped(t, it, b, press(t.helper!, key as Exclude<TurnKey, 'stop'>, control, t.turns!, it.id, this.reader(t).peek));
+  }
+
+  /** One turn more or less on a card that only counts. */
+  private countTurn(t: TutState, it: PathItem, sign: 1 | -1): void {
+    const { control, dir } = cureOf(this.c.controls(), it.def.fixes)!;
+    const by = sign * dir * STEP[it.def.turn.step as 'quarter' | 'half'];
+    t.turns ??= noTurns();
+    if (sign > 0 && it.def.turn.end && pastLimit(control, t.turns, by, this.reader(t).peek)) {
+      t.end = it.def.turn.end;
+      return;
+    }
+    count(t.turns, control.node, by, it.id);
+    t.turns.counted[control.node] = (t.turns.counted[control.node] ?? 0) + by;
+    t.taps_here = (t.taps_here ?? 0) + sign;
+  }
+
+  /** How the open helper reads, with the turn to play in 3D. */
+  private turnView(t: TutState, b: any): { view: TurnView; solution: any[] } | undefined {
+    const h = t.helper;
+    const c = h && this.c.controls().find((x) => x.node === h.node);
+    if (!h || !c || !b?.turn) return undefined;
+    const words = this.wordsOf(t, c, h.dir, h.amount);
+    return {
+      view: {
+        phase: h.phase, ...words, test: b.turn.test,
+        ...(h.said ? { said: h.said } : {}),
+        ...(b.turn.stop && h.phase === 'turn' && h.dir === h.first ? { stop: b.turn.stop.label } : {}),
+        ...(h.said === 'same' && c.hint ? { hint: c.hint } : {}),
+      },
+      solution: [{ target: c.node, motion: 'rotate', direction: directionOf(h.dir), amount: words.amount, caption: `${c.name}: ${words.amount}${words.direction ? ` ${words.direction}` : ''}` }],
+    };
+  }
+
+  private wordsOf(t: TutState, c: ReturnType<Content['controls']>[number], dir: number, amount: number): { control: string; direction?: Direction; seen: string; effect?: string; amount: string } {
+    const direction = directionOf(dir);
+    const clock = !(c.no_clock && evaluate(c.no_clock, this.reader(t).peek));
+    return { control: c.name, direction: clock ? direction : undefined, seen: clock ? c.seen : '', effect: c.effect?.[direction], amount: amountText(amount) };
+  }
+
+  private countView(t: TutState, it: PathItem): Card['count'] {
+    const { control, dir } = cureOf(this.c.controls(), it.def.fixes)!;
+    const step = STEP[it.def.turn.step as 'quarter' | 'half'];
+    return {
+      ...this.wordsOf(t, control, dir, step), taps: t.taps_here ?? 0,
+      left: it.def.turn.back ? Math.max(0, Math.round((-dir * (t.turns?.counted[control.node] ?? 0)) / step)) : undefined,
+    };
+  }
+
+  /** One of the job's endings: what to put back (counted turns, then state labels in their order), then the riding advice. */
+  private endScreen(t: TutState, def: any, all: PathItem[], labels: Set<string>): Screen {
+    const e = def.endings?.list.find((x: any) => x.id === t.end);
+    const defs = this.c.bundle.states.filter((l: any) => labels.has(l.id));
+    const no = defs.find((l: any) => l.no_riding);
+    const ever = new Set(t.path.flatMap((i) => all[i].def.sets ?? []));
+    const ride = no ? [no.no_riding]
+      : e.kind === 'unsafe' ? []
+        : [e.ride ?? def.endings.ride, ...this.c.bundle.states.filter((l: any) => ever.has(l.id) && l.before_riding).map((l: any) => l.before_riding)];
+    return {
+      kind: 'exit', exitKind: no ? 'unsafe' : e.kind, message: e.text, canJump: false,
+      putBack: [...(t.turns ? undoOf(this.c.controls(), t.turns, this.reader(t).peek).undo : []), ...defs.map((l: any) => l.put_back).filter(Boolean)],
+      labels: [...labels], scene: this.c.scene(labels), canBack: this.canBack,
+      ending: { id: e.id, title: no && !/^do not ride/i.test(e.title) ? `Do not ride: ${e.title}` : e.title, ride },
+    };
+  }
+
+  /** The ending's message for the shop. */
+  private endTell(t: TutState, def: any, all: PathItem[]): string {
+    const e = def.endings.list.find((x: any) => x.id === t.end);
+    const slot = this.slotOf(def);
+    const part = slot && this.bike.facts[slot] !== undefined && String(this.bike.facts[slot]) !== UNKNOWN ? String(this.bike.facts[slot]) : t.find?.ev.text || 'not known';
+    const left = t.turns ? undoOf(this.c.controls(), t.turns, this.reader(t).peek).left : [];
+    const marks = this.marksNow(t, all[t.path[t.path.length - 1]]);
+    const told = this.c.bundle.states.filter((l: any) => marks.includes(l.id) && l.tell).map((l: any) => l.tell);
+    return [e.tell.replace('{part}', part).replace('{turned}', left.join(', ') || 'nothing'), ...told].join(' ');
   }
 
   // ------------------------------------------------------------ tutorial pre-steps
@@ -1751,7 +2072,7 @@ export class Journey {
       };
       const res = this.tryResolve(() => resolveTutorial(this.c.ix, def, { ask: rec(r.ask), branch: rec(r.branch), peek: rec(r.peek) }, t.params));
       if ('ok' in res) {
-        if (!res.ok.exit) for (const it of combined(res.ok)) for (const d of it.def.details ?? []) for (const k of d.needs ?? []) note(k);
+        if (!res.ok.exit) for (const it of combined(res.ok)) for (const d of it.def.details ?? []) for (const k of [...(d.needs ?? []), ...conditionKeys(d.when)]) note(k);
       } else if (res.need.startsWith('choice.')) {
         for (const o of this.offered(def, res.need.slice(7))) tryAll({ ...assumed, [res.need]: o });
       } else if (res.need.startsWith('tool.')) {
@@ -1971,11 +2292,21 @@ export class Journey {
     if (!t.started) return;
     const res = this.tutRun(t);
     if (!('ok' in res)) return;
-    const all = combined(res.ok);
+    const all = this.itemsOf(t, res.ok);
     const idx = t.path[t.path.length - 1];
     const it = all[idx];
     t.taps[String(idx)] = id;
+    t.helper = undefined;
     const o = this.outcomeOf(it, id);
+    const b = it.kind === 'step' ? buttonOf(it, id) : undefined;
+    if (b?.end) {
+      t.marks = this.marksNow(t, it);
+      t.end = b.end;
+      return;
+    }
+    if (b?.turn) return this.openHelper(t, it, b);
+    // An answer with nothing to read acts at once: it leads to its cards, or (under a small question) goes on.
+    if (b && !b.text && !b.block && !b.exit && !b.buttons && (b.go || id.includes('/'))) return this.tutNext(t);
     // A tutorial learns no facts about the bike: an answer is kept for this session only.
     if (it.kind === 'inspect') this.session.answers[it.id] = id;
     t.exitAt = o.kind === 'exit' ? idx : undefined;
@@ -1987,9 +2318,14 @@ export class Journey {
     const res = this.tutRun(t);
     if (!('ok' in res)) return;
     const run = res.ok;
-    const all = combined(run);
+    const all = this.itemsOf(t, run);
     const idx = t.path[t.path.length - 1];
     const it = all[idx];
+    const answer = it.kind === 'step' ? buttonOf(it, t.taps[String(idx)] ?? '') : undefined;
+    t.marks = this.marksNow(t, it);
+    if (answer?.go) return this.goTo(t, run, it, answer.go);
+    this.passed(t, it, !answer?.text);
+    if (this.toAhead(t, run)) return;
     // Next on an inspection with a default: no answer, or a block now fixed, means the default state.
     if (it.kind === 'inspect' && it.def.default !== undefined) {
       const tap = t.taps[String(idx)];
@@ -1998,12 +2334,18 @@ export class Journey {
         this.session.answers[it.id] = it.def.default;
       }
     }
-    const nx = this.nextIndex(t, all, run, idx);
+    const nx = this.nextIndex(t, all, run);
     this.applyAuto(t, nx.auto);
     const n = t.path.length;
-    t.progress = Math.max(t.progress ?? 0, n / (n + this.countRemaining(t, all, run, idx)));
+    t.progress = t.extra?.length ? undefined : Math.max(t.progress ?? 0, n / (n + this.countRemaining(t, all, run)));
     if (nx.idx === undefined) {
       this.finishTutorial(t, run);
+      return;
+    }
+    if (t.path.includes(nx.idx)) {
+      // Sent back, the straight list comes by its cards again: a new visit, without the answers of the first.
+      t.ahead = [{ id: all[nx.idx].id, main: nx.idx }];
+      this.toAhead(t, run);
       return;
     }
     t.path.push(nx.idx);
@@ -2017,7 +2359,7 @@ export class Journey {
     const t = s.t;
     const res = this.tutRun(t);
     if (!('ok' in res)) return;
-    const all = combined(res.ok);
+    const all = this.itemsOf(t, res.ok);
     const idx = t.exitAt!;
     const ex = this.outcomeOf(all[idx], t.taps[String(idx)]).exit;
     const j = ex?.show_how_from ? findJumpTarget(res.ok, idx, ex.show_how_from) : undefined;
@@ -2041,8 +2383,15 @@ export class Journey {
       const res = this.tutRun(t);
       const extra: string[] = [];
       let still: string[] = [];
-      if ('ok' in res && t.exitAt !== undefined) {
-        const all = combined(res.ok);
+      let tell: string | undefined;
+      if ('ok' in res && t.end) {
+        const scr = this.screen();
+        const all = this.itemsOf(t, res.ok);
+        extra.push(`Stopped at: ${all[t.path[t.path.length - 1]].def.title}`);
+        if (scr.kind === 'exit') still = scr.putBack;
+        tell = this.endTell(t, def, all);
+      } else if ('ok' in res && t.exitAt !== undefined) {
+        const all = this.itemsOf(t, res.ok);
         const it = all[t.exitAt];
         const tap = t.taps[String(t.exitAt)];
         const label = it.kind === 'inspect' ? it.def.states.find((x: any) => x.id === tap)?.label : it.buttons.find((b) => b.id === tap)?.label;
@@ -2051,7 +2400,7 @@ export class Journey {
       }
       const read = t.find?.step === 'stop' ? t.find.ev.text || t.find.ev.word : undefined;
       if (read) extra.push(`Written on the ${this.names().slot(this.slotOf(def)!)}: "${read}"`);
-      this.st.stage = { k: 'shop', summary: this.shopSummary(def?.job, extra, still) };
+      this.st.stage = { k: 'shop', summary: { ...this.shopSummary(def?.job, extra, still), ...(tell ? { tell } : {}) } };
     } else if (s.k === 'exit' || s.k === 'not-covered') {
       this.st.stage = { k: 'shop', summary: this.shopSummary(s.job, []) };
     } else if (s.k === 'diag') {
@@ -2063,7 +2412,7 @@ export class Journey {
     const def = this.c.ix.tutorials.get(t.id);
     t.ended = true;
     if (t.jumped) {
-      const all = combined(run);
+      const all = this.itemsOf(t, run);
       const stop = t.path.find((i) => {
         const o = this.outcomeOf(all[i], t.taps[String(i)]);
         return o.kind === 'exit';
@@ -2130,9 +2479,21 @@ function stage3d(def: any, params: Record<string, string>): { focus: string[]; s
   return substNames({ focus: def.focus ?? [], show: def.show, view: def.view, animation: def.animation }, params);
 }
 
+/** A card's place on the way: its id, and which time it is. */
+export const visitKey = (c: Card): string => `${c.id}${c.again ? `#${c.again}` : ''}`;
+
+/** A step's button by its tap: its id, or `<answer>/<button>` for one under the answer's small question. */
+function buttonOf(it: PathItem, tap: string): any | undefined {
+  const [id, sub] = tap.split('/');
+  const b = it.buttons.find((x) => x.id === id);
+  return sub === undefined ? b : b?.buttons?.find((x: any) => x.id === sub);
+}
+
 function misfit(s: Screen, name: string, args: any[]): string | null {
   const [id] = args;
-  if (name === 'tap' && !(s.kind === 'card' && s.card.buttons.some((b) => b.id === id))) return `no button ${id} on this screen`;
+  if (name === 'turn' && !(s.kind === 'card' && fitsTurn(s.card, id))) return 'there is nothing to turn here';
+  if (name === 'chainOff' && !(s.kind === 'card' && s.card.chainOff?.buttons.some((b) => b.id === id))) return 'the chain does not move here';
+  if (name === 'tap' && !(s.kind === 'card' && [...s.card.buttons, ...(s.card.ask?.buttons ?? [])].some((b) => b.id === id))) return `no button ${id} on this screen`;
   if (name === 'answerFact' && !(s.kind === 'question' && s.key === id)) return `fact ${id} is not asked here`;
   if (name === 'answerPosition' && !(s.kind === 'position' && s.param === id)) return `position ${id} is not asked here`;
   if (name === 'answerTool' && !(s.kind === 'tool-question' && s.tool === id)) return `tool ${id} is not asked here`;
@@ -2150,6 +2511,13 @@ function misfit(s: Screen, name: string, args: any[]): string | null {
   return null;
 }
 
+/** Whether a tap of the turn helper, or of a counting card, is offered on this card. */
+function fitsTurn(card: Card, key: string): boolean {
+  if (card.count && !card.turn) return key === 'turned' ? card.count.left !== 0 : key === 'undo' && card.count.taps > 0;
+  if (!card.turn) return false;
+  return card.turn.phase === 'test' ? ['good', 'better', 'same', 'worse'].includes(key) : key === 'turned' || (key === 'stop' && !!card.turn.stop);
+}
+
 function clone<T>(x: T): T {
-  return JSON.parse(JSON.stringify(x));
+  return x === undefined ? x : JSON.parse(JSON.stringify(x));
 }

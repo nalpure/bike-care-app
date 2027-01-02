@@ -191,8 +191,11 @@ function labelsOf(list: string[] | undefined, params: Record<string, string>): s
   return (list ?? []).map((l) => substParams(l, params));
 }
 
-/** Walks a variant and records the labels before each item. */
-export function simulateVariant(v: Variant, params: Record<string, string>, onProblem?: (rule: string, it: PathItem, msg: string) => void) {
+/**
+ * Walks a variant and records the labels before each item. answered: a label only an answer sets (the chain is off), or a
+ * control whose counted turns are forgotten: a card on the straight path may clear it unset.
+ */
+export function simulateVariant(v: Variant, params: Record<string, string>, onProblem?: (rule: string, it: PathItem, msg: string) => void, answered: (label: string) => boolean = () => false) {
   const before: Set<string>[] = [];
   const state = new Set<string>();
   for (const it of v.items) {
@@ -202,7 +205,7 @@ export function simulateVariant(v: Variant, params: Record<string, string>, onPr
       if (state.has(f)) onProblem?.('forbidden-while', it, `Step ${it.id} must not run while "${f}" is set.`);
     }
     for (const l of labelsOf(it.def.clears, params)) {
-      if (!state.has(l)) onProblem?.('clears-unset', it, `Step ${it.id} clears "${l}", which is not set at this point.`);
+      if (!state.has(l) && !answered(l)) onProblem?.('clears-unset', it, `Step ${it.id} clears "${l}", which is not set at this point.`);
       state.delete(l);
     }
     for (const l of labelsOf(it.def.sets, params)) {
@@ -247,7 +250,7 @@ function buildTutorialFlow(c: Content, t: TutorialEntry, agg: Aggregator): Tutor
       const sim0 = simulateVariant({ id: baseId, ending: 'complete', items: complete, afterJump: complete.map(() => false) }, params);
       const stateAt = (_v: Variant, index: number) => sim0.before[index];
       for (const v of variantsOf(run, baseId, stateAt)) {
-        const sim = simulateVariant(v, params, (rule, it, msg) => agg.add(rule, it.src, `tutorial ${t.def.id} / ${itemName(it)}`, msg, v.id));
+        const sim = simulateVariant(v, params, (rule, it, msg) => agg.add(rule, it.src, `tutorial ${t.def.id} / ${itemName(it)}`, msg, v.id), (l) => c.controls.has(l) || !!c.states.get(l)?.def.no_riding);
         const path: TutorialPath = { id: v.id, combo, run, variant: v, before: sim.before, final: sim.final, minutes: minutesOf(v.items) };
         flow.paths.push(path);
         checkVariant(c, t, path, params, agg);

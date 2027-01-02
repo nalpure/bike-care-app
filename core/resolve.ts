@@ -514,6 +514,13 @@ function expandProcedure<S>(
   return;
 }
 
+/** The cards an answer leads to (`go`), for this bike: a procedure's cards, and none whose `when` does not fit. */
+export function resolveCards(ix: Index, go: Array<string | { procedure: string }>, r: Reader, params: Record<string, string> = {}): PathItem[] {
+  const run: TutorialRun = { caseLabel: '', sequence: [], finish: [], problems: [] };
+  for (const it of go) expandItem(ix, typeof it === 'string' ? { step: it } : it, 'sequence', undefined, r, params, run, '', noLocation);
+  return run.sequence;
+}
+
 // ---------------------------------------------------------------- stops, jumps, skips
 
 export interface StopPoint {

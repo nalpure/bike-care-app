@@ -4,6 +4,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { Content } from '../../core/content.js';
 import { Journey, Session, type Card, type Screen, type World } from '../../core/journey.js';
+import { walk } from '../../core/walk.js';
 import { turnBox } from '../../tools/test/turn-job.js';
 import { errorsOf, show } from '../../tools/test/helpers.js';
 
@@ -366,7 +367,7 @@ describe('Back, links and the column', () => {
     j.backCard();
     turns(j, 'good');
     to(j, 'climb').tap('rattles');
-    turns(j, 'same', 'same', 'same', 'same', 'same');
+    turns(j, 'same', 'same', 'same', 'same');
     const rec = JSON.parse(JSON.stringify(j.recording()));
     for (let n = 1; n <= rec.log.length; n++) {
       const a = Journey.replay(content, { ...rec, log: rec.log.slice(0, n) });
@@ -391,5 +392,17 @@ describe('Back, links and the column', () => {
   it('a line for some bikes only', () => {
     expect(card(to(start(), 'put-down')).details).toEqual(['Only with the adjuster at the shifter.']);
     expect(card(to(start('derailleur'), 'put-down')).details).toEqual([]);
+  });
+});
+
+describe('the walker', () => {
+  const walked = (tutorial_sees: Record<string, string>) =>
+    walk(content, { id: 'x', profile: 'x', name: 'x', facts: { 'drive.barrel_adjuster': 'shifter' }, answers: {}, tools: [] }, { tutorial: 'test-detours' }, { tutorial_sees });
+
+  it('takes an answer once, its small question and one good turn, and comes to the end', () => {
+    const w = walked({ smallest: 'stays/tight', climb: 'largest' });
+    expect([w.ending, w.missing]).toEqual(['tutorial complete', undefined]);
+    expect(walked({ smallest: 'stays' }).missing?.message).toMatch(/stays\/<button>/);
+    expect(walked({ 'push-by-thumb': 'past/crooked' }).ending).toMatch(/^exit \(unsafe\) at push-by-thumb/);
   });
 });

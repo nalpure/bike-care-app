@@ -8,7 +8,7 @@
 
 import type { Value } from './conditions.js';
 import type { Content } from './content.js';
-import { Journey, Session, type Card, type Screen, type Start, type World } from './journey.js';
+import { Journey, Session, visitKey, type Card, type Screen, type Start, type World } from './journey.js';
 
 /** A test bike as the app would hold it. Plain JSON. */
 export interface Variant {
@@ -59,7 +59,7 @@ export function defaultButton(journey: Journey, card: Card): string {
   const rank = (id: string): number => {
     const s = journey.peek((j) => j.tap(id)).screen;
     if (s.kind !== 'card') return 3;
-    if (s.card.id !== card.id || s.card.position?.n !== card.position?.n) return 0;
+    if (visitKey(s.card) !== visitKey(card) || s.card.position?.n !== card.position?.n) return 0;
     return s.card.chosenTone === 'good' ? 0 : s.card.chosenTone === 'info' ? 1 : s.card.chosenTone === 'bad' ? 3 : 2;
   };
   let best = card.buttons[0]?.id ?? '';
@@ -226,12 +226,26 @@ export function walk(
         const card = s.card;
         lastCard = card.id;
         const which = card.flowKind === 'tutorial' ? 'tutorial_sees' : 'sees';
-        const want = taps[which]?.[card.id];
+        // A card a detour brings back is fine the second time.
+        const want = card.again ? undefined : taps[which]?.[card.id];
         if (card.chosen === undefined) {
           if (want !== undefined) {
             if (!out.used[which].includes(card.id)) out.used[which].push(card.id);
-            if (!card.buttons.some((b) => b.id === want)) return fail('button', card.id, `card ${card.id} has no button ${want}`);
-            act('tap', want);
+            // `<answer>/<button>`: the answer, then the button under its small question
+            const [first, under] = want.split('/');
+            if (!card.buttons.some((b) => b.id === first)) return fail('button', card.id, `card ${card.id} has no button ${want}`);
+            act('tap', first);
+            const asked = journey.screen();
+            if (under !== undefined) {
+              if (asked.kind !== 'card' || !asked.card.ask?.buttons.some((b) => b.id === want)) return fail('button', card.id, `card ${card.id} has no button ${want}`);
+              act('tap', want);
+            } else if (asked.kind === 'card' && asked.card.ask) return fail(which, card.id, `card ${card.id} asks "${asked.card.ask.question}" after ${want}: name ${want}/<button>`);
+            const turning = journey.screen();
+            if (turning.kind === 'card' && turning.card.turn) {
+              // one turn is enough
+              act('turn', 'turned');
+              act('turn', 'good');
+            }
           } else if (!card.nextEnabled) {
             if (!taps.defaults) return fail(which, card.id, `card ${card.id} needs a tap, but the journey names none`);
             act('tap', defaultButton(journey, card));
@@ -239,7 +253,7 @@ export function walk(
         }
         let now = journey.screen();
         // A tap that goes on moves to the next card by itself (an inspection without a default).
-        if (now.kind === 'card' && now.card.position?.n !== card.position?.n) break;
+        if (now.kind !== 'card' || visitKey(now.card) !== visitKey(card) || now.card.position?.n !== card.position?.n) break;
         // Where Next answers, a problem the owner tapped is fixed and Next goes on.
         if (now.kind === 'card' && now.card.nextAnswers && now.card.chosenTone === 'bad') out.blocks++;
         if (now.kind === 'card' && !now.card.nextEnabled) {

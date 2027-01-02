@@ -51,7 +51,7 @@ function stepCard(c: Content, s: any): string[] {
   const L = [`<sub>${kind} · ${s.minutes} min</sub>`, '', `${s.text}`];
   if (s.when) L.push('', `<sub>Only when ${cond(s.when)}; if unknown: ${s.if_unknown}.</sub>`);
   if (s.generic_text) L.push('', `Generic text (fact unknown): ${s.generic_text}`);
-  for (const d of s.details ?? []) L.push('', `> _When ${d.needs.join(', ')} is known:_ ${d.text}`);
+  for (const d of s.details ?? []) L.push('', `> _When ${[d.needs && `${d.needs.join(', ')} is known`, cond(d.when)].filter(Boolean).join(' and ')}:_ ${d.text}`);
   L.push(...helpLines(s));
   const tl = toolsLine(c, s.tools);
   if (tl) L.push('', tl);
@@ -88,7 +88,7 @@ function inspectionCard(c: Content, d: any, result: (st: any) => string): string
   const L = [`<sub>inspection · ${d.minutes} min</sub>`, '', d.text];
   if (d.applies_when) L.push('', `<sub>Only when ${cond(d.applies_when)}.</sub>`);
   if (d.ride) L.push('', '<sub>Needs riding.</sub>');
-  for (const x of d.details ?? []) L.push('', `> _When ${x.needs.join(', ')} is known:_ ${x.text}`);
+  for (const x of d.details ?? []) L.push('', `> _When ${[x.needs && `${x.needs.join(', ')} is known`, cond(x.when)].filter(Boolean).join(' and ')}:_ ${x.text}`);
   L.push(...helpLines(d));
   const tl = toolsLine(c, d.tools);
   if (tl) L.push('', tl);
