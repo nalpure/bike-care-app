@@ -1,10 +1,11 @@
 // A made-up job that asks for its part, with families, parts and a manual of its own, for the tests of the rules that
 // keep the mechanics right. It is apart from the real job, so rewriting that one breaks no test here.
 
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import YAML from 'yaml';
-import { Sandbox } from './helpers.js';
+import { textMark } from '../lib/coverage.js';
+import { Sandbox, step } from './helpers.js';
 
 export const PART_JOB = 'content/jobs/test-turns.yaml';
 
@@ -35,12 +36,50 @@ const goodJob = () => ({
   ],
 });
 
-/** The real content plus the made-up job, changed by `change`. */
+const COVERAGE = 'content/coverage/test-turns.yaml';
+const CARDS = ['set-h', 'turn-b', 'set-barrel', 'last-look'];
+
+/** The real content plus the made-up job, changed by `change`. It covers nothing yet: see `coveredBox`. */
 export function partBox(change: (job: any) => void = () => {}): Sandbox {
   const box = new Sandbox();
   const j: any = goodJob();
   change(j);
   writeFileSync(join(box.root, PART_JOB), YAML.stringify(j, { version: '1.2' }));
-  writeFileSync(join(box.root, 'content/coverage/test-turns.yaml'), YAML.stringify({ coverage: [] }));
+  writeFileSync(join(box.root, COVERAGE), YAML.stringify({ coverage: [] }));
+  return box;
+}
+
+/**
+ * The same, covering the family Velmar: parts V1 and V2 in two chapters of one PDF, part V3 in a web manual, and every
+ * card compared with all three. `change` breaks the coverage file.
+ */
+export function coveredBox(change: (coverage: any) => void = () => {}, changeJob: (job: any) => void = () => {}): Sandbox {
+  const box = partBox(changeJob);
+  const part = (n: number, manual: string, chapter: string) => ({
+    id: `velmar-v${n}`, slot: 'drive.rear_derailleur_model', name: `Velmar V${n}`, brand: 'Velmar', words: [`Vel${n}`], codes: [`RD-V${n}`], family: 'velmar', manual, chapter,
+  });
+  box.edit('content/components.yaml', (d) => d.components.push(part(1, 'velmar-pdf', 'city'), part(2, 'velmar-pdf', 'road'), part(3, 'velmar-web', 'all')));
+  box.edit('content/families.yaml', (d) => d.families.push({
+    id: 'velmar', name: 'Velmar', facts: { 'drive.gear_type': 'derailleur', 'drive.shifting': 'mechanical' }, drawing: { body: 'plain', cable: 'rear', mount: 'hanger' },
+    look: [{ at: 'cable', text: 'A green cable' }, { at: 'body', text: 'A round body' }],
+  }));
+  const manual = (id: string, url: string, chapters: any[]) => ({ id, title: 'Velmar', version: '1', opened: '2027-01-01', url, chapters });
+  box.edit('content/manuals.yaml', (d) => d.manuals.push(
+    manual('velmar-pdf', 'https://example.com/v.pdf', [{ id: 'city', title: 'City', first: 10, last: 12 }, { id: 'road', title: 'Road', first: 20, last: 25 }]),
+    manual('velmar-web', 'https://example.com/v', [{ id: 'all' }]),
+  ));
+  const job = YAML.parse(readFileSync(join(box.root, PART_JOB), 'utf8'));
+  const mark = (id: string) => textMark(step(job, id));
+  const all = (page: number | string) => Object.fromEntries(CARDS.map((id) => [id, { page, text: mark(id) }]));
+  const cov: any = {
+    coverage: [{ family: 'velmar' }],
+    chapters: [
+      { manual: 'velmar-pdf', chapter: 'city', checked: '2027-01-02', cards: all(11) },
+      { manual: 'velmar-pdf', chapter: 'road', checked: '2027-01-04', cards: all(20) },
+      { manual: 'velmar-web', chapter: 'all', checked: '2027-01-03', cards: all('Setting the gears') },
+    ],
+  };
+  change(cov);
+  writeFileSync(join(box.root, COVERAGE), YAML.stringify(cov));
   return box;
 }
