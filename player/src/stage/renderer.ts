@@ -114,6 +114,11 @@ export class StageRenderer {
       gl.readRenderTargetPixels(target, 0, 0, W, H, px);
       gl.setRenderTarget(null);
       gl.setClearAlpha(clear);
+      // a see-through part's colour comes multiplied by its alpha; a picture wants it plain
+      for (let i = 0; i < px.length; i += 4) {
+        const a = px[i + 3];
+        if (a && a < 255) for (let j = i; j < i + 3; j++) px[j] = Math.min(255, (px[j] * 255) / a);
+      }
       // WebGL rows run bottom to top; draw at double size, then scale down for smooth edges
       const big = document.createElement('canvas');
       big.width = W;
