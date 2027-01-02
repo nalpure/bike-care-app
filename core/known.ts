@@ -51,6 +51,10 @@ export interface ComponentEntry {
   sprockets?: number[];
   family?: string;
   manual?: string;
+  /** the manual's chapter about this part; none: we cannot tell which */
+  chapter?: string;
+  /** how the manual names this part: its code, only its series, or not at all; none: not known */
+  named_in_manual?: 'code' | 'series' | 'no';
 }
 
 /** A family of parts that take the same steps (content/families.yaml). */

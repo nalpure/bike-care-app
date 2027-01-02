@@ -29,11 +29,13 @@
           "sprockets": { "description": "How many rear sprockets it was made for. Left out: the source gives no number, so it fits every count.", "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1, "maximum": 13 } },
           "family": { "description": "Its family (content/families.yaml), whose facts it implies too. Left out: known, not covered by any job.", "$ref": "common.schema.json#/$defs/id" },
           "manual": { "description": "Its maker's manual (content/manuals.yaml).", "$ref": "common.schema.json#/$defs/id" },
+          "chapter": { "description": "The chapter of that manual which is about this part (chapters in content/manuals.yaml). Left out: we cannot tell which, so the app links to none.", "$ref": "common.schema.json#/$defs/id" },
+          "named_in_manual": { "description": "How the manual names this part: code (its code is printed), series (only its name, as GX Eagle), no (neither: the app says so in front of the link). Left out: not known.", "enum": ["code", "series", "no"] },
           "note": { "type": "string", "description": "For authors. Never shown." }
         },
         "required": ["id", "slot", "name"],
         "additionalProperties": false,
-        "dependentRequired": { "codes": ["brand", "words"] }
+        "dependentRequired": { "codes": ["brand", "words"], "chapter": ["manual"], "named_in_manual": ["manual"] }
       }
     }
   },

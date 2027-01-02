@@ -6,28 +6,41 @@ manuals:
     version: "SI-6VJRA-002"
     opened: "2027-01-01"
     url: "https://si.shimano.com/en/pdfs/si/6VJRA/SI-6VJRA-002-00-ENG-SINGAPORE.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
   - id: shimano-si-6ptra
     title: "Rear Drive System"
     version: "SI-6PTRA-002"
     opened: "2027-01-01"
     url: "https://si.shimano.com/en/pdfs/si/6PTRA/SI-6PTRA-002-00-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
   - id: shimano-dm-gn0001
     title: "General Operations"
     version: "DM-GN0001-30"
     opened: "2027-01-01"
     url: "https://si.shimano.com/en/pdfs/dm/GN0001/DM-GN0001-30-ENG.pdf"
+    chapters:
+      - { id: rd-mtb, title: "Rear derailleur for MTB/trekking", first: 14, last: 22 }
+      - { id: rd-road, title: "Rear derailleur for road", first: 25, last: 34 }
   - id: shimano-dm-mard001
     title: "Rear Derailleur"
     version: "DM-MARD001-07"
     opened: "2027-01-01"
     url: "https://si.shimano.com/en/dm/MARD001"
+    chapters:
+      - { id: all }
   - id: sram-1x-mtb
     title: "1x MTB Mechanical Derailleurs User Manual"
     version: "95-7518-008-000 Rev H"
     opened: "2027-01-01"
     url: "https://www.sram.com/globalassets/document-hierarchy/user-manuals/sram-mtb/drivetrain/1x-mtb-mechanical-derailleurs-user-manual.pdf"
+    chapters:
+      - { id: all, first: 20, last: 41 }
   - id: sram-transmission
     title: "Eagle Transmission User Manual"
     version: "web"
     opened: "2027-01-01"
     url: "https://docs.sram.com/en-US/publications/5jblJ4SRpeHwjcuWG1vPy4"
+    chapters:
+      - { id: all }
