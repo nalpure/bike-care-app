@@ -86,7 +86,7 @@ describe('bike builder', () => {
   });
 
   it('a bike of no known type takes its shape from the handlebar and the suspension; a suspension fork alone is no mountain bike', () => {
-    const kind = (facts: Record<string, string>) => bikeSpec(facts).kind;
+    const kind = (facts: Record<string, string | undefined>) => bikeSpec(facts).kind;
     expect(kind({ 'bike.handlebar': 'drop' })).toBe('road');
     expect(kind({ 'bike.handlebar': 'riser' })).toBe('mountain');
     expect(kind({ 'frame.suspension': 'full' })).toBe('mountain');

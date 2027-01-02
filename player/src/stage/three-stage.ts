@@ -530,10 +530,11 @@ export class ThreeStage implements Stage {
   /**
    * A still picture of the bike drawn from `facts` (the whole bike, transparent background), as a PNG data URL, or null
    * without WebGL. For lists that show several bikes; it does not disturb the live stage. A few milliseconds per bike:
-   * cache it per bike and its facts. Width and height in CSS pixels.
+   * cache it per bike and its facts. Width and height in CSS pixels. `look`: a system's id, to show that system as the
+   * bike page does instead of the whole bike.
    */
-  snapshot(facts: Record<string, unknown>, width = 320, height = 200, name?: string): string | null {
-    return this.r ? this.r.snapshot(facts, width, height, name, this.v.COL, this.v.standMat) : null;
+  snapshot(facts: Record<string, unknown>, width = 320, height = 200, name?: string, look?: string): string | null {
+    return this.r ? this.r.snapshot(facts, width, height, name, this.v.COL, this.v.standMat, look) : null;
   }
 
   drawnGeometry(facts: Record<string, unknown>): { fit: Fit; numbers: Record<string, number> } {

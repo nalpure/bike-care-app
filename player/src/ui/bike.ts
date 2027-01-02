@@ -183,6 +183,7 @@ class BikePageView implements Page {
     app.stage.bikePage!(values, this.host, {
       name: this.bike.name,
       look,
+      systems: this.systems.map((x) => x.id),
       measure,
       measureText: measure && (values[measure] === undefined ? '?' : shownValue(app.c, measure, values[measure])),
       sliding: sliding !== undefined,

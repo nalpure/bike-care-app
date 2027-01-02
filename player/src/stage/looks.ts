@@ -5,6 +5,7 @@ import { Vector3 } from 'three';
 import { BARREL_FACT, frontPlace } from './barrel.js';
 import type { BikeModel } from './bike.js';
 import type { BikeSpec, V3 } from './spec.js';
+import { fitPose, type ViewPose } from './views.js';
 
 export interface Look {
   /** the parts the camera frames; null: the whole bike */
@@ -25,6 +26,8 @@ interface SystemLook {
   lead: string[];
   /** more parts of the system: they stay too, but the camera does not frame them; a number dims them */
   also?: Record<string, number>;
+  /** how much is left of every other part; 0: the system stands alone */
+  rest?: number;
   yaw: number;
   pitch: number;
   margin: number;
@@ -34,8 +37,13 @@ const FOV = 26;
 /** How much is left of the parts a look is not about. */
 const REST = 0.1;
 
-/** The systems of the bundle (content/facts.yaml, `systems`) by id; one without an entry shows the whole bike. */
+/**
+ * The systems of the bundle (content/facts.yaml, `systems`) by id; one without an entry shows the whole bike. A part in
+ * two of them belongs to the first one the bike has: the fork to the suspension, else to the frame.
+ */
 const SYSTEMS: Record<string, SystemLook> = {
+  // from the side a fork is a stick: turned, both legs and the arch are seen. The wheel would hide it
+  suspension: { lead: ['fork'], rest: 0, yaw: 50, pitch: 8, margin: 1.12 },
   frame: { lead: ['frame', 'frame_dropout', 'fork'], yaw: -16, pitch: 6, margin: 1.12 },
   cockpit: { lead: ['handlebar', 'brake_lever', 'shifter_rear'], also: { saddle: 1, seat_post: 1 }, yaw: 42, pitch: 22, margin: 1.12 },
   gears: {
@@ -71,20 +79,27 @@ export function lookOf(look: string | null, asking: boolean, B: BikeSpec): Look 
     return { ...whole, yaw: 0, pitch: 0, margin: 1.1, fov: 7, opacity: noStand((p) => (frame.includes(p) ? 0.6 : 0.2)) };
   }
   const s = look !== null && Object.hasOwn(SYSTEMS, look) ? SYSTEMS[look] : undefined;
-  if (!s || (look === 'esystem' && !B.motor)) return { ...whole, sways: true, opacity: noStand(() => 1) };
+  if (!s || (look === 'esystem' && !B.motor) || (look === 'suspension' && B.forkKind !== 'susp')) return { ...whole, sways: true, opacity: noStand(() => 1) };
   // the right brake lever of a drop bar is one piece with the shifter; disc brakes are at the wheels, on the left
   const discs = look === 'brakes' && B.disc;
   const lead = [...s.lead, ...(look === 'brakes' && B.bar === 'drop' ? ['shifter_rear'] : []), ...(discs ? DISC_BRAKES : [])];
   const from = discs ? DISC_VIEW : s;
   return {
     lead, yaw: from.yaw, pitch: from.pitch, margin: from.margin, fov: FOV, sways: false,
-    opacity: noStand((p) => (lead.includes(p) ? 1 : s.also?.[p] ?? REST)),
+    opacity: noStand((p) => (lead.includes(p) ? 1 : s.also?.[p] ?? s.rest ?? REST)),
   };
 }
 
-/** The system a part belongs to: what a tap on it opens. */
-export function systemOf(part: string): string | undefined {
-  return TAP[part] ?? Object.keys(SYSTEMS).find((id) => SYSTEMS[id].lead.includes(part));
+/** The camera that frames the points `pts` of a look in a picture: `tan` of half its height's angle, `aspect` width / height. */
+export function lookPose(l: Look, pts: V3[], tan: number, aspect: number): ViewPose {
+  const [yaw, pitch] = [(l.yaw * Math.PI) / 180, (l.pitch * Math.PI) / 180];
+  return fitPose({ p: [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], t: [0, 0, 0], space: 'bike' }, pts, tan, aspect, l.margin);
+}
+
+/** The system a part belongs to, of those the bike shows: what a tap on it opens. */
+export function systemOf(part: string, shown: string[]): string | undefined {
+  const owners = TAP[part] ? [TAP[part]] : Object.keys(SYSTEMS).filter((id) => SYSTEMS[id].lead.includes(part));
+  return owners.find((id) => shown.includes(id));
 }
 
 /** The middle of the chain's upper run, halfway between the bottom bracket and the rear axle: where the service mark sits. */
