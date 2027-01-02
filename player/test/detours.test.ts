@@ -338,6 +338,16 @@ describe('Back, links and the column', () => {
     expect(card(j).turn).toMatchObject({ phase: 'turn', said: 'better' });
   });
 
+  it('shows the control to turn, and the card's own picture again while the user tests', () => {
+    const j = to(start(), 'climb');
+    const own = card(j).stage;
+    j.tap('late');
+    expect(card(j).stage).toMatchObject({ focus: ['barrel_adjuster'], view: 'barrel_adjuster_close' });
+    expect(card(j).stage.show).toEqual(expect.arrayContaining(['cassette', 'rear_derailleur']));
+    j.turn('turned');
+    expect(card(j).stage).toEqual(own);
+  });
+
   it('Back in the helper takes back one tap', () => {
     const j = busy();
     const before = card(j).turn;

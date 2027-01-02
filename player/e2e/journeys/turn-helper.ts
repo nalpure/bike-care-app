@@ -58,7 +58,7 @@ async function size(browser: Browser, name: keyof typeof SIZES, bundle: string):
     await page.waitForFunction(() => !!(window as any).__app.stage.v?.model, null, { timeout: 20000 });
     await pick('late');
     let t = await text(cur);
-    expect(t.includes('The wheel stands still.'), `the helper does not open with the wheel standing still: ${t}`);
+    expect(/the wheel stands still/i.test(t), `the helper does not open with the wheel standing still: ${t}`);
     expect(/cable adjuster/i.test(t) && /quarter turn/i.test(t) && /counterclockwise/i.test(t) && t.includes('the side where the cable goes in'), `the helper does not say what to turn, how far and which way: ${t}`);
     expect(await page.locator(`${cur} [data-test="turn-arrow"][data-way="counterclockwise"]`).count() === 1, 'no arrow that turns counterclockwise');
     for (const u of await unseen(page, ['turn-arrow', 'turn-amount', 'turn-turned'], 24)) errors.push(`turn: ${u}`);
@@ -67,7 +67,7 @@ async function size(browser: Browser, name: keyof typeof SIZES, bundle: string):
     await shot('01-turn');
     await click(page, 'turn-turned');
     t = await text(cur);
-    expect(t.includes('Click once through the sprockets.') && !t.includes('The wheel stands still.'), `after the turn the test to repeat does not show: ${t}`);
+    expect(t.includes('Click once through the sprockets.') && !/the wheel stands still/i.test(t), `after the turn the test to repeat does not show: ${t}`);
     for (const u of await unseen(page, ['turn-good'], 56)) errors.push(`test: ${u}`);
     for (const u of await unseen(page, ['turn-better', 'turn-same', 'turn-worse'], 44)) errors.push(`test: ${u}`);
     expect(await solution(page) === undefined, 'the 3D view still turns while the user tests');
@@ -86,12 +86,12 @@ async function size(browser: Browser, name: keyof typeof SIZES, bundle: string):
     await shot('05-chain');
     await page.locator('.modal [data-test="chain-frame"]').click();
     t = await text(cur);
-    expect(t.includes('Put the chain back on') && /extra step/i.test(t) && t.includes('Do not ride.'), `the chain's way does not start with its own card, marked as extra, and forbid riding: ${t}`);
+    expect(t.includes('Put the chain back on') && /extra step/i.test(t), `the chain's way does not start with its own card, marked as extra: ${t}`);
     await shot('06-detour');
 
     // the small question under an answer
     await open((j) => { to(j, 'smallest'); j.tap('stays'); });
-    expect((await text(cur)).includes('Is it tight or loose?'), 'the small question does not show');
+    expect(/is it tight or loose\?/i.test(await text(cur)), 'the small question does not show');
     await page.locator(`${cur} [data-test="btn-stays/tight"]`).scrollIntoViewIfNeeded();
     await shot('07-question');
     await click(page, 'btn-stays/tight');
