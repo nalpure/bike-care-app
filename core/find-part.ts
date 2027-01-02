@@ -115,7 +115,7 @@ const close = (a: string, b: string) => a === b || (Math.abs(a.length - b.length
 
 /**
  * What a part answers to, plain form -> as written: its brand, and each word of its names. A short number or a letter
- * is no name by itself, only together with the word before it (Rival 22, Advent X), and a number that may be a count
+ * is no name by itself, only together with the word or maker before it (Rival 22, Advent X), and a number that may be a count
  * is none at all (GX 12).
  */
 function vocabulary(p: ComponentEntry): Map<string, string> {
@@ -125,9 +125,9 @@ function vocabulary(p: ComponentEntry): Map<string, string> {
   for (const name of [...(p.words ?? []), ...(p.aliases ?? [])]) {
     const list = words(name);
     list.forEach((w, i) => {
-      if (/^\dx\d+$|^\d+-?speed$/i.test(w) || (i && /^([5-9]|1[0-3])$/.test(w))) return;
+      if (/^\dx\d+$|^\d+-?(speed|s)$/i.test(w) || (i && /^([5-9]|1[0-3])$/.test(w))) return;
       if (w.length > 1 && !isNumber(w) || !i && w.length > 2) add(w);
-      else if (i && !isNumber(list[i - 1]!)) add(`${list[i - 1]} ${w}`);
+      else if (i ? !isNumber(list[i - 1]!) : p.brand) add(`${i ? list[i - 1] : p.brand} ${w}`);
     });
   }
   return v;
@@ -176,6 +176,8 @@ interface Scrap {
   /** a number that may be a count was read, without the word for gears next to it */
   bare: boolean;
   typing?: string[];
+  /** longer codes that begin like the last word: M2 is a name, and the start of M2000 */
+  longer?: string[];
   near?: string[];
   kind?: { kind: PartWords; rest: string };
 }
@@ -259,8 +261,9 @@ function readText(data: PartData, text: string): Scrap {
     while (n > 1 && (rest.slice(1, n).some((t, i) => /^\d/.test(t) && /\d$/.test(rest[i]!)) || !take(rest.slice(0, n).join(''), n))) n--;
     if (n > 1) { at += n - 1; continue; }
     const token = rest[0]!;
-    if (take(token)) continue;
     const last = at === tokens.length - 1;
+    if (last && !s.brand && !s.named && /^[a-z]\d$/i.test(token)) s.longer = keys((k) => /^[A-Z]\d{3}/.test(k) && k.startsWith(codeKey(token)));
+    if (take(token)) continue;
     const digits = /\d/.test(token);
     const key = codeKey(token);
 
@@ -273,7 +276,7 @@ function readText(data: PartData, text: string): Scrap {
     if (cuts && cuts.length > 1) { tokens.splice(at, 1, ...cuts); at--; continue; }
     if (digits) {
       // a year next to a name says nothing about the part
-      if (/^(19|20)\d\d$/.test(token) && (s.named || s.skipped.length)) { s.skipped.push(token); continue; }
+      if (/^(19|20)\d\d$/.test(token) && (s.named || s.brand || s.skipped.length)) { s.skipped.push(token); continue; }
       s.near = key.length > 2 ? among(keys((k) => k.length > 3 && (distance(k, key) === 1 || (key.startsWith(k) && /^[A-Z]+$/.test(key.slice(k.length))))))
         .sort((a, b) => Math.abs(codeKey(a).length - key.length) - Math.abs(codeKey(b).length - key.length)) : [];
       if (s.near.length) continue;
@@ -320,8 +323,10 @@ export function findPart(data: PartData, coverage: Coverage, ev: Evidence): Answ
   const s = readText(data, text);
   if (ev.word) {
     const w = readText(data, ev.word);
-    s.parts = s.parts.filter((p) => w.parts.includes(p));
-    s.named ||= w.named;
+    // a name that says nothing when typed (the T of L-Twoo) still says it when tapped
+    const tapped = w.named || w.brand ? w.parts : data.parts.filter((p) => p.words?.includes(ev.word!));
+    s.parts = s.parts.filter((p) => tapped.includes(p));
+    s.named ||= !w.brand || w.named;
     s.brand ||= w.brand;
     s.shifting ??= w.shifting;
     s.read.push(ev.word);
@@ -369,6 +374,7 @@ export function findPart(data: PartData, coverage: Coverage, ev: Evidence): Answ
   }
   if (!s.parts.length) return end({ kind: 'unknown' });
   if (!s.parts.some(covered)) {
+    if (s.longer?.length && !ev.word) return end({ kind: 'typing', codes: s.longer });
     const why = unique(s.parts.map((p) => entry(p)?.not_covered ?? ''));
     return end({ kind: 'not-covered', why: why.length === 1 ? why[0]! : '' });
   }
@@ -394,7 +400,8 @@ export function findPart(data: PartData, coverage: Coverage, ev: Evidence): Answ
     const sorted = (list: ComponentEntry[]) => unique(list.map(nameOf).filter((w): w is string => !!w && w !== s.parts[0]!.brand)).sort((a, b) => a.localeCompare(b, 'en'));
     return unique([...sorted(parts.filter((p) => !counts || p.sprockets)), ...sorted(parts)]);
   };
-  const brands = unique(s.parts.map((p) => p.brand).filter((b): b is string => !!b));
+  const made = (b: string) => data.parts.filter((p) => p.brand === b).length;
+  const brands = unique(s.parts.map((p) => p.brand).filter((b): b is string => !!b)).sort((a, b) => made(b) - made(a));
   if (!s.named) {
     const list = names(s.parts);
     if (list.length) return end({ kind: 'ask', what: 'word', options: !s.brand && brands.length > 1 && list.length > MANY ? brands : list });
@@ -410,7 +417,7 @@ export function findPart(data: PartData, coverage: Coverage, ev: Evidence): Answ
   if (!ev.count && (!counts || counts.length > 1) && sprockets.length > 1 && splits(sprockets, (n, p) => fitsCount([n])(p))) return end({ kind: 'ask', what: 'count', options: sprockets.map(String) });
   if (alike && s.parts.some((p) => p.family === pair[0]) && s.parts.some((p) => p.family === pair[1])) return end({ kind: 'ask', what: 'compare', options: [...(pair as string[])].sort() });
   const options = names(s.parts);
-  const carries = new Map(options.map((w) => [w, new Set(readText(data, w).parts)]));
+  const carries = new Map(options.map((w) => [w, new Set(s.parts.filter((p) => p.words?.includes(w) || readText(data, w).parts.includes(p)))]));
   if (!ev.word && splits(options, (w, p) => carries.get(w)!.has(p))) return end({ kind: 'ask', what: 'word', options });
   return end({ kind: 'ask', what: 'code', options: unique(s.parts.map((p) => p.codes![0]!)) });
 }

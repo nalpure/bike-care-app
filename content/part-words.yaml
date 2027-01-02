@@ -20,9 +20,26 @@ texts:
   ask_count: "Sprockets at the back: {n}."
 
 kinds:
-  - { id: shifter, title: "That is your shifter", prefixes: [SL, ST], words: [shifter, trigger] }
-  - { id: sprockets, title: "Those are your sprockets", prefixes: [CS, MF], words: [cassette], teeth: true }
-  - { id: front-derailleur, title: "That is your front derailleur", prefixes: [FD] }
+  - id: shifter
+    title: "That is your shifter"
+    prefixes: [SL, ST]
+    words: [shifter, trigger, Revoshift, Rapidfire, EZ-Fire, Grip Shift, DoubleTap, Schalthebel, Drehgriff]
+  - id: sprockets
+    title: "Those are your sprockets"
+    prefixes: [CS, MF, PG, XG]
+    words: [cassette, freewheel, Hyperglide, MegaRange, Kassette]
+    teeth: true
+  - { id: front-derailleur, title: "That is your front derailleur", prefixes: [FD], words: [front derailleur, front mech, Umwerfer] }
   - { id: chain, title: "That is your chain", prefixes: [CN] }
-  - { id: crankset, title: "That is your crankset", prefixes: [FC], words: [crankset] }
-  - { id: hub-gear, title: "That is a hub gear", words: [Nexus, Alfine, Enviolo, Rohloff], not_covered: "Hub gears are not covered yet. They are adjusted differently from gears with a derailleur." }
+  - { id: crankset, title: "That is your crankset", prefixes: [FC], words: [crankset, Hollowtech, Kurbel] }
+  - id: hub-gear
+    title: "That is a hub gear"
+    prefixes: [SG]
+    words: [Nexus, Alfine, Enviolo, NuVinci, Rohloff, Speedhub, Sturmey Archer, hub gear, internal gear, Nabenschaltung]
+    not_covered: "Hub gears are not covered yet. They are adjusted differently from gears with a derailleur."
+  # Names that stand on derailleurs of which the lists (content/derailleurs/) hold none. Without them the finder would
+  # skip the word and go by the rest: "Deore DX" would read as Deore.
+  - id: not-listed
+    title: "We do not know this part yet"
+    words: [STX, Exage, RSX, Deore DX, Capreo, Hone, Sensah, S-Ride, Simplex, Huret, Sachs]
+    not_covered: "This one is not in our list yet, so nobody has compared our steps with its manual."
