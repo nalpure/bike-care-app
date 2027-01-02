@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bike-app.invalid/schema/controls.schema.json",
+  "title": "content/controls.yaml: what each control does when it is turned",
+  "$defs": {
+    "faults": {
+      "description": "The faults this turn cures: id (a card's fixes) to what it means, for whoever writes or checks a card. Never shown.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  },
+  "type": "object",
+  "properties": {
+    "controls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "node": { "description": "The control's 3D name.", "$ref": "common.schema.json#/$defs/nodeName" },
+          "also": { "description": "Other 3D names of the same control. An animation turns node, never these.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/nodeName" } },
+          "say": { "description": "Words every text that tells to turn it must hold.", "type": "string", "minLength": 1 },
+          "clip": { "description": "The 3D clip that turns it.", "$ref": "common.schema.json#/$defs/nodeName" },
+          "clockwise": { "$ref": "#/$defs/faults" },
+          "counterclockwise": { "$ref": "#/$defs/faults" }
+        },
+        "required": ["node", "clip", "clockwise", "counterclockwise"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["controls"],
+  "additionalProperties": false
+}

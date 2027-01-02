@@ -58,6 +58,7 @@ function stepCard(c: Content, s: any): string[] {
   const scene = sceneLine(s);
   if (scene) L.push('', scene);
   if (s.animation) L.push('', `Animation: ${anim(s.animation)}`);
+  if (s.fixes) L.push('', `<sub>Cures ${s.fixes} (content/controls.yaml)</sub>`);
   const labels = [
     ...(s.sets ?? []).map((l: string) => `sets ${l}`),
     ...(s.clears ?? []).map((l: string) => `clears ${l}`),
@@ -72,7 +73,7 @@ function stepCard(c: Content, s: any): string[] {
       if (b.block) res = `**BLOCK** (${s.question ? 'Next means it is fixed now' : 'Next stays disabled'}): ${b.block}`;
       if (b.exit) res = `${exitTag(b.exit.kind)}: ${b.exit.text}${b.exit.show_how_from ? ` · jump: \`${b.exit.show_how_from}\`` : ''}`;
       if (b.text && (b.block || b.exit)) res = `${b.text} ${res}`;
-      L.push(`- [ ] **${b.label}** <sub>\`${b.id}\`${b.when ? `, only when ${cond(b.when)}` : ''}</sub> → ${res}`);
+      L.push(`- [ ] **${b.label}** <sub>\`${b.id}\`${b.when ? `, only when ${cond(b.when)}` : ''}${b.fixes ? `, cures ${b.fixes}` : ''}</sub> → ${res}`);
       for (const a of b.solution ?? []) L.push(`  - Show solution: ${anim(a)}`);
       if (b.skips?.length) L.push(`  - Skips: ${b.skips.map((x: string) => `\`${x}\``).join(', ')}`);
     }

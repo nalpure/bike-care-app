@@ -10,7 +10,7 @@ const BASE = 'https://bike-app.invalid/schema/';
 
 export type SchemaName =
   | 'facts' | 'choices' | 'states' | 'nodes' | 'tools' | 'inspections' | 'job' | 'steps' | 'procedures'
-  | 'diagnosis' | 'check' | 'profile' | 'components' | 'models' | 'families' | 'manuals' | 'part-words' | 'coverage';
+  | 'diagnosis' | 'check' | 'profile' | 'components' | 'models' | 'families' | 'manuals' | 'part-words' | 'coverage' | 'controls';
 
 export class SchemaValidator {
   private ajv: Ajv2020;
@@ -74,7 +74,7 @@ function singular(c: string): string {
     steps: 'step', cards: 'step', inspections: 'inspection', facts: 'fact', tools: 'tool', parts: 'part',
     jobs: 'job', procedures: 'procedure', states: 'state', choices: 'choice', options: 'option',
     tutorial: 'tutorial', diagnosis: 'diagnosis', check: 'check', profile: 'profile', journeys: 'journey',
-    systems: 'system', components: 'component', models: 'model', families: 'family', manuals: 'manual', kinds: 'kind', coverage: 'coverage',
+    systems: 'system', components: 'component', models: 'model', families: 'family', manuals: 'manual', kinds: 'kind', controls: 'control', coverage: 'coverage',
   };
   return map[c] ?? c;
 }

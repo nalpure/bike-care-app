@@ -125,6 +125,11 @@
       "required": ["kind", "text"],
       "additionalProperties": false
     },
+    "fixes": {
+      "description": "The fault this answer, or this card, cures by turning a control: one of the faults in content/controls.yaml. It decides the control and the direction; the check holds the text, the captions and the animation to it (rule turn-direction).",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
     "button": {
       "type": "object",
       "properties": {
@@ -142,6 +147,7 @@
           "items": { "$ref": "#/$defs/animation" }
         },
         "block": { "$ref": "#/$defs/text" },
+        "fixes": { "$ref": "#/$defs/fixes" },
         "exit": { "$ref": "#/$defs/exit" },
         "skips": {
           "description": "Later steps in the same sequence that this answer makes unnecessary. Only check steps; never safety checks, inspection calls or steps that set or clear a state label.",
@@ -259,6 +265,7 @@
         },
         "view": { "$ref": "#/$defs/nodeName" },
         "animation": { "$ref": "#/$defs/animation" },
+        "fixes": { "$ref": "#/$defs/fixes" },
         "details": { "$ref": "#/$defs/details" },
         "buttons": {
           "type": "array",

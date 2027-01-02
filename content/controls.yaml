@@ -1,0 +1,59 @@
+# What each control of a rear derailleur does when it is turned: the one place the check takes a direction from
+# (rule turn-direction, tools/lib/turns.ts). A card never decides a direction: it names the fault it cures
+# (`fixes: <fault>`), and its text, its captions and its animation must turn the way this table says.
+#
+# node: the control's 3D name; also: other 3D names of the same control, which an animation must not turn.
+# clockwise, counterclockwise: the faults this turn cures, each once in the whole table, with what it means.
+# Clockwise is seen looking at the head of the screw; for the adjuster, from the end where the cable goes in.
+# say: words every text that tells to turn it must hold, so the right control is named, or the side to look from.
+# clip: the 3D clip that turns it; cards reach it only through `motion: rotate` with a direction.
+#
+# Sources: every row read in at least two, at least one of them a maker's. It holds for a derailleur whose spring
+# pulls it away from the spokes; a part with the reverse spring swaps the adjuster's row and must not be covered.
+
+controls:
+  # SRAM 2010 Technical Manual p.42: "clockwise moves the guide pulley inboard towards the wheel".
+  # SRAM Apex 1x12 (docs.sram.com), Derailleur Installation: counter-clockwise "further outboard (away from the wheel)".
+  # Alpkit, How to adjust a rear derailleur: clockwise "towards the spokes", anti-clockwise "towards the frame".
+  - node: h_screw
+    say: "marked H"
+    clip: limit-screw-align
+    clockwise:
+      too-far-out-at-smallest: "On the smallest sprocket the derailleur stops too far out: the chain can fall off towards the frame."
+    counterclockwise:
+      too-far-in-at-smallest: "On the smallest sprocket the derailleur stops too far in, although the cable is loose: the chain does not get there."
+
+  # SRAM 2010 Technical Manual p.42: "clockwise moves the guide pulley outboard away from the spokes".
+  # SRAM Apex 1x12, Derailleur Installation: counter-clockwise "more inboard (closer to the wheel)".
+  # Alpkit: clockwise "away from the spokes", anti-clockwise "towards the spokes".
+  - node: l_screw
+    say: "marked L"
+    clip: limit-screw-align
+    clockwise:
+      too-far-in-at-largest: "On the largest sprocket the derailleur goes too far in: the chain can fall into the spokes."
+    counterclockwise:
+      too-far-out-at-largest: "On the largest sprocket the derailleur stops too far out: the chain does not get there."
+
+  # SRAM 2010 Technical Manual p.42: "clockwise to increase the chain gap", "counterclockwise to decrease the chain gap".
+  # microSHIFT RD008-001 p.20: counter-clockwise until the wheel is "as close to the largest cog as can be".
+  # BikeRadar, How to adjust a rear derailleur: "clockwise will increase the gap".
+  - node: b_screw
+    clip: b-gap-adjust
+    clockwise:
+      gap-too-small: "The upper toothed wheel touches the largest sprocket, or almost."
+    counterclockwise:
+      gap-too-big: "The upper toothed wheel is too far from the largest sprocket."
+
+  # SRAM Apex 1x12, Shifting Adjustment: slow "from a larger cog to a smaller cog", turn it "clockwise".
+  # microSHIFT RD008-001 p.17: "slow to move to a larger cog, turn the barrel adjuster counter clockwise".
+  # Two sprockets at once: Park Tool and BikeRadar, rear derailleur adjustment: clockwise.
+  # The side to look from: Unior, barrel adjuster: counter-clockwise is "out", "away from the cable stop".
+  - node: barrel_adjuster
+    also: [rear_barrel, front_barrel]
+    say: "from the side where the cable goes in"
+    clip: cable-tension-shift
+    clockwise:
+      slow-to-smaller: "The chain is slow to move to a smaller sprocket, or does not get there: the cable is too tight."
+      two-at-once: "One click moves the chain two sprockets towards the spokes: the cable is too tight."
+    counterclockwise:
+      slow-to-larger: "The chain is slow to move to a larger sprocket, or does not get there: the cable is too loose."
