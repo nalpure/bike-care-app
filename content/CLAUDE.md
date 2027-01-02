@@ -28,9 +28,10 @@ Read first: `docs/architecture/content-model.md` (the words, and how a flow runs
 
 ## Bike models and components
 
-- `models.yaml` and `components.yaml` hold real products, a small hand-made selection until a real database exists. Every value has a published source, named in a comment above the bike; one without a source is left out, never guessed or taken from memory. Check that a source's numbers fit together (chainstay, reach, wheelbase) before you copy them. Tests that need particular bikes use the made-up ones in `tools/test/catalog/`.
+- `models.yaml`, `components.yaml` and `derailleurs/` hold real products, a small hand-made selection until a real database exists. Every value has a published source, named in a comment above the bike; one without a source is left out, never guessed or taken from memory. Check that a source's numbers fit together (chainstay, reach, wheelbase) before you copy them. Tests that need particular bikes use the made-up ones in `tools/test/catalog/`.
 - They give only categories and counts (cable or electronic, 11 speeds, rim or disc), never safety values or which parts fit together (rule `catalog-fact`).
 - Keep a model's facts and its components' facts in agreement: a value they give differently stays open (not known) on every bike of that model.
+- Rear derailleurs: one entry per code in `derailleurs/`, its source a maker's manual (`manuals.yaml`). One code whose steps differ leaves its family (`families.yaml`). Whether a job covers a family stands in `coverage/<job>.yaml`, never in the job. The words of the finder are in `part-words.yaml`. Each file's header says how to fill it.
 - A new slot is a text fact listed in one system's `parts` (`facts.yaml`); a component names that slot.
 
 ## Tools

@@ -9,6 +9,7 @@
 - `#root[data-view]` names the screen (`journey:card:<id>`); the e2e tests and `window.__app` (the App) rely on it.
 - The done screen: only "Yes" calls `markDone`.
 - Adding a bike by name (`addbike.ts`, garage and pick) filters its options in place while typing: a redraw per key would drop the input's focus and close the phone's keyboard.
+- The finder (`part.ts`) also answers in place while typing. What is typed and not sent yet lives in `draft` there, so a sheet or a turned phone does not lose it. It contains no text about a particular part: that comes from the bundle (`part_texts`).
 - A tutorial card is never locked and never waits for a tap (the check's rule `tutorial-swipe`): going on after a problem answer means "fixed now"; an answer that exits still exits. A card of a diagnosis or the routine check waiting for its answer stays locked.
 - Tapping a question's answer does not first mark it in 3D.
 - The flow is named "Routine check"; its entry behind the Care door reads "Quick check". Both are meant.
