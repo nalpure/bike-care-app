@@ -9,7 +9,7 @@
 # Number ranges (min, max) are plausible values from typical published bike geometry, for
 # checking what the user types. They are not safety values.
 #
-# header: the facts that say which bike it is, in the line under its name; a tap on it opens their system.
+# header: the facts that say which bike it is; adding a bike leaves them out of its summaries, as they are its own fields there.
 # systems: the bike as systems in display order, each with its values (facts) and its parts. A part
 # is a slot: a text fact that names the component in that place; content/components.yaml lists the
 # components of each slot, content/models.yaml the bike models. A `when` (the condition form) says on

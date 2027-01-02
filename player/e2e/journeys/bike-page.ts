@@ -84,7 +84,8 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   }
 
   await click(page, 'bike-s1');
-  expect(await text('header') === 'Specialized Allez, 2020', `the line under the name says "${await text('header')}"`);
+  expect(/^\d\d facts known$/.test(await text('facts-known')), `the line under the name says "${await text('facts-known')}"`);
+  expect(await page.locator('[data-test="bike-head"] button').count() === 0, 'there is a button under the name');
   expect(await page.locator('.tabbar').count() === 0 && await page.locator('canvas').count() === 1, 'the page has a tab bar, or not one 3D view');
   expect(/^Gears, \d of 4 known$/.test(await page.locator('[data-test="ring-gears"]').getAttribute('aria-label') ?? ''), 'the ring of the gears does not say how much is known');
 
@@ -211,8 +212,7 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   // Back at every level, and the open ring leads home.
   await click(page, 'ring-wheels');
   expect(await view(page) === 'bike:s1', 'a tap on the open ring does not lead to the main screen');
-  await click(page, 'header');
-  expect(await view(page) === 'bike:s1:frame', `the line under the name opens "${await view(page)}", not Frame`);
+  await click(page, 'ring-frame');
   await page.goBack();
   expect(await until(viewIs, 'bike:s1'), 'the browser\'s Back does not lead from a system to the main screen');
 
@@ -222,7 +222,6 @@ const bikePage = (browser: Browser): Promise<Result> => onGarage(browser, 'extra
   await page.locator('[data-test="bike-name"]').fill('Specialized Allez Elite');
   await page.keyboard.press('Enter');
   expect(await until(() => document.querySelector('[data-test="bike-head"] h1')?.textContent === 'Specialized Allez Elite'), 'the new name does not show');
-  expect(await text('header') === 'Specialized Allez, 2020', `the renamed bike's line says "${await text('header')}"`);
   await click(page, 'bike-menu');
   await click(page, 'remove-bike');
   await click(page, 'confirm-cancel');
@@ -552,9 +551,19 @@ const add = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/bik
   }
   await page.setViewportSize({ width: 390, height: 780 });
 
-  // Taking away: back on the main screen, the typed name is kept.
+  // Taking away asks first; then back on the main screen, the typed name is kept.
   await click(page, 'ring-suspension');
   await click(page, 'remove-suspension');
+  const asks = page.locator('[role="alertdialog"]');
+  const asked = await asks.count() === 1;
+  expect(asked, 'Remove takes the suspension away without asking');
+  if (!asked) return;
+  expect(await asks.getAttribute('aria-label') === 'Remove suspension?', `it asks "${await asks.getAttribute('aria-label')}"`);
+  await shot('07-remove');
+  await click(page, 'confirm-cancel');
+  expect(await view(page) === 'bike:p1:suspension' && (await stored('p1')).facts['frame.suspension'] !== 'rigid', 'Cancel does not keep the suspension');
+  await click(page, 'remove-suspension');
+  await click(page, 'confirm-ok');
   expect(await until(viewIs, 'bike:p1') && (await stored('p1')).facts['frame.suspension'] === 'rigid', 'Remove does not take the suspension away');
   expect(await ids('rings') === 'frame,cockpit,gears,brakes,wheels,esystem,add', `after removing: ${await ids('rings')}`);
   await click(page, 'ring-frame');
@@ -568,6 +577,7 @@ const add = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/bik
     expect(await ids('rings') === 'frame,cockpit,gears,brakes,wheels,esystem,suspension', `${id} shows ${await ids('rings')}`);
     await click(page, 'ring-esystem');
     await click(page, 'remove-esystem');
+    await click(page, 'confirm-ok');
     expect(await until(viewIs, `bike:${id}`) && (await stored(id)).facts['bike.ebike'] === false, `${id}: Remove does not take the motor away`);
     expect(await ids('rings') === 'frame,cockpit,gears,brakes,wheels,suspension,add', `${id} without its motor: ${await ids('rings')}`);
     await click(page, 'bike-back');

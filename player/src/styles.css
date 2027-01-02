@@ -286,7 +286,7 @@ textarea.text { padding: 10px 14px; min-height: 110px; resize: vertical; }
 .bikerow .nm { display: flex; align-items: center; gap: 6px; max-width: 100%; }
 .bikerow b { min-width: 0; overflow-wrap: anywhere; font-family: var(--f-display); font-weight: 700; font-size: 25px; line-height: 1.05; }
 .bikerow svg { flex: none; width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-/* what is known on the left, the service light on the right; on a narrow phone the light goes under it */
+/* the service light on the left, the km per month on the right; where both do not fit, the km go under it */
 .bikerow .ln { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; font-size: 15px; line-height: 1.3; color: var(--ink2); }
 .light { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .light.red { color: var(--bad); }

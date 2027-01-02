@@ -41,15 +41,22 @@ function addSystem(p: Page, s: any, v: Value): void {
   p.set(addChoice(s).fact, v);
 }
 
-/** The button at the end of a system that can be taken away. The names of its parts stay with the bike. */
+/** The button at the end of a system that can be taken away; it asks first. The names of its parts stay with the bike. */
 export function removeButton(p: Page, s: any): HTMLElement {
+  const words = p.app.c.t(s.add.remove);
   return h('button.bk-remove', {
     'data-test': `remove-${s.id}`,
-    onclick: () => {
-      p.app.store.setFact(p.bike, addChoice(s).fact, s.add.without);
-      p.go(null);
-    },
-  }, p.app.c.t(s.add.remove));
+    onclick: () => p.app.openOverlay({
+      k: 'confirm',
+      title: `${words}?`,
+      text: 'The names of its parts stay saved. You can add it back at any time.',
+      ok: 'Remove',
+      run: () => {
+        p.app.store.setFact(p.bike, addChoice(s).fact, s.add.without);
+        p.go(null);
+      },
+    }),
+  }, words);
 }
 
 /** Pictures drawn once: the sheet redraws, and drawing one takes a moment. */

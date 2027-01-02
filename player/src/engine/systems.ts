@@ -47,9 +47,6 @@ export function addChoice(system: any): { fact: string; values: Value[] } {
   return { fact, values };
 }
 
-/** The system that holds the header's facts: what the line under the bike's name opens. */
-export const headerSystem = (systems: any[], header: string[]): string | undefined => systems.find((s) => s.values.includes(header[0]))?.id;
-
 /** The system with the row of the bike's measures: where Geometry is opened, and where Back from it leads. */
 export const measuresSystem = (systems: any[]): string | undefined => systems.find((s) => s.measures_after)?.id;
 
@@ -93,12 +90,10 @@ export function shownValue(texts: Texts, key: string, v: Value): string {
   return `${texts.valueText(key, v)}${unit}`;
 }
 
-/** The line under the bike's name: the header's facts as far as they are known, names first ("Specialized Sirrus, 2021"); none known: it asks for them. */
-export function aboutLine(header: string[], known: Known, texts: Texts): string {
-  const told = header.filter((k) => known.values[k] !== undefined);
-  const isName = (k: string) => texts.fact(k)?.type === 'text';
-  const names = told.filter(isName).map((k) => String(known.values[k])).join(' ');
-  return [names, ...told.filter((k) => !isName(k)).map((k) => shownValue(texts, k, known.values[k]))].filter(Boolean).join(', ') || 'Add brand, model and year';
+/** The line under the bike's name: how much is known about it, told or from the catalog. */
+export function factsLine(known: Known): string {
+  const n = Object.keys(known.values).length;
+  return `${n} ${n === 1 ? 'fact' : 'facts'} known`;
 }
 
 /** How many of these facts are known: a system's ring. */

@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "header": {
-      "description": "The facts that say which bike it is (brand, model, year), in this order in the line under the bike's name. They are values of one system that every bike shows; the line opens it.",
+      "description": "The facts that say which bike it is (brand, model, year). Adding a bike leaves them out of its summaries, as they are its own fields there. They are values of one system that every bike shows.",
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,

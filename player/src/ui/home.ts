@@ -144,12 +144,7 @@ export function thumb(app: App, b: Bike): HTMLElement | null {
 export function renderGarage(app: App): HTMLElement {
   const jobs = [...app.c.ix.jobs.values()];
   const row = (b: Bike) => {
-    const known = Object.values(verdict(app, b).values).filter((v) => String(v) !== UNKNOWN).length;
     const pace = paceNow(b);
-    const about = [
-      pace !== undefined && `${pace} km a month`,
-      known > 0 && `${known} ${known === 1 ? 'fact' : 'facts'} known`,
-    ].filter(Boolean).join(' · ');
     const status = bikeStatus(b, jobs, today());
     const light = status === 'unknown' && pace === undefined ? { ...STATUS.unknown, text: 'Add km per month' } : STATUS[status];
     return swipeRow(
@@ -157,8 +152,8 @@ export function renderGarage(app: App): HTMLElement {
         thumb(app, b),
         h('span.nm', h('b', b.name), icon(ICON.chevron)),
         h('span.ln',
-          about ? h('span.about', about) : null,
           h('span.light', { class: light.dot }, h('span.dot', { class: light.dot }), light.text),
+          pace !== undefined ? h('span.about', `${pace} km a month`) : null,
         ),
       ),
       h('button.del', { 'aria-label': `Delete ${b.name}`, 'data-test': `delete-${b.id}`, onclick: () => app.confirmDelete(b) }, icon(ICON.trash), 'Delete'),
