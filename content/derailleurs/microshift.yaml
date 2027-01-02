@@ -1,0 +1,300 @@
+# microSHIFT rear derailleurs: one component per code (a code's variants that need the same steps share an entry).
+# Same fields and rules as content/components.yaml. `words` are the names the maker sells it under, commonest first;
+# only where a comment says "printed" did somebody see them on the part, in the maker's own pictures.
+# `sprockets` left out: no source gives a number. Source of an entry: its manual (content/manuals.yaml) and the maker's
+# exploded view or specification table; parts without a manual: the maker's service site or catalogue, opened 2027-01-01.
+# Codes look like Shimano's (RD-M6205): the name on the part decides. Their last letter, the cage length, is part of the code.
+components:
+  # --- With a manual
+  - id: microshift-rd-m21l
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT M21 RD-M21L"
+    brand: microSHIFT
+    words: ["M21"]
+    codes: [RD-M21L, RD-M21S, RD-M21SS]
+    sprockets: [6, 7]
+    family: microshift
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: microshift-m21
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m26l
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT M26 RD-M26L"
+    brand: microSHIFT
+    words: ["M26"]
+    codes: [RD-M26L, RD-M26S, RD-M26CL, RD-M26CS]
+    sprockets: [7, 8]
+    family: microshift
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: microshift-m26
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m46l
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Marvo RD-M46L"
+    brand: microSHIFT
+    words: ["Marvo"]
+    codes: [RD-M46L, RD-M46S]
+    sprockets: [8, 9]
+    family: microshift
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: microshift-m26
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m36l
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Mezzo RD-M36L"
+    brand: microSHIFT
+    words: ["Mezzo"]
+    codes: [RD-M36L, RD-M36S]
+    sprockets: [8, 9]
+    family: microshift
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: microshift-m26
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m6195m
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Advent RD-M6195M"
+    brand: microSHIFT
+    words: ["Advent"]
+    codes: [RD-M6195M, RD-M6195L, RD-M6195S, RD-M6195M-B]
+    sprockets: [9]
+    family: microshift
+    facts: { drive.barrel_adjuster: shifter }
+    manual: microshift-advent
+    chapter: all
+    named_in_manual: code
+  - id: microshift-rd-m619m
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Advent RD-M619M"
+    brand: microSHIFT
+    words: ["Advent"]
+    codes: [RD-M619M, RD-M619L, RD-M619M-B]
+    sprockets: [9]
+    family: microshift
+    facts: { drive.barrel_adjuster: shifter }
+    manual: microshift-advent
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m5185m
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Acolyte RD-M5185M"
+    brand: microSHIFT
+    words: ["Acolyte"]
+    codes: [RD-M5185M, RD-M5185S, RD-M5185M-B]
+    sprockets: [8]
+    family: microshift
+    facts: { drive.barrel_adjuster: shifter }
+    manual: microshift-acolyte
+    chapter: all
+    named_in_manual: code
+  - id: microshift-rd-m5180m
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Acolyte RD-M5180M"
+    brand: microSHIFT
+    words: ["Acolyte"]
+    codes: [RD-M5180M, RD-M5180S, RD-M5180M-B]
+    sprockets: [8]
+    family: microshift
+    facts: { drive.barrel_adjuster: shifter }
+    manual: microshift-acolyte
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m6205am
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Advent X RD-M6205AM"
+    brand: microSHIFT
+    words: ["Advent X"]
+    codes: [RD-M6205AM, RD-M6205GM, RD-M6205AM-B, RD-M6205GM-B]
+    sprockets: [10]
+    family: microshift
+    facts: { drive.barrel_adjuster: shifter }
+    manual: microshift-advent-x
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m200l
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Estes RD-M200L"
+    brand: microSHIFT
+    words: ["Estes"]
+    codes: [RD-M200L, RD-M200SS, RD-M220L, RD-M220M]
+    sprockets: [7, 8, 9]
+    family: microshift
+    facts: { drive.barrel_adjuster: shifter }
+    manual: microshift-estes
+    chapter: all
+    named_in_manual: code
+  - id: microshift-rd-r32
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT R8 RD-R32"
+    brand: microSHIFT
+    words: ["R8"]
+    codes: [RD-R32, RD-R32S]
+    sprockets: [7, 8]
+    family: microshift
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: microshift-r8-r10
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-r42
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT R9 RD-R42"
+    brand: microSHIFT
+    words: ["R9"]
+    codes: [RD-R42, RD-R42S, RD-R43M, RD-R42L-BK, RD-R42S-BK]
+    sprockets: [9]
+    family: microshift
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: microshift-r8-r10
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-r47
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT R10 RD-R47"
+    brand: microSHIFT
+    words: ["R10"]
+    codes: [RD-R47, RD-R47S, RD-R51M, RD-R47L-BK, RD-R47S-BK, RD-R51M-BK]
+    sprockets: [10]
+    family: microshift
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: microshift-r8-r10
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-r55s
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Centos RD-R55S"
+    brand: microSHIFT
+    words: ["Centos"]
+    codes: [RD-R55S]
+    sprockets: [10]
+    family: microshift
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: microshift-centos
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-r58s
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Centos RD-R58S"
+    brand: microSHIFT
+    words: ["Centos"]
+    codes: [RD-R58S]
+    sprockets: [11]
+    family: microshift
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: microshift-centos
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-g7005m
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Sword RD-G7005M"
+    brand: microSHIFT
+    words: ["Sword"]
+    codes: [RD-G7005M, RD-G7025L]
+    sprockets: [9, 10]
+    family: microshift
+    manual: microshift-sword
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-g7900m
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Sword Black RD-G7900M"
+    brand: microSHIFT
+    words: ["Sword Black"]
+    codes: [RD-G7900M, RD-G7920L]
+    sprockets: [9, 10]
+    family: microshift
+    manual: microshift-sword-black
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m61l
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT XLE RD-M61L"
+    brand: microSHIFT
+    words: ["XLE"]
+    codes: [RD-M61L, RD-M61S, RD-M62L]
+    sprockets: [10]
+    family: microshift
+    facts: { drive.barrel_adjuster: shifter }
+    manual: microshift-xle-xcd
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m625l
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT XLE RD-M625L"
+    brand: microSHIFT
+    words: ["XLE"]
+    codes: [RD-M625L]
+    sprockets: [10]
+    family: microshift
+    facts: { drive.barrel_adjuster: shifter }
+    manual: microshift-xle-xcd
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m66l
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT XLE RD-M66L"
+    brand: microSHIFT
+    words: ["XLE"]
+    codes: [RD-M66L, RD-M66M]
+    sprockets: [11]
+    family: microshift
+    facts: { drive.barrel_adjuster: shifter }
+    manual: microshift-xle-xcd
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m665l
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT XLE RD-M665L"
+    brand: microSHIFT
+    words: ["XLE"]
+    codes: [RD-M665L, RD-M665M]
+    sprockets: [11]
+    family: microshift
+    facts: { drive.barrel_adjuster: shifter }
+    manual: microshift-xle-xcd
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m86m
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT XCD RD-M86M"
+    brand: microSHIFT
+    words: ["XCD"]
+    codes: [RD-M86M]
+    sprockets: [11]
+    family: microshift
+    facts: { drive.barrel_adjuster: shifter }
+    manual: microshift-xle-xcd
+    chapter: all
+    named_in_manual: series
+  - id: microshift-rd-m865m
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT XCD RD-M865M"
+    brand: microSHIFT
+    words: ["XCD"]
+    codes: [RD-M865M]
+    sprockets: [11]
+    family: microshift
+    facts: { drive.barrel_adjuster: shifter }
+    manual: microshift-xle-xcd
+    chapter: all
+    named_in_manual: series
+
+  # --- No manual, or nobody has read it
+  - id: microshift-rd-m7005m
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Advent MX RD-M7005M"
+    brand: microSHIFT
+    words: ["Advent MX"]
+    codes: [RD-M7005M, RD-M7015M]
+    sprockets: [10, 11]
+    family: not-compared
+  - id: microshift-rd-et5200s
+    slot: drive.rear_derailleur_model
+    name: "microSHIFT Cypher RD-ET5200S"
+    brand: microSHIFT
+    words: ["Cypher"]
+    codes: [RD-ET5200S]
+    sprockets: [10]
+    family: not-compared

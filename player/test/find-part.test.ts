@@ -39,7 +39,7 @@ describe('a tutorial with a part asks for it first', () => {
     const j = open({});
     j.setPart({ text: 'sx eagle' });
     const look = of(j, 'part-look');
-    expect([look.family.id, look.names, look.remember]).toEqual(['sram-eagle', ['SRAM SX Eagle RD-SX-1-B1'], true]);
+    expect([look.family.id, look.names, look.remember]).toEqual(['sram', ['SRAM SX Eagle RD-SX-1-B1'], true]);
     j.acceptPart(true);
     expect(j.screen().kind).toBe('tools');
     startWork(j);
@@ -48,9 +48,9 @@ describe('a tutorial with a part asks for it first', () => {
     expect(j.screen().kind).toBe('done');
   });
 
-  it('what the family does not say is still asked, and its own card shows', () => {
+  it('what neither the family nor the part says is still asked, and its own card shows', () => {
     const j = open({});
-    j.setPart({ text: 'm6100' });
+    j.setPart({ text: 'm9120' });
     j.acceptPart(true);
     expect(of(j, 'question').key).toBe('drive.barrel_adjuster');
     j.answerFact('drive.barrel_adjuster', 'shifter');
@@ -115,9 +115,9 @@ describe('stops', () => {
 
   it('the shop summary says what could be read', () => {
     const j = open({});
-    j.setPart({ text: '105' });
+    j.setPart({ text: 'eagle 90' });
     j.exitFindShop();
-    expect(of(j, 'shop').summary.extra.join()).toContain('105');
+    expect(of(j, 'shop').summary.extra.join()).toContain('eagle 90');
   });
 });
 
@@ -158,11 +158,11 @@ describe('the part on the bike', () => {
 
   it('several parts with the same steps are remembered by a text that finds them again', () => {
     const j = open({});
-    j.setPart({ word: 'SLX' });
+    j.setPart({ word: 'Altus' });
     expect(of(j, 'part-look').names.length).toBeGreaterThan(1);
     j.acceptPart(true);
     const facts = j.garage().bike!.facts;
-    expect(facts[RD]).toBe('Shimano SLX');
+    expect(facts[RD]).toBe('Shimano Altus');
     expect(open({ facts }).screen().kind).toBe('part-look');
   });
 
@@ -175,7 +175,7 @@ describe('the part on the bike', () => {
 
   it('other values the guide uses are listed on the comparison and can be asked again', () => {
     const j = open({ facts: { 'drive.barrel_adjuster': 'inline' } });
-    j.setPart({ text: 'm6100' });
+    j.setPart({ text: 'm9120' });
     expect(of(j, 'part-look').lines.map((l) => l.key)).toEqual(['drive.barrel_adjuster']);
     j.reaskFact('drive.barrel_adjuster');
     j.answerFact('drive.barrel_adjuster', 'shifter');

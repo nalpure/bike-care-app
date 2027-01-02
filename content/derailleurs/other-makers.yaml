@@ -1,0 +1,394 @@
+# Other makers' rear derailleurs: one component per code (a code's variants that need the same steps share an entry).
+# Same fields and rules as content/components.yaml. `words` are the names the maker sells it under, commonest first;
+# only where a comment says "printed" did somebody see them on the part, in the maker's own pictures.
+# `sprockets` left out: no source gives a number. Source of an entry: its manual (content/manuals.yaml) and the maker's
+# exploded view or specification table; parts without a manual: the maker's service site or catalogue, opened 2027-01-01.
+# None is covered: they are here so that the app can name them and stop. An entry without codes: no source gives one,
+# and the finder does not offer it (RD-M6000 and RD-T6000 are codes of Tektro and of Shimano).
+components:
+  # --- Campagnolo
+  - id: campagnolo-12s
+    slot: drive.rear_derailleur_model
+    name: "Campagnolo 12-speed"
+    brand: Campagnolo
+    words: ["Chorus", "Record", "Super Record"]
+    sprockets: [12]
+    family: campagnolo
+    manual: campagnolo-12s
+    chapter: all
+  - id: campagnolo-ekar-13s
+    slot: drive.rear_derailleur_model
+    name: "Campagnolo Ekar RD21-EK13"
+    brand: Campagnolo
+    words: ["Ekar"]   # printed: RD21-EK13
+    aliases: ["Ekar 13s"]
+    codes: [RD21-EK13]
+    sprockets: [13]
+    family: campagnolo
+    manual: campagnolo-ekar-13s
+    chapter: all
+    named_in_manual: code
+  - id: campagnolo-13s-2023
+    slot: drive.rear_derailleur_model
+    name: "Campagnolo 13-speed, 2023"
+    brand: Campagnolo
+    words: ["13s"]
+    sprockets: [13]
+    family: campagnolo
+    manual: campagnolo-13s-2023
+    chapter: all
+
+  # --- Manual read, spring direction not known
+  - id: sunrace-ms100
+    slot: drive.rear_derailleur_model
+    name: "SunRace MS RDMS100"
+    brand: SunRace
+    words: ["MS"]
+    codes: [RDMS100, RDMS103]
+    sprockets: [10]
+    family: spring-unknown
+    manual: sunrace-mz-mx-ms
+    chapter: all
+  - id: sunrace-mx600
+    slot: drive.rear_derailleur_model
+    name: "SunRace MX RDMX600"
+    brand: SunRace
+    words: ["MX"]
+    codes: [RDMX600]
+    sprockets: [11]
+    family: spring-unknown
+    manual: sunrace-mz-mx-ms
+    chapter: all
+  - id: sunrace-mz600
+    slot: drive.rear_derailleur_model
+    name: "SunRace MZ RDMZ600"
+    brand: SunRace
+    words: ["MZ"]
+    codes: [RDMZ600]
+    sprockets: [12]
+    family: spring-unknown
+    manual: sunrace-rdmz600
+    chapter: all
+  - id: trp-rd-m9050
+    slot: drive.rear_derailleur_model
+    name: "TRP EVO 12 RD-M9050"
+    brand: TRP
+    words: ["EVO 12"]
+    codes: [RD-M9050]
+    sprockets: [12]
+    family: spring-unknown
+    manual: trp-evo
+    chapter: all
+    named_in_manual: code
+  - id: trp-rd-m9070
+    slot: drive.rear_derailleur_model
+    name: "TRP EVO 7 RD-M9070"
+    brand: TRP
+    words: ["EVO 7"]
+    codes: [RD-M9070]
+    sprockets: [7]
+    family: spring-unknown
+    manual: trp-evo
+    chapter: all
+    named_in_manual: code
+  - id: tektro-rd-m6000
+    slot: drive.rear_derailleur_model
+    name: "Tektro Orion RD-M6000"
+    brand: Tektro
+    words: ["Orion"]
+    codes: [RD-M6000, RD-T6000]
+    sprockets: [10, 11]
+    family: spring-unknown
+    manual: tektro-orion
+    chapter: all
+    named_in_manual: code
+  - id: box-three-four
+    slot: drive.rear_derailleur_model
+    name: "Box Three Prime 9 and Four 8"
+    brand: Box
+    words: ["Three", "Four"]
+    aliases: ["Prime 9"]
+    sprockets: [8, 9]
+    family: spring-unknown
+    manual: box-three-four
+    chapter: all
+  - id: box-prime-9
+    slot: drive.rear_derailleur_model
+    name: "Box Prime 9 Gen 2"
+    brand: Box
+    words: ["Prime 9"]
+    sprockets: [9]
+    family: spring-unknown
+    manual: box-prime-9
+    chapter: all
+
+  # --- No manual, or nobody has read it
+  - id: sunrace-m2t
+    slot: drive.rear_derailleur_model
+    name: "SunRace M2 RDM2T"
+    brand: SunRace
+    words: ["M2"]
+    codes: [RDM2T, RDM2T-SB, RDM2T-SD, RDM2T-LB, RDM2T-LD]
+    sprockets: [6, 7]
+    family: not-compared
+  - id: sunrace-m41
+    slot: drive.rear_derailleur_model
+    name: "SunRace M4 RDM41"
+    brand: SunRace
+    words: ["M4"]
+    codes: [RDM41]
+    sprockets: [7, 8]
+    family: not-compared
+  - id: sunrace-m57
+    slot: drive.rear_derailleur_model
+    name: "SunRace M5 RDM57"
+    brand: SunRace
+    words: ["M5"]
+    codes: [RDM57]
+    sprockets: [7, 8]
+    family: not-compared
+  - id: sunrace-r37
+    slot: drive.rear_derailleur_model
+    name: "SunRace M3 RDR37"
+    brand: SunRace
+    words: ["M3"]
+    codes: [RDR37]
+    sprockets: [6, 7]
+    family: not-compared
+  - id: sunrace-r81
+    slot: drive.rear_derailleur_model
+    name: "SunRace R8 RDR81"
+    brand: SunRace
+    words: ["R8"]
+    codes: [RDR81]
+    sprockets: [8]
+    family: not-compared
+  - id: sunrace-r91
+    slot: drive.rear_derailleur_model
+    name: "SunRace R9 RDR91"
+    brand: SunRace
+    words: ["R9"]
+    codes: [RDR91]
+    sprockets: [9]
+    family: not-compared
+  - id: sunrace-m91
+    slot: drive.rear_derailleur_model
+    name: "SunRace M9 RDM91"
+    brand: SunRace
+    words: ["M9"]
+    codes: [RDM91, RDM97]
+    sprockets: [9]
+    family: not-compared
+  - id: sunrace-m900
+    slot: drive.rear_derailleur_model
+    name: "SunRace M9 RDM900"
+    brand: SunRace
+    words: ["M9"]
+    codes: [RDM900]
+    sprockets: [9]
+    family: not-compared
+  - id: sunrace-m800
+    slot: drive.rear_derailleur_model
+    name: "SunRace M8 RDM800"
+    brand: SunRace
+    words: ["M8"]
+    codes: [RDM800]
+    sprockets: [8, 9]
+    family: not-compared
+  - id: ltwoo-rd-a701-l
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo A7 RD-A701-L"
+    brand: L-Twoo
+    words: ["A7"]
+    aliases: ["LTWOO"]
+    codes: [RD-A701-L, RD-V4007-L-2, RD-V4007-M-2]
+    sprockets: [7]
+    family: not-compared
+  - id: ltwoo-rd-a801-l
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo A8 RD-A801-L"
+    brand: L-Twoo
+    words: ["A8"]
+    aliases: ["LTWOO"]
+    codes: [RD-A801-L, RD-A801-S, RD-A802-LX]
+    sprockets: [8]
+    family: not-compared
+  - id: ltwoo-rd-a901-l
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo A9 RD-A901-L"
+    brand: L-Twoo
+    words: ["A9"]
+    aliases: ["LTWOO"]
+    codes: [RD-A901-L, RD-A901-S, RD-A902-LX]
+    sprockets: [9]
+    family: not-compared
+  - id: ltwoo-rd-a1001-l
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo AX RD-A1001-L"
+    brand: L-Twoo
+    words: ["AX"]
+    aliases: ["LTWOO"]
+    codes: [RD-A1001-L, RD-A1001-S, RD-A1002-LX]
+    sprockets: [10]
+    family: not-compared
+  - id: ltwoo-rd-a1101
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo A11 RD-A1101"
+    brand: L-Twoo
+    words: ["A11"]
+    aliases: ["LTWOO"]
+    codes: [RD-A1101, RD-A1102-LX]
+    sprockets: [11]
+    family: not-compared
+  - id: ltwoo-rd-a1201
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo A12 RD-A1201"
+    brand: L-Twoo
+    words: ["A12"]
+    aliases: ["LTWOO"]
+    codes: [RD-A1201, RD-A1202-LX, RD-A1211]
+    sprockets: [12]
+    family: not-compared
+  - id: ltwoo-rd-t700-l
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-T700-L"
+    brand: L-Twoo
+    words: ["T700"]
+    aliases: ["LTWOO"]
+    codes: [RD-T700-L, RD-T700-S]
+    sprockets: [7]
+    family: not-compared
+  - id: ltwoo-rd-t800-l
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-T800-L"
+    brand: L-Twoo
+    words: ["T800"]
+    aliases: ["LTWOO"]
+    codes: [RD-T800-L, RD-T800-S]
+    sprockets: [8]
+    family: not-compared
+  - id: ltwoo-rd-t900-l
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-T900-L"
+    brand: L-Twoo
+    words: ["T900"]
+    aliases: ["LTWOO"]
+    codes: [RD-T900-L, RD-T900-S]
+    sprockets: [9]
+    family: not-compared
+  - id: ltwoo-rd-t1000-l
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-T1000-L"
+    brand: L-Twoo
+    words: ["T1000"]
+    aliases: ["LTWOO"]
+    codes: [RD-T1000-L, RD-T1000-S]
+    sprockets: [10]
+    family: not-compared
+  - id: ltwoo-rd-t1100
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-T1100"
+    brand: L-Twoo
+    words: ["T1100"]
+    aliases: ["LTWOO"]
+    codes: [RD-T1100, RD-T1110]
+    sprockets: [11]
+    family: not-compared
+  - id: ltwoo-rd-t1210
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-T1210"
+    brand: L-Twoo
+    words: ["T1210"]
+    aliases: ["LTWOO"]
+    codes: [RD-T1210, RD-T1220]
+    sprockets: [12]
+    family: not-compared
+  - id: ltwoo-rd-v4006-m-2
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-V4006-M-2"
+    brand: L-Twoo
+    words: ["V4006"]
+    aliases: ["LTWOO"]
+    codes: [RD-V4006-M-2, RD-V5009-L, RD-V5010-L]
+    sprockets: [6, 7, 8, 9, 10]
+    family: not-compared
+  - id: ltwoo-rd-r5008-m
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-R5008-M"
+    brand: L-Twoo
+    words: ["R5008"]
+    aliases: ["LTWOO"]
+    codes: [RD-R5008-M, RD-R5007-M, RD-R5008-S]
+    sprockets: [7, 8]
+    family: not-compared
+  - id: ltwoo-rd-r5010-s
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-R5010-S"
+    brand: L-Twoo
+    words: ["R5010"]
+    aliases: ["LTWOO"]
+    codes: [RD-R5010-S, RD-R6010-M]
+    sprockets: [10]
+    family: not-compared
+  - id: ltwoo-rd-r5011-m-c
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-R5011-M-C"
+    brand: L-Twoo
+    words: ["R5011"]
+    aliases: ["LTWOO"]
+    codes: [RD-R5011-M-C, RD-R6011-M]
+    sprockets: [11]
+    family: not-compared
+  - id: ltwoo-rd-r5012-m-c
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-R5012-M-C"
+    brand: L-Twoo
+    words: ["R5012"]
+    aliases: ["LTWOO"]
+    codes: [RD-R5012-M-C, RD-R6012-M]
+    sprockets: [12]
+    family: not-compared
+  - id: ltwoo-rd-gr5010
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-GR5010"
+    brand: L-Twoo
+    words: ["GR5010"]
+    aliases: ["LTWOO"]
+    codes: [RD-GR5010, RD-GR5010-L]
+    sprockets: [10]
+    family: not-compared
+  - id: ltwoo-rd-gr6010
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-GR6010"
+    brand: L-Twoo
+    words: ["GR6010"]
+    aliases: ["LTWOO"]
+    codes: [RD-GR6010, RD-GR5011-L]
+    sprockets: [11]
+    family: not-compared
+  - id: ltwoo-rd-gr7020
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo RD-GR7020"
+    brand: L-Twoo
+    words: ["GR7020"]
+    aliases: ["LTWOO"]
+    codes: [RD-GR7020, RD-GR5012-L, RD-GR7010]
+    sprockets: [12]
+    family: not-compared
+
+  # --- Electronic
+  - id: ltwoo-electronic
+    slot: drive.rear_derailleur_model
+    name: "L-Twoo eR9 and eGR"
+    brand: L-Twoo
+    words: ["eR9", "eGR"]
+    aliases: ["LTWOO"]
+    codes: [RD-R9101, RD-R8001, RD-GR8001]
+    sprockets: [10, 11, 12]
+    family: electronic
+  - id: campagnolo-eps
+    slot: drive.rear_derailleur_model
+    name: "Campagnolo EPS and Wireless"
+    brand: Campagnolo
+    words: ["EPS", "Super Record Wireless"]
+    family: electronic

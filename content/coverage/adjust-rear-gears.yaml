@@ -22,10 +22,19 @@
 # missing verdict is an error.
 
 coverage:
-  - family: shimano-tourney
-  - family: shimano-clutch-marks
-  - family: sram-eagle
+  - family: shimano-plain
+  - family: shimano-switch
+  - family: sram
+  - family: microshift
+  - family: shimano-reverse
+    not_covered: "On yours the spring pulls the other way, so our turns would make it worse."
   - family: sram-transmission
     not_covered: "It has no adjustment screws, so our steps do not fit it."
   - family: electronic
     not_covered: "It shifts with a battery and is adjusted with the maker's app or buttons, not with a cable."
+  - family: campagnolo
+    not_covered: "Its screws carry other letters, and they mean other things."
+  - family: spring-unknown
+    not_covered: "We do not know yet which way its spring pulls, so our turns could make it worse."
+  - family: not-compared
+    not_covered: "Nobody has compared our steps with its manual yet."

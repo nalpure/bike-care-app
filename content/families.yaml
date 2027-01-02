@@ -1,6 +1,12 @@
 # Families of parts: every code in one family takes the same steps, word for word. A code that deviates leaves the
 # family. Which family a job covers stands in content/coverage/<job>.yaml, not here.
 #
+# The steps never name a number of millimetres, so parts that differ only in that gap share a family. Where the barrel
+# adjuster sits differs inside a family: it is a fact of the code (content/derailleurs/), and is asked where no source
+# says it.
+#
+# The last families are no families of steps: each holds the parts that stay uncovered for one reason.
+#
 # facts: what the family says about the bike, asked of nobody (categories and counts only, as for a component).
 # drawing: the variant of the drawing (catalog/part-drawings.ts). look: 2 to 3 points a beginner can see, numbered in
 # the drawing; `at` is a place of the drawing. confused_with: the question that tells two families apart.
@@ -8,36 +14,52 @@
 #
 # wall: the words offered before anything is typed, commonest first, at most 16.
 # complete: "we list every cable derailleur of this brand with this many sprockets", with a source; only then may a
-# brand and a count alone name a family. No claim yet.
+# brand and a count alone name a family. No claim: for no brand did anybody see a full list of its codes.
 
 families:
-  - id: shimano-tourney
-    name: "Shimano Tourney"
-    # chain_gap: the manuals of TY21 and TY18 do not say; TZ50 names a number instead, so it is not in this family
-    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.barrel_adjuster: derailleur, drive.clutch_switch: false, drive.chain_gap: close }
+  - id: shimano-plain
+    name: "Shimano without a switch"
+    # A third screw is not confirmed for TY18, TY21, TY200 and A050, and the sheets of TY22, TZ30 and TZ31 have no step for it.
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.clutch_switch: false }
     drawing: { body: plain, cable: rear, mount: hanger, barrel: true }
     look:
-      - { at: cable, text: "A thin cable goes into it" }                          # unconfirmed; manuals: cable-operated
-      - { at: barrel, text: "A small ribbed knob sits where the cable goes in" }  # unconfirmed; exploded views and part tables
+      - { at: cable, text: "A thin cable goes into it" }              # the manuals clamp one
+      - { at: switch, text: "It has no small lever you can flip" }    # the manuals have no step for one
 
-  - id: shimano-clutch-marks
-    name: "Shimano Deore, SLX, XT and XTR with a switch"
-    # No barrel_adjuster: the manual's drawing was checked for M6100, M5100, M7100 and M8100 only, so the app asks.
-    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.clutch_switch: true, drive.chain_gap: marks }
+  - id: shimano-switch
+    name: "Shimano with a switch"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.clutch_switch: true }
     drawing: { body: slim, cable: front, mount: hanger, switch: true }
     look:
-      - { at: cable, text: "A thin cable goes into it" }            # unconfirmed; manual: cable-operated
-      - { at: switch, text: "A small lever you can flip sits on it" }   # unconfirmed; manual: the switch is set to OFF and ON
+      - { at: cable, text: "A thin cable goes into it" }               # the manuals clamp one
+      - { at: switch, text: "A small lever you can flip sits on it" }  # the manuals set it to OFF and ON; its place: no photo checked
+    confused_with:
+      - { family: shimano-plain, at: switch, ask: "Does it have a small lever you can flip?", mine: "Yes, a small lever", other: "No lever" }
 
-  - id: sram-eagle
-    name: "SRAM Eagle with a cable"
-    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.barrel_adjuster: shifter, drive.clutch_switch: false, drive.chain_gap: eagle }
+  - id: sram
+    name: "SRAM with a cable"
+    # The button that locks the cage forward on some of them is no switch in this sense: nothing is set before adjusting.
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.clutch_switch: false }
     drawing: { body: sram, cable: front, mount: hanger }
     look:
-      - { at: cable, text: "A thin cable goes into it" }                                # unconfirmed; manual: cable-operated
-      - { at: mount, text: "It hangs on a small metal piece, not on the wheel axle" }   # unconfirmed; data: mount hanger
+      - { at: cable, text: "A thin cable goes into it" }                                # the manuals clamp one
+      - { at: mount, text: "It hangs on a small metal piece, not on the wheel axle" }   # the Transmission manual: only that one clamps at the axle
     confused_with:
       - { family: sram-transmission, at: mount, ask: "What does it hang on?", mine: "A small metal piece", other: "The wheel axle" }
+
+  - id: microshift
+    name: "microSHIFT"
+    # clutch_switch false: some have a switch, but the manuals want it ON while adjusting, so there is nothing to set.
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.clutch_switch: false }
+    drawing: { body: plain, cable: rear, mount: hanger }
+    look:
+      - { at: cable, text: "A thin cable goes into it" }   # the manuals clamp one
+      - { at: body, text: "It says microSHIFT" }           # no photo checked; its codes look like Shimano's, so the name decides
+
+  - id: shimano-reverse
+    name: "Shimano with a reversed spring"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical }
+    drawing: { body: plain, cable: rear, mount: hanger }
 
   - id: sram-transmission
     name: "SRAM Eagle Transmission with a cable"
@@ -49,4 +71,21 @@ families:
     facts: { drive.gear_type: derailleur, drive.shifting: electronic }
     drawing: { body: slim, cable: none, mount: hanger }
 
-wall: ["Tourney", "Deore", "Deore XT", "SLX", "XTR", "105", "SX Eagle", "NX Eagle", "GX Eagle", "X01 Eagle", "XX1 Eagle"]
+  - id: campagnolo
+    name: "Campagnolo with a cable"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical }
+    drawing: { body: slim, cable: rear, mount: hanger }
+
+  - id: spring-unknown   # manual read, but no source says which way the spring pulls
+    name: "SunRace, TRP, Tektro and Box"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical }
+    drawing: { body: plain, cable: rear, mount: hanger }
+
+  - id: not-compared   # no manual found, or one nobody has read
+    name: "Without a manual we could read"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical }
+    drawing: { body: plain, cable: rear, mount: hanger }
+
+# Judged by a sample of bikes sold in Germany since 2008, which leans towards dearer bikes: so the cheap series come early.
+# Claris and the SRAM names are in no or few bikes of the sample; they stand for the road and newer mountain bikes.
+wall: ["Tourney", "Altus", "Acera", "Deore", "Deore XT", "Alivio", "SLX", "CUES", "Claris", "Sora", "Tiagra", "105", "GRX", "SX Eagle", "NX Eagle", "GX Eagle"]

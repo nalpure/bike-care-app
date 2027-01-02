@@ -1,6 +1,130 @@
 # The makers' manuals the derailleurs and the verdicts (content/coverage/) name. `opened`: the day the page was read.
+# Pages are those of the PDF file. Only manuals somebody opened and read stand here; an exploded view or a catalogue is none.
 
 manuals:
+  # --- Shimano: dealer's manuals. A page range without a title: the adjusting steps of a manual that is not split by part.
+  - id: shimano-dm-gn0001
+    title: "General Operations"
+    version: "DM-GN0001-30"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/dm/GN0001/DM-GN0001-30-ENG.pdf"
+    chapters:
+      - { id: rd-mtb, title: "Rear derailleur for MTB/trekking", first: 14, last: 22 }
+      - { id: rd-road, title: "Rear derailleur for road", first: 25, last: 34 }
+  - id: shimano-dm-rd0001
+    title: "MTB Rear Derailleur"
+    version: "DM-RD0001-06"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/dm/RD0001/DM-RD0001-06-ENG.pdf"
+    chapters:
+      - { id: all, first: 9, last: 11 }
+  - id: shimano-dm-rd0002
+    title: "RD-M280"
+    version: "DM-RD0002-00"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/dm/RD0002/DM-RD0002-00-ENG.pdf"
+    chapters:
+      - { id: all, first: 5, last: 8 }
+  - id: shimano-dm-rd0003
+    title: "Road Rear Derailleur"
+    version: "DM-RD0003-09"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/dm/RD0003/DM-RD0003-09-ENG.pdf"
+    chapters:
+      - { id: all, first: 11, last: 16 }
+  - id: shimano-dm-rd0004
+    title: "Rear Derailleur, XTR and Deore XT"
+    version: "DM-RD0004-09"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/dm/RD0004/DM-RD0004-09-ENG.pdf"
+    chapters:
+      - { id: all, first: 11, last: 22 }
+  - id: shimano-dm-mbrd001
+    title: "Rear Derailleur, SLX and Deore"
+    version: "DM-MBRD001-07"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/dm/MBRD001/DM-MBRD001-07-ENG.pdf"
+    chapters:
+      - { id: all, first: 13, last: 27 }
+  - id: shimano-dm-mard001
+    title: "Rear Derailleur"
+    version: "DM-MARD001-07"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/dm/MARD001"
+    chapters:
+      - { id: all }
+  - id: shimano-dm-mard012
+    title: "Rear Derailleur"
+    version: "DM-MARD012-00"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/dm/MARD012"
+    chapters:
+      - { id: all }
+  - id: shimano-dm-lard002
+    title: "CUES Rear Derailleur"
+    version: "DM-LARD002-05"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/dm/LARD002"
+    chapters:
+      - { id: all }
+  - id: shimano-dm-lard003
+    title: "CUES Rear Derailleur"
+    version: "DM-LARD003-05"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/dm/LARD003"
+    chapters:
+      - { id: all }
+  - id: shimano-dm-gard001
+    title: "GRX Rear Derailleur"
+    version: "DM-GARD001-02"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/dm/GARD001"
+    chapters:
+      - { id: all }
+  - id: shimano-dm-gard010
+    title: "GRX 12-speed Rear Derailleur"
+    version: "DM-GARD010-02"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/dm/GARD010"
+    chapters:
+      - { id: all }
+  - id: shimano-dm-rxrd001
+    title: "Ultegra RX Rear Derailleur"
+    version: "DM-RXRD001-01"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/dm/RXRD001/DM-RXRD001-01-ENG.pdf"
+    chapters:
+      - { id: all, first: 14, last: 23 }
+  - id: shimano-dm-rard001
+    title: "Road Rear Derailleur"
+    version: "DM-RARD001-04"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/dm/RARD001/DM-RARD001-04-ENG.pdf"
+    chapters:
+      - { id: all, first: 11, last: 21 }
+  - id: shimano-dm-rard011
+    title: "Rear Derailleur, 105 12-speed"
+    version: "DM-RARD011-02"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/dm/RARD011"
+    chapters:
+      - { id: all }
+  - id: shimano-dm-rbrd001
+    title: "Rear Derailleur, Claris"
+    version: "DM-RBRD001-00"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/dm/RBRD001/DM-RBRD001-00-ENG.pdf"
+    chapters:
+      - { id: all, first: 11, last: 17 }
+  - id: shimano-dm-rbrd002
+    title: "Rear Derailleur"
+    version: "DM-RBRD002-01"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/dm/RBRD002"
+    chapters:
+      - { id: all }
+
+  # --- Shimano: sheets of one page
   - id: shimano-si-6vjra
     title: "Rear Drive System, Tourney"
     version: "SI-6VJRA-002"
@@ -15,21 +139,183 @@ manuals:
     url: "https://si.shimano.com/en/pdfs/si/6PTRA/SI-6PTRA-002-00-ENG.pdf"
     chapters:
       - { id: all, first: 1, last: 1 }
-  - id: shimano-dm-gn0001
-    title: "General Operations"
-    version: "DM-GN0001-30"
+  - id: shimano-si-6kp0a
+    title: "Rear Drive System, Tourney"
+    version: "SI-6KP0A-001"
     opened: "2027-01-01"
-    url: "https://si.shimano.com/en/pdfs/dm/GN0001/DM-GN0001-30-ENG.pdf"
+    url: "https://si.shimano.com/en/pdfs/si/6KP0A/SI-6KP0A-001-ENG.pdf"
     chapters:
-      - { id: rd-mtb, title: "Rear derailleur for MTB/trekking", first: 14, last: 22 }
-      - { id: rd-road, title: "Rear derailleur for road", first: 25, last: 34 }
-  - id: shimano-dm-mard001
-    title: "Rear Derailleur"
-    version: "DM-MARD001-07"
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5wh0a
+    title: "RD-TX71, TX51, TX31"
+    version: "SI-5WH0A-001"
     opened: "2027-01-01"
-    url: "https://si.shimano.com/en/dm/MARD001"
+    url: "https://si.shimano.com/en/pdfs/si/5WH0A/SI-5WH0A-001-ENG.pdf"
     chapters:
-      - { id: all }
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-6bj0b
+    title: "Tourney 18-speed drive"
+    version: "SI-6BJ0B-000"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/6BJ0B/SI-6BJ0B-000-00-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5u00b
+    title: "RD-TZ30"
+    version: "SI-5U00B-000"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5U00B/SI-5U00B-000-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5fz0a
+    title: "RD-TZ31"
+    version: "SI-5FZ0A-001"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5FZ0A/SI-5FZ0A-001-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5uz0a
+    title: "Technical Service Instructions"
+    version: "SI-5UZ0A-000"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5UZ0A/SI-5UZ0A-000-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-0029a
+    title: "Rear Drive System, Tourney"
+    version: "SI-0029A-000"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/0029A/SI-0029A-000-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-6tp0a
+    title: "Rear Drive System"
+    version: "SI-6TP0A-003"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/6TP0A/SI-6TP0A-003-00-Eng.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-6s90a
+    title: "Rear Drive System"
+    version: "SI-6S90A-001"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/6S90A/SI-6S90A-001-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5w00a
+    title: "RD-M761, M581, M531"
+    version: "SI-5W00A-002"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5W00A/SI-5W00A-002-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5w50a
+    title: "RD-M770"
+    version: "SI-5W50A-001"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5W50A/SI-5W50A-001-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5w70b
+    title: "RD-M972, M772, M662, M592"
+    version: "SI-5W70B-001"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5W70B/SI-5W70B-001-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5xc0a
+    title: "RD-M980"
+    version: "SI-5XC0A-001"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5XC0A/SI-5XC0A-001-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5xf0a
+    title: "RD-M663, M593"
+    version: "SI-5XF0A-002"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5XF0A/SI-5XF0A-002-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5xr0a
+    title: "RD-T780"
+    version: "SI-5XR0A-001"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5XR0A/SI-5XR0A-001-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5tu0a
+    title: "RD-M510SS"
+    version: "SI-5TU0A-000"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5TU0A/SI-5TU0A-000-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-r650d
+    title: "Rear Drive System, XT and LX"
+    version: "SI-R650D-000"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/R650D/SI-R650D-000-00-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5ux0b
+    title: "Technical Service Instructions"
+    version: "SI-5UX0B-000"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5UX0B/SI-5UX0B-000-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5xa0a
+    title: "Technical Service Instructions"
+    version: "SI-5XA0A-001"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5XA0A/SI-5XA0A-001-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5tt0c
+    title: "Technical Service Instructions"
+    version: "SI-5TT0C-000"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5TT0C/SI-5TT0C-000-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5vx0a
+    title: "Technical Service Instructions"
+    version: "SI-5VX0A-000"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5VX0A/SI-5VX0A-000-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5vn0b
+    title: "Technical Service Instructions"
+    version: "SI-5VN0B-001"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5VN0B/SI-5VN0B-001-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5x90b
+    title: "Technical Service Instructions"
+    version: "SI-5X90B-003"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5X90B/SI-5X90B-003-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5x90a
+    title: "Technical Service Instructions"
+    version: "SI-5X90A-002"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5X90A/SI-5X90A-002-ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: shimano-si-5x00a
+    title: "Technical Service Instructions"
+    version: "SI-5X00A-003"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/5X00A/SI-5X00A-003-ENG.PDF"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+
+  # --- SRAM
   - id: sram-1x-mtb
     title: "1x MTB Mechanical Derailleurs User Manual"
     version: "95-7518-008-000 Rev H"
@@ -37,10 +323,204 @@ manuals:
     url: "https://www.sram.com/globalassets/document-hierarchy/user-manuals/sram-mtb/drivetrain/1x-mtb-mechanical-derailleurs-user-manual.pdf"
     chapters:
       - { id: all, first: 20, last: 41 }
+  - id: sram-2x-3x-mtb
+    title: "2x/3x MTB Derailleurs User Manual"
+    version: "95-7618-001-000 Rev E"
+    opened: "2027-01-01"
+    url: "https://www.sram.com/globalassets/document-hierarchy/user-manuals/sram-mtb/drivetrain/2x-3x-mtb-mechanical-derailleurs-user-manual.pdf"
+    chapters:
+      - { id: all, first: 8, last: 27 }
+  - id: sram-2010
+    title: "2010 SRAM Technical Manual"
+    version: "GEN.0000000001482"
+    opened: "2027-01-01"
+    url: "https://www.sram.com/globalassets/document-hierarchy/user-manuals/sram-mtb/drivetrain/2010-sram-technical-manual.pdf"
+    chapters:
+      - { id: rd-road, title: "RED / Force / Rival, Rear derailleurs", first: 6, last: 8 }
+      - { id: rd-mtb, title: "X.0 / X-9 / X-7 / X-5 / X-4 / X-3 / 3.0, Rear derailleurs", first: 40, last: 45 }
+  - id: sram-1x-road
+    title: "1x Road Systems User Manual"
+    version: "95-7518-007-000 Rev C"
+    opened: "2027-01-01"
+    url: "https://www.sram.com/globalassets/document-hierarchy/user-manuals/sram-road/drivetrain/1x-mechanical-road-systems-user-manual.pdf"
+    chapters:
+      - { id: all, first: 6, last: 23 }
+  - id: sram-22
+    title: "SRAM 22 Derailleurs"
+    version: "95-7618-000-000 Rev D"
+    opened: "2027-01-01"
+    url: "https://www.sram.com/globalassets/document-hierarchy/user-manuals/sram-road/drivetrain/95-7618-000-000-rev-d-sram-22-derailleurs.pdf"
+    chapters:
+      - { id: all, first: 1, last: 2 }
+  - id: sram-red
+    title: "SRAM RED Mechanical Derailleurs"
+    version: "95-7615-007-000 Rev E"
+    opened: "2027-01-01"
+    url: "https://www.sram.com/globalassets/document-hierarchy/user-manuals/sram-road/drivetrain/sram-red-mechanical-derailleurs.pdf"
+    chapters:
+      - { id: all, first: 1, last: 2 }
+  - id: sram-apex-1x12
+    title: "Apex 1x12 User Manual"
+    version: "web"
+    opened: "2027-01-01"
+    url: "https://docs.sram.com/en-US/publications/4gsOpdRplQ2hgBTBZzgJRT"
+    chapters:
+      - { id: rd, title: "Derailleur Adjustment" }
   - id: sram-transmission
     title: "Eagle Transmission User Manual"
     version: "web"
     opened: "2027-01-01"
     url: "https://docs.sram.com/en-US/publications/5jblJ4SRpeHwjcuWG1vPy4"
+    chapters:
+      - { id: mechanical, title: "Eagle Mechanical Transmission Installation" }
+  - id: sram-via
+    title: "Via Derailleurs"
+    version: "95-7518-000-000 Rev B"
+    opened: "2027-01-01"
+    url: "https://www.sram.com/globalassets/document-hierarchy/user-manuals/sram-urban/95-7518-000-000-rev-b-via-derailleurs.pdf"
+    chapters:
+      - { id: all, first: 1, last: 2 }
+
+  # --- microSHIFT: one manual per series
+  - id: microshift-m21
+    title: "M21 Rear Derailleur Installation"
+    version: "RD009-001"
+    opened: "2027-01-01"
+    url: "https://www.microshift.com/wp-content/uploads/2020/04/M21-Rear-Derailleur-Install_VerRD009001.pdf"
+    chapters:
+      - { id: all, first: 1, last: 23 }
+  - id: microshift-m26
+    title: "M26, M36, M46 Rear Derailleur Installation"
+    version: "RD010-001"
+    opened: "2027-01-01"
+    url: "https://www.microshift.com/wp-content/uploads/2023/12/M26-M36-M46-Derailleur-Install_VerRD010001.pdf"
+    chapters:
+      - { id: all, first: 1, last: 18 }
+  - id: microshift-advent
+    title: "ADVENT Rear Derailleur Installation"
+    version: "RD001-014"
+    opened: "2027-01-01"
+    url: "https://www.microshift.com/wp-content/uploads/2021/03/RD001-014-ADVENT-RD-Manual.pdf"
+    chapters:
+      - { id: all, first: 1, last: 30 }
+  - id: microshift-acolyte
+    title: "Acolyte Rear Derailleur User Manual"
+    version: "RD003-009"
+    opened: "2027-01-01"
+    url: "https://www.microshift.com/wp-content/uploads/2024/09/RD003-009-Acolyte-RD-Installation.pdf"
+    chapters:
+      - { id: all, first: 1, last: 31 }
+  - id: microshift-advent-x
+    title: "ADVENT X Rear Derailleur User Manual"
+    version: "RD002-008"
+    opened: "2027-01-01"
+    url: "https://www.microshift.com/wp-content/uploads/2024/07/RD002-008-AdventX-RD-Installation-Ver.2-2.pdf"
+    chapters:
+      - { id: all, first: 1, last: 29 }
+  - id: microshift-estes
+    title: "Estes Rear Derailleur Installation"
+    version: "RD012-004"
+    opened: "2027-01-01"
+    url: "https://www.microshift.com/wp-content/uploads/2004/12/RD012-004-Estes-Rear-Derailleur-Installation.pdf"
+    chapters:
+      - { id: all, first: 1, last: 11 }
+  - id: microshift-r8-r10
+    title: "R8, R9, R10 Rear Derailleur Installation"
+    version: "v.002"
+    opened: "2027-01-01"
+    url: "https://www.microshift.com/wp-content/uploads/2024/09/R8-R9-R10-Rear-Derailleur-Install-v002.pdf"
+    chapters:
+      - { id: all, first: 1, last: 11 }
+  - id: microshift-centos
+    title: "Centos 10 and Centos 11 Rear Derailleur Manual"
+    version: "v.002"
+    opened: "2027-01-01"
+    url: "https://www.microshift.com/wp-content/uploads/2025/01/Centos-Rear-Derailleur-Manual-v002.pdf"
+    chapters:
+      - { id: all, first: 1, last: 11 }
+  - id: microshift-sword
+    title: "SWORD Rear Derailleur 2x and 1x Installation Manual"
+    version: "RD005-003"
+    opened: "2027-01-01"
+    url: "https://www.microshift.com/wp-content/uploads/2004/12/RD005-004-Sword-Rear-Derailleur-1x-and-2x-Installation.pdf"
+    chapters:
+      - { id: all, first: 1, last: 27 }
+  - id: microshift-sword-black
+    title: "SWORD Black Rear Derailleur 2x and 1x Installation Manual"
+    version: "RD011-005"
+    opened: "2027-01-01"
+    url: "https://www.microshift.com/wp-content/uploads/2024/06/RD011-005-SWORD-Black-Rear-Der-2x-and-1x-Installation-Manual.pdf"
+    chapters:
+      - { id: all, first: 1, last: 24 }
+  - id: microshift-xle-xcd
+    title: "XLE-XCD Rear Derailleur Installation Manual"
+    version: "v.003"
+    opened: "2027-01-01"
+    url: "https://www.microshift.com/wp-content/uploads/2024/12/XLE-XCD-Rear-Derailleur-Manual-v003.pdf"
+    chapters:
+      - { id: all, first: 1, last: 13 }
+
+  # --- Other makers: read, but their parts are not covered
+  - id: sunrace-mz-mx-ms
+    title: "RDMZ, RDMX, RDMS"
+    version: "3303.0905.007"
+    opened: "2027-01-01"
+    url: "https://sunrace.com/wp-content/uploads/2022/04/MANUAL-montage-RDMZ_X_S.pdf"
+    chapters:
+      - { id: all, first: 1, last: 2 }
+  - id: sunrace-rdmz600
+    title: "RDMZ600"
+    version: "3303.0905.009"
+    opened: "2027-01-01"
+    url: "https://sunrace.com/wp-content/uploads/2022/04/RDMZ600-instruction.pdf"
+    chapters:
+      - { id: all, first: 1, last: 2 }
+  - id: trp-evo
+    title: "EVO RD & SL User Manual"
+    version: "web"
+    opened: "2027-01-01"
+    url: "https://cdn.shopify.com/s/files/1/0840/7783/8623/files/EVO7-and-EVO12-RD-SL-WEB.pdf"
+    chapters:
+      - { id: all, first: 1, last: 2 }
+  - id: tektro-orion
+    title: "Installation of Derailleur & Shifter"
+    version: "260623_2"
+    opened: "2027-01-01"
+    url: "https://cdn.shopify.com/s/files/1/0840/7783/8623/files/ORION_RD-SL_installation_EN_260623_2.pdf"
+    chapters:
+      - { id: all, first: 1, last: 1 }
+  - id: box-three-four
+    title: "Box Three Prime 9 / Box Four 8 Speed Drivetrain Technical Service Manual"
+    version: "Rev. 9.29.21"
+    opened: "2027-01-01"
+    url: "https://www.utahtrikes.com/uploads/utmoreproductdetails/2568/pdf/BoxThreePrime9Groupset_BoxFour8SpeedGroupset-DrivetrainTechnicalServiceManual.pdf"
+    chapters:
+      - { id: all, first: 6, last: 20 }
+  - id: box-prime-9
+    title: "Gen 2 Prime 9 Installation Guide"
+    version: "web"
+    opened: "2027-01-01"
+    url: "https://docs.google.com/document/d/1GbxautW7nWpp4PKyOOJKT_1yZ88GXWjzr2-r3TsrPps/export?format=pdf"
+    chapters:
+      - { id: all }
+  - id: campagnolo-12s
+    title: "12s Rear Derailleur, Technical Manual"
+    version: "Rev. 06, 10-2022"
+    opened: "2027-01-01"
+    url: "https://www.campagnolo.com/on/demandware.static/-/Library-Sites-campagnoloLibrary/default/dwf6239c9f/pdf/035_2397_Technical%20manual%20-%2012s_Mechanical%20units%20rear%20derailleur%20-%20Campagnolo_Rev06_10_22_ENG.pdf"
+    chapters:
+      - { id: all, first: 1, last: 14 }
+  - id: campagnolo-ekar-13s
+    title: "13s Rear Derailleur, Technical Manual"
+    version: "Rev. 02, 10-2022"
+    opened: "2027-01-01"
+    url: "https://www.campagnolo.com/on/demandware.static/-/Library-Sites-campagnoloLibrary/default/dw52d61854/pdf/035_2460_Technical%20manual%20-%2013s_rear%20derailleur_Ekar_Campagnolo_Rev02_10_22_ENG.pdf"
+    chapters:
+      - { id: all, first: 3, last: 7 }
+  - id: campagnolo-13s-2023
+    title: "13s Rear Derailleur, User Manual"
+    version: "Rev. 00, 10-2023"
+    opened: "2027-01-01"
+    url: "https://www.campagnolo.com/on/demandware.static/-/Library-Sites-campagnoloLibrary/default/dwbe1b4b1f/pdf/User_manual_13s_Rear%20Derailleur_Campagnolo_Rev00_10_2023.pdf"
     chapters:
       - { id: all }

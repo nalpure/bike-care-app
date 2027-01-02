@@ -1,19 +1,11 @@
 # SRAM rear derailleurs: one component per code (a code's variants that need the same steps share an entry).
 # Same fields and rules as content/components.yaml. `words` are the names the maker sells it under, commonest first;
-# that they are printed on the part is not confirmed for any entry. `sprockets` left out: the source gives no number.
-# `family` left out: known, not covered. Source of each entry: its manual (content/manuals.yaml); parts without one:
-# the maker's service site, opened 2027-01-01.
-
+# only where a comment says "printed" did somebody see them on the part, in the maker's own pictures.
+# `sprockets` left out: no source gives a number. Source of an entry: its manual (content/manuals.yaml) and the maker's
+# exploded view or specification table; parts without a manual: the maker's service site or catalogue, opened 2027-01-01.
+# X5, X7, X9 and X0: one code, two parts (up to 9 sprockets, and 10). Only the count tells them apart.
 components:
-  - id: sram-rival-axs-rd
-    slot: drive.rear_derailleur_model
-    name: "SRAM Rival eTap AXS"
-    brand: SRAM
-    words: ["Rival AXS"]
-    aliases: ["Rival eTap AXS"]
-    codes: [RD-RIV-E-D1, RD-RIV-E-E1]
-    sprockets: [12]
-    family: electronic
+  # --- Cable, on a hanger
   - id: sram-rd-sx-1-b1
     slot: drive.rear_derailleur_model
     name: "SRAM SX Eagle RD-SX-1-B1"
@@ -21,8 +13,11 @@ components:
     words: ["SX Eagle"]
     codes: [RD-SX-1-B1, RD-SX-1-A1]
     sprockets: [12]
-    family: sram-eagle
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
     manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: series
   - id: sram-rd-nx-1-b1
     slot: drive.rear_derailleur_model
     name: "SRAM NX Eagle RD-NX-1-B1"
@@ -30,8 +25,11 @@ components:
     words: ["NX Eagle"]
     codes: [RD-NX-1-B1]
     sprockets: [12]
-    family: sram-eagle
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
     manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: series
   - id: sram-rd-gx-1-b1
     slot: drive.rear_derailleur_model
     name: "SRAM GX Eagle RD-GX-1-B1"
@@ -39,8 +37,11 @@ components:
     words: ["GX Eagle"]
     codes: [RD-GX-1-B1, RD-GX-1-B2]
     sprockets: [12]
-    family: sram-eagle
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
     manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: series
   - id: sram-rd-x0-1-b1
     slot: drive.rear_derailleur_model
     name: "SRAM X01 Eagle RD-X0-1-B1"
@@ -49,8 +50,11 @@ components:
     aliases: ["X01"]
     codes: [RD-X0-1-B1, RD-X0-1-B2]
     sprockets: [12]
-    family: sram-eagle
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
     manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: series
   - id: sram-rd-xx-1-b1
     slot: drive.rear_derailleur_model
     name: "SRAM XX1 Eagle RD-XX-1-B1"
@@ -59,28 +63,487 @@ components:
     aliases: ["XX1"]
     codes: [RD-XX-1-B1, RD-XX-1-B2]
     sprockets: [12]
-    family: sram-eagle
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
     manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: series
   - id: sram-rd-s100-b1
     slot: drive.rear_derailleur_model
     name: "SRAM Eagle S100 RD-S100-B1"
     brand: SRAM
     words: ["Eagle S100"]
-    aliases: ["S100", "Eagle 100"]
+    aliases: ["S100"]
     codes: [RD-S100-B1]
     sprockets: [12]
-    family: sram-eagle
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
     manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: series
   - id: sram-rd-s200-b1
     slot: drive.rear_derailleur_model
     name: "SRAM Eagle S200 RD-S200-B1"
     brand: SRAM
     words: ["Eagle S200"]
-    aliases: ["S200", "Eagle 200"]
+    aliases: ["S200"]
     codes: [RD-S200-B1]
     sprockets: [12]
-    family: sram-eagle
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
     manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: series
+  - id: sram-rd-x4-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM X4 RD-X4-A1"
+    brand: SRAM
+    words: ["X4"]
+    aliases: ["X.4", "X-4"]
+    codes: [RD-X4-A1]
+    sprockets: [7, 8, 9]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2010
+    chapter: rd-mtb
+    named_in_manual: series
+  - id: sram-rd-x3-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM X3 RD-X3-A1"
+    brand: SRAM
+    words: ["X3"]
+    aliases: ["X.3", "X-3"]
+    codes: [RD-X3-A1]
+    sprockets: [7, 8, 9]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2010
+    chapter: rd-mtb
+    named_in_manual: series
+  - id: sram-rd-x5-9s
+    slot: drive.rear_derailleur_model
+    name: "SRAM X5 RD-X5-A1 7/8/9-speed"
+    brand: SRAM
+    words: ["X5"]
+    aliases: ["X.5", "X-5"]
+    codes: [RD-X5-A1]
+    sprockets: [7, 8, 9]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2010
+    chapter: rd-mtb
+    named_in_manual: series
+  - id: sram-rd-x7-9s
+    slot: drive.rear_derailleur_model
+    name: "SRAM X7 RD-X7-A1 9-speed"
+    brand: SRAM
+    words: ["X7"]
+    aliases: ["X.7", "X-7"]
+    codes: [RD-X7-A1]
+    sprockets: [9]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2010
+    chapter: rd-mtb
+    named_in_manual: series
+  - id: sram-rd-x9-9s
+    slot: drive.rear_derailleur_model
+    name: "SRAM X9 RD-X9-A1 9-speed"
+    brand: SRAM
+    words: ["X9"]
+    aliases: ["X.9", "X-9"]
+    codes: [RD-X9-A1]
+    sprockets: [9]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2010
+    chapter: rd-mtb
+    named_in_manual: series
+  - id: sram-rd-x0-9s
+    slot: drive.rear_derailleur_model
+    name: "SRAM X0 RD-X0-A1 9-speed"
+    brand: SRAM
+    words: ["X0"]
+    aliases: ["X.0", "X-0"]
+    codes: [RD-X0-A1]
+    sprockets: [9]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2010
+    chapter: rd-mtb
+    named_in_manual: series
+  - id: sram-rd-3-0
+    slot: drive.rear_derailleur_model
+    name: "SRAM 3.0"
+    brand: SRAM
+    words: ["3.0"]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2010
+    chapter: rd-mtb
+    named_in_manual: series
+  - id: sram-rd-x5-10s
+    slot: drive.rear_derailleur_model
+    name: "SRAM X5 RD-X5-A1 10-speed"
+    brand: SRAM
+    words: ["X5"]
+    aliases: ["X.5", "X-5"]
+    codes: [RD-X5-A1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2x-3x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-x7-10s
+    slot: drive.rear_derailleur_model
+    name: "SRAM X7 RD-X7-A1 10-speed"
+    brand: SRAM
+    words: ["X7"]
+    aliases: ["X.7", "X-7"]
+    codes: [RD-X7-A1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2x-3x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-x9-10s
+    slot: drive.rear_derailleur_model
+    name: "SRAM X9 RD-X9-A1 10-speed"
+    brand: SRAM
+    words: ["X9"]
+    aliases: ["X.9", "X-9"]
+    codes: [RD-X9-A1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2x-3x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-x0-10s
+    slot: drive.rear_derailleur_model
+    name: "SRAM X0 RD-X0-A1 10-speed"
+    brand: SRAM
+    words: ["X0"]
+    aliases: ["X.0", "X-0"]
+    codes: [RD-X0-A1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2x-3x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-gx-2x10
+    slot: drive.rear_derailleur_model
+    name: "SRAM GX RD-GX-A1"
+    brand: SRAM
+    words: ["GX"]
+    codes: [RD-GX-A1, RD-GX-T21-A1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2x-3x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-x7-t21-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM X7 Type 2.1 RD-X7-T21-A1"
+    brand: SRAM
+    words: ["X7"]
+    aliases: ["Type 2.1", "Type 2"]
+    codes: [RD-X7-T21-A1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2x-3x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-x9-t21-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM X9 Type 2.1 RD-X9-T21-A1"
+    brand: SRAM
+    words: ["X9"]
+    aliases: ["Type 2.1", "Type 2"]
+    codes: [RD-X9-T21-A1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2x-3x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-x0-t21-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM X0 Type 2.1 RD-X0-T21-A1"
+    brand: SRAM
+    words: ["X0"]
+    aliases: ["Type 2.1", "Type 2"]
+    codes: [RD-X0-T21-A1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2x-3x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-nx-1-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM NX RD-NX-1-A1"
+    brand: SRAM
+    words: ["NX"]
+    codes: [RD-NX-1-A1]
+    sprockets: [11]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-gx-1-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM GX RD-GX-1-A1"
+    brand: SRAM
+    words: ["GX"]
+    codes: [RD-GX-1-A1]
+    sprockets: [11]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-x-1-a2
+    slot: drive.rear_derailleur_model
+    name: "SRAM X1 RD-X-1-A2"
+    brand: SRAM
+    words: ["X1"]
+    codes: [RD-X-1-A2]
+    sprockets: [11]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-x0-1-a2
+    slot: drive.rear_derailleur_model
+    name: "SRAM X01 RD-X0-1-A2"
+    brand: SRAM
+    words: ["X01"]
+    codes: [RD-X0-1-A2]
+    sprockets: [11]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-xx-1-a2
+    slot: drive.rear_derailleur_model
+    name: "SRAM XX1 RD-XX-1-A2"
+    brand: SRAM
+    words: ["XX1"]
+    codes: [RD-XX-1-A2]
+    sprockets: [11]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-gx-11-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM GX RD-GX-11-A1"
+    brand: SRAM
+    words: ["GX"]
+    codes: [RD-GX-11-A1]
+    sprockets: [11]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-2x-3x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-ex1-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM EX1 RD-EX1-A1"
+    brand: SRAM
+    words: ["EX1"]
+    codes: [RD-EX1-A1]
+    sprockets: [8]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-gx-1dh-a3
+    slot: drive.rear_derailleur_model
+    name: "SRAM GX DH RD-GX-1DH-A3"
+    brand: SRAM
+    words: ["GX DH"]
+    codes: [RD-GX-1DH-A3, RD-GX-1DH-A1, RD-GX-1DH-A2]
+    sprockets: [7]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-x0-1dh-a3
+    slot: drive.rear_derailleur_model
+    name: "SRAM X01 DH RD-X0-1DH-A3"
+    brand: SRAM
+    words: ["X01 DH"]
+    codes: [RD-X0-1DH-A3, RD-X0-1DH-A1, RD-X0-1DH-A2, RD-X0-1DH-B1]
+    sprockets: [7]
+    family: sram
+    facts: { drive.barrel_adjuster: shifter }
+    manual: sram-1x-mtb
+    chapter: all
+    named_in_manual: no
+  # no chapter: the 2010 manual names RED, Force and Rival only
+  - id: sram-rd-apx-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Apex RD-APX-A1"
+    brand: SRAM
+    words: ["Apex"]
+    codes: [RD-APX-A1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: sram-2010
+    named_in_manual: no
+  - id: sram-rd-riv-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Rival RD-RIV-A1"
+    brand: SRAM
+    words: ["Rival"]
+    codes: [RD-RIV-A1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: sram-2010
+    chapter: rd-road
+    named_in_manual: series
+  - id: sram-rd-frc-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Force RD-FRC-A1"
+    brand: SRAM
+    words: ["Force"]
+    codes: [RD-FRC-A1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: sram-2010
+    chapter: rd-road
+    named_in_manual: series
+  - id: sram-rd-red-b1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Red RD-RED-B1"
+    brand: SRAM
+    words: ["Red"]
+    codes: [RD-RED-B1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: sram-2010
+    chapter: rd-road
+    named_in_manual: series
+  - id: sram-rd-riv-b1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Rival 22 RD-RIV-B1"
+    brand: SRAM
+    words: ["Rival 22"]
+    codes: [RD-RIV-B1]
+    sprockets: [11]
+    family: sram
+    manual: sram-22
+    chapter: all
+  - id: sram-rd-frc-b1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Force 22 RD-FRC-B1"
+    brand: SRAM
+    words: ["Force 22"]
+    codes: [RD-FRC-B1]
+    sprockets: [11]
+    family: sram
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: sram-22
+    chapter: all
+  - id: sram-rd-red-c2
+    slot: drive.rear_derailleur_model
+    name: "SRAM Red 22 RD-RED-C2"
+    brand: SRAM
+    words: ["Red 22"]
+    codes: [RD-RED-C2, RD-RED-C1]
+    sprockets: [11]
+    family: sram
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: sram-red
+    chapter: all
+  - id: sram-rd-apx-1-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Apex 1 RD-APX-1-A1"
+    brand: SRAM
+    words: ["Apex 1"]
+    codes: [RD-APX-1-A1]
+    sprockets: [11]
+    family: sram
+    manual: sram-1x-road
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-riv-1-a2
+    slot: drive.rear_derailleur_model
+    name: "SRAM Rival 1 RD-RIV-1-A2"
+    brand: SRAM
+    words: ["Rival 1"]
+    codes: [RD-RIV-1-A2, RD-RIV-1-A1, RD-RIV-1-B1, RD-RIV-152-D1]
+    sprockets: [11]
+    family: sram
+    manual: sram-1x-road
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-frc-1-a2
+    slot: drive.rear_derailleur_model
+    name: "SRAM Force 1 RD-FRC-1-A2"
+    brand: SRAM
+    words: ["Force 1"]
+    codes: [RD-FRC-1-A2, RD-FRC-1-A1]
+    sprockets: [11]
+    family: sram
+    manual: sram-1x-road
+    chapter: all
+    named_in_manual: no
+  - id: sram-rd-apx-1-d1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Apex XPLR RD-APX-1-D1"
+    brand: SRAM
+    words: ["Apex XPLR"]
+    codes: [RD-APX-1-D1]
+    sprockets: [12]
+    family: sram
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: sram-apex-1x12
+    chapter: rd
+    named_in_manual: series
+  - id: sram-rd-apx-152-d1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Apex Eagle RD-APX-152-D1"
+    brand: SRAM
+    words: ["Apex Eagle"]
+    codes: [RD-APX-152-D1]
+    sprockets: [12]
+    family: sram
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: sram-apex-1x12
+    chapter: rd
+    named_in_manual: series
+  - id: sram-rd-via-gt-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Via GT RD-VIA-GT-A1"
+    brand: SRAM
+    words: ["Via GT"]
+    codes: [RD-VIA-GT-A1, RD-VIA-A1, RD-VIA-CTRO-A1]
+    sprockets: [10]
+    family: sram
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: sram-via
+    chapter: all
+    named_in_manual: series
+
+  # --- Transmission with a cable
   - id: sram-rd-90-a1
     slot: drive.rear_derailleur_model
     name: "SRAM Eagle 90 Transmission RD-90-A1"
@@ -91,6 +554,8 @@ components:
     sprockets: [12]
     family: sram-transmission
     manual: sram-transmission
+    chapter: mechanical
+    named_in_manual: series
   - id: sram-rd-70-a1
     slot: drive.rear_derailleur_model
     name: "SRAM Eagle 70 Transmission RD-70-A1"
@@ -101,6 +566,54 @@ components:
     sprockets: [12]
     family: sram-transmission
     manual: sram-transmission
+    chapter: mechanical
+    named_in_manual: series
+
+  # --- No manual, or nobody has read it
+  - id: sram-rd-xx-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM XX RD-XX-A1"
+    brand: SRAM
+    words: ["XX"]
+    codes: [RD-XX-A1]
+    sprockets: [10]
+    family: not-compared
+  - id: sram-rd-dd-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM DD3 RD-DD-A1"
+    brand: SRAM
+    words: ["DD3"]
+    aliases: ["DualDrive"]
+    codes: [RD-DD-A1]
+    sprockets: [8, 9]
+    family: not-compared
+  - id: sram-rd-500-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM 500 RD-500-A1"
+    brand: SRAM
+    words: ["500"]
+    codes: [RD-500-A1]
+    sprockets: [9]
+    family: not-compared
+  - id: sram-rd-el-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM RD-EL-A1"
+    brand: SRAM
+    words: ["EL"]
+    codes: [RD-EL-A1]
+    sprockets: [8]
+    family: not-compared
+
+  # --- Electronic
+  - id: sram-rival-axs-rd
+    slot: drive.rear_derailleur_model
+    name: "SRAM Rival eTap AXS"
+    brand: SRAM
+    words: ["Rival AXS"]
+    aliases: ["Rival eTap AXS"]
+    codes: [RD-RIV-E-D1, RD-RIV-E-E1]
+    sprockets: [12]
+    family: electronic
   - id: sram-el-eagle-axs
     slot: drive.rear_derailleur_model
     name: "SRAM Eagle AXS"
@@ -127,6 +640,15 @@ components:
     aliases: ["XX DH Transmission"]
     codes: [RD-XX-DHE-A1]
     sprockets: [7]
+    family: electronic
+  - id: sram-el-road-axs-12-speed
+    slot: drive.rear_derailleur_model
+    name: "SRAM Red and Force AXS"
+    brand: SRAM
+    words: ["Red AXS", "Force AXS"]
+    aliases: ["eTap AXS"]
+    codes: [RD-RED-E-D1, RD-FRC-E-D1, RD-FRC-E-D2, RD-RED-E-E1, RD-FRC-E-E1]
+    sprockets: [12]
     family: electronic
   - id: sram-el-xplr-axs
     slot: drive.rear_derailleur_model

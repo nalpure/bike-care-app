@@ -1,9 +1,9 @@
 # Shimano rear derailleurs: one component per code (a code's variants that need the same steps share an entry).
 # Same fields and rules as content/components.yaml. `words` are the names the maker sells it under, commonest first;
-# that they are printed on the part is not confirmed for any entry. `sprockets` left out: the source gives no number.
-# `family` left out: known, not covered. Source of each entry: its manual (content/manuals.yaml); parts without one:
-# the maker's service site, opened 2027-01-01.
-
+# only where a comment says "printed" did somebody see them on the part, in the maker's own pictures.
+# `sprockets` left out: no source gives a number. Source of an entry: its manual (content/manuals.yaml) and the maker's
+# exploded view or specification table; parts without a manual: the maker's service site or catalogue, opened 2027-01-01.
+# A family needs proof of a normal spring and of the switch, never a likeness to another code.
 components:
   # Without codes the finder does not offer a part: these two names say a series and a count, and several
   # derailleurs carry them. They are known only as the parts of a bike in content/models.yaml.
@@ -16,15 +16,18 @@ components:
     name: "Shimano Alivio 9-speed"
     facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.rear_speeds: 9 }
 
-  - id: shimano-105-r7000-rd
+  # --- Without an ON/OFF switch
+  - id: shimano-rd-a050
     slot: drive.rear_derailleur_model
-    name: "Shimano 105 R7000"
+    name: "Shimano Tourney RD-A050"
     brand: Shimano
-    words: ["105"]
-    codes: [RD-R7000]
-    sprockets: [11]
-    facts: { drive.gear_type: derailleur, drive.shifting: mechanical }
-
+    words: ["Tourney"]
+    codes: [RD-A050]
+    sprockets: [7]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5uz0a
+    chapter: all
   - id: shimano-rd-ty21
     slot: drive.rear_derailleur_model
     name: "Shimano Tourney RD-TY21"
@@ -32,8 +35,11 @@ components:
     words: ["Tourney"]
     codes: [RD-TY21, RD-TY21-A, RD-TY21-B]
     sprockets: [6]
-    family: shimano-tourney
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
     manual: shimano-si-6vjra
+    chapter: all
+    named_in_manual: code
   - id: shimano-rd-ty18
     slot: drive.rear_derailleur_model
     name: "Shimano Tourney RD-TY18"
@@ -41,52 +47,11 @@ components:
     words: ["Tourney"]
     codes: [RD-TY18]
     sprockets: [6]
-    family: shimano-tourney
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
     manual: shimano-si-6vjra
-  - id: shimano-rd-tx35
-    slot: drive.rear_derailleur_model
-    name: "Shimano Tourney TX RD-TX35"
-    brand: Shimano
-    words: ["Tourney TX"]
-    codes: [RD-TX35]
-    sprockets: [6, 7]
-    family: shimano-tourney
-    manual: shimano-si-6vjra
-  - id: shimano-rd-tx55
-    slot: drive.rear_derailleur_model
-    name: "Shimano Tourney TX RD-TX55"
-    brand: Shimano
-    words: ["Tourney TX"]
-    codes: [RD-TX55]
-    sprockets: [6, 7]
-    family: shimano-tourney
-    manual: shimano-si-6vjra
-  - id: shimano-rd-tx75
-    slot: drive.rear_derailleur_model
-    name: "Shimano Tourney TX RD-TX75"
-    brand: Shimano
-    words: ["Tourney TX"]
-    codes: [RD-TX75]
-    sprockets: [6, 7]
-    family: shimano-tourney
-    manual: shimano-si-6vjra
-  - id: shimano-rd-tz50
-    slot: drive.rear_derailleur_model
-    name: "Shimano Tourney TZ RD-TZ50"
-    brand: Shimano
-    words: ["Tourney TZ"]
-    codes: [RD-TZ50]
-    sprockets: [6, 7]
-    manual: shimano-si-6ptra
-  - id: shimano-rd-tx31
-    slot: drive.rear_derailleur_model
-    name: "Shimano Tourney TX RD-TX31"
-    brand: Shimano
-    words: ["Tourney TX"]
-    codes: [RD-TX31]
-    sprockets: [6, 7]
-    family: shimano-tourney
-    manual: shimano-si-6ptra
+    chapter: all
+    named_in_manual: code
   - id: shimano-rd-ty300
     slot: drive.rear_derailleur_model
     name: "Shimano Tourney RD-TY300"
@@ -94,8 +59,11 @@ components:
     words: ["Tourney"]
     codes: [RD-TY300]
     sprockets: [6, 7]
-    family: shimano-tourney
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
     manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
   - id: shimano-rd-ty500
     slot: drive.rear_derailleur_model
     name: "Shimano Tourney RD-TY500"
@@ -103,8 +71,11 @@ components:
     words: ["Tourney"]
     codes: [RD-TY500]
     sprockets: [6, 7]
-    family: shimano-tourney
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
     manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
   - id: shimano-rd-ty200
     slot: drive.rear_derailleur_model
     name: "Shimano Tourney RD-TY200"
@@ -112,8 +83,132 @@ components:
     words: ["Tourney"]
     codes: [RD-TY200]
     sprockets: [6, 7]
-    family: shimano-tourney
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
     manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-ty22
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney RD-TY22"
+    brand: Shimano
+    words: ["Tourney"]
+    codes: [RD-TY22]
+    sprockets: [6]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-6bj0b
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-a070
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney A070 RD-A070"
+    brand: Shimano
+    words: ["Tourney"]   # printed: SHIMANO Tourney on the outer face; SIS INDEX and 7SPEED on the cage plate
+    codes: [RD-A070]
+    sprockets: [7]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-road
+    named_in_manual: code
+  - id: shimano-rd-tx35
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TX RD-TX35"
+    brand: Shimano
+    words: ["Tourney TX"]
+    codes: [RD-TX35]
+    sprockets: [6, 7]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-6vjra
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-tx55
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TX RD-TX55"
+    brand: Shimano
+    words: ["Tourney TX"]
+    codes: [RD-TX55]
+    sprockets: [6, 7]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-6vjra
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-tx75
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TX RD-TX75"
+    brand: Shimano
+    words: ["Tourney TX"]
+    codes: [RD-TX75]
+    sprockets: [6, 7]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-6vjra
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-tx31
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TX RD-TX31"
+    brand: Shimano
+    words: ["Tourney TX"]
+    codes: [RD-TX31]
+    sprockets: [6, 7]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-6ptra
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-tx800
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TX RD-TX800"
+    brand: Shimano
+    words: ["Tourney TX"]   # printed: Tourney TX on the outer face
+    codes: [RD-TX800]
+    sprockets: [7, 8]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-tx50
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TX RD-TX50"
+    brand: Shimano
+    words: ["Tourney TX"]
+    codes: [RD-TX50]
+    sprockets: [6, 7]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-6kp0a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-tx51
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TX RD-TX51"
+    brand: Shimano
+    words: ["Tourney TX"]
+    codes: [RD-TX51]
+    sprockets: [6, 7]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5wh0a
+    chapter: all
+    named_in_manual: code
+  # bolts to the wheel axle with a plate
+  - id: shimano-rd-tz50
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TZ RD-TZ50"
+    brand: Shimano
+    words: ["Tourney TZ"]
+    codes: [RD-TZ50]
+    sprockets: [6, 7]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-6ptra
+    chapter: all
+    named_in_manual: code
   - id: shimano-rd-tz500
     slot: drive.rear_derailleur_model
     name: "Shimano Tourney TZ RD-TZ500"
@@ -121,77 +216,991 @@ components:
     words: ["Tourney TZ"]
     codes: [RD-TZ500]
     sprockets: [6]
-    family: shimano-tourney
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
     manual: shimano-dm-gn0001
-  - id: shimano-rd-tx800
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-tz30
     slot: drive.rear_derailleur_model
-    name: "Shimano Tourney TX RD-TX800"
+    name: "Shimano Tourney TZ RD-TZ30"
     brand: Shimano
-    words: ["Tourney TX"]
-    codes: [RD-TX800]
-    family: shimano-tourney
-    manual: shimano-dm-gn0001
-  - id: shimano-rd-a070
+    words: ["Tourney TZ"]
+    codes: [RD-TZ30]
+    sprockets: [6, 7]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5u00b
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-tz31
     slot: drive.rear_derailleur_model
-    name: "Shimano Tourney A070 RD-A070"
+    name: "Shimano Tourney TZ RD-TZ31"
     brand: Shimano
-    words: ["Tourney"]
-    codes: [RD-A070]
-    family: shimano-tourney
+    words: ["Tourney TZ"]
+    codes: [RD-TZ31, RD-TZ31-A]
+    sprockets: [6, 7]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5fz0a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m310
+    slot: drive.rear_derailleur_model
+    name: "Shimano Altus RD-M310"
+    brand: Shimano
+    words: ["Altus"]
+    codes: [RD-M310]
+    sprockets: [7, 8]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-6tp0a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m370
+    slot: drive.rear_derailleur_model
+    name: "Shimano Altus RD-M370"
+    brand: Shimano
+    words: ["Altus"]
+    codes: [RD-M370]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
     manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-m2000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Altus RD-M2000"
+    brand: Shimano
+    words: ["Altus"]   # printed: SHIMANO ALTUS on the outer link
+    codes: [RD-M2000]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-m360
+    slot: drive.rear_derailleur_model
+    name: "Shimano Acera RD-M360"
+    brand: Shimano
+    words: ["Acera"]
+    codes: [RD-M360]
+    sprockets: [7, 8]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-6tp0a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-t3000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Acera RD-T3000"
+    brand: Shimano
+    words: ["Acera"]
+    codes: [RD-T3000]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-m3000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Acera RD-M3000"
+    brand: Shimano
+    words: ["Acera"]
+    codes: [RD-M3000]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rd0001
+    chapter: all
+  - id: shimano-rd-m390
+    slot: drive.rear_derailleur_model
+    name: "Shimano Acera RD-M390"
+    brand: Shimano
+    words: ["Acera"]
+    codes: [RD-M390]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  # normal spring: specifications 2022-2023, page 36
+  - id: shimano-rd-m3020
+    slot: drive.rear_derailleur_model
+    name: "Shimano Acera RD-M3020"
+    brand: Shimano
+    words: ["Acera"]
+    codes: [RD-M3020, RD-M3020-8]
+    sprockets: [7, 8]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-m3100
+    slot: drive.rear_derailleur_model
+    name: "Shimano Alivio RD-M3100"
+    brand: Shimano
+    words: ["Alivio"]   # printed: ALIVIO on the outer link
+    codes: [RD-M3100]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-m410
+    slot: drive.rear_derailleur_model
+    name: "Shimano Alivio RD-M410"
+    brand: Shimano
+    words: ["Alivio"]
+    codes: [RD-M410]
+    sprockets: [8]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-m430
+    slot: drive.rear_derailleur_model
+    name: "Shimano Alivio RD-M430"
+    brand: Shimano
+    words: ["Alivio"]
+    codes: [RD-M430]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-t4000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Alivio RD-T4000"
+    brand: Shimano
+    words: ["Alivio"]
+    codes: [RD-T4000]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-m4000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Alivio RD-M4000"
+    brand: Shimano
+    words: ["Alivio"]
+    codes: [RD-M4000]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rd0001
+    chapter: all
+  - id: shimano-rd-m280
+    slot: drive.rear_derailleur_model
+    name: "Shimano RD-M280"
+    brand: Shimano
+    words: ["M280"]
+    codes: [RD-M280]
+    sprockets: [7, 8]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rd0002
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-u2000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Essa RD-U2000"
+    brand: Shimano
+    words: ["Essa"]
+    codes: [RD-U2000]
+    sprockets: [8]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-lard002
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-u6040
+    slot: drive.rear_derailleur_model
+    name: "Shimano CUES RD-U6040"
+    brand: Shimano
+    words: ["CUES"]
+    codes: [RD-U6040]
+    sprockets: [11]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rbrd002
+    chapter: all
+  - id: shimano-rd-u6020
+    slot: drive.rear_derailleur_model
+    name: "Shimano CUES RD-U6020"
+    brand: Shimano
+    words: ["CUES"]
+    codes: [RD-U6020, RD-U6020-10, RD-U6020-11]
+    sprockets: [10, 11]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-lard003
+    chapter: all
+    named_in_manual: code
+  # sold with and without a barrel adjuster, so the app asks
+  - id: shimano-rd-u8020
+    slot: drive.rear_derailleur_model
+    name: "Shimano CUES RD-U8020"
+    brand: Shimano
+    words: ["CUES"]
+    codes: [RD-U8020]
+    sprockets: [11]
+    family: shimano-plain
+    manual: shimano-dm-lard003
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-u4020
+    slot: drive.rear_derailleur_model
+    name: "Shimano CUES RD-U4020"
+    brand: Shimano
+    words: ["CUES"]
+    codes: [RD-U4020]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-lard003
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-u3020
+    slot: drive.rear_derailleur_model
+    name: "Shimano CUES RD-U3020"
+    brand: Shimano
+    words: ["CUES"]
+    codes: [RD-U3020]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-lard003
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-u4010
+    slot: drive.rear_derailleur_model
+    name: "Shimano CUES RD-U4010"
+    brand: Shimano
+    words: ["CUES"]
+    codes: [RD-U4010]
+    sprockets: [9, 10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-lard002
+    chapter: all
+  - id: shimano-rd-u4000
+    slot: drive.rear_derailleur_model
+    name: "Shimano CUES RD-U4000"
+    brand: Shimano
+    words: ["CUES"]   # printed: SHIMANO CUES on the outer link
+    codes: [RD-U4000]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-lard002
+    chapter: all
+  - id: shimano-rd-m591
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M591"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M591]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-6s90a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m531
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M531"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M531]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5w00a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m593
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M593"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M593]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-si-5xf0a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m610
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M610"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M610]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-rd0001
+    chapter: all
+  - id: shimano-rd-t6000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-T6000"
+    brand: Shimano
+    words: ["Deore"]   # printed: SHIMANO DEORE on the outer link
+    codes: [RD-T6000]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-m4120
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M4120"
+    brand: Shimano
+    words: ["Deore"]   # printed: DEORE on the outer link
+    codes: [RD-M4120]
+    sprockets: [10, 11]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-m7200
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M7200"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M7200]
+    sprockets: [12]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-mard012
+    chapter: all
+  - id: shimano-rd-m7230
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M7230"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M7230]
+    sprockets: [11]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-mard012
+    chapter: all
+  - id: shimano-rd-m592
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M592"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M592]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-si-5w70b
+    chapter: all
+    named_in_manual: code
+  # normal spring: specifications 2015-2016, page 115
+  - id: shimano-rd-t610
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-T610"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-T610]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-m510
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M510"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M510]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5tu0a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m581
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore LX RD-M581"
+    brand: Shimano
+    words: ["Deore LX"]
+    codes: [RD-M581]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5w00a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-t670
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore LX RD-T670"
+    brand: Shimano
+    words: ["Deore LX"]
+    codes: [RD-T670, RD-T670-A]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-m570
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore LX RD-M570"
+    brand: Shimano
+    words: ["Deore LX"]
+    codes: [RD-M570]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-r650d
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m663
+    slot: drive.rear_derailleur_model
+    name: "Shimano SLX RD-M663"
+    brand: Shimano
+    words: ["SLX"]
+    codes: [RD-M663]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-si-5xf0a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m670
+    slot: drive.rear_derailleur_model
+    name: "Shimano SLX RD-M670"
+    brand: Shimano
+    words: ["SLX"]
+    codes: [RD-M670]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-rd0001
+    chapter: all
+  - id: shimano-rd-m662
+    slot: drive.rear_derailleur_model
+    name: "Shimano SLX RD-M662"
+    brand: Shimano
+    words: ["SLX"]
+    codes: [RD-M662]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-si-5w70b
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m761
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M761"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M761]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5w00a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-t8000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-T8000"
+    brand: Shimano
+    words: ["Deore XT"]   # printed: DEORE XT on the outer link; SHIMANO behind it
+    codes: [RD-T8000]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-m781
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M781"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M781]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-rd0001
+    chapter: all
+  - id: shimano-rd-m8200
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M8200"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M8200]
+    sprockets: [12]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-mard012
+    chapter: all
+  - id: shimano-rd-m8230
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M8230"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M8230]
+    sprockets: [11]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-mard012
+    chapter: all
+  - id: shimano-rd-m772
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M772"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M772]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-si-5w70b
+    chapter: all
+    named_in_manual: code
+  # its sheet names M663 and M593; Shimano lists it for this code too
+  - id: shimano-rd-m773
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M773"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M773]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-si-5xf0a
+    chapter: all
+  - id: shimano-rd-t780
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-T780"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-T780]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-si-5xr0a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m750
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M750"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M750]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-r650d
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m981
+    slot: drive.rear_derailleur_model
+    name: "Shimano XTR RD-M981"
+    brand: Shimano
+    words: ["XTR"]
+    codes: [RD-M981]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-rd0001
+    chapter: all
+  - id: shimano-rd-m980
+    slot: drive.rear_derailleur_model
+    name: "Shimano XTR RD-M980"
+    brand: Shimano
+    words: ["XTR"]
+    codes: [RD-M980]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-si-5xc0a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-2200
+    slot: drive.rear_derailleur_model
+    name: "Shimano 2200 RD-2200"
+    brand: Shimano
+    words: ["2200"]
+    codes: [RD-2200]
+    sprockets: [8]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5ux0b
+    chapter: all
+  - id: shimano-rd-2300
+    slot: drive.rear_derailleur_model
+    name: "Shimano 2300 RD-2300"
+    brand: Shimano
+    words: ["2300"]
+    codes: [RD-2300]
+    sprockets: [8]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5xa0a
+    chapter: all
+  - id: shimano-rd-r2000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Claris RD-R2000"
+    brand: Shimano
+    words: ["Claris"]
+    codes: [RD-R2000]
+    sprockets: [8]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rbrd001
+    chapter: all
+  - id: shimano-rd-2400
+    slot: drive.rear_derailleur_model
+    name: "Shimano Claris RD-2400"
+    brand: Shimano
+    words: ["Claris"]
+    codes: [RD-2400]
+    sprockets: [8]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-road
+    named_in_manual: no
+  - id: shimano-rd-r3000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Sora RD-R3000"
+    brand: Shimano
+    words: ["Sora"]
+    codes: [RD-R3000]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-road
+    named_in_manual: no
+  - id: shimano-rd-3500
+    slot: drive.rear_derailleur_model
+    name: "Shimano Sora RD-3500"
+    brand: Shimano
+    words: ["Sora"]
+    codes: [RD-3500]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-road
+    named_in_manual: no
+  - id: shimano-rd-3300
+    slot: drive.rear_derailleur_model
+    name: "Shimano Sora RD-3300"
+    brand: Shimano
+    words: ["Sora"]
+    codes: [RD-3300, RD-3300-A]
+    sprockets: [8]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5tt0c
+    chapter: all
+  - id: shimano-rd-4700
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tiagra RD-4700"
+    brand: Shimano
+    words: ["Tiagra"]
+    codes: [RD-4700]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rd0003
+    chapter: all
+  - id: shimano-rd-4601
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tiagra RD-4601"
+    brand: Shimano
+    words: ["Tiagra"]
+    codes: [RD-4601]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-road
+    named_in_manual: no
+  - id: shimano-rd-4500
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tiagra RD-4500"
+    brand: Shimano
+    words: ["Tiagra"]
+    codes: [RD-4500]
+    sprockets: [9]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5vx0a
+    chapter: all
+  - id: shimano-rd-r4000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tiagra RD-R4000"
+    brand: Shimano
+    words: ["Tiagra"]
+    codes: [RD-R4000]
+    sprockets: [11]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rbrd002
+    chapter: all
+  - id: shimano-rd-5800
+    slot: drive.rear_derailleur_model
+    name: "Shimano 105 RD-5800"
+    brand: Shimano
+    words: ["105"]
+    codes: [RD-5800]
+    sprockets: [11]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rd0003
+    chapter: all
+  - id: shimano-105-r7000-rd
+    slot: drive.rear_derailleur_model
+    name: "Shimano 105 R7000"
+    brand: Shimano
+    words: ["105"]
+    codes: [RD-R7000]
+    sprockets: [11]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rard001
+    chapter: all
+  - id: shimano-rd-5700
+    slot: drive.rear_derailleur_model
+    name: "Shimano 105 RD-5700"
+    brand: Shimano
+    words: ["105"]
+    codes: [RD-5700, RD-5700-A]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5x90b
+    chapter: all
+  - id: shimano-rd-5701
+    slot: drive.rear_derailleur_model
+    name: "Shimano 105 RD-5701"
+    brand: Shimano
+    words: ["105"]
+    codes: [RD-5701]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-road
+    named_in_manual: no
+  - id: shimano-rd-5600
+    slot: drive.rear_derailleur_model
+    name: "Shimano 105 RD-5600"
+    brand: Shimano
+    words: ["105"]
+    codes: [RD-5600]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5vn0b
+    chapter: all
+  - id: shimano-rd-r7100
+    slot: drive.rear_derailleur_model
+    name: "Shimano 105 RD-R7100"
+    brand: Shimano
+    words: ["105"]
+    codes: [RD-R7100]
+    sprockets: [12]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rard011
+    chapter: all
+  - id: shimano-rd-6800
+    slot: drive.rear_derailleur_model
+    name: "Shimano Ultegra RD-6800"
+    brand: Shimano
+    words: ["Ultegra"]
+    codes: [RD-6800]
+    sprockets: [11]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rd0003
+    chapter: all
+  - id: shimano-rd-r8000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Ultegra RD-R8000"
+    brand: Shimano
+    words: ["Ultegra"]
+    codes: [RD-R8000]
+    sprockets: [11]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rard001
+    chapter: all
+  - id: shimano-rd-6700
+    slot: drive.rear_derailleur_model
+    name: "Shimano Ultegra RD-6700"
+    brand: Shimano
+    words: ["Ultegra"]
+    codes: [RD-6700, RD-6700-A]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5x90a
+    chapter: all
+  - id: shimano-rd-r9100
+    slot: drive.rear_derailleur_model
+    name: "Shimano Dura-Ace RD-R9100"
+    brand: Shimano
+    words: ["Dura-Ace"]
+    aliases: ["Dura Ace"]
+    codes: [RD-R9100]
+    sprockets: [11]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rard001
+    chapter: all
+  - id: shimano-rd-9000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Dura-Ace RD-9000"
+    brand: Shimano
+    words: ["Dura-Ace"]
+    aliases: ["Dura Ace"]
+    codes: [RD-9000]
+    sprockets: [11]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rd0003
+    chapter: all
+  - id: shimano-rd-7900
+    slot: drive.rear_derailleur_model
+    name: "Shimano Dura-Ace RD-7900"
+    brand: Shimano
+    words: ["Dura-Ace"]
+    aliases: ["Dura Ace"]
+    codes: [RD-7900]
+    sprockets: [10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-si-5x00a
+    chapter: all
+  - id: shimano-rd-r350
+    slot: drive.rear_derailleur_model
+    name: "Shimano R350 RD-R350"
+    brand: Shimano
+    words: ["R350"]
+    codes: [RD-R350, RD-R350-10]
+    sprockets: [9, 10]
+    family: shimano-plain
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gn0001
+    chapter: rd-road
+    named_in_manual: no
+
+  # --- With an ON/OFF switch
+  - id: shimano-rd-u6000
+    slot: drive.rear_derailleur_model
+    name: "Shimano CUES RD-U6000"
+    brand: Shimano
+    words: ["CUES"]   # printed: SHIMANO CUES on the outer link
+    codes: [RD-U6000]
+    sprockets: [10, 11]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-lard002
+    chapter: all
+  - id: shimano-rd-u8000
+    slot: drive.rear_derailleur_model
+    name: "Shimano CUES RD-U8000"
+    brand: Shimano
+    words: ["CUES"]
+    codes: [RD-U8000]
+    sprockets: [11]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-lard002
+    chapter: all
+  - id: shimano-rd-m6000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M6000"
+    brand: Shimano
+    words: ["Deore"]   # printed: DEORE on the outer link
+    codes: [RD-M6000]
+    sprockets: [10]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-mbrd001
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m615
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M615"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M615]
+    sprockets: [10]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-rd0001
+    chapter: all
+  - id: shimano-rd-m5120
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M5120"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M5120]
+    sprockets: [10, 11]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-mbrd001
+    chapter: all
+    named_in_manual: code
   - id: shimano-rd-m6100
     slot: drive.rear_derailleur_model
     name: "Shimano Deore RD-M6100"
     brand: Shimano
-    words: ["Deore"]
+    words: ["Deore"]   # printed: DEORE on the outer link; SHIMANO on the rear housing
     codes: [RD-M6100]
     sprockets: [12]
-    family: shimano-clutch-marks
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
     manual: shimano-dm-mard001
+    chapter: all
+    named_in_manual: code
   - id: shimano-rd-m5100
     slot: drive.rear_derailleur_model
     name: "Shimano Deore RD-M5100"
     brand: Shimano
-    words: ["Deore"]
+    words: ["Deore"]   # printed: DEORE on the outer link
     codes: [RD-M5100]
     sprockets: [11]
-    family: shimano-clutch-marks
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
     manual: shimano-dm-mard001
-  - id: shimano-rd-m7100
-    slot: drive.rear_derailleur_model
-    name: "Shimano SLX RD-M7100"
-    brand: Shimano
-    words: ["SLX"]
-    codes: [RD-M7100]
-    sprockets: [12]
-    family: shimano-clutch-marks
-    manual: shimano-dm-mard001
-  - id: shimano-rd-m8100
-    slot: drive.rear_derailleur_model
-    name: "Shimano Deore XT RD-M8100"
-    brand: Shimano
-    words: ["Deore XT"]
-    codes: [RD-M8100]
-    sprockets: [12]
-    family: shimano-clutch-marks
-    manual: shimano-dm-mard001
-  - id: shimano-rd-m9100
-    slot: drive.rear_derailleur_model
-    name: "Shimano XTR RD-M9100"
-    brand: Shimano
-    words: ["XTR"]
-    codes: [RD-M9100]
-    sprockets: [12]
-    family: shimano-clutch-marks
-    manual: shimano-dm-mard001
+    chapter: all
+    named_in_manual: code
   - id: shimano-rd-m6200
     slot: drive.rear_derailleur_model
     name: "Shimano Deore RD-M6200"
     brand: Shimano
     words: ["Deore"]
     codes: [RD-M6200]
-    family: shimano-clutch-marks
+    sprockets: [12]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
     manual: shimano-dm-mard001
+    chapter: all
   - id: shimano-rd-m5130
     slot: drive.rear_derailleur_model
     name: "Shimano Deore RD-M5130"
@@ -199,8 +1208,46 @@ components:
     words: ["Deore"]
     codes: [RD-M5130]
     sprockets: [10]
-    family: shimano-clutch-marks
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
     manual: shimano-dm-mard001
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m675
+    slot: drive.rear_derailleur_model
+    name: "Shimano SLX RD-M675"
+    brand: Shimano
+    words: ["SLX"]
+    codes: [RD-M675]
+    sprockets: [10]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-rd0001
+    chapter: all
+  - id: shimano-rd-m7000
+    slot: drive.rear_derailleur_model
+    name: "Shimano SLX RD-M7000"
+    brand: Shimano
+    words: ["SLX"]
+    codes: [RD-M7000, RD-M7000-10, RD-M7000-11]
+    sprockets: [10, 11]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-mbrd001
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m7100
+    slot: drive.rear_derailleur_model
+    name: "Shimano SLX RD-M7100"
+    brand: Shimano
+    words: ["SLX"]   # printed: SLX on the outer link
+    codes: [RD-M7100]
+    sprockets: [12]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-mard001
+    chapter: all
+    named_in_manual: code
   - id: shimano-rd-m7120
     slot: drive.rear_derailleur_model
     name: "Shimano SLX RD-M7120"
@@ -208,8 +1255,46 @@ components:
     words: ["SLX"]
     codes: [RD-M7120]
     sprockets: [12]
-    family: shimano-clutch-marks
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
     manual: shimano-dm-mard001
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m786
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M786"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M786]
+    sprockets: [10]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-rd0001
+    chapter: all
+  - id: shimano-rd-m8000
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M8000"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M8000]
+    sprockets: [11]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-rd0004
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m8100
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M8100"
+    brand: Shimano
+    words: ["Deore XT"]   # printed: DEORE XT on the outer link; SHIMANO on the mounting arm
+    codes: [RD-M8100]
+    sprockets: [12]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-mard001
+    chapter: all
+    named_in_manual: code
   - id: shimano-rd-m8120
     slot: drive.rear_derailleur_model
     name: "Shimano Deore XT RD-M8120"
@@ -217,8 +1302,11 @@ components:
     words: ["Deore XT"]
     codes: [RD-M8120]
     sprockets: [12]
-    family: shimano-clutch-marks
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
     manual: shimano-dm-mard001
+    chapter: all
+    named_in_manual: code
   - id: shimano-rd-m8130
     slot: drive.rear_derailleur_model
     name: "Shimano Deore XT RD-M8130"
@@ -226,8 +1314,46 @@ components:
     words: ["Deore XT"]
     codes: [RD-M8130]
     sprockets: [11]
-    family: shimano-clutch-marks
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
     manual: shimano-dm-mard001
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m986
+    slot: drive.rear_derailleur_model
+    name: "Shimano XTR RD-M986"
+    brand: Shimano
+    words: ["XTR"]
+    codes: [RD-M986]
+    sprockets: [10]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-rd0001
+    chapter: all
+  - id: shimano-rd-m9000
+    slot: drive.rear_derailleur_model
+    name: "Shimano XTR RD-M9000"
+    brand: Shimano
+    words: ["XTR"]
+    codes: [RD-M9000]
+    sprockets: [11]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-rd0004
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m9100
+    slot: drive.rear_derailleur_model
+    name: "Shimano XTR RD-M9100"
+    brand: Shimano
+    words: ["XTR"]
+    codes: [RD-M9100]
+    sprockets: [12]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-mard001
+    chapter: all
+    named_in_manual: code
   - id: shimano-rd-m9120
     slot: drive.rear_derailleur_model
     name: "Shimano XTR RD-M9120"
@@ -235,64 +1361,254 @@ components:
     words: ["XTR"]
     codes: [RD-M9120]
     sprockets: [12]
-    family: shimano-clutch-marks
+    family: shimano-switch
     manual: shimano-dm-mard001
-  - id: shimano-rd-m9250
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m640
     slot: drive.rear_derailleur_model
-    name: "Shimano XTR Di2 RD-M9250"
+    name: "Shimano Zee RD-M640"
     brand: Shimano
-    words: ["XTR Di2"]
-    codes: [RD-M9250]
-    family: electronic
-  - id: shimano-rd-m9260
+    words: ["Zee"]
+    codes: [RD-M640]
+    sprockets: [10]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-rd0001
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m820
     slot: drive.rear_derailleur_model
-    name: "Shimano XTR Di2 RD-M9260"
+    name: "Shimano Saint RD-M820"
     brand: Shimano
-    words: ["XTR Di2"]
-    codes: [RD-M9260]
-    family: electronic
-  - id: shimano-rd-m8250
+    words: ["Saint"]
+    codes: [RD-M820]
+    sprockets: [10]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: shifter }
+    manual: shimano-dm-rd0001
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-rx400
     slot: drive.rear_derailleur_model
-    name: "Shimano Deore XT Di2 RD-M8250"
+    name: "Shimano GRX RD-RX400"
     brand: Shimano
-    words: ["Deore XT Di2"]
-    codes: [RD-M8250]
-    family: electronic
-  - id: shimano-rd-m8260
+    words: ["GRX"]
+    codes: [RD-RX400]
+    sprockets: [10]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gard001
+    chapter: all
+  - id: shimano-rd-rx810
     slot: drive.rear_derailleur_model
-    name: "Shimano Deore XT Di2 RD-M8260"
+    name: "Shimano GRX RD-RX810"
     brand: Shimano
-    words: ["Deore XT Di2"]
-    codes: [RD-M8260]
-    family: electronic
-  - id: shimano-rd-m6250
+    words: ["GRX"]
+    codes: [RD-RX810, RD-RX810-LE]
+    sprockets: [11]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gard001
+    chapter: all
+  - id: shimano-rd-rx812
     slot: drive.rear_derailleur_model
-    name: "Shimano Deore Di2 RD-M6250"
+    name: "Shimano GRX RD-RX812"
     brand: Shimano
-    words: ["Deore Di2"]
-    codes: [RD-M6250]
-    family: electronic
-  - id: shimano-rd-m6260
+    words: ["GRX"]
+    codes: [RD-RX812, RD-RX812-LE]
+    sprockets: [11]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gard001
+    chapter: all
+  - id: shimano-rd-rx820
     slot: drive.rear_derailleur_model
-    name: "Shimano Deore Di2 RD-M6260"
+    name: "Shimano GRX RD-RX820"
     brand: Shimano
-    words: ["Deore Di2"]
-    codes: [RD-M6260]
-    family: electronic
-  - id: shimano-rd-m8150
+    words: ["GRX"]
+    codes: [RD-RX820]
+    sprockets: [12]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gard010
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-rx822
     slot: drive.rear_derailleur_model
-    name: "Shimano Deore XT Di2 RD-M8150"
+    name: "Shimano GRX RD-RX822"
     brand: Shimano
-    words: ["Deore XT Di2"]
-    codes: [RD-M8150]
-    family: electronic
-  - id: shimano-rd-m8050
+    words: ["GRX"]
+    codes: [RD-RX822]
+    sprockets: [12]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-gard010
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-rx800
     slot: drive.rear_derailleur_model
-    name: "Shimano Deore XT Di2 RD-M8050"
+    name: "Shimano Ultegra RX RD-RX800"
     brand: Shimano
-    words: ["Deore XT Di2"]
-    codes: [RD-M8050]
-    family: electronic
+    words: ["Ultegra RX"]
+    codes: [RD-RX800]
+    sprockets: [11]
+    family: shimano-switch
+    facts: { drive.barrel_adjuster: derailleur }
+    manual: shimano-dm-rxrd001
+    chapter: all
+
+  # --- Reverse spring: our turns would go the wrong way
+  # its sheet is titled "Tourney"; whether the part says so is not known
+  - id: shimano-rd-t300
+    slot: drive.rear_derailleur_model
+    name: "Shimano Nexave RD-T300"
+    brand: Shimano
+    words: ["Nexave"]
+    codes: [RD-T300, RD-T300-MGS]
+    sprockets: [7]
+    family: shimano-reverse
+    manual: shimano-si-0029a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m530
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M530"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M530]
+    sprockets: [9]
+    family: shimano-reverse
+    manual: shimano-si-5w00a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m580
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore LX RD-M580"
+    brand: Shimano
+    words: ["Deore LX"]
+    codes: [RD-M580]
+    sprockets: [9]
+    family: shimano-reverse
+    manual: shimano-si-5w00a
+    chapter: all
+    named_in_manual: code
+  - id: shimano-rd-m760
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M760"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M760]
+    sprockets: [9]
+    family: shimano-reverse
+    manual: shimano-si-5w00a
+    chapter: all
+    named_in_manual: code
+  # the M771 beside it, not in our data, has the normal spring
+  - id: shimano-rd-m770
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M770"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M770]
+    sprockets: [9]
+    family: shimano-reverse
+    manual: shimano-si-5w50a
+    chapter: all
+    named_in_manual: code
+
+  # --- No manual, or nobody has read it
+  # its own sheet SI-RS40D was not read; no source for its spring
+  - id: shimano-rd-ty23
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney RD-TY23"
+    brand: Shimano
+    words: ["Tourney"]
+    codes: [RD-TY23]
+    sprockets: [6]
+    family: not-compared
+    manual: shimano-si-6bj0b
+    chapter: all
+  # no source for its spring
+  - id: shimano-rd-t400
+    slot: drive.rear_derailleur_model
+    name: "Shimano Nexave RD-T400"
+    brand: Shimano
+    words: ["Nexave"]
+    codes: [RD-T400, RD-T400-MGS, RD-T400-S]
+    sprockets: [8]
+    family: not-compared
+    manual: shimano-dm-gn0001
+    chapter: rd-mtb
+    named_in_manual: no
+  - id: shimano-rd-3400
+    slot: drive.rear_derailleur_model
+    name: "Shimano Sora RD-3400"
+    brand: Shimano
+    words: ["Sora"]
+    codes: [RD-3400]
+    sprockets: [9]
+    family: not-compared
+  - id: shimano-rd-4600
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tiagra RD-4600"
+    brand: Shimano
+    words: ["Tiagra"]
+    codes: [RD-4600]
+    sprockets: [10]
+    family: not-compared
+  - id: shimano-rd-4400
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tiagra RD-4400"
+    brand: Shimano
+    words: ["Tiagra"]
+    codes: [RD-4400]
+    sprockets: [9]
+    family: not-compared
+  - id: shimano-rd-5500
+    slot: drive.rear_derailleur_model
+    name: "Shimano 105 RD-5500"
+    brand: Shimano
+    words: ["105"]
+    codes: [RD-5500, RD-5501]
+    sprockets: [9]
+    family: not-compared
+  - id: shimano-rd-6600
+    slot: drive.rear_derailleur_model
+    name: "Shimano Ultegra RD-6600"
+    brand: Shimano
+    words: ["Ultegra"]
+    codes: [RD-6600, RD-6600-G]
+    sprockets: [10]
+    family: not-compared
+  - id: shimano-rd-6500
+    slot: drive.rear_derailleur_model
+    name: "Shimano Ultegra RD-6500"
+    brand: Shimano
+    words: ["Ultegra"]
+    codes: [RD-6500]
+    sprockets: [8, 9]
+    family: not-compared
+  - id: shimano-rd-7800
+    slot: drive.rear_derailleur_model
+    name: "Shimano Dura-Ace RD-7800"
+    brand: Shimano
+    words: ["Dura-Ace"]
+    aliases: ["Dura Ace"]
+    codes: [RD-7800]
+    sprockets: [10]
+    family: not-compared
+  - id: shimano-rd-7700
+    slot: drive.rear_derailleur_model
+    name: "Shimano Dura-Ace RD-7700"
+    brand: Shimano
+    words: ["Dura-Ace"]
+    aliases: ["Dura Ace"]
+    codes: [RD-7700]
+    sprockets: [9]
+    family: not-compared
+
+  # --- Electronic
   - id: shimano-rd-u6050
     slot: drive.rear_derailleur_model
     name: "Shimano CUES Di2 RD-U6050"
@@ -313,4 +1629,90 @@ components:
     brand: Shimano
     words: ["CUES Di2"]
     codes: [RD-U8050]
+    family: electronic
+  - id: shimano-rd-m6250
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore Di2 RD-M6250"
+    brand: Shimano
+    words: ["Deore Di2"]
+    codes: [RD-M6250]
+    family: electronic
+  - id: shimano-rd-m6260
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore Di2 RD-M6260"
+    brand: Shimano
+    words: ["Deore Di2"]
+    codes: [RD-M6260]
+    family: electronic
+  - id: shimano-rd-m8250
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT Di2 RD-M8250"
+    brand: Shimano
+    words: ["Deore XT Di2"]
+    codes: [RD-M8250]
+    family: electronic
+  - id: shimano-rd-m8260
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT Di2 RD-M8260"
+    brand: Shimano
+    words: ["Deore XT Di2"]
+    codes: [RD-M8260]
+    family: electronic
+  - id: shimano-rd-m8150
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT Di2 RD-M8150"
+    brand: Shimano
+    words: ["Deore XT Di2"]
+    codes: [RD-M8150]
+    family: electronic
+  - id: shimano-rd-m8050
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT Di2 RD-M8050"
+    brand: Shimano
+    words: ["Deore XT Di2"]
+    codes: [RD-M8050]
+    family: electronic
+  - id: shimano-rd-m9250
+    slot: drive.rear_derailleur_model
+    name: "Shimano XTR Di2 RD-M9250"
+    brand: Shimano
+    words: ["XTR Di2"]
+    codes: [RD-M9250]
+    family: electronic
+  - id: shimano-rd-m9260
+    slot: drive.rear_derailleur_model
+    name: "Shimano XTR Di2 RD-M9260"
+    brand: Shimano
+    words: ["XTR Di2"]
+    codes: [RD-M9260]
+    family: electronic
+  - id: shimano-dura-ace-di2
+    slot: drive.rear_derailleur_model
+    name: "Shimano Dura-Ace Di2"
+    brand: Shimano
+    words: ["Dura-Ace Di2"]
+    aliases: ["Dura Ace"]
+    codes: [RD-R9250, RD-7970, RD-9070, RD-R9150]
+    family: electronic
+  - id: shimano-ultegra-di2
+    slot: drive.rear_derailleur_model
+    name: "Shimano Ultegra Di2"
+    brand: Shimano
+    words: ["Ultegra Di2"]
+    codes: [RD-R8150, RD-6770, RD-6870, RD-R8050]
+    family: electronic
+  - id: shimano-105-di2
+    slot: drive.rear_derailleur_model
+    name: "Shimano 105 Di2"
+    brand: Shimano
+    words: ["105 Di2"]
+    codes: [RD-R7150]
+    sprockets: [12]
+    family: electronic
+  - id: shimano-grx-di2
+    slot: drive.rear_derailleur_model
+    name: "Shimano GRX Di2"
+    brand: Shimano
+    words: ["GRX Di2"]
+    codes: [RD-RX825, RD-RX815, RD-RX817, RD-RX805, RD-RX827, RD-RX717]
     family: electronic

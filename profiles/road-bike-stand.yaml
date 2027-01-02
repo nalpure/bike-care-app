@@ -28,7 +28,7 @@ profile:
     drive.gear_type: derailleur
     drive.shifting: mechanical
     drive.rear_speeds: 11
-    drive.rear_derailleur_model: "Shimano 105 RD-R7000"
+    drive.rear_derailleur_model: "L-Twoo RD-R5011-M-C"   # swapped by the owner, and not covered by adjust-rear-gears
   answers:
     drive.barrel_adjuster: derailleur
   tools: [bike-stand]
