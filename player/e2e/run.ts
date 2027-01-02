@@ -21,7 +21,8 @@
 //   journeys/ends.ts             a problem answer: a diagnosis's most likely cause, the routine check's two ways on
 //   journeys/garage.ts           the garage list: one row per bike with its service light, swipe to delete, narrow and landscape
 //   journeys/bike-page.ts        the bike page: its main screen fits, systems and the sheet of a fact, numbered dots, Back at
-//                                every level, geometry by finger and keys, without a picture
+//                                every level, geometry by finger and keys, without a picture; adding and removing
+//                                what only some bikes have
 //   journeys/bike-service.ts     service: done, undone, history, a check's to-do, the first questions; the km graph
 //   journeys/add-bike.ts         adding a bike by name, field by field, in the garage and before a flow
 //
