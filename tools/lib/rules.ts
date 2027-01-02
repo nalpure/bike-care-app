@@ -61,6 +61,7 @@ export const STATIC_RULES: Record<string, string> = {
   'model-year': "A model's years lie in bike.year's range, and year_changes names only years in years.",
   'model-size': "A model's sizes hold geometry facts only.",
   'model-component': "Every component a model (or one of its years) puts in a slot exists and sits in that slot.",
+  'part-refs': "Every family, manual, job and slot named by a component, a family, a coverage file, a job's part or its old_version_of exists.",
   'component-slot': "A component's slot is a part of some system.",
   'component-name': 'No two components of a slot have the same name (case, spaces and punctuation ignored), so a typed name matches at most one.',
   'placeholder-fallback': 'Every placeholder has fallback wording for an unknown value.',

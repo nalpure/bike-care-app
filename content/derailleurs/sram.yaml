@@ -1,0 +1,148 @@
+# SRAM rear derailleurs: one component per code (a code's variants that need the same steps share an entry).
+# Same fields and rules as content/components.yaml. `words` are the names the maker sells it under, commonest first;
+# that they are printed on the part is not confirmed for any entry. `sprockets` left out: the source gives no number.
+# `family` left out: known, not covered. Source of each entry: its manual (content/manuals.yaml); parts without one:
+# the maker's service site, opened 2027-01-01.
+
+components:
+  - id: sram-rival-axs-rd
+    slot: drive.rear_derailleur_model
+    name: "SRAM Rival eTap AXS"
+    brand: SRAM
+    words: ["Rival AXS"]
+    aliases: ["Rival eTap AXS"]
+    codes: [RD-RIV-E-D1, RD-RIV-E-E1]
+    sprockets: [12]
+    family: electronic
+  - id: sram-rd-sx-1-b1
+    slot: drive.rear_derailleur_model
+    name: "SRAM SX Eagle RD-SX-1-B1"
+    brand: SRAM
+    words: ["SX Eagle"]
+    codes: [RD-SX-1-B1, RD-SX-1-A1]
+    sprockets: [12]
+    family: sram-eagle
+    manual: sram-1x-mtb
+  - id: sram-rd-nx-1-b1
+    slot: drive.rear_derailleur_model
+    name: "SRAM NX Eagle RD-NX-1-B1"
+    brand: SRAM
+    words: ["NX Eagle"]
+    codes: [RD-NX-1-B1]
+    sprockets: [12]
+    family: sram-eagle
+    manual: sram-1x-mtb
+  - id: sram-rd-gx-1-b1
+    slot: drive.rear_derailleur_model
+    name: "SRAM GX Eagle RD-GX-1-B1"
+    brand: SRAM
+    words: ["GX Eagle"]
+    codes: [RD-GX-1-B1, RD-GX-1-B2]
+    sprockets: [12]
+    family: sram-eagle
+    manual: sram-1x-mtb
+  - id: sram-rd-x0-1-b1
+    slot: drive.rear_derailleur_model
+    name: "SRAM X01 Eagle RD-X0-1-B1"
+    brand: SRAM
+    words: ["X01 Eagle"]
+    aliases: ["X01"]
+    codes: [RD-X0-1-B1, RD-X0-1-B2]
+    sprockets: [12]
+    family: sram-eagle
+    manual: sram-1x-mtb
+  - id: sram-rd-xx-1-b1
+    slot: drive.rear_derailleur_model
+    name: "SRAM XX1 Eagle RD-XX-1-B1"
+    brand: SRAM
+    words: ["XX1 Eagle"]
+    aliases: ["XX1"]
+    codes: [RD-XX-1-B1, RD-XX-1-B2]
+    sprockets: [12]
+    family: sram-eagle
+    manual: sram-1x-mtb
+  - id: sram-rd-s100-b1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Eagle S100 RD-S100-B1"
+    brand: SRAM
+    words: ["Eagle S100"]
+    aliases: ["S100", "Eagle 100"]
+    codes: [RD-S100-B1]
+    sprockets: [12]
+    family: sram-eagle
+    manual: sram-1x-mtb
+  - id: sram-rd-s200-b1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Eagle S200 RD-S200-B1"
+    brand: SRAM
+    words: ["Eagle S200"]
+    aliases: ["S200", "Eagle 200"]
+    codes: [RD-S200-B1]
+    sprockets: [12]
+    family: sram-eagle
+    manual: sram-1x-mtb
+  - id: sram-rd-90-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Eagle 90 Transmission RD-90-A1"
+    brand: SRAM
+    words: ["Eagle 90"]
+    aliases: ["mechanical Transmission"]
+    codes: [RD-90-A1]
+    sprockets: [12]
+    family: sram-transmission
+    manual: sram-transmission
+  - id: sram-rd-70-a1
+    slot: drive.rear_derailleur_model
+    name: "SRAM Eagle 70 Transmission RD-70-A1"
+    brand: SRAM
+    words: ["Eagle 70"]
+    aliases: ["mechanical Transmission"]
+    codes: [RD-70-A1]
+    sprockets: [12]
+    family: sram-transmission
+    manual: sram-transmission
+  - id: sram-el-eagle-axs
+    slot: drive.rear_derailleur_model
+    name: "SRAM Eagle AXS"
+    brand: SRAM
+    words: ["GX AXS", "X01 AXS", "XX1 AXS", "S500 AXS"]
+    aliases: ["Eagle AXS"]
+    codes: [RD-GX-1E-A1, RD-X-1E-A1, RD-X0-1E-A1, RD-XX-1E-A1, RD-S500-E-B1]
+    sprockets: [12]
+    family: electronic
+  - id: sram-el-eagle-transmission-axs
+    slot: drive.rear_derailleur_model
+    name: "SRAM Eagle Transmission AXS"
+    brand: SRAM
+    words: ["T-Type AXS", "GX Transmission", "S1000"]
+    aliases: ["Eagle Transmission AXS"]
+    codes: [RD-GX-E-B1, RD-X0-E-B1, RD-XX-E-B1, RD-XX-SLE-B1, RD-S1000-E-A1, RD-87-E-A1]
+    sprockets: [12]
+    family: electronic
+  - id: sram-el-xx-dh-transmission
+    slot: drive.rear_derailleur_model
+    name: "SRAM XX DH Transmission"
+    brand: SRAM
+    words: ["XX DH"]
+    aliases: ["XX DH Transmission"]
+    codes: [RD-XX-DHE-A1]
+    sprockets: [7]
+    family: electronic
+  - id: sram-el-xplr-axs
+    slot: drive.rear_derailleur_model
+    name: "SRAM XPLR AXS"
+    brand: SRAM
+    words: ["Apex AXS", "Rival XPLR AXS"]
+    aliases: ["XPLR AXS"]
+    codes: [RD-APX-1E-D1, RD-RIV1-E-D1, RD-FRC1-E-D1, RD-RED1-E-D1, RD-FRC-1E-D2, RD-RIV-1E-E1, RD-FRC-1E-E1, RD-RED-1E-E1]
+    sprockets: [12, 13]
+    family: electronic
+  - id: sram-el-red-etap-11-speed
+    slot: drive.rear_derailleur_model
+    name: "SRAM Red eTap 11-speed"
+    brand: SRAM
+    words: ["eTap"]
+    aliases: ["Red eTap 11-speed"]
+    codes: [RD-RED-E-A1, RD-RED-E-A2]
+    sprockets: [11]
+    family: electronic

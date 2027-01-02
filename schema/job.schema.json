@@ -65,6 +65,14 @@
           "type": "array",
           "items": { "$ref": "common.schema.json#/$defs/id" }
         },
+        "part": {
+          "description": "The slot whose part decides whether this tutorial fits (drive.rear_derailleur_model). The user finds it before any question; content/coverage/<job id>.yaml says which families of parts are covered.",
+          "$ref": "common.schema.json#/$defs/factKey"
+        },
+        "old_version_of": {
+          "description": "The job that replaces this one. The old one stays in the menu, nothing leads to it, and doing it counts as doing the new one.",
+          "$ref": "common.schema.json#/$defs/id"
+        },
         "covers": {
           "description": "Which bikes this job covers, written once. Its tutorial and every diagnosis with covers_like this job read it. A bike outside when ends at the first not_covered entry that matches.",
           "type": "object",

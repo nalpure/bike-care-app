@@ -29,6 +29,10 @@
           "description": "What the owner answers when the app asks. The value unknown means 'I'll check later'.",
           "$ref": "#/$defs/factValues"
         },
+        "part": {
+          "description": "The component (id) the owner finds on the bike when a tutorial asks for its part.",
+          "$ref": "common.schema.json#/$defs/id"
+        },
         "tools": {
           "description": "Helpful tools the owner has with them.",
           "type": "array",

@@ -46,7 +46,7 @@ describe('shared resolver on the written bundle', () => {
     expect(bundle.header).toEqual(facts.header);
     expect(bundle.systems).toEqual(facts.systems);
     expect(bundle.models).toEqual(yaml('content/models.yaml').models);
-    expect(bundle.components).toEqual(yaml('content/components.yaml').components);
+    expect(bundle.components).toEqual(['components', 'derailleurs/shimano', 'derailleurs/sram'].flatMap((f) => yaml(`content/${f}.yaml`).components));
   });
 
   it('carries the 3D part texts for the app: one entry per node, both languages', () => {

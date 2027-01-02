@@ -1,0 +1,11 @@
+# What a rider may type that is not on a rear derailleur. prefixes: how the codes of another part start (SL-M6100).
+# words: names of that part. teeth: a range of teeth such as 11-51 means this part. title: "That is your shifter".
+# not_covered: the word names gears without a derailleur, and why they end here.
+
+kinds:
+  - { id: shifter, title: "That is your shifter", prefixes: [SL, ST], words: [shifter, trigger] }
+  - { id: sprockets, title: "Those are your sprockets", prefixes: [CS, MF], words: [cassette], teeth: true }
+  - { id: front-derailleur, title: "That is your front derailleur", prefixes: [FD] }
+  - { id: chain, title: "That is your chain", prefixes: [CN] }
+  - { id: crankset, title: "That is your crankset", prefixes: [FC], words: [crankset] }
+  - { id: hub-gear, title: "That is a hub gear", words: [Nexus, Alfine, Enviolo, Rohloff], not_covered: "Hub gears are not covered yet. They are adjusted differently from gears with a derailleur." }

@@ -22,8 +22,18 @@ export interface BundleData {
   facts: any[];
   /** fictional bike models { id, brand, model, version?, years, facts?, components?, year_changes?, sizes? } (content/models.yaml) */
   models: any[];
-  /** fictional components { id, slot, name, facts? } (content/components.yaml) */
+  /** components { id, slot, name, facts?, brand?, words?, aliases?, codes?, sprockets?, family?, manual? } (content/components.yaml, content/derailleurs/) */
   components: any[];
+  /** families of parts { id, name, facts, drawing, look?, confused_with? } (content/families.yaml), and its wall and complete */
+  families: any[];
+  wall: string[];
+  complete: any[];
+  /** { id, title, version, opened, url } (content/manuals.yaml) */
+  manuals: any[];
+  /** kinds of part a rider may name by mistake (content/part-words.yaml) */
+  part_words: any[];
+  /** { job, families: [{ family, not_covered?, checked?, cards? }] } per file in content/coverage/ */
+  coverage: any[];
   choices: any[];
   states: any[];
   tools: any[];

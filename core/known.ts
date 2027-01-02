@@ -1,6 +1,6 @@
 // What is known about a bike, and from where: the facts the user told, the catalog model it was added as
 // (content/models.yaml, with the year's changes and the frame size's geometry) and the components in its slots
-// (content/components.yaml). `knownBike` is pure and reads plain bundle arrays, so the build, the app and the
+// (content/components.yaml, content/derailleurs/, with their family's facts). `knownBike` is pure and reads plain bundle arrays, so the build, the app and the
 // tests share it. Values from the model or a component are recomputed here, never stored in a bike's facts.
 
 import { UNKNOWN, type Value } from './conditions.js';
@@ -43,12 +43,43 @@ export interface ComponentEntry {
   slot: string;
   name: string;
   facts?: Record<string, Value>;
+  /** what the finder reads (core/find-part.ts); a component without codes is a name too vague to be one part */
+  brand?: string;
+  words?: string[];
+  aliases?: string[];
+  codes?: string[];
+  sprockets?: number[];
+  family?: string;
+  manual?: string;
+}
+
+/** A family of parts that take the same steps (content/families.yaml). */
+export interface FamilyEntry {
+  id: string;
+  name: string;
+  facts: Record<string, Value>;
+  drawing: { body: string; cable: string; mount: string; barrel?: boolean; switch?: boolean };
+  look?: Array<{ at: string; text: string }>;
+  confused_with?: Array<{ family: string; at: string; ask: string; mine: string; other: string }>;
+}
+
+/** The fact a component's `sprockets` gives when it was made for one count only. */
+export const SPROCKETS_FACT = 'drive.rear_speeds';
+
+/** What a component says about the bike: its family's facts, its one sprocket count, its own facts. */
+export function componentFacts(c: ComponentEntry, families: FamilyEntry[] = []): Record<string, Value> {
+  return {
+    ...families.find((f) => f.id === c.family)?.facts,
+    ...(c.sprockets?.length === 1 ? { [SPROCKETS_FACT]: c.sprockets[0] } : {}),
+    ...c.facts,
+  };
 }
 
 /** The bundle arrays `knownBike` reads; missing ones count as empty. */
 export interface CatalogData {
   models?: ModelEntry[];
   components?: ComponentEntry[];
+  families?: FamilyEntry[];
   /** { parts: [{ fact }] }: the slot facts each system lists */
   systems?: any[];
 }
@@ -106,7 +137,7 @@ export function knownBike(data: CatalogData, bike: KnownInput): Known {
     const src: Source = { kind: 'component', slot, component: c.id };
     if (!byUser && modelSrc) give(slot, c.name, modelSrc);
     give(slot, c.name, src);
-    for (const [k, v] of Object.entries(c.facts ?? {})) give(k, v, src);
+    for (const [k, v] of Object.entries(componentFacts(c, data.families))) give(k, v, src);
   }
 
   const out: Known = { values: {}, from: {}, open: {} };

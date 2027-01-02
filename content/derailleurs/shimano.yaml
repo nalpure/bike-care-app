@@ -1,0 +1,316 @@
+# Shimano rear derailleurs: one component per code (a code's variants that need the same steps share an entry).
+# Same fields and rules as content/components.yaml. `words` are the names the maker sells it under, commonest first;
+# that they are printed on the part is not confirmed for any entry. `sprockets` left out: the source gives no number.
+# `family` left out: known, not covered. Source of each entry: its manual (content/manuals.yaml); parts without one:
+# the maker's service site, opened 2027-01-01.
+
+components:
+  # Without codes the finder does not offer a part: these two names say a series and a count, and several
+  # derailleurs carry them. They are known only as the parts of a bike in content/models.yaml.
+  - id: shimano-acera-8-rd
+    slot: drive.rear_derailleur_model
+    name: "Shimano Acera 8-speed"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.rear_speeds: 8 }
+  - id: shimano-alivio-9-rd
+    slot: drive.rear_derailleur_model
+    name: "Shimano Alivio 9-speed"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.rear_speeds: 9 }
+
+  - id: shimano-105-r7000-rd
+    slot: drive.rear_derailleur_model
+    name: "Shimano 105 R7000"
+    brand: Shimano
+    words: ["105"]
+    codes: [RD-R7000]
+    sprockets: [11]
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical }
+
+  - id: shimano-rd-ty21
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney RD-TY21"
+    brand: Shimano
+    words: ["Tourney"]
+    codes: [RD-TY21, RD-TY21-A, RD-TY21-B]
+    sprockets: [6]
+    family: shimano-tourney
+    manual: shimano-si-6vjra
+  - id: shimano-rd-ty18
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney RD-TY18"
+    brand: Shimano
+    words: ["Tourney"]
+    codes: [RD-TY18]
+    sprockets: [6]
+    family: shimano-tourney
+    manual: shimano-si-6vjra
+  - id: shimano-rd-tx35
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TX RD-TX35"
+    brand: Shimano
+    words: ["Tourney TX"]
+    codes: [RD-TX35]
+    sprockets: [6, 7]
+    family: shimano-tourney
+    manual: shimano-si-6vjra
+  - id: shimano-rd-tx55
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TX RD-TX55"
+    brand: Shimano
+    words: ["Tourney TX"]
+    codes: [RD-TX55]
+    sprockets: [6, 7]
+    family: shimano-tourney
+    manual: shimano-si-6vjra
+  - id: shimano-rd-tx75
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TX RD-TX75"
+    brand: Shimano
+    words: ["Tourney TX"]
+    codes: [RD-TX75]
+    sprockets: [6, 7]
+    family: shimano-tourney
+    manual: shimano-si-6vjra
+  - id: shimano-rd-tz50
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TZ RD-TZ50"
+    brand: Shimano
+    words: ["Tourney TZ"]
+    codes: [RD-TZ50]
+    sprockets: [6, 7]
+    manual: shimano-si-6ptra
+  - id: shimano-rd-tx31
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TX RD-TX31"
+    brand: Shimano
+    words: ["Tourney TX"]
+    codes: [RD-TX31]
+    sprockets: [6, 7]
+    family: shimano-tourney
+    manual: shimano-si-6ptra
+  - id: shimano-rd-ty300
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney RD-TY300"
+    brand: Shimano
+    words: ["Tourney"]
+    codes: [RD-TY300]
+    sprockets: [6, 7]
+    family: shimano-tourney
+    manual: shimano-dm-gn0001
+  - id: shimano-rd-ty500
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney RD-TY500"
+    brand: Shimano
+    words: ["Tourney"]
+    codes: [RD-TY500]
+    sprockets: [6, 7]
+    family: shimano-tourney
+    manual: shimano-dm-gn0001
+  - id: shimano-rd-ty200
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney RD-TY200"
+    brand: Shimano
+    words: ["Tourney"]
+    codes: [RD-TY200]
+    sprockets: [6, 7]
+    family: shimano-tourney
+    manual: shimano-dm-gn0001
+  - id: shimano-rd-tz500
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TZ RD-TZ500"
+    brand: Shimano
+    words: ["Tourney TZ"]
+    codes: [RD-TZ500]
+    sprockets: [6]
+    family: shimano-tourney
+    manual: shimano-dm-gn0001
+  - id: shimano-rd-tx800
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney TX RD-TX800"
+    brand: Shimano
+    words: ["Tourney TX"]
+    codes: [RD-TX800]
+    family: shimano-tourney
+    manual: shimano-dm-gn0001
+  - id: shimano-rd-a070
+    slot: drive.rear_derailleur_model
+    name: "Shimano Tourney A070 RD-A070"
+    brand: Shimano
+    words: ["Tourney"]
+    codes: [RD-A070]
+    family: shimano-tourney
+    manual: shimano-dm-gn0001
+  - id: shimano-rd-m6100
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M6100"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M6100]
+    sprockets: [12]
+    family: shimano-clutch-marks
+    manual: shimano-dm-mard001
+  - id: shimano-rd-m5100
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M5100"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M5100]
+    sprockets: [11]
+    family: shimano-clutch-marks
+    manual: shimano-dm-mard001
+  - id: shimano-rd-m7100
+    slot: drive.rear_derailleur_model
+    name: "Shimano SLX RD-M7100"
+    brand: Shimano
+    words: ["SLX"]
+    codes: [RD-M7100]
+    sprockets: [12]
+    family: shimano-clutch-marks
+    manual: shimano-dm-mard001
+  - id: shimano-rd-m8100
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M8100"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M8100]
+    sprockets: [12]
+    family: shimano-clutch-marks
+    manual: shimano-dm-mard001
+  - id: shimano-rd-m9100
+    slot: drive.rear_derailleur_model
+    name: "Shimano XTR RD-M9100"
+    brand: Shimano
+    words: ["XTR"]
+    codes: [RD-M9100]
+    sprockets: [12]
+    family: shimano-clutch-marks
+    manual: shimano-dm-mard001
+  - id: shimano-rd-m6200
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M6200"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M6200]
+    family: shimano-clutch-marks
+    manual: shimano-dm-mard001
+  - id: shimano-rd-m5130
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore RD-M5130"
+    brand: Shimano
+    words: ["Deore"]
+    codes: [RD-M5130]
+    sprockets: [10]
+    family: shimano-clutch-marks
+    manual: shimano-dm-mard001
+  - id: shimano-rd-m7120
+    slot: drive.rear_derailleur_model
+    name: "Shimano SLX RD-M7120"
+    brand: Shimano
+    words: ["SLX"]
+    codes: [RD-M7120]
+    sprockets: [12]
+    family: shimano-clutch-marks
+    manual: shimano-dm-mard001
+  - id: shimano-rd-m8120
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M8120"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M8120]
+    sprockets: [12]
+    family: shimano-clutch-marks
+    manual: shimano-dm-mard001
+  - id: shimano-rd-m8130
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT RD-M8130"
+    brand: Shimano
+    words: ["Deore XT"]
+    codes: [RD-M8130]
+    sprockets: [11]
+    family: shimano-clutch-marks
+    manual: shimano-dm-mard001
+  - id: shimano-rd-m9120
+    slot: drive.rear_derailleur_model
+    name: "Shimano XTR RD-M9120"
+    brand: Shimano
+    words: ["XTR"]
+    codes: [RD-M9120]
+    sprockets: [12]
+    family: shimano-clutch-marks
+    manual: shimano-dm-mard001
+  - id: shimano-rd-m9250
+    slot: drive.rear_derailleur_model
+    name: "Shimano XTR Di2 RD-M9250"
+    brand: Shimano
+    words: ["XTR Di2"]
+    codes: [RD-M9250]
+    family: electronic
+  - id: shimano-rd-m9260
+    slot: drive.rear_derailleur_model
+    name: "Shimano XTR Di2 RD-M9260"
+    brand: Shimano
+    words: ["XTR Di2"]
+    codes: [RD-M9260]
+    family: electronic
+  - id: shimano-rd-m8250
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT Di2 RD-M8250"
+    brand: Shimano
+    words: ["Deore XT Di2"]
+    codes: [RD-M8250]
+    family: electronic
+  - id: shimano-rd-m8260
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT Di2 RD-M8260"
+    brand: Shimano
+    words: ["Deore XT Di2"]
+    codes: [RD-M8260]
+    family: electronic
+  - id: shimano-rd-m6250
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore Di2 RD-M6250"
+    brand: Shimano
+    words: ["Deore Di2"]
+    codes: [RD-M6250]
+    family: electronic
+  - id: shimano-rd-m6260
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore Di2 RD-M6260"
+    brand: Shimano
+    words: ["Deore Di2"]
+    codes: [RD-M6260]
+    family: electronic
+  - id: shimano-rd-m8150
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT Di2 RD-M8150"
+    brand: Shimano
+    words: ["Deore XT Di2"]
+    codes: [RD-M8150]
+    family: electronic
+  - id: shimano-rd-m8050
+    slot: drive.rear_derailleur_model
+    name: "Shimano Deore XT Di2 RD-M8050"
+    brand: Shimano
+    words: ["Deore XT Di2"]
+    codes: [RD-M8050]
+    family: electronic
+  - id: shimano-rd-u6050
+    slot: drive.rear_derailleur_model
+    name: "Shimano CUES Di2 RD-U6050"
+    brand: Shimano
+    words: ["CUES Di2"]
+    codes: [RD-U6050]
+    family: electronic
+  - id: shimano-rd-u6070
+    slot: drive.rear_derailleur_model
+    name: "Shimano CUES Di2 RD-U6070"
+    brand: Shimano
+    words: ["CUES Di2"]
+    codes: [RD-U6070]
+    family: electronic
+  - id: shimano-rd-u8050
+    slot: drive.rear_derailleur_model
+    name: "Shimano CUES Di2 RD-U8050"
+    brand: Shimano
+    words: ["CUES Di2"]
+    codes: [RD-U8050]
+    family: electronic

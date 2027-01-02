@@ -169,6 +169,21 @@ facts:
       cross: { en: "Cross-head screws", de: "Kreuzschlitzschrauben" }
       hex: { en: "Hex screws", de: "Innensechskantschrauben" }
 
+  - key: drive.clutch_switch
+    label: { en: "Switch on the derailleur", de: "Schalter am Schaltwerk" }
+    type: boolean
+    ask: never
+    safety: false
+    note: "The derailleur has a switch that stiffens its lower part. Comes only from the part's family (content/families.yaml)."
+
+  - key: drive.chain_gap
+    label: { en: "Rule for the gap to the sprockets", de: "Regel für den Abstand zu den Ritzeln" }
+    type: enum
+    values: [close, marks, eagle]
+    ask: never
+    safety: false
+    note: "Which maker's rule sets the gap between the upper toothed wheel and the largest sprocket. It names the rule only: a number stands in the card for that rule, with its manual. close: as close as it goes without touching; marks: by the marks on the derailleur; eagle: SRAM Eagle's rule. Comes only from the part's family."
+
   - key: drive.barrel_adjuster
     label: { en: "Barrel adjuster", de: "Zugeinsteller" }
     type: enum

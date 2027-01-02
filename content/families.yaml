@@ -1,0 +1,52 @@
+# Families of parts: every code in one family takes the same steps, word for word. A code that deviates leaves the
+# family. Which family a job covers stands in content/coverage/<job>.yaml, not here.
+#
+# facts: what the family says about the bike, asked of nobody (categories and counts only, as for a component).
+# drawing: the variant of the drawing (catalog/part-drawings.ts). look: 2 to 3 points a beginner can see, numbered in
+# the drawing; `at` is a place of the drawing. confused_with: the question that tells two families apart.
+# Every look point is UNCONFIRMED until two photos of parts of the family agree with it; the comment names its source.
+#
+# wall: the words offered before anything is typed, commonest first, at most 16.
+# complete: "we list every cable derailleur of this brand with this many sprockets", with a source; only then may a
+# brand and a count alone name a family. No claim yet.
+
+families:
+  - id: shimano-tourney
+    name: "Shimano Tourney"
+    # chain_gap: the manuals of TY21 and TY18 do not say; TZ50 names a number instead, so it is not in this family
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.barrel_adjuster: derailleur, drive.clutch_switch: false, drive.chain_gap: close }
+    drawing: { body: plain, cable: rear, mount: hanger, barrel: true }
+    look:
+      - { at: cable, text: "A thin cable goes into it" }                          # unconfirmed; manuals: cable-operated
+      - { at: barrel, text: "A small ribbed knob sits where the cable goes in" }  # unconfirmed; exploded views and part tables
+
+  - id: shimano-clutch-marks
+    name: "Shimano Deore, SLX, XT and XTR with a switch"
+    # No barrel_adjuster: the manual's drawing was checked for M6100, M5100, M7100 and M8100 only, so the app asks.
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.clutch_switch: true, drive.chain_gap: marks }
+    drawing: { body: slim, cable: front, mount: hanger, switch: true }
+    look:
+      - { at: cable, text: "A thin cable goes into it" }            # unconfirmed; manual: cable-operated
+      - { at: switch, text: "A small lever you can flip sits on it" }   # unconfirmed; manual: the switch is set to OFF and ON
+
+  - id: sram-eagle
+    name: "SRAM Eagle with a cable"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.barrel_adjuster: shifter, drive.clutch_switch: false, drive.chain_gap: eagle }
+    drawing: { body: sram, cable: front, mount: hanger }
+    look:
+      - { at: cable, text: "A thin cable goes into it" }                                # unconfirmed; manual: cable-operated
+      - { at: mount, text: "It hangs on a small metal piece, not on the wheel axle" }   # unconfirmed; data: mount hanger
+    confused_with:
+      - { family: sram-transmission, at: mount, ask: "What does it hang on?", mine: "A small metal piece", other: "The wheel axle" }
+
+  - id: sram-transmission
+    name: "SRAM Eagle Transmission with a cable"
+    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.barrel_adjuster: shifter }
+    drawing: { body: sram, cable: front, mount: axle }
+
+  - id: electronic
+    name: "Electronic shifting"
+    facts: { drive.gear_type: derailleur, drive.shifting: electronic }
+    drawing: { body: slim, cable: none, mount: hanger }
+
+wall: ["Tourney", "Deore", "Deore XT", "SLX", "XTR", "105", "SX Eagle", "NX Eagle", "GX Eagle", "X01 Eagle", "XX1 Eagle"]

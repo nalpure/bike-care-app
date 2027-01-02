@@ -6,13 +6,10 @@
 # rim or disc, wheel size. Never torques, pressures, wear limits, service intervals or which parts fit
 # together; never a text fact or a safety fact. Within a slot, names differ even with case, spaces and
 # punctuation ignored, so a typed name matches at most one component.
+# Rear derailleurs: content/derailleurs/<maker>.yaml.
 
 components:
   # ------------------------------------------------------------ gears
-  - id: shimano-105-r7000-rd
-    slot: drive.rear_derailleur_model
-    name: "Shimano 105 R7000"
-    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.rear_speeds: 11 }
   - id: shimano-105-r7000-shifter
     slot: drive.shifter_model
     name: "Shimano 105 R7000"
@@ -28,22 +25,10 @@ components:
   - id: praxis-alba
     slot: drive.crankset_model
     name: "Praxis Alba"
-  - id: sram-rival-axs-rd
-    slot: drive.rear_derailleur_model
-    name: "SRAM Rival eTap AXS"
-    facts: { drive.gear_type: derailleur, drive.shifting: electronic, drive.rear_speeds: 12 }
   - id: sram-rival-axs-shifter
     slot: drive.shifter_model
     name: "SRAM Rival eTap AXS"
     facts: { drive.shifting: electronic, drive.rear_speeds: 12 }
-  - id: shimano-acera-8-rd
-    slot: drive.rear_derailleur_model
-    name: "Shimano Acera 8-speed"
-    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.rear_speeds: 8 }
-  - id: shimano-alivio-9-rd
-    slot: drive.rear_derailleur_model
-    name: "Shimano Alivio 9-speed"
-    facts: { drive.gear_type: derailleur, drive.shifting: mechanical, drive.rear_speeds: 9 }
   # drive.rear_speeds counts rear sprockets, so a hub gear does not set it.
   - id: enviolo-city
     slot: drive.hub_gear_model

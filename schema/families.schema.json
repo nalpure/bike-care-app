@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bike-app.invalid/schema/families.schema.json",
+  "title": "content/families.yaml: families of parts that take the same steps, and what the finder offers first",
+  "type": "object",
+  "properties": {
+    "families": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "description": "What the family is called on screens.",
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "facts": {
+            "description": "What the family says about the bike: categories and counts only, as for a component. They hold for the run; they never count as told by the user.",
+            "$ref": "common.schema.json#/$defs/factValues"
+          },
+          "drawing": {
+            "description": "The variant of the drawing (catalog/part-drawings.ts).",
+            "type": "object",
+            "properties": {
+              "body": {
+                "enum": [
+                  "plain",
+                  "slim",
+                  "sram"
+                ]
+              },
+              "cable": {
+                "description": "Where the cable comes from; none: no cable.",
+                "enum": [
+                  "front",
+                  "rear",
+                  "none"
+                ]
+              },
+              "mount": {
+                "enum": [
+                  "hanger",
+                  "axle"
+                ]
+              },
+              "barrel": {
+                "description": "A ribbed knob at the cable.",
+                "type": "boolean"
+              },
+              "switch": {
+                "description": "A lever on the body.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "body",
+              "cable",
+              "mount"
+            ],
+            "additionalProperties": false
+          },
+          "look": {
+            "description": "What the user compares before the work: 2 to 3 points a beginner can see, in the order of their numbers. Needed for a covered family.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "description": "The place in the drawing the number points at.",
+                  "enum": [
+                    "cable",
+                    "mount",
+                    "barrel",
+                    "switch",
+                    "body"
+                  ]
+                },
+                "text": {
+                  "$ref": "common.schema.json#/$defs/text"
+                }
+              },
+              "required": [
+                "at",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "confused_with": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "family": {
+                  "$ref": "common.schema.json#/$defs/id"
+                },
+                "at": {
+                  "description": "The place both drawings mark.",
+                  "enum": [
+                    "cable",
+                    "mount",
+                    "barrel",
+                    "switch",
+                    "body"
+                  ]
+                },
+                "ask": {
+                  "description": "The question that tells the two apart.",
+                  "$ref": "common.schema.json#/$defs/text"
+                },
+                "mine": {
+                  "description": "This family's answer.",
+                  "$ref": "common.schema.json#/$defs/text"
+                },
+                "other": {
+                  "description": "The other family's answer.",
+                  "$ref": "common.schema.json#/$defs/text"
+                }
+              },
+              "required": [
+                "family",
+                "at",
+                "ask",
+                "mine",
+                "other"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "facts",
+          "drawing"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "wall": {
+      "description": "The words offered before anything is typed, commonest first; each is a word of some component.",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/text"
+      },
+      "maxItems": 16
+    },
+    "complete": {
+      "description": "We list every cable derailleur of this brand with this many sprockets. Only then may a brand and a count alone name a family.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "sprockets": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 13
+          },
+          "source": {
+            "type": "string",
+            "description": "Address and date."
+          }
+        },
+        "required": [
+          "brand",
+          "sprockets",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "families",
+    "wall"
+  ],
+  "additionalProperties": false
+}

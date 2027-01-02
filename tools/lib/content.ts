@@ -45,6 +45,16 @@ export interface Content {
   systems: Map<string, Entry>;
   /** fictional components by id (content/components.yaml) */
   components: Map<string, Entry>;
+  /** families of parts by id (content/families.yaml), the words the finder offers first and the complete brands */
+  families: Map<string, Entry>;
+  wall: string[];
+  complete: any[];
+  /** the makers' manuals by id (content/manuals.yaml) */
+  manuals: Map<string, Entry>;
+  /** kinds of part a rider may name by mistake (content/part-words.yaml) */
+  partWords: Map<string, Entry>;
+  /** job id -> its families and their verdicts (content/coverage/<job id>.yaml), as { job, families } */
+  coverage: Map<string, Entry>;
   /** fictional bike models by id (content/models.yaml) */
   models: Map<string, Entry>;
   choices: Map<string, Entry>;
@@ -74,7 +84,7 @@ export function loadContent(root: string, issues: Issues, catalog?: CatalogOverr
   const c: Content = {
     root,
     files: [],
-    facts: new Map(), header: [], systems: new Map(), components: new Map(), models: new Map(), choices: new Map(), states: new Map(), tools: new Map(), toolSets: new Map(), parts: new Map(), nodeTexts: new Map(),
+    facts: new Map(), header: [], systems: new Map(), components: new Map(), families: new Map(), wall: [], complete: [], manuals: new Map(), partWords: new Map(), coverage: new Map(), models: new Map(), choices: new Map(), states: new Map(), tools: new Map(), toolSets: new Map(), parts: new Map(), nodeTexts: new Map(),
     inspections: new Map(), jobs: new Map(), steps: new Map(), procedures: new Map(),
     tutorials: new Map(), diagnoses: new Map(), checks: new Map(), profiles: new Map(),
     catalog: { nodes: new Set(), views: new Set(), clips: new Set(), motions: new Set(), poses: new Set(), positions: [], source: '' },
@@ -136,6 +146,25 @@ export function loadContent(root: string, issues: Issues, catalog?: CatalogOverr
   }
   const componentsF = load('content/components.yaml', 'components');
   if (componentsF) register(c.components, 'component', componentsF, 'components');
+  for (const rel of listYaml(root, 'content/derailleurs')) {
+    const f = load(rel, 'components');
+    if (f) register(c.components, 'component', f, 'components');
+  }
+  const familiesF = load('content/families.yaml', 'families');
+  if (familiesF) {
+    register(c.families, 'family', familiesF, 'families');
+    c.wall = familiesF.data?.wall ?? [];
+    c.complete = familiesF.data?.complete ?? [];
+  }
+  const manualsF = load('content/manuals.yaml', 'manuals');
+  if (manualsF) register(c.manuals, 'manual', manualsF, 'manuals');
+  const wordsF = load('content/part-words.yaml', 'part-words');
+  if (wordsF) register(c.partWords, 'kind', wordsF, 'kinds');
+  for (const rel of listYaml(root, 'content/coverage')) {
+    const f = load(rel, 'coverage');
+    const job = posix.basename(rel).replace(/\.ya?ml$/, '');
+    if (f) c.coverage.set(job, { def: { job, families: f.data?.coverage ?? [] }, file: f, path: ['coverage'] });
+  }
   const modelsF = load('content/models.yaml', 'models');
   if (modelsF) register(c.models, 'model', modelsF, 'models');
   const choicesF = load('content/choices.yaml', 'choices');

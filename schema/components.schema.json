@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://bike-app.invalid/schema/components.schema.json",
-  "title": "content/components.yaml: components that sit in a slot of the bike, and the facts each implies",
+  "title": "content/components.yaml and content/derailleurs/<maker>.yaml: components that sit in a slot of the bike, and the facts each implies",
   "type": "object",
   "properties": {
     "components": {
@@ -22,10 +22,18 @@
             "description": "What the component says about the bike: categories and counts only (cable or electronic, 11 speeds, rim or disc), never torques, pressures, wear limits or compatibility. No text facts, no safety facts.",
             "$ref": "common.schema.json#/$defs/factValues"
           },
+          "brand": { "description": "The maker, as printed (SRAM). With words and codes the finder (core/find-part.ts) offers the part.", "$ref": "common.schema.json#/$defs/text" },
+          "words": { "description": "What a rider may read on it, without the brand (\"SX Eagle\").", "type": "array", "minItems": 1, "items": { "$ref": "common.schema.json#/$defs/text" } },
+          "aliases": { "description": "Other names it goes by: understood when typed, never offered.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/text" } },
+          "codes": { "description": "Its codes, without the letters of the cage length. Left out: the name is too vague to be one part, and the finder does not offer it.", "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$" } },
+          "sprockets": { "description": "How many rear sprockets it was made for. Left out: the source gives no number, so it fits every count.", "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1, "maximum": 13 } },
+          "family": { "description": "Its family (content/families.yaml), whose facts it implies too. Left out: known, not covered by any job.", "$ref": "common.schema.json#/$defs/id" },
+          "manual": { "description": "Its maker's manual (content/manuals.yaml).", "$ref": "common.schema.json#/$defs/id" },
           "note": { "type": "string", "description": "For authors. Never shown." }
         },
         "required": ["id", "slot", "name"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "dependentRequired": { "codes": ["brand", "words"] }
       }
     }
   },

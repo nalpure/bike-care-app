@@ -171,6 +171,9 @@ export function checkBikeData(c: Content, issues: Issues): void {
     checkFacts(x, d.facts, sub(loc, 'facts'), `Component ${d.id}`);
   }
 
+  // families: facts as for a component
+  for (const e of c.families.values()) checkFacts(x, e.def.facts, sub(locOf(e, 'family'), 'facts'), `Family ${e.def.id}`);
+
   // models
   const year = factDef(c, 'bike.year')?.def;
   const names = new Map<string, string>();

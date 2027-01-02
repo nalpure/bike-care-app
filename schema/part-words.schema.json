@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bike-app.invalid/schema/part-words.schema.json",
+  "title": "content/part-words.yaml: what a rider may type that is not on the part the finder asks for",
+  "type": "object",
+  "properties": {
+    "kinds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "title": {
+            "description": "What the text is, as a sentence (\"That is your shifter\").",
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "prefixes": {
+            "description": "How this part's codes start (SL in SL-M6100).",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/text"
+            }
+          },
+          "teeth": {
+            "description": "A range of teeth (11-51) means this part.",
+            "const": true
+          },
+          "not_covered": {
+            "description": "The word names a bike without the part: why it ends here.",
+            "$ref": "common.schema.json#/$defs/text"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "kinds"
+  ],
+  "additionalProperties": false
+}

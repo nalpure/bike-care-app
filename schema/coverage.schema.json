@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bike-app.invalid/schema/coverage.schema.json",
+  "title": "content/coverage/<job id>.yaml: which families the job covers, and what their manuals say to its cards",
+  "type": "object",
+  "properties": {
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "not_covered": {
+            "description": "Why the job does not fit this family, as the user reads it. Without it the family is covered.",
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "checked": {
+            "description": "The day every card was compared with the family's manual. Without it the app says the steps are not checked yet.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "cards": {
+            "description": "Card id to what the manual says to it. agrees: with the manual, its page and the hash of the card's text it was compared with. silent: the manual does not say; the note names what it rests on.",
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "verdict": {
+                  "enum": [
+                    "agrees",
+                    "silent"
+                  ]
+                },
+                "manual": {
+                  "$ref": "common.schema.json#/$defs/id"
+                },
+                "page": {
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{4,}$"
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "verdict"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "family"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "coverage"
+  ],
+  "additionalProperties": false
+}

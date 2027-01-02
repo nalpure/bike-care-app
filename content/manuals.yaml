@@ -1,0 +1,33 @@
+# The makers' manuals the derailleurs and the verdicts (content/coverage/) name. `opened`: the day the page was read.
+
+manuals:
+  - id: shimano-si-6vjra
+    title: "Rear Drive System, Tourney"
+    version: "SI-6VJRA-002"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/6VJRA/SI-6VJRA-002-00-ENG-SINGAPORE.pdf"
+  - id: shimano-si-6ptra
+    title: "Rear Drive System"
+    version: "SI-6PTRA-002"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/si/6PTRA/SI-6PTRA-002-00-ENG.pdf"
+  - id: shimano-dm-gn0001
+    title: "General Operations"
+    version: "DM-GN0001-30"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/pdfs/dm/GN0001/DM-GN0001-30-ENG.pdf"
+  - id: shimano-dm-mard001
+    title: "Rear Derailleur"
+    version: "DM-MARD001-07"
+    opened: "2027-01-01"
+    url: "https://si.shimano.com/en/dm/MARD001"
+  - id: sram-1x-mtb
+    title: "1x MTB Mechanical Derailleurs User Manual"
+    version: "95-7518-008-000 Rev H"
+    opened: "2027-01-01"
+    url: "https://www.sram.com/globalassets/document-hierarchy/user-manuals/sram-mtb/drivetrain/1x-mtb-mechanical-derailleurs-user-manual.pdf"
+  - id: sram-transmission
+    title: "Eagle Transmission User Manual"
+    version: "web"
+    opened: "2027-01-01"
+    url: "https://docs.sram.com/en-US/publications/5jblJ4SRpeHwjcuWG1vPy4"
