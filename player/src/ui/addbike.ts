@@ -97,7 +97,10 @@ export function addFields(app: App, s: AddState, set: (s: AddState) => void, fin
   if (m) {
     const known = knownBike(catalog(app), { facts: toldFacts(all, n), spec: specOf(all, n) });
     // The same summaries as the garage's list of systems (engine/systems.ts); a system with nothing known is left out.
-    const views = systemsOf(catalog(app).systems ?? [], known, decide).map((s) => ({ s, v: systemView(s, known, decide, app.c) })).filter((x) => x.v.summary);
+    // The header's facts (brand, model, year) are the fields above, so no summary repeats them.
+    const header: string[] = app.c.bundle.header ?? [];
+    const views = systemsOf(catalog(app).systems ?? [], known, decide)
+      .map((s) => ({ s, v: systemView({ ...s, values: s.values.filter((k: string) => !header.includes(k)) }, known, decide, app.c) })).filter((x) => x.v.summary);
     found = h('div.field', { 'data-test': 'add-found' },
       h('div.note', `${[m.brand, m.model, m.version].filter(Boolean).join(' ')} is in the catalog: its parts are filled in.`),
       h('ul.list', { 'data-test': 'add-known' }, views.map(({ s, v }) =>

@@ -5,14 +5,14 @@
   "type": "object",
   "properties": {
     "header": {
-      "description": "The facts that say which bike it is (brand, model, version, year, type, e-bike), shown above the bike's tabs. A fact here is in no system.",
+      "description": "The facts that say which bike it is (brand, model, year), in this order in the line under the bike's name. They are values of one system that every bike shows; the line opens it.",
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
       "items": { "$ref": "common.schema.json#/$defs/factKey" }
     },
     "systems": {
-      "description": "The bike as systems (Frame, Gears, Brakes, ...), in display order. Each shows its values and its parts. A fact is in at most one system.",
+      "description": "The bike as systems (Frame, Gears, Brakes, ...), in display order. Each shows its values and its parts. A fact is in two systems only when their conditions exclude each other (the fork: a part of the suspension, or of the frame on a bike without one).",
       "type": "array",
       "items": {
         "type": "object",
@@ -21,14 +21,30 @@
           "label": { "$ref": "common.schema.json#/$defs/translated" },
           "icon": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Icon id. The app draws the icon." },
           "when": {
-            "description": "Optional: the system is shown only on bikes this matches (E-system: bike.ebike true). A fact not known does not hide it.",
+            "description": "Optional: the system is shown only on bikes this matches (E-system: bike.ebike true). A fact not known hides it.",
             "$ref": "common.schema.json#/$defs/condition"
+          },
+          "add": {
+            "description": "Optional: the user can add this system to a bike that does not show it, and take it away again. Needs a `when` of one fact: adding sets that fact to the `when`'s value; of several values the user picks one. The 3D view shows the system in the offer.",
+            "type": "object",
+            "properties": {
+              "label": { "description": "What is added, in the offer: \"Battery and motor\".", "$ref": "common.schema.json#/$defs/translated" },
+              "text": { "description": "A few words under it: \"Makes it an e-bike\".", "$ref": "common.schema.json#/$defs/translated" },
+              "remove": { "description": "The button at the end of the system that takes it away: \"Remove battery and motor\".", "$ref": "common.schema.json#/$defs/translated" },
+              "without": { "description": "The value of the `when`'s fact on a bike without the system; removing sets it.", "type": ["string", "integer", "boolean"] }
+            },
+            "required": ["label", "text", "remove", "without"],
+            "additionalProperties": false
           },
           "values": {
             "description": "Facts shown as the system's values (\"Suspension: Suspension fork\").",
             "type": "array",
             "uniqueItems": true,
             "items": { "$ref": "common.schema.json#/$defs/factKey" }
+          },
+          "measures_after": {
+            "description": "In one system: the bike's measures (the facts with `measure`) have a row here, after this value; it opens Geometry.",
+            "$ref": "common.schema.json#/$defs/factKey"
           },
           "parts": {
             "description": "The slots: text facts that name the component in that place (\"Rear derailleur: Velox R11\"). content/components.yaml lists components by slot.",

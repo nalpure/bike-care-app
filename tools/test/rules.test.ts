@@ -723,7 +723,7 @@ describe("the bike's systems, models and components, broken on purpose", () => {
     expect(broken(() => {})).toEqual([]);
     expect(broken((s) => delete s.when), 'no when').toEqual(['system suspension']);
     expect(broken((s) => (s.when = { 'frame.suspension': ['front'], 'bike.ebike': [true] })), 'two facts').toEqual(['system suspension']);
-    expect(broken((s) => (s.when = { any_of: [{ 'frame.suspension': ['front'] }] })), 'any_of').toEqual(['system suspension']);
+    expect(broken((s) => (s.when = { any_of: [{ 'frame.suspension': ['front'] }, { 'frame.suspension': ['full'] }] })), 'any_of').toEqual(['system suspension']);
     expect(broken((s) => (s.add.without = 'full')), 'removing it would keep it').toEqual(['system suspension']);
     expect(broken((s) => (s.add.without = 'none')), 'no value of the fact').toEqual(['system suspension']);
   });

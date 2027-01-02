@@ -1,4 +1,4 @@
-// The bike page as data: which systems and parts a bike shows, how much of them is known, a system's short summary (for
+// The bike page as data: which systems and parts a bike shows, which it could still get, how much of them is known, a system's short summary (for
 // adding a bike), the line under the bike's name and how a value is answered (where it came from is `sourceLine` in
 // core/known.ts, shared with "Made for your bike"). Pure; the screens (ui/bike*.ts, ui/addbike.ts) draw it. The
 // verdict on the bike (`knownBike`, core/known.ts) and the condition check (`decide`, core/conditions.ts) are
@@ -34,6 +34,24 @@ const isColour = (v: Value) => /^#[0-9a-f]{6}$/i.test(String(v));
 export function systemsOf(systems: any[], known: Known, decide: Decide): any[] {
   return systems.filter((s) => decide(s.when, (k) => known.values[k]) === true);
 }
+
+/** The systems the user can add to this bike: made for adding, and not shown yet. */
+export function addable(systems: any[], known: Known, decide: Decide): any[] {
+  const shown = systemsOf(systems, known, decide);
+  return systems.filter((s) => s.add && !shown.includes(s));
+}
+
+/** What adds a system: the one fact its `when` reads, and the values that show it. Several: the user has to say which. */
+export function addChoice(system: any): { fact: string; values: Value[] } {
+  const [[fact, values]] = Object.entries<Value[]>(system.when);
+  return { fact, values };
+}
+
+/** The system that holds the header's facts: what the line under the bike's name opens. */
+export const headerSystem = (systems: any[], header: string[]): string | undefined => systems.find((s) => s.values.includes(header[0]))?.id;
+
+/** The system with the row of the bike's measures: where Geometry is opened, and where Back from it leads. */
+export const measuresSystem = (systems: any[]): string | undefined => systems.find((s) => s.measures_after)?.id;
 
 /**
  * One system of a bike: its values (known first), the slots its known values do not rule out (a value not known
@@ -75,35 +93,21 @@ export function shownValue(texts: Texts, key: string, v: Value): string {
   return `${texts.valueText(key, v)}${unit}`;
 }
 
-const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-
-/**
- * The line under the bike's name: what kind of bike it is ("Road or gravel bike", "E-bike"), or its model when the bike
- * is called something else, then its year and how many facts are known. While no header fact is known it asks for them.
- */
-export function aboutLine(header: string[], known: Known, texts: Texts, name: string, facts: number): string {
-  const names: string[] = [];
-  const kind: string[] = [];
-  const numbers: string[] = [];
+/** The line under the bike's name: the header's facts as far as they are known, names first ("Specialized Sirrus, 2021"); none known: it asks for them. */
+export function aboutLine(header: string[], known: Known, texts: Texts): string {
   const told = header.filter((k) => known.values[k] !== undefined);
-  if (!told.length) return 'Add brand, model and type';
-  for (const key of told) {
-    const v = known.values[key];
-    const f = texts.fact(key);
-    if (f?.type === 'text') names.push(String(v));
-    else if (f?.type === 'number') numbers.push(shownValue(texts, key, v));
-    else if (f?.type !== 'boolean') kind.push(shownValue(texts, key, v));
-    else if (String(v) === 'true') kind.push(texts.t(f.label) || key);
-  }
-  const model = names.join(' ');
-  const who = [...(model && norm(model) !== norm(name) ? [model] : kind), ...numbers].join(', ');
-  return [who, `${facts} ${facts === 1 ? 'fact' : 'facts'} known`].filter(Boolean).join(' · ');
+  const isName = (k: string) => texts.fact(k)?.type === 'text';
+  const names = told.filter(isName).map((k) => String(known.values[k])).join(' ');
+  return [names, ...told.filter((k) => !isName(k)).map((k) => shownValue(texts, k, known.values[k]))].filter(Boolean).join(', ') || 'Add brand, model and year';
 }
 
 /** How many of these facts are known: a system's ring. */
 export function knownShare(keys: string[], known: Known): { known: number; of: number } {
   return { known: keys.filter((k) => known.values[k] !== undefined).length, of: keys.length };
 }
+
+/** A share in words, for the row that opens Geometry. */
+export const shareText = ({ known, of }: { known: number; of: number }): string => (known === of ? 'All known' : `${known} of ${of} known`);
 
 /** The largest range of whole numbers offered as buttons (the sprockets at the rear). */
 const FEW = 15;

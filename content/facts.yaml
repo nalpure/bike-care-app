@@ -4,28 +4,29 @@
 # Facts used only in placeholders {key|fallback} or in details lines are never asked;
 # when they are known, the text becomes more specific (a detail fact).
 # Any fact may be unknown. Conditions can test the value unknown explicitly.
-# Every fact has a short label for lists (the bike page). The page shows the facts of the header and
-# the systems, and the geometry facts that are in no system under Geometry.
+# Every fact has a short label for lists (the bike page). The page shows the facts of the systems, and
+# the facts with `measure` under Geometry. A fact in neither (type, version, e-bike) is not shown there.
 # Number ranges (min, max) are plausible values from typical published bike geometry, for
 # checking what the user types. They are not safety values.
 #
-# header: the facts that say which bike it is, shown above the bike's tabs.
+# header: the facts that say which bike it is, in the line under its name; a tap on it opens their system.
 # systems: the bike as systems in display order, each with its values (facts) and its parts. A part
 # is a slot: a text fact that names the component in that place; content/components.yaml lists the
-# components of each slot, content/models.yaml the bike models. A fact is in at most one system and
-# not also in the header. A `when` (the condition form) hides a system or a slot when the bike's
-# known values rule it out; a fact not known does not hide it.
+# components of each slot, content/models.yaml the bike models. A `when` (the condition form) says on
+# which bikes a system or a slot shows; a value not known hides a system, never a slot. A fact is in
+# two systems only when no bike can show both (the fork). `add`: only some bikes have the system, and
+# the user can add it and take it away. `measures_after`: where the row that opens Geometry sits.
 
-header: [bike.brand, bike.model, bike.version, bike.year, bike.category, bike.ebike]
+header: [bike.brand, bike.model, bike.year]
 
 systems:
   - id: frame
     label: { en: "Frame", de: "Rahmen" }
     icon: frame
-    values: [bike.colour, frame.suspension, frame.fork_travel_mm]
+    values: [bike.brand, bike.model, bike.year, bike.colour]
+    measures_after: bike.year
     parts:
-      - { fact: frame.fork_model }
-      - { fact: frame.shock_model, when: { frame.suspension: [full] } }
+      - { fact: frame.fork_model, when: { frame.suspension: [rigid] } }   # else it is in suspension
   - id: cockpit
     label: { en: "Cockpit", de: "Cockpit" }
     icon: cockpit
@@ -65,11 +66,29 @@ systems:
     label: { en: "E-system", de: "E-System" }
     icon: esystem
     when: { bike.ebike: [true] }
+    add:
+      label: { en: "Battery and motor", de: "Akku und Motor" }
+      text: { en: "Makes it an e-bike", de: "Macht es zum E-Bike" }
+      remove: { en: "Remove battery and motor", de: "Akku und Motor entfernen" }
+      without: false
     values: [esystem.motor]
     parts:
       - { fact: esystem.motor_model }
       - { fact: esystem.battery_model }
       - { fact: esystem.display_model }
+  - id: suspension
+    label: { en: "Suspension", de: "Federung" }
+    icon: suspension
+    when: { frame.suspension: [front, full] }
+    add:
+      label: { en: "Suspension", de: "Federung" }
+      text: { en: "In the fork, or front and rear", de: "In der Gabel oder vorne und hinten" }
+      remove: { en: "Remove suspension", de: "Federung entfernen" }
+      without: rigid
+    values: [frame.suspension, frame.fork_travel_mm]
+    parts:
+      - { fact: frame.fork_model }
+      - { fact: frame.shock_model, when: { frame.suspension: [full] } }
 
 facts:
   - key: bike.category
@@ -436,11 +455,14 @@ facts:
     note: "Detail fact: the model of the hub gear. Never asked."
 
   - key: frame.suspension
-    label: { en: "Suspension", de: "Federung" }
+    label: { en: "Where", de: "Wo" }   # a row of the system Suspension
     type: enum
     values: [rigid, front, full]
     safety: false
-    note: "Detail fact. Never asked."
+    note: "Detail fact. No flow asks it; its question is asked when the user adds suspension on the bike page."
+    question:
+      en: "Where is the suspension?"
+      de: "Wo ist die Federung?"
     answers:
       rigid: { en: "No suspension", de: "Keine Federung" }
       front: { en: "Suspension fork", de: "Federgabel" }
