@@ -5,6 +5,7 @@ build/
 dist/
 # source models not used yet (large); of the hardtail only the parts cut out for the library and the credit are committed
 assets-src/roadbike-bicycle-canyon-endurace-cf/
+assets-src/roadbike-by-tanya/
 assets-src/santa-cruz-v10-downhill-mountain-bicycle/
 assets-src/hardtail-by-fehe/*
 !assets-src/hardtail-by-fehe/source/

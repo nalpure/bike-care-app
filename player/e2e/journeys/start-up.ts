@@ -44,6 +44,8 @@ async function startUp(browser: Browser): Promise<Result> {
       const [, title, link] = /^"([^"]+)" \(([^)]+)\)/.exec(line) ?? [];
       if (!title || !credits.includes(title) || !credits.includes(link)) errors.push(`the notice does not credit ${title ?? line} (${link})`);
     }
+    // and the model the rigid fork's shape follows, though none of it ships (stage/fork.ts)
+    for (const part of ['Road Bike', 'tanity', 'https://sketchfab.com/3d-models/road-bike-cb03b0657fbc4693b59194124ba713db']) if (!credits.includes(part)) errors.push(`the notice does not credit the rigid fork's model (${part})`);
     await click(page, 'notice-ok');
     if ((await view(page)) !== 'home') errors.push(`the first screen is not home (${await view(page)})`);
     await page.screenshot({ path: join(dir, '01-home.png') });

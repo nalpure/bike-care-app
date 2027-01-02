@@ -1,5 +1,5 @@
 // One smooth solid from several pieces, for the places where tubes run into a forged end: the rear dropouts with the brake
-// mount, and the tip of a rigid fork (dropout.ts). `sculptGeo` meshes any solid given as a distance function; `Slab` is the
+// mount, the tips of a rigid fork (dropout.ts) and its crown (fork.ts). `sculptGeo` meshes any solid given as a distance function; `Slab` is the
 // solid used here: an outline in the side plane, drawn out sideways, whose thickness changes from place to place.
 // Pure; no bike knowledge.
 
@@ -136,6 +136,91 @@ export function sculptGeo(f: Field, min: V3, max: V3, h: number): T.BufferGeomet
   g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
   g.setIndex(index);
   return g;
+}
+
+/**
+ * The same closed surface with fewer points: one is merged into a neighbour where the surface is flat, or straight in that
+ * direction, so large triangles lie there and the small ones stay in the curves. The surface moves by at most about `tol`;
+ * the points that stay keep their normals, so it looks as smooth as before.
+ */
+export function thinGeo(g: T.BufferGeometry, tol: number): T.BufferGeometry {
+  const P = g.getAttribute('position').array;
+  const N = g.getAttribute('normal').array;
+  const tri = Array.from(g.index!.array);
+  const n = P.length / 3;
+  /** the triangles at each point (by their first place in `tri`), and how far the surface there has moved already */
+  const at: number[][] = Array.from({ length: n }, () => []);
+  tri.forEach((v, i) => at[v].push(i - (i % 3)));
+  const moved = new Float64Array(n);
+  const turn = (a: number, b: number) => N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2];
+  const ring = (v: number) => new Set(at[v].flatMap((t) => [tri[t], tri[t + 1], tri[t + 2]]).filter((w) => w !== v));
+  /** how far the surface moves when v goes to u, Infinity when it may not */
+  const cost = (v: number, u: number, near: Set<number>): number => {
+    // both must look the same way (10 deg), and share just the two triangles between them, or the surface folds
+    if (turn(v, u) < 0.985) return Infinity;
+    let common = 0;
+    for (const w of ring(u)) if (near.has(w)) common++;
+    if (common !== 2) return Infinity;
+    let far = 0;
+    for (const t of at[v]) {
+      const c = [tri[t], tri[t + 1], tri[t + 2]];
+      if (c.includes(u)) continue;
+      const [a, b, d] = c.map((w) => (w === v ? u : w) * 3);
+      const [ex, ey, ez] = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]];
+      const [fx, fy, fz] = [P[d] - P[a], P[d + 1] - P[a + 1], P[d + 2] - P[a + 2]];
+      const [x, y, z] = [ey * fz - ez * fy, ez * fx - ex * fz, ex * fy - ey * fx];
+      const l = Math.sqrt(x * x + y * y + z * z);
+      // no sliver without a face, and each new triangle faces as its corners do
+      if (l < 1e-9) return Infinity;
+      for (const w of [a, b, d]) if (x * N[w] + y * N[w + 1] + z * N[w + 2] < 0.94 * l) return Infinity;
+      far = Math.max(far, Math.abs((P[v * 3] - P[a]) * x + (P[v * 3 + 1] - P[a + 1]) * y + (P[v * 3 + 2] - P[a + 2]) * z) / l);
+    }
+    return far + moved[v];
+  };
+  // in rounds, in each at most one point of a neighbourhood: the triangles grow evenly
+  for (let round = 0, gone = n; round < 12 && gone > n * 0.01; round++) {
+    gone = 0;
+    const still = new Uint8Array(n);
+    for (let v = 0; v < n; v++) {
+      if (still[v] || !at[v].length) continue;
+      const near = ring(v);
+      let to = -1;
+      let best = tol;
+      for (const u of near) {
+        const c = cost(v, u, near);
+        if (c < best) [to, best] = [u, c];
+      }
+      if (to < 0) continue;
+      for (const t of at[v]) {
+        const c = [tri[t], tri[t + 1], tri[t + 2]];
+        if (c.includes(to)) {
+          for (const w of c) if (w !== v) at[w] = at[w].filter((x) => x !== t);
+        } else {
+          tri[t + c.indexOf(v)] = to;
+          at[to].push(t);
+        }
+      }
+      at[v] = [];
+      moved[to] = Math.max(moved[to], best);
+      for (const u of near) still[u] = 1;
+      gone++;
+    }
+  }
+  const index = new Int32Array(n).fill(-1);
+  const [pos, nor, idx]: number[][] = [[], [], []];
+  tri.forEach((v, i) => {
+    if (!at[v].includes(i - (i % 3))) return;
+    if (index[v] < 0) {
+      index[v] = pos.length / 3;
+      for (let k = 0; k < 3; k++) { pos.push(P[v * 3 + k]); nor.push(N[v * 3 + k]); }
+    }
+    idx.push(index[v]);
+  });
+  const out = new T.BufferGeometry();
+  out.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  out.setIndex(idx);
+  return out;
 }
 
 /**

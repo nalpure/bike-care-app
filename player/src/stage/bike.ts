@@ -14,9 +14,9 @@ import { buildBrakes } from './brake.js';
 import { buildCockpit, buildShiftCable, layShiftCable, steerPose, type CablePt } from './cockpit.js';
 import { buildChain, buildCrankset, layChain, rAt } from './drivetrain.js';
 import { buildDerailleur, derLayout, moveDerailleur, spinPulleys, type DerParts, type Turn } from './derailleur.js';
-import { forkSleeve, forkTipGeo } from './dropout.js';
+import { forkTipZ, rigidFork } from './fork.js';
 import { buildFrame } from './frame.js';
-import { curveGeo, disposeTree, outlineOf, tubeGeo, UP } from './geo.js';
+import { disposeTree, outlineOf, tubeGeo, UP } from './geo.js';
 import { libGeo, type LibName } from './library.js';
 import { MOUNTS as M } from './mounts.js';
 import { batteryLine, GAP_OK, GROUND, HP, LIFT, stayZ, steerAxis, TAU, TUBE, type BikeSpec, type V2, type V3 } from './spec.js';
@@ -325,7 +325,7 @@ export class BikeModel {
       this.add(id, new T.TorusGeometry(rm, B.tt, 12, 56), null, null, { k: 0.45 });
       this.add(id, new T.TorusGeometry(rim, 0.02, 8, 56), null, null, { k: 1, tint: 'rims' });
       // axle from dropout to dropout, and the hub shell between the spoke flanges (inside the sprockets)
-      const za = rear ? zD + 0.02 : B.disc ? 0.135 : 0.1;
+      const za = rear ? zD + 0.02 : forkTipZ(B) + 0.02;
       this.add(hubId, new T.CylinderGeometry(0.011, 0.011, 2 * za, 10), null, [HP, 0, 0], { k: 1.2 });
       const s1 = rear ? B.zs[B.n - 1] - 0.012 : 0.05;
       this.add(hubId, new T.CylinderGeometry(0.026, 0.026, s1 + 0.05, 16), [0, 0, (s1 - 0.05) / 2], [HP, 0, 0], { k: 0.9 });
@@ -385,24 +385,9 @@ export class BikeModel {
         cup.translate(0, 0.015, 0);
         this.add('frame', cup, [HB[0], HB[1], 0], [0, 0, Math.atan2(-d[0], d[1])], { tint: 'frame' });
       } else {
-        // two straight legs, wide enough for the tyre, joined below the head tube
-        const z = Math.max(0.06, B.tt + 0.026);
-        const Cr: V2 = [HB[0] - d[0] * 0.04, HB[1] - d[1] * 0.04];
-        for (const sd of [1, -1]) {
-          if (!B.disc) {
-            this.add('fork', tubeGeo([HB[0], HB[1], sd * z], [FX, huby, sd * z], 0.016));
-            continue;
-          }
-          // with discs the legs spread outside them, and run straight down beside the disc, in line with the caliper's feet
-          const zf = sd * -M.brake.feet.z;
-          const knee = 0.23 / Math.hypot(HB[0] - FX, HB[1] - huby);
-          const mid = (k: number): V3 => [FX + (HB[0] - FX) * k, huby + (HB[1] - huby) * k, zf];
-          this.add('fork', curveGeo([[HB[0], HB[1], sd * z], mid(knee), mid(knee * 0.92)], 0.016, 16, 14));
-          this.add('fork', forkTipGeo([mid(knee * 1.05), mid(knee), [FX, huby, zf]], 0.016, sd < 0, 0.228));
-          this.add('fork', forkSleeve([FX, huby], zf), null, null, { tint: 'rims' });
-        }
-        if (z > 0.06) this.add('fork', tubeGeo([HB[0], HB[1], -z], [HB[0], HB[1], z], 0.016));
-        this.add('fork', tubeGeo([Cr[0], Cr[1], 0], [HB[0], HB[1], 0], 0.02));
+        const { body, sleeves } = rigidFork(B);
+        this.add('fork', body);
+        this.add('fork', sleeves, null, null, { tint: 'rims' });
       }
     }
 

@@ -1,4 +1,4 @@
-// The ends that hold a wheel's axle: the rear dropouts, and the tips of a rigid fork made for a disc brake. Each is one
+// The ends that hold a wheel's axle: the rear dropouts, and the tips of a rigid fork (fork.ts). Each is one
 // smooth solid (sculpt.ts): the round tubes flatten into a thick body round the axle, and a disc brake's mount is part of
 // that body, so nothing stands out of its faces. Sizes are drawing values, not facts about a frame.
 
@@ -57,8 +57,8 @@ function mountOutline(axle: V2, up: V2): V2[] {
 
 interface End {
   axle: V2;
-  /** the tubes that end here: centre lines up to the axle, and radii */
-  tubes: Array<{ line: V3[]; r: number }>;
+  /** the tubes that end here: centre lines up to the axle, and radii; `oval`: half the width and half the thickness of a flat tube instead, by the distance from the axle */
+  tubes: Array<{ line: V3[]; r: number; oval?: (far: number) => [number, number] }>;
   /** the body's faces (z) at a point of the side plane */
   faces: (x: number, y: number) => [number, number];
   mount?: V2[];
@@ -70,7 +70,7 @@ interface End {
 
 function endGeo({ axle, tubes, faces, mount, strut, cut }: End): T.BufferGeometry {
   const far = (x: number, y: number) => Math.sqrt((x - axle[0]) ** 2 + (y - axle[1]) ** 2);
-  const near = tubes.map(({ line, r }) => ({ line: line.filter((p) => far(p[0], p[1]) < cut + 0.04), r }));
+  const near = tubes.map((t) => ({ ...t, line: t.line.filter((p) => far(p[0], p[1]) < cut + 0.04) }));
   const at = (x: number, y: number): Slab => {
     let d = far(x, y) - BOSS;
     let best = Infinity;
@@ -94,8 +94,9 @@ function endGeo({ axle, tubes, faces, mount, strut, cut }: End): T.BufferGeometr
         }
       }
       off = Math.sqrt(off);
-      d = blend(d, off - tube.r, FILL);
-      if (off < best) [best, zc, r] = [off, z, tube.r];
+      const [wide, thick] = tube.oval?.(far(x, y)) ?? [tube.r, tube.r];
+      d = blend(d, off - wide, FILL);
+      if (off < best) [best, zc, r] = [off, z, thick];
     }
     let round = ease(FLAT_TO, ROUND_FROM, far(x, y));
     if (mount) {
@@ -165,13 +166,16 @@ export function dropoutGeo(B: BikeSpec, sd: 1 | -1, cut: number, bolt: { x: numb
   return endGeo({ axle, tubes, faces, cut, mount: mountOutline(axle, [(e[0] - axle[0]) / l, (e[1] - axle[1]) / l]), strut: { a: nearest(chain), b: nearest(seat), r: 0.008 } });
 }
 
-/** The tip of a rigid fork's leg beside a disc: the leg's centre line down to the axle; `mount`: this leg holds the caliper. */
-export function forkTipGeo(line: V3[], r: number, mount: boolean, cut: number): T.BufferGeometry {
+/**
+ * The tip of a rigid fork's leg: the leg's centre line down to the axle, half its width and half its thickness by the distance from the
+ * axle; `mount`: this leg holds a disc brake's caliper.
+ */
+export function forkTipGeo(line: V3[], oval: (far: number) => [number, number], mount: boolean, cut: number): T.BufferGeometry {
   const [top, end] = [line[0], line[line.length - 1]];
   const axle: V2 = [end[0], end[1]];
   const l = Math.hypot(top[0] - axle[0], top[1] - axle[1]);
   return endGeo({
-    axle, tubes: [{ line, r }], cut, faces: () => [end[2] - HALF, end[2] + HALF],
+    axle, tubes: [{ line, r: oval(cut)[0], oval }], cut, faces: () => [end[2] - HALF, end[2] + HALF],
     mount: mount ? mountOutline(axle, [(top[0] - axle[0]) / l, (top[1] - axle[1]) / l]) : undefined,
   });
 }
