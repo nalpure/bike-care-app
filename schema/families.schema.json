@@ -32,7 +32,7 @@
                 ]
               },
               "cable": {
-                "description": "Where the cable comes from; none: no cable.",
+                "description": "How the cable comes, always from behind. front: a short loop that falls from above into an arm; rear: a wide loop, straight into the part; none: no cable.",
                 "enum": [
                   "front",
                   "rear",

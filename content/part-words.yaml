@@ -5,14 +5,16 @@
 
 texts:
   question: "What is written on this part?"
-  where: "It hangs below the sprockets at the back wheel. Wipe it, then tap or type what you can read."
+  where: "It hangs below the toothed rings of the back wheel. Wipe it, then tap or type what you can read."
+  place: "Where it is: at the back wheel, on the right side of the bike"
   none: "My bike has no part like this"
   count: "Count the sprockets at the back"
-  count_how: "The smallest one counts too."
+  count_how: ["Look from behind the bike: sprockets are the toothed rings around the middle of the wheel.", "Dirty or dark? Take a photo from there and count in the photo.", "Start with the smallest, on the outside. It counts too.", "Count again, then tap the number."]
+  count_picture: "The sprockets from behind: the smallest on the right is number 1, the biggest by the wheel is the last"
   counted: "{n} sprockets at the back"
-  shifting: "Does a thin cable go into it?"
-  cable: "Yes"
-  battery: "No, it has a battery"
+  shifting: "Does a thin steel cable go into it?"
+  cable: "Yes, a cable held by a bolt"
+  battery: "No, a motor or a battery"
   photo: ["Wipe the part with a rag.", "Hold the phone behind it and take a photo. Small codes are often on its back.", "Zoom in. Any word or number helps."]
   ask: "What rear derailleur is this? I want to adjust my gears."
   ask_count: "Sprockets at the back: {n}."

@@ -16,6 +16,10 @@
           "description": "Where the part is and what to do first.",
           "$ref": "common.schema.json#/$defs/text"
         },
+        "place": {
+          "description": "Where the part is on the bike, for who cannot see the small bike with its mark.",
+          "$ref": "common.schema.json#/$defs/text"
+        },
         "none": {
           "description": "The link for a bike without this part.",
           "$ref": "common.schema.json#/$defs/text"
@@ -25,7 +29,14 @@
           "$ref": "common.schema.json#/$defs/text"
         },
         "count_how": {
-          "description": "How to count.",
+          "description": "How to count, step by step.",
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/text"
+          }
+        },
+        "count_picture": {
+          "description": "What the picture beside it shows, for who cannot see it.",
           "$ref": "common.schema.json#/$defs/text"
         },
         "counted": {
@@ -63,9 +74,11 @@
       "required": [
         "question",
         "where",
+        "place",
         "none",
         "count",
         "count_how",
+        "count_picture",
         "counted",
         "shifting",
         "cable",

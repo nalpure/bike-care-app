@@ -1,14 +1,22 @@
 /* The finder (ui/part.ts): the drawing of the part, the field with its answer, the comparison and its sheets. */
 
 .partscreen .scroll > * { flex: none; }
+/* the assistant is in the top bar here */
+.root:has(.partscreen) .assist { display: none; }
+.barai { color: var(--care); margin-right: -8px; }
+.barai svg { width: 26px; height: 26px; fill: currentColor; stroke-width: 1.2; }
+.partscreen .scroll { padding-bottom: calc(24px + var(--keyboard, 0px)); }
+.partcols, .partside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.partscreen .cta[hidden] { display: none; }
 .partscreen h1:focus, .partscreen h2:focus { outline: none; }
 
 /* ------------------------------------------------ the drawing (catalog/part-drawings.ts) */
 .partpic { position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 0;
   background: radial-gradient(ellipse 60% 55% at 50% 45%, var(--stage-glow), transparent 75%), var(--stage); }
-.partpic svg { display: block; width: 100%; max-height: 38vh; }
+/* a drawing narrower than its frame goes on at its sides */
+.partpic svg { display: block; width: 100%; max-height: 38vh; overflow: visible; }
 /* a short phone: the field, or the points, show without scrolling */
-@media (max-height: 640px) { .partscreen .partpic svg { max-height: 26vh; } }
+@media (max-height: 640px) { .partscreen .partpic svg { max-height: 31vh; } }
 .partpic svg * { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .partpic figcaption { padding: 0 12px 8px; font-size: 13px; color: var(--ink2); }
 .partpic .pd-frame { stroke: var(--m-paint); stroke-width: 13; }
@@ -23,35 +31,55 @@
 .partpic .pd-hanger { fill: var(--m-paint); stroke: var(--stage); stroke-width: 2; }
 .partpic .pd-cable { stroke: var(--ink); stroke-width: 5; }
 .partpic .pd-battery { fill: var(--m-paint); stroke: var(--stage); stroke-width: 2; }
-.partpic .pd-lever { stroke: var(--stage); stroke-width: 9; }
+.partpic .pd-cap { stroke: var(--m-rim); stroke-width: 9; stroke-linecap: butt; }
+.partpic .pd-lever { stroke: var(--stage); stroke-width: 14; }
+.partpic .pd-levertop { stroke: var(--m-metal); stroke-width: 9; }
+.partpic .pd-ring { stroke: var(--kind); stroke-width: 3.5; }
 /* "this part": the finder shows which one is meant */
 .partpic.which .pd-part { fill: var(--kind); }
+.partpic.which .pd-levertop { stroke: var(--kind); }
 .partpic.which .pd-arm { fill: none; stroke: var(--kind); }
 .partpic .pd-mark line { stroke: var(--kind); stroke-width: 2.5; }
 .partpic .pd-mark circle { fill: var(--kind); stroke: var(--stage); stroke-width: 2; }
 .partpic .pd-mark text { fill: var(--on-kind); font: 700 16px/1 var(--f-body); text-anchor: middle; }
+
+/* the bike with the place: alone, or in the free corner of the drawing */
+.onbike { border-radius: 12px; background: var(--stage); }
+.onbike svg { display: block; width: 100%; max-height: 150px; fill: none; stroke: var(--m-rim); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.partpic .onbike svg { overflow: hidden; }
+.partpic .onbike { position: absolute; left: 8px; bottom: 8px; width: 36%; padding: 6px; border: 1px solid var(--line); background: var(--panel); }
+.onbike .pb-need { stroke: var(--kind); stroke-width: 3; fill: color-mix(in srgb, var(--kind) 30%, transparent); }
+.onbike .pb-read { stroke: var(--ink); stroke-width: 2.4; stroke-dasharray: 3 3; stroke-linecap: butt; }
+.sprocketpic { border-radius: 12px; background: var(--stage); }
+.sprocketpic svg { display: block; width: 100%; max-height: 150px; fill: none; stroke-linecap: round; }
+.sprocketpic .pb-tyre { stroke: var(--m-paint); stroke-width: 9; }
+.sprocketpic .pd-frame { stroke: var(--m-paint); stroke-width: 12; }
+.sprocketpic .pb-axle { stroke: var(--m-paint); stroke-width: 5; }
+.sprocketpic .pb-ring { stroke: var(--m-rim); stroke-width: 8; }
+.sprocketpic .pb-first { stroke: var(--kind); }
+.sprocketpic .pb-dot { fill: var(--ink2); }
+.sprocketpic text { fill: var(--ink); font: 700 17px/1 var(--f-body); text-anchor: middle; }
 
 /* ------------------------------------------------ the field and its answer */
 .partfield { display: flex; align-items: center; gap: 4px; min-height: 54px; border-radius: 16px; border: 2px solid color-mix(in srgb, var(--kind) 70%, transparent); background: var(--panel); padding: 0 4px 0 14px; }
 .partfield:focus-within { border-color: var(--kind); }
 .partfield input { flex: 1; min-width: 0; height: 50px; border: 0; outline: 0; background: none; color: var(--ink); font-size: 18px; font-weight: 600; }
 .partfield input::placeholder { color: var(--ink2); font-weight: 400; }
-/* typing: the picture makes room, so the answer stays above the keyboard; the field keeps its place on focus alone */
+/* typing: the picture moves below the answer, which so stays above the keyboard; the field keeps its place on focus alone */
 .partscreen.typing .first { display: none; }
 .partanswer { display: flex; flex-direction: column; gap: 14px; }
 .partanswer .card { border-color: color-mix(in srgb, var(--kind) 50%, var(--line)); background: color-mix(in srgb, var(--kind) 9%, var(--panel)); gap: 12px; }
+.partanswer h2 { text-wrap: balance; }
 .partanswer .cb, .partwall .cb { min-height: 46px; font-size: 16px; }
 .partanswer .cb.num { min-width: 54px; text-align: center; font-family: var(--f-display); font-size: 22px; }
 .partscreen .link, .partsheet .link { min-height: 44px; }
 .partscreen .eyebrow + .chips { margin-top: -6px; }
-.sprocketbars { display: flex; align-items: center; justify-content: center; gap: 6px; height: 96px; border-radius: 12px; background: var(--stage); }
-.sprocketbars i { width: 7px; border-radius: 3px; background: var(--m-alloy); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ------------------------------------------------ compare, look, stop, sheets */
 .partpair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.partpair button { padding: 0 0 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); font-weight: 600; overflow: hidden; }
-.partpair .partpic { border: 0; border-radius: 0; margin-bottom: 8px; }
+.partpair button { display: flex; flex-direction: column; justify-content: flex-start; padding: 0 0 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); font-weight: 600; overflow: hidden; }
+.partpair .partpic { width: 100%; border: 0; border-radius: 0; margin-bottom: 8px; }
 .musts { display: flex; flex-direction: column; gap: 10px; }
 .musts li { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; line-height: 1.5; }
 .musts i { flex: none; width: 25px; height: 25px; border-radius: 50%; background: var(--kind); color: var(--on-kind); font: 700 14px/25px var(--f-body); text-align: center; }
@@ -61,10 +89,22 @@
 .remember i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink2); }
 .remember[aria-checked="true"] i { background: var(--kind); }
 .remember[aria-checked="true"] i::after { left: 21px; background: var(--on-kind); }
-.partsheet h3 { font-family: var(--f-display); font-size: 20px; line-height: 1.1; }
+.partsheet h3 { font-family: var(--f-display); font-size: 20px; line-height: 1.15; text-wrap: balance; margin: 10px 0 8px; }
 .partsheet .partpic svg { max-height: 130px; }
 .partsheet details { border-top: 1px solid var(--line); }
 .partsheet summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .partsheet details > div { padding-bottom: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; color: var(--ink-body); }
 .partsheet a { color: var(--ink); min-height: 44px; display: inline-flex; align-items: center; }
 .partsheet textarea { min-height: 150px; padding-block: 12px; }
+
+/* landscape: the picture beside what is said about it, and the buttons in one row */
+@media (min-width: 560px) and (orientation: landscape) {
+  .partcols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .partcols > :is(.partpic, .first) { position: sticky; top: 0; }
+  .partscreen .partpic svg { max-height: 52vh; }
+  .partscreen.typing .partcols { grid-template-columns: 1fr; }
+  .partscreen.typing .partanswer:has(> .partpic) { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .partscreen.typing .partanswer > .partpic { grid-column: 2; grid-row: 1 / span 3; }
+  .partscreen .cta { flex-direction: row; }
+  .partscreen .cta .btn { flex: 1; width: auto; min-height: 46px; }
+}

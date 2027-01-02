@@ -5,9 +5,8 @@
 import type { Answer, Evidence } from '../../../core/find-part.js';
 import type { Journey, Screen } from '../../../core/journey.js';
 import type { ComponentEntry, FamilyEntry } from '../../../core/known.js';
-import { PART_DRAWINGS, type Mark } from '../../../catalog/part-drawings.js';
+import { BIKE_PLACES, PART_DRAWINGS, SPROCKETS_BEHIND, type Mark } from '../../../catalog/part-drawings.js';
 import type { App } from './app.js';
-import { placeSoon } from './assistant.js';
 import { screenWith, top } from './flow.js';
 import { h, icon, ICON } from '../dom.js';
 
@@ -36,28 +35,66 @@ const shortName = (p: ComponentEntry) => [p.brand, p.words?.[0]].filter(Boolean)
 function nameOf(parts: ComponentEntry[]): string {
   if (parts.length === 1) return parts[0]!.name;
   const names = [...new Set(parts.map(shortName))];
-  return names.length > 2 ? `One of ${parts.length} parts` : names.join(' or ');
+  const brand = parts[0]?.brand;
+  return names.length > 2 ? `One of ${parts.length} parts`
+    : names.map((n, i) => (i && brand && parts.every((p) => p.brand === brand) ? n.slice(brand.length + 1) : n)).join(' or ');
 }
 
 // ---------------------------------------------------------------- the drawing
 
-/** The family's drawing; `marks`: its look points, numbered from 1; `which`: in the flow's colour, "this is the part meant". */
-function drawing(slot: string, d: FamilyEntry['drawing'], opts: { marks?: string[]; which?: boolean; caption?: string; label: string }): HTMLElement | null {
+/** An inline picture of the catalog's own strings and numbers, never of a text from the content. No label: the words beside it say it all. */
+function picture(box: string, inside: string, label: string): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', box);
+  if (label) {
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', label);
+  } else svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = inside;
+  return svg;
+}
+
+/**
+ * The family's drawing; `marks`: its look points, numbered from 1; `zoom`: only what is around this one point, ringed;
+ * `which`: in the flow's colour, "this is the part meant"; `inset`: a small picture in its free corner.
+ */
+function drawing(slot: string, d: FamilyEntry['drawing'], opts: { marks?: string[]; zoom?: string; which?: boolean; inset?: HTMLElement; caption?: string; label: string }): HTMLElement | null {
   const p = PART_DRAWINGS[slot];
   if (!p) return null;
+  const place = (at: string): Mark | undefined => {
+    const m = (p.marks as Record<string, Mark | Record<string, Mark>>)[at];
+    return Array.isArray(m) ? m : m?.[d.cable];
+  };
   const mark = (at: string, i: number): string => {
-    const m: Mark | undefined = at === 'cable' ? p.marks.cable[d.cable] : (p.marks as any)[at];
+    const m = place(at);
     if (!m) return '';
     return `<g class="pd-mark"><line x1="${m[0]}" y1="${m[1]}" x2="${m[2]}" y2="${m[3]}"/><circle cx="${m[2]}" cy="${m[3]}" r="4"/><circle cx="${m[0]}" cy="${m[1]}" r="15"/><text x="${m[0]}" y="${m[1] + 5.5}">${i + 1}</text></g>`;
   };
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', p.box);
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', opts.label);
-  // the drawing's own strings (catalog/part-drawings.ts) and numbers, never a text from the content
-  svg.innerHTML = [p.scene, p.mount[d.mount], p.cage, p.body[d.body], d.barrel ? p.barrel : '', d.switch ? p.switch : '', p.cable[d.cable], ...(opts.marks ?? []).map(mark)].join('');
-  return h(`figure.partpic${opts.which ? '.which' : ''}`, svg, opts.caption ? h('figcaption', opts.caption) : null);
+  const near = opts.zoom ? place(opts.zoom) : undefined;
+  const ring = near ? `<circle class="pd-ring" cx="${near[2]}" cy="${near[3]}" r="30"/>` : '';
+  const svg = picture(
+    near ? [near[2] - p.zoom[0] / 2, near[3] - p.zoom[1] / 2, ...p.zoom].join(' ') : p.box,
+    [p.scene, p.mount[d.mount], p.cage, p.body[d.body], d.switch ? p.switch : '', p.cable[d.cable], d.barrel ? p.barrel[d.cable] : '', ring, ...(opts.marks ?? []).map(mark)].join(''),
+    opts.label);
+  // the small picture has the left corner
+  if (opts.inset) svg.setAttribute('preserveAspectRatio', 'xMaxYMid meet');
+  return h(`figure.partpic${opts.which ? '.which' : ''}`, svg, opts.inset ?? null, opts.caption ? h('figcaption', opts.caption) : null);
 }
+
+/** A small bike with the part's place ringed; `read`: the other kind of part whose word was typed, marked too. */
+function onBike(slot: string, label: string, read?: string): HTMLElement {
+  const at = BIKE_PLACES.places[slot];
+  const other = read ? BIKE_PLACES.places[read] : undefined;
+  return h('div.onbike', { 'data-test': 'where-on-bike' }, picture(BIKE_PLACES.box, [
+    BIKE_PLACES.bike,
+    other ? `<circle class="pb-read" cx="${other[0]}" cy="${other[1]}" r="7"/>` : '',
+    at ? `<circle class="pb-need" cx="${at[0]}" cy="${at[1]}" r="9"/>` : '',
+  ].join(''), label));
+}
+
+/** The picture of the finder: the part in colour and where it is on the bike. */
+const whichPart = (app: App, slot: string) => drawing(slot, { body: 'plain', cable: 'rear', mount: 'hanger' },
+  { which: true, label: `The ${app.c.sourceNames().slot(slot)}, in colour`, inset: onBike(slot, texts(app).place) });
 
 // ---------------------------------------------------------------- find
 
@@ -73,6 +110,23 @@ function focusHead(): void {
   setTimeout(() => {
     if (!document.querySelector('.modal')) document.querySelector<HTMLElement>('.partscreen [data-head]')?.focus({ preventScroll: true });
   });
+}
+/** The assistant stands in the top bar of these screens: floating, it would lie on the picture. */
+function bar(app: App, title: string, small: string): HTMLElement {
+  const el = top(app, title, small);
+  el.append(h('button.ib.barai', { 'aria-label': 'Ask the assistant (AI)', 'data-test': 'part-assistant', onclick: () => app.openOverlay({ k: 'assistant' }) }, icon(ICON.ai)));
+  return el;
+}
+
+/** Gives a screen room below for what the phone's keyboard hides, as the page itself does not shrink. */
+function roomForKeyboard(screen: HTMLElement): void {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const fit = () => {
+    if (!screen.isConnected) return vv.removeEventListener('resize', fit);
+    screen.style.setProperty('--keyboard', `${Math.max(0, Math.round(window.innerHeight - vv.height))}px`);
+  };
+  vv.addEventListener('resize', fit);
 }
 const head = (tag: 'h1' | 'h2', text: string) => h(`${tag}.h2q`, { tabindex: '-1', 'data-head': true }, text);
 
@@ -92,23 +146,29 @@ export function renderFindPart(app: App, j: Journey, s: Find): HTMLElement {
   }) as HTMLInputElement;
   const clear = h('button.ib', { 'aria-label': 'Clear', 'data-test': 'part-clear', onclick: () => { type(''); input.focus(); } }, icon(ICON.close));
   const out = h('div.partanswer', { 'data-test': 'part-answer' });
+  const stuck = h('button.btn.wide', { 'data-test': 'part-nothing', onclick: () => app.openOverlay({ k: 'part', sheet: 'photo' }) }, 'I can\'t read anything');
   const live = h('div.sr', { role: 'status', 'aria-live': 'polite' });
-  const screen = screenWith(top(app, `Your ${label}`, job.title), [
-    h('div.first', drawing(s.slot, { body: 'slim', cable: 'front', mount: 'hanger' }, { which: true, label: `The ${label}, in colour` })),
-    head('h1', t.question),
-    h('p.lead.first', t.where),
-    h('div.partfield', input, clear),
-    live,
-    out,
-  ], [h('button.btn.wide', { 'data-test': 'part-nothing', onclick: () => app.openOverlay({ k: 'part', sheet: 'photo' }) }, 'I can\'t read anything')]);
+  const screen = screenWith(bar(app, `Your ${label}`, job.title), [h('div.partcols',
+    h('div.first', whichPart(app, s.slot)),
+    h('div.partside',
+      head('h1', t.question),
+      h('p.lead.first', t.where),
+      h('div.partfield', input, clear),
+      live,
+      out))], [stuck]);
   screen.classList.add('partscreen');
+  roomForKeyboard(screen);
 
   const fill = () => {
     const a = j.partAnswer(now.ev);
     clear.hidden = !input.value;
     screen.classList.toggle('typing', a.kind !== 'start');
-    out.replaceChildren(...(a.kind === 'start' ? wall() : answer(app, s.slot, now.ev, a, send)));
-    placeSoon(app); // the answer changed in place: the assistant button must not lie on its buttons
+    const told = a.kind === 'start' ? wall() : answer(app, s.slot, now.ev, a, send);
+    // the picture stays, below the answer, unless the answer has its own
+    if (a.kind !== 'start' && !told.some((x) => x.querySelector('svg, .onbike'))) told.push(whichPart(app, s.slot)!);
+    out.replaceChildren(...told);
+    // an answer has its own way on; this one is for who has read nothing we know
+    stuck.parentElement!.hidden = !['start', 'typing', 'near', 'unknown'].includes(a.kind);
     return a;
   };
   const wall = () => [
@@ -141,13 +201,17 @@ function answer(app: App, slot: string, ev: Evidence, a: Answer, send: (ev: Evid
   const chips = (list: string[], tap: (x: string) => Evidence, num = false) =>
     h('div.chips', list.map((x) => h(`button.cb${num ? '.num' : ''}`, { 'data-test': `pick-${x}`, onclick: () => send(tap(x)) }, x)));
   const next = (label: string, to: Evidence, test = 'part-next') => h('button.btn.next', { 'data-test': test, onclick: () => send(to) }, label);
-  const link = (label: string, to: Evidence, test: string) => h('button.link', { 'data-test': test, onclick: () => send(to) }, label);
   /** not every clue is a dead end: an evidence without its count, or from the start */
   const { count: _, ...uncounted } = ev;
+  const bare = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const names = a.read.filter((x) => !/\d/.test(x));
+  const heard = bare([ev.text, ev.word].filter(Boolean).join(''));
+  // said only when it is not what was typed: a slip was corrected, or a word did not count
   const read = h('p.s', [
-    a.read.length ? `Read as ${a.read.join(', ')}.` : '',
-    a.skipped.length ? `Skipped: ${a.skipped.join(', ')}.` : '',
+    ev.text && names.some((x) => !heard.includes(bare(x))) ? `We took that as ${names.join(' ')}.` : '',
+    a.skipped.length && a.kind !== 'unknown' ? `We don't know “${a.skipped.join(' ')}”, so we left it out.` : '',
   ].filter(Boolean).join(' '));
+  const stuck = (label: string) => h('button.link', { 'data-test': 'part-stuck', onclick: () => app.openOverlay({ k: 'part', sheet: 'photo' }) }, label);
 
   let body: HTMLElement;
   switch (a.kind) {
@@ -156,14 +220,15 @@ function answer(app: App, slot: string, ev: Evidence, a: Answer, send: (ev: Evid
       break;
     case 'ask':
       if (a.what === 'shifting') {
-        body = card(t.shifting, h('div.qopts',
-          h('button.opt', { 'data-test': 'pick-mechanical', onclick: () => send({ ...ev, shifting: 'mechanical' }) }, t.cable),
-          h('button.opt', { 'data-test': 'pick-electronic', onclick: () => send({ ...ev, shifting: 'electronic' }) }, t.battery)));
+        const pick = (shifting: 'mechanical' | 'electronic', cable: string, says: string) => h('button', { 'data-test': `pick-${shifting}`, onclick: () => send({ ...ev, shifting }) },
+          drawing(slot, { body: 'plain', cable, mount: 'hanger' }, { zoom: 'cable', label: '' }), says);
+        body = card(t.shifting, h('div.partpair', pick('mechanical', 'front', t.cable), pick('electronic', 'none', t.battery)));
       } else if (a.what === 'count') {
         const all = ['5', '6', '7', '8', '9', '10', '11', '12', '13'];
         const pick = h('div', chips(a.options, (n) => ({ ...ev, count: Number(n) }), true));
-        body = card(t.count, h('p', t.count_how),
-          h('div.sprocketbars', { 'aria-hidden': 'true' }, Array.from({ length: 12 }, (_x, i) => h('i', { style: `height:${86 - i * 5.5}px` }))),
+        body = card(t.count,
+          h('div.sprocketpic', { 'data-test': 'count-picture' }, picture(SPROCKETS_BEHIND.box, SPROCKETS_BEHIND.lines, t.count_picture)),
+          h('ul.musts', { 'data-test': 'count-how' }, t.count_how.map((x: string, i: number) => h('li', h('i', String(i + 1)), h('span', x)))),
           pick,
           h('button.link', { 'data-test': 'pick-other', onclick: () => pick.replaceChildren(chips(all, (n) => ({ ...ev, count: Number(n) }), true)) }, 'Another number'));
       } else if (a.what === 'compare') {
@@ -171,11 +236,11 @@ function answer(app: App, slot: string, ev: Evidence, a: Answer, send: (ev: Evid
       } else if (a.what === 'word') {
         const brand = new Set(parts.map((p) => p.brand)).size === 1 ? parts[0]?.brand : undefined;
         body = card(brand ? `Which word is next to ${brand.toUpperCase()}?` : 'Which word is on it?', chips(a.options, (word) => ({ ...ev, word })),
-          link('None of these', { ...ev, nothing: true }, 'part-stuck'));
+          stuck('None of these'));
       } else {
         body = card('Which code is on the back?', h('p', 'The same name was printed on different parts. The code tells them apart.'),
           chips(a.options, (code) => ({ ...ev, part: parts.find((p) => p.codes?.[0] === code)!.id })),
-          link('I can\'t find it', { ...ev, nothing: true }, 'part-stuck'));
+          stuck('I can\'t find it'));
       }
       break;
     case 'typing':
@@ -197,7 +262,9 @@ function answer(app: App, slot: string, ev: Evidence, a: Answer, send: (ev: Evid
         h('div.row2', h('button.btn', { 'data-test': 'part-recount', onclick: () => send(ev.count ? uncounted : {}) }, 'Count again'), h('button.btn', { 'data-test': 'part-reread', onclick: () => send({}) }, 'Read again')));
       break;
     case 'wrong':
-      body = card(a.is, h('p', a.tryWord ? `We need the ${app.c.sourceNames().slot(slot)}. Does it say ${a.tryWord.toUpperCase()} there too?` : `We need the ${app.c.sourceNames().slot(slot)}.`),
+      body = card(a.is,
+        onBike(slot, t.place, app.c.partData(slot).kinds.find((k) => k.title === a.is)?.id),
+        h('p', a.tryWord ? `We need the ${app.c.sourceNames().slot(slot)}. Does it say ${a.tryWord.toUpperCase()} there too?` : `We need the ${app.c.sourceNames().slot(slot)}.`),
         h('div.row2', a.tryWord ? h('button.btn', { 'data-test': 'part-no', onclick: () => send({}) }, 'No') : null,
           a.tryWord ? h('button.btn.primary', { 'data-test': 'part-yes', onclick: () => send({ word: a.tryWord! }) }, 'Yes') : h('button.btn', { 'data-test': 'part-no', onclick: () => send({}) }, 'Read again')));
       break;
@@ -205,7 +272,8 @@ function answer(app: App, slot: string, ev: Evidence, a: Answer, send: (ev: Evid
       body = card(parts.length ? `${nameOf(parts)}: not covered yet` : 'Not covered yet', h('p', a.why || NOT_COMPARED), next('What now?', ev));
       break;
     default:
-      body = card('We don\'t know that word', h('p', 'Try the biggest word on the part, or the name on the frame.'), h('button.btn', { 'data-test': 'part-next', onclick: () => send(ev) }, 'What now?'));
+      body = card(`We don't know “${a.skipped.join(' ') || ev.text || ev.word || ''}”`, h('p', 'Try the biggest word on the part, or the name on the frame.'),
+        h('button.link', { 'data-test': 'part-next', onclick: () => send(ev) }, 'There is no other word'));
   }
   return [body, ...(read.textContent ? [read] : [])];
 }
@@ -220,7 +288,7 @@ function compare(app: App, slot: string, ev: Evidence, ids: string[], card: (tit
   return card(c.ask,
     h('div.partpair', fams.map((f) => {
       const says = f === own ? c.mine : c.other;
-      return h('button', { 'data-test': `look-${f.id}`, onclick: () => send({ ...ev, look: f.id }) }, drawing(slot, f.drawing, { marks: [c.at], label: says }), says);
+      return h('button', { 'data-test': `look-${f.id}`, onclick: () => send({ ...ev, look: f.id }) }, drawing(slot, f.drawing, { zoom: c.at, label: '' }), says);
     })),
     h('button.link', { 'data-test': 'part-stuck', onclick: () => send({ ...ev, nothing: true }) }, 'I can\'t tell'));
 }
@@ -242,9 +310,9 @@ export function renderPartLook(app: App, j: Journey, s: Look): HTMLElement {
     keep.on = !keep.on;
     box.setAttribute('aria-checked', String(keep.on));
   } }, h('span', `Remember it for ${s.bike ?? 'this bike'}`), h('i'));
-  const screen = screenWith(top(app, s.names.length === 1 ? s.names[0]! : nameOf(partsOf(app, s.slot, j.partAnswer(s.ev).parts)), 'Before you touch a screw'), [
+  const screen = screenWith(bar(app, s.names.length === 1 ? s.names[0]! : nameOf(partsOf(app, s.slot, j.partAnswer(s.ev).parts)), 'Before you touch a screw'), [h('div.partcols',
     drawing(s.slot, s.family.drawing, { marks: look.map((l) => l.at), caption: 'Drawing. Compare only the numbered points.', label: look.map((l, i) => `${i + 1}: ${l.text}`).join('. ') }),
-    head('h1', s.saved ? 'Still this one on your bike?' : 'Yours must look like this'),
+    h('div.partside', head('h1', s.saved ? 'Still this one on your bike?' : 'Yours must look like this'),
     s.saved ? h('p.lead', { 'data-test': 'part-saved' }, s.saved) : null,
     h('ul.musts', { 'data-test': 'part-musts' }, [...look.map((l) => l.text), ...(s.ev.count ? [fillN(t.counted, s.ev.count)] : [])].map((x, i) => h('li', h('i', String(i + 1)), h('span', x)))),
     h('p.s', [
@@ -256,8 +324,8 @@ export function renderPartLook(app: App, j: Journey, s: Look): HTMLElement {
       h('span.tx', h('b', `${l.label}: ${l.answer}`), h('span', l.from)),
       l.ask ? h('button.link', { 'data-test': `reask-${l.key}`, onclick: () => app.act((x) => x.reaskFact(l.key), 'next') }, 'Not right?') : null))))) : null,
     s.remember ? box : null,
-    h('button.link', { 'data-test': 'part-checked', onclick: () => app.openOverlay({ k: 'part', sheet: 'checked' }) }, 'How was this checked?'),
-  ], [
+    h('button.link', { 'data-test': 'part-checked', onclick: () => app.openOverlay({ k: 'part', sheet: 'checked' }) }, 'How was this checked?')),
+  )], [
     h('button.btn.next', { 'data-test': 'part-accept', onclick: () => {
       app.act((x) => x.acceptPart(keep.on), 'next');
       if (s.remember && keep.on && !app.replay) app.toast(`Saved to ${s.bike}`);
