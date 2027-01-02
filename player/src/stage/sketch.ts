@@ -10,13 +10,6 @@ export interface Sketch {
   circles: Array<{ part: string; at: V2; r: number }>;
 }
 
-/** Rounds the corners of a line; its ends stay. */
-function soft(p: V2[], times = 2): V2[] {
-  if (!times) return p;
-  const between = (a: V2, b: V2, t: number): V2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  return soft([p[0], ...p.slice(1).flatMap((q, i) => [between(p[i], q, 0.25), between(p[i], q, 0.75)]), p[p.length - 1]], times - 1);
-}
-
 export function sketchOf(B: BikeSpec): Sketch {
   const bb: V2 = [0, B.bby];
   const rear: V2 = [B.rx, B.huby];
@@ -36,7 +29,7 @@ export function sketchOf(B: BikeSpec): Sketch {
       // about as long as the saddle, from its clamp (a drawing value)
       { part: 'saddle', points: [B.saddleH, [sx, sy + 0.07], [sx - 0.24, sy + 0.07], [sx + 0.26, sy + 0.07]] },
       { part: 'handlebar', points: [B.HT, B.C] },
-      { part: 'handlebar', points: B.bar === 'drop' ? soft(dropBar(B.C)) : [B.C, [grip.b[0], grip.b[1]]] },
+      { part: 'handlebar', points: B.bar === 'drop' ? dropBar(B.xf) : [B.C, [grip.b[0], grip.b[1]]] },
     ],
     circles: [
       // the middle of the tyre: its outer edge is too dark to see on the 3D bike, a line there looks too large

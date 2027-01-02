@@ -86,7 +86,7 @@ export interface BikeSpec {
   seatD: V2;
   saddleH: V2;
   saddleRest: V2;
-  /** the stem: library space -> bike space (see cockpitXf); the flat bar, its grips and what sits on them (barXf); the spacers under the stem */
+  /** the stem, and a drop bar with its levers: library space -> bike space (see cockpitXf); the flat bar, its grips and what sits on them (barXf; not for drop bars); the spacers under the stem */
   xf: Xf;
   barXf: Xf;
   spacer: number;
@@ -101,12 +101,13 @@ export interface BikeSpec {
 export interface Xf { c: number; s: number; tx: number; ty: number }
 
 /**
- * Where the library's stem, bar and grips go: the stem's foot sits on the head tube's top HT (lifted by `spacer` along the
+ * Where the library's cockpit goes (the road stem with its drop bar and levers, or the touring stem, bar and grips): the stem's foot sits on the head tube's top HT (lifted by `spacer` along the
  * steering axis) and the whole piece is turned from the library's head angle (71 deg) to this bike's. The library bar, the
  * stem's clamp and the grips keep their real size; only this turn and shift follow the bike's geometry.
  */
-export function cockpitXf(HT: V2, ha: number, spacer: number): Xf {
-  const foot: V2 = [M.stem.axisP[0] + M.stem.axisD[0] * M.stem.footT, M.stem.axisP[1] + M.stem.axisD[1] * M.stem.footT];
+export function cockpitXf(HT: V2, ha: number, spacer: number, drop: boolean): Xf {
+  const { footT } = drop ? M.drop : M.stem;
+  const foot: V2 = [M.stem.axisP[0] + M.stem.axisD[0] * footT, M.stem.axisP[1] + M.stem.axisD[1] * footT];
   return steerXf(foot, [HT[0] - Math.cos(ha) * spacer, HT[1] + Math.sin(ha) * spacer], ha);
 }
 
@@ -152,8 +153,8 @@ export function gripAxis(bx: Xf): { a: V3; b: V3; r: number } {
   return { a: [...xfPt(bx, axisIn), gripIn], b: [...xfPt(bx, axisOut), gripOut], r };
 }
 
-/** A drop bar's curve from the side, from its clamp C through the hoods to its lower end. Drawing data. */
-export const dropBar = (C: V2): V2[] => [C, [C[0] + 0.1, C[1] + 0.01], [C[0] + 0.18, C[1] - 0.08], [C[0] + 0.16, C[1] - 0.19], [C[0] + 0.05, C[1] - 0.23]];
+/** A drop bar's curve from the side, from its clamp round the bend to its lower end; `xf` is the stem's. */
+export const dropBar = (xf: Xf): V2[] => [M.drop.clamp, ...M.drop.bend].map((p) => xfPt(xf, p));
 
 /** The highest point of the grip's cylinder (x, y): its rest when the bike is flipped, on the rim of its higher end. */
 function gripTop(bx: Xf): V2 {
@@ -630,16 +631,15 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const saddleRest: V2 = [saddleH[0] + M.saddle.rest[0] - M.saddle.head[0], saddleH[1] + M.saddle.rest[1] - M.saddle.head[1]];
 
   // Stem, bar and grips are the library's, as one piece on the steering axis (cockpitXf). A riser bar is the same bar on
-  // 20 mm of spacers under the stem (a rule of this drawing, not a fact about risers). Drop bars use the library's stem and
-  // draw their own bar and levers.
+  // 20 mm of spacers under the stem (a rule of this drawing, not a fact about risers). Drop bars have a stem of their own.
   const spacer = bar === 'riser' ? 0.04 : 0;
-  const xf = cockpitXf(HT, ha, spacer);
+  const xf = cockpitXf(HT, ha, spacer, bar === 'drop');
   const bx = barXf(xf);
-  const C: V2 = xfPt(xf, M.stem.clamp);
+  const C: V2 = xfPt(xf, bar === 'drop' ? M.drop.clamp : M.stem.clamp);
   // right shifter: the hood of a drop bar, or a spot just below a flat or riser bar by the real trigger shifter
   const shift = xfPt(bx, M.shifter.at);
-  const S: V3 = bar === 'drop' ? [C[0] + 0.165, C[1] + 0.012, 0.21] : [shift[0], shift[1] - 0.05, M.shifter.z];
-  const barTop: V2 = bar === 'drop' ? [C[0] + 0.19, C[1] + 0.058] : gripTop(bx);
+  const S: V3 = bar === 'drop' ? [...xfPt(xf, M.drop.hood), M.drop.hood[2]] : [shift[0], shift[1] - 0.05, M.shifter.z];
+  const barTop: V2 = bar === 'drop' ? xfPt(xf, M.drop.top) : gripTop(bx);
   const chainW = chainMm / 500;
   return {
     kind, bar, gears, colour,

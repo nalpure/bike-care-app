@@ -3,16 +3,18 @@
 //
 //   node tools/assets/explore/fbx-extract.mjs --in <file.fbx> --list [--near x,y,z,r]
 //        prints number, triangles, box and material of each piece (--near: only those whose box centre is within r of the point)
-//   node tools/assets/explore/fbx-extract.mjs --in <file.fbx> --pieces "<name>=<n>[+<n>...],..." --out <file.glb>
+//   node tools/assets/explore/fbx-extract.mjs --in <file.fbx> --pieces "<name>=<n>[+<n>...][:<mm>],..." --out <file.glb>
+//        (:<mm> keeps only the triangles within that distance of the bike's middle plane)
 //
 // For an FBX in cm with y up, the front at -z and the drive side at +x, as Blender exports it; the GLB is in metres, turned
 // as the library build reads it (front +z, drive side -x). The numbers hold for one file only. Look at the GLB with shot.mjs.
 //
 // The Canyon (assets-src/roadbike-bicycle-canyon-endurace-cf): 578 pieces. The committed source/cockpit.glb is made by this call.
-// The model has one shift paddle, on the drive side; its cables are left out (the player draws its own):
+// The model has one shift paddle, on the drive side; its cables are left out (the player draws its own). Of the bar only the
+// bare middle is kept: under the tape, a millimetre or two below its surface, the simplified bar would show through:
 //
 //   node tools/assets/explore/fbx-extract.mjs --in "assets-src/roadbike-bicycle-canyon-endurace-cf/source/Bicycle_Canyon Endurace CF Export 2.fbx" \
-//     --pieces "stem=37+43+53,spacer=50,bar=25,tape=23+24+46+47,hood_drive=14,hood_nondrive=13,blade_drive=11,blade_nondrive=10,paddle=15" \
+//     --pieces "stem=37+43+53,spacer=50,bar=25:70,tape=23+24+46+47,hood_drive=14,hood_nondrive=13,blade_drive=11,blade_nondrive=10,paddle=15" \
 //     --out assets-src/roadbike-bicycle-canyon-endurace-cf/source/cockpit.glb
 import fs from 'node:fs';
 import { Document, NodeIO } from '@gltf-transform/core';
@@ -67,7 +69,10 @@ if (args.includes('--list')) {
   const buf = doc.createBuffer(), scene = doc.createScene();
   for (const item of opt('pieces').split(',')) {
     const [name, list] = item.split('=');
-    const pos = list.split('+').flatMap((n) => pieces[+n].pos).map((v, i) => (i % 3 === 1 ? v : -v) / 100);
+    const [ids, within = Infinity] = list.split(':');
+    const all = ids.split('+').flatMap((n) => pieces[+n].pos).map((v, i) => (i % 3 === 1 ? v : -v) / 100);
+    const inside = (t) => [0, 3, 6].every((k) => Math.abs(all[t + k]) * 1000 <= within);
+    const pos = all.filter((_, i) => inside(i - (i % 9)));
     const prim = doc.createPrimitive().setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(pos)).setBuffer(buf));
     scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(prim)));
     console.log(`${name}: ${pos.length / 9} triangles`);
