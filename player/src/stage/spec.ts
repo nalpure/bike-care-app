@@ -520,9 +520,10 @@ function closest(numbers: Partial<GeometryTable>, top: number | undefined, stand
  *   drawing values, never shown as a part's compatibility. The dropouts sit 12 mm (0.0245 units)
  *   outside the smallest sprocket's middle. The sprockets are `cassetteFor` (see there).
  * - bike.category: road_gravel -> road frame; mtb -> mountain frame; anything else -> city frame with a kickstand.
- *   Cargo bikes are drawn as city bikes.
- * - frame.suspension: front or full -> the library's suspension fork; unknown -> only on a mountain bike; rigid -> never.
- *   There is no rear suspension.
+ *   Cargo bikes are drawn as city bikes. Unknown -> a drop bar makes it a road frame, a riser bar or full suspension a
+ *   mountain frame; else a city frame (a suspension fork alone says nothing: trekking bikes have them too).
+ * - frame.suspension: front or full -> the library's suspension fork; unknown -> only when the bike is known to be a
+ *   mountain bike; rigid -> never. There is no rear suspension.
  * - bike.handlebar (drop, flat, riser) picks the bar; unknown -> drop on road bikes, riser on
  *   mountain bikes, flat otherwise.
  * - Library parts (mounts.ts) keep their real size on every bike; only their position follows the geometry: the crank on the
@@ -556,7 +557,10 @@ function closest(numbers: Partial<GeometryTable>, top: number | undefined, stand
  */
 export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const cat = facts['bike.category'];
-  const kind: BikeSpec['kind'] = cat === 'road_gravel' ? 'road' : cat === 'mtb' ? 'mountain' : 'city';
+  const hb = facts['bike.handlebar'];
+  const suspension = facts['frame.suspension'];
+  const kind: BikeSpec['kind'] = cat === 'road_gravel' ? 'road' : cat === 'mtb' ? 'mountain' : known(cat) ? 'city'
+    : hb === 'drop' ? 'road' : hb === 'riser' || suspension === 'full' ? 'mountain' : 'city';
   const road = kind === 'road';
   const mtb = kind === 'mountain';
   const gt = facts['drive.gear_type'];
@@ -564,7 +568,6 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   const speedsFact = Number(facts['drive.rear_speeds']);
   const speeds = gears !== 'derailleur' ? 1 : known(facts['drive.rear_speeds']) && speedsFact >= 5 && speedsFact <= 13 ? Math.round(speedsFact) : 8;
   const ebike = facts['bike.ebike'];
-  const hb = facts['bike.handlebar'];
   const bar: BikeSpec['bar'] = hb === 'drop' || hb === 'flat' || hb === 'riser' ? hb : road ? 'drop' : mtb ? 'riser' : 'flat';
   const colourFact = facts['bike.colour'];
   const colour = typeof colourFact === 'string' && /^#[0-9a-f]{6}$/i.test(colourFact) ? colourFact.toLowerCase() : null;
@@ -587,8 +590,7 @@ export function bikeSpec(facts: Record<string, unknown>): BikeSpec {
   // ---- geometry: the known numbers and an estimate of the rest, or the standard table
   const bsd = Number(facts['geometry.wheel_bsd_mm']);
   const rt = (WHEELS.includes(bsd) ? bsd : 622) / 1000 + 2 * tt;
-  const suspension = facts['frame.suspension'];
-  const susp = suspension === 'front' || suspension === 'full' || (mtb && suspension !== 'rigid');
+  const susp = suspension === 'front' || suspension === 'full' || (cat === 'mtb' && suspension !== 'rigid');
   const travel = Number(facts['frame.fork_travel_mm']);
   const standard = susp ? suspendedTable(kind, travel >= 60 && travel <= 220 ? travel : undefined) : STANDARD[kind];
   const { numbers, top, inRange } = knownNumbers(facts);
