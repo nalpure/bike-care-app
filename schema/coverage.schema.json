@@ -1,74 +1,92 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://bike-app.invalid/schema/coverage.schema.json",
-  "title": "content/coverage/<job id>.yaml: which families the job covers, and what their manuals say to its cards",
+  "title": "content/coverage/<job id>.yaml: which families the job covers, and where each manual says what its cards say",
+  "$defs": {
+    "cardId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "hash": { "description": "The mark of the card's text this was compared with. The check prints the mark of today's text; when the two differ, somebody has to compare again.", "type": "string", "pattern": "^[0-9a-f]{4}$" },
+    "page": { "description": "A PDF: the page number of the file (#page=), not the printed one. A web manual: the heading of its section.", "type": ["integer", "string"], "minimum": 1, "minLength": 1 },
+    "find": { "description": "The heading to look for on the page, as printed, when the page shows several parts (RD-M7100).", "$ref": "common.schema.json#/$defs/text" }
+  },
   "type": "object",
   "properties": {
     "coverage": {
+      "description": "The families. One without an entry is known, but not covered.",
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "family": {
-            "$ref": "common.schema.json#/$defs/id"
-          },
-          "not_covered": {
-            "description": "Why the job does not fit this family, as the user reads it. Without it the family is covered.",
-            "$ref": "common.schema.json#/$defs/text"
-          },
-          "checked": {
-            "description": "The day every card was compared with the family's manual. Without it the app says the steps are not checked yet.",
-            "type": "string",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-          },
+          "family": { "$ref": "common.schema.json#/$defs/id" },
+          "not_covered": { "description": "Why the job does not fit this family, as the user reads it. Without it the family is covered.", "$ref": "common.schema.json#/$defs/text" }
+        },
+        "required": ["family"],
+        "additionalProperties": false
+      }
+    },
+    "not_described": {
+      "description": "Cards that some chapter does not describe (its silent): what the step rests on instead, as the user reads it. Written once for all manuals.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/cardId" },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "rests_on": { "$ref": "common.schema.json#/$defs/text" },
+          "text": { "$ref": "#/$defs/hash" }
+        },
+        "required": ["rests_on", "text"],
+        "additionalProperties": false
+      }
+    },
+    "chapters": {
+      "description": "One entry per chapter of a manual (content/manuals.yaml) that a covered part points at, filled by whoever compares, never by the writer of the cards.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "manual": { "$ref": "common.schema.json#/$defs/id" },
+          "chapter": { "$ref": "common.schema.json#/$defs/id" },
+          "checked": { "description": "The day the cards were compared with this chapter.", "$ref": "#/$defs/day" },
           "cards": {
-            "description": "Card id to what the manual says to it. agrees: with the manual, its page and the hash of the card's text it was compared with. silent: the manual does not say; the note names what it rests on.",
+            "description": "Cards the chapter agrees with: where it says so. A card that differs from the manual has no entry here: the family needs its own card, or is not covered.",
             "type": "object",
-            "propertyNames": {
-              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-            },
+            "propertyNames": { "$ref": "#/$defs/cardId" },
             "additionalProperties": {
               "type": "object",
               "properties": {
-                "verdict": {
-                  "enum": [
-                    "agrees",
-                    "silent"
-                  ]
+                "page": { "$ref": "#/$defs/page" },
+                "find": { "$ref": "#/$defs/find" },
+                "by_code": {
+                  "description": "Instead of page, when the place differs by code: every covered part of the chapter with one of its codes.",
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "codes": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                      "page": { "$ref": "#/$defs/page" },
+                      "find": { "$ref": "#/$defs/find" }
+                    },
+                    "required": ["codes", "page"],
+                    "additionalProperties": false
+                  }
                 },
-                "manual": {
-                  "$ref": "common.schema.json#/$defs/id"
-                },
-                "page": {
-                  "type": [
-                    "integer",
-                    "string"
-                  ]
-                },
-                "text": {
-                  "type": "string",
-                  "pattern": "^[0-9a-f]{4,}$"
-                },
-                "note": {
-                  "type": "string"
-                }
+                "note": { "description": "One line for the user where our step differs from the manual on purpose (its order, the space at the upper wheel): how, and why.", "$ref": "common.schema.json#/$defs/text" },
+                "text": { "$ref": "#/$defs/hash" }
               },
-              "required": [
-                "verdict"
-              ],
+              "required": ["text"],
+              "oneOf": [{ "required": ["page"] }, { "required": ["by_code"] }],
+              "dependentRequired": { "find": ["page"] },
               "additionalProperties": false
             }
-          }
+          },
+          "silent": { "description": "Cards the chapter does not describe. Each needs an entry in not_described.", "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/cardId" } }
         },
-        "required": [
-          "family"
-        ],
+        "required": ["manual", "chapter", "checked", "cards"],
         "additionalProperties": false
       }
     }
   },
-  "required": [
-    "coverage"
-  ],
+  "required": ["coverage"],
   "additionalProperties": false
 }

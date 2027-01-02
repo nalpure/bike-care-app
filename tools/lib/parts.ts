@@ -23,9 +23,6 @@ export function checkParts(c: Content, issues: Issues): void {
     if (!c.jobs.get(job)?.def.part) miss(e, id, [], `The file is named after job "${job}", which ${c.jobs.has(job) ? 'has no part in its header' : 'does not exist'}.`);
     e.def.families.forEach((f: any, i: number) => {
       if (!c.families.has(f.family)) miss(e, id, [i, 'family'], `Family "${f.family}" is not in content/families.yaml.`);
-      for (const [card, v] of Object.entries<any>(f.cards ?? {})) {
-        if (v.manual && !c.manuals.has(v.manual)) miss(e, id, [i, 'cards', card, 'manual'], `Manual "${v.manual}" is not in content/manuals.yaml.`);
-      }
     });
   }
   const slots = new Set([...c.systems.values()].flatMap((s) => s.def.parts.map((p: any) => p.fact)));

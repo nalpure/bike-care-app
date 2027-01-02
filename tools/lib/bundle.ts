@@ -51,7 +51,8 @@ export function bundleOf(c: Content): BundleView {
     manuals: defs(c.manuals),
     part_words: defs(c.partWords),
     part_texts: c.partTexts,
-    coverage: defs(c.coverage),
+    // only which families: no screen reads the manuals' pages yet
+    coverage: [...c.coverage.values()].map(({ def }) => ({ job: def.job, families: def.families })),
     choices: defs(c.choices),
     states: defs(c.states),
     tools: defs(c.tools),

@@ -57,7 +57,7 @@ export interface Content {
   partTexts: Record<string, any>;
   /** what each control does when it is turned, by its 3D name (content/controls.yaml); only the check reads it */
   controls: Map<string, Entry>;
-  /** job id -> its families and their verdicts (content/coverage/<job id>.yaml), as { job, families } */
+  /** job id -> its families and what the manuals say (content/coverage/<job id>.yaml), as { job, families, not_described, chapters } */
   coverage: Map<string, Entry>;
   /** fictional bike models by id (content/models.yaml) */
   models: Map<string, Entry>;
@@ -172,7 +172,7 @@ export function loadContent(root: string, issues: Issues, catalog?: CatalogOverr
   for (const rel of listYaml(root, 'content/coverage')) {
     const f = load(rel, 'coverage');
     const job = posix.basename(rel).replace(/\.ya?ml$/, '');
-    if (f) c.coverage.set(job, { def: { job, families: f.data?.coverage ?? [] }, file: f, path: ['coverage'] });
+    if (f) c.coverage.set(job, { def: { job, families: f.data?.coverage ?? [], not_described: f.data?.not_described ?? {}, chapters: f.data?.chapters ?? [] }, file: f, path: ['coverage'] });
   }
   const modelsF = load('content/models.yaml', 'models');
   if (modelsF) register(c.models, 'model', modelsF, 'models');

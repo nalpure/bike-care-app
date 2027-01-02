@@ -1,8 +1,25 @@
-# Which families the job adjust-rear-gears covers, apart from the job: whoever compares its cards with the manuals is
-# not their writer. A family without an entry is known, but not covered. not_covered: why, as the user reads it.
-# checked: the day every card was compared with the family's manual; without it the app says "Not checked yet".
-# cards: per card what the manual says to it (agrees or silent). A card that differs from the manual is not a verdict:
-# the family needs its own card, or is not covered.
+# Which families the job adjust-rear-gears covers, and where each manual says what its cards say. Apart from the job,
+# because whoever compares the cards with the manuals is not their writer.
+#
+# coverage: the families. One without an entry is known, but not covered. not_covered: why, as the user reads it.
+#
+# chapters: one entry per chapter of a manual (content/manuals.yaml) that a covered part points at. For every card of the
+# job, and every check it shares with others, either the page that says the same (cards), or its name under silent.
+#   - manual: shimano-dm-gn0001
+#     chapter: rd-road
+#     checked: "2027-01-05"                      # the day of the comparison
+#     cards:
+#       <card>: { page: 30, text: 3f9a }         # page of the PDF file, not the printed one; a web manual: the section's heading
+#       <card>: { page: 30, find: "RD-R9100", text: 3f9a }     # several parts on the page: the heading to look for
+#       <card>: { by_code: [{ codes: [RD-R9100], page: 30 }, { codes: [RD-R8000], page: 31 }], text: 3f9a }
+#     silent: [<card>, <card>]
+# not_described: what a silent card rests on instead, once for all manuals, as the user reads it.
+#   <card>: { rests_on: "Two workshop guides, Park Tool and BikeRadar", text: 77aa }
+# text: the mark of the card's words that were compared; npm run check prints it for every card that lacks a verdict.
+# A card that differs from a manual is no verdict: the family needs its own card, or is not covered.
+#
+# While chapters is empty the check only warns and the app says "Not checked yet". From the first entry on, every
+# missing verdict is an error.
 
 coverage:
   - family: shimano-tourney

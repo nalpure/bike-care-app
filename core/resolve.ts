@@ -34,7 +34,7 @@ export interface BundleData {
   part_words: any[];
   /** what the finder's screens say about the part (same file, `texts`) */
   part_texts: Record<string, any>;
-  /** { job, families: [{ family, not_covered?, checked?, cards? }] } per file in content/coverage/ */
+  /** { job, families: [{ family, not_covered?, checked? (every card was compared with every manual of the family; the day of the oldest comparison) }] } per file in content/coverage/ */
   coverage: any[];
   choices: any[];
   states: any[];
