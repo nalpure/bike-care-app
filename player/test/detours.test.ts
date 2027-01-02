@@ -327,6 +327,17 @@ describe('Back, links and the column', () => {
     return j;
   };
 
+  it('says what "Better" meant, and plays no turn while the user tests', () => {
+    const j = to(start(), 'climb');
+    j.tap('late');
+    expect(card(j).solution?.[0]?.motion).toBe('rotate');
+    j.turn('turned');
+    expect(card(j).turn?.phase).toBe('test');
+    expect(card(j).solution, 'a turn still plays while the user tests').toBeUndefined();
+    j.turn('better');
+    expect(card(j).turn).toMatchObject({ phase: 'turn', said: 'better' });
+  });
+
   it('Back in the helper takes back one tap', () => {
     const j = busy();
     const before = card(j).turn;
