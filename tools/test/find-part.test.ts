@@ -275,6 +275,17 @@ describe('the real rear derailleurs', () => {
     expect(a.kind === 'fits' ? `fits ${a.family}` : a.kind).toBe(want);
   });
 
+  it('a half-typed code offers one code per part, the maker with the most parts first', () => {
+    const a = find({ text: 'm61' });
+    const codes = a.kind === 'typing' ? a.codes : [];
+    expect(codes.slice(0, 3)).toEqual(['RD-M610', 'RD-M615', 'RD-M6100']);
+    expect(new Set(codes.map((x) => data.parts.find((p) => p.codes!.includes(x))!.id)).size).toBe(codes.length);
+  });
+
+  it('a letter that begins several names is not shown as one of them', () => {
+    expect(find({ text: 's' })).toMatchObject({ kind: 'ask', what: 'word', read: [] });
+  });
+
   it('the wall holds words that lead somewhere', () => {
     for (const word of c.bundle.wall) expect(find({ word }).parts.length, word).toBeGreaterThan(0);
   });
