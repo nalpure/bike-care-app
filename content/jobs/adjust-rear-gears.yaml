@@ -1,0 +1,140 @@
+# Adjust the rear gears (mechanical rear derailleur), for the families in content/coverage/adjust-rear-gears.yaml only.
+# DRAFT: the cards carry no mechanics yet, only the structure. They must not reach the users.
+# The user finds the part first (job.part), so its family's facts (content/families.yaml) are known to every card:
+# a card that differs between families picks by `when` on such a fact.
+
+# Prices are placeholders until a curated price table exists. The app shows "no estimate yet".
+# The service interval is an unverified placeholder until a mechanic gives a source.
+job:
+  id: adjust-rear-gears
+  title: "Adjust the rear gears"
+  difficulty: 2
+  area: "Gears and chain"   # the group of the repair menu
+  part: drive.rear_derailleur_model
+  # Every way of holding the bike suits this job: on its wheels, the user adjusts while it stands and tests by riding.
+  choices: [{ hold_bike: [stand, hang, upside_down, ground] }]
+  # Only a mechanical derailleur is covered, so the flow has no branch by mechanism.
+  # Every diagnosis with covers_like this job reads these covers too.
+  covers:
+    when: { drive.gear_type: [derailleur], drive.shifting: [mechanical] }
+    not_covered:
+      - when: { drive.gear_type: [hub_gear] }
+        text: "Hub gears are not covered yet. They are adjusted differently from gears with a derailleur."
+      - when: { drive.gear_type: [gearbox] }
+        text: "Gearboxes at the pedals are not covered yet."
+      - when: { drive.gear_type: [single_speed] }
+        text: "Your bike has only one gear, so there are no gears to adjust. If the chain is loose, skips or clunks, a shop can help."
+      - when: { drive.gear_type: [unknown] }
+        text: "We need to know what kind of gears your bike has. Look at the rear wheel and come back."
+      - when: { drive.shifting: [electronic] }
+        text: "Electronic shifting is not covered yet. It is adjusted with the maker's app or buttons, not with a cable."
+      - when: { drive.shifting: [unknown] }
+        text: "We need to know whether your gears use a cable. Look at the right shifter and come back."
+  service: { interval_km: 1500, source: "<source, date>" }
+  shop:
+    tell: "The rear gears shift slowly or noisily. Please adjust the rear derailleur and check the gear cable."
+    price_eur: "<range>"
+    price_source: "<source, date>"
+
+flow:
+  # Gear type and shifting are answered by the part. The barrel adjuster is asked where the family does not say it.
+  questions: [drive.gear_type, drive.shifting, drive.barrel_adjuster]
+  ways:
+    wheel-free: { when: { choice.hold_bike: [stand, hang, upside_down] } }
+    test-rides: { when: { choice.hold_bike: [ground] } }
+  work:
+    - branch:
+        wheel-free: [{ procedure: hold-bike }]
+        test-rides: [park-bike]
+    - flip-switch-off
+    - set-outer-limit
+    - push-by-hand
+    - set-cable
+    - branch:
+        wheel-free: [{ procedure: release-bike }]
+        test-rides: []
+  finish:
+    - ride-all-gears                     # safety check; the problem ends at a shop
+
+cards:
+  - id: flip-switch-off
+    kind: action
+    title: "Draft: the switch"
+    minutes: 2
+    text: "Draft: only for a derailleur with a switch. The writer fills this card in."
+    why: "Draft: why this step is there."
+    how: "Draft: how to do it."
+    when: { drive.clutch_switch: [true] }
+    if_unknown: skip
+    focus: [rear_derailleur]
+    show: [derailleur_hanger, cassette, chain]
+    view: derailleur_from_behind
+
+  - id: set-outer-limit
+    kind: check
+    title: "Draft: a card for every family"
+    minutes: 2
+    text: "Draft: every family gets this card. The writer fills it in."
+    why: "Draft: why this step is there."
+    how: "Draft: how to do it."
+    question: "Draft: a problem?"
+    focus: [upper_pulley, smallest_sprocket]
+    show: [rear_derailleur, derailleur_hanger, cassette, chain]
+    view: derailleur_from_behind
+    buttons:
+      - id: off
+        label: "Draft: yes"
+        text: "Draft: what to do about it, then go on."
+
+  - id: push-by-hand
+    kind: safety_check
+    title: "Draft: the safety check"
+    minutes: 2
+    text: "Draft: the check that must be right before the ride. The writer fills it in."
+    why: "Draft: why this step is there."
+    how: "Draft: how to do it."
+    question: "Draft: a problem?"
+    focus: [upper_pulley, largest_sprocket]
+    show: [rear_derailleur, derailleur_hanger, cassette, chain]
+    view: derailleur_from_behind
+    buttons:
+      - id: too-far
+        label: "Draft: yes"
+        block: "Draft: do not go on like this. What to do about it."
+
+  - id: set-cable
+    kind: check
+    title: "Draft: the cable"
+    minutes: 2
+    text: "Draft: this card needs the place of the barrel adjuster. The writer fills it in."
+    why: "Draft: why this step is there."
+    how: "Draft: how to do it."
+    when: { drive.barrel_adjuster: [derailleur, shifter, inline] }
+    if_unknown: ask
+    question: "Draft: a problem?"
+    focus: [chain]
+    show: [drivetrain]
+    view: drive_side
+    buttons:
+      - id: slow
+        label: "Draft: yes"
+        text: "Draft: what to do about it, then go on."
+
+  - id: ride-all-gears
+    kind: safety_check
+    title: "Draft: the last check"
+    minutes: 2
+    text: "Draft: the last check before the bike is used again. The writer fills it in."
+    why: "Draft: why this step is there."
+    how: "Draft: how to do it."
+    question: "Draft: a problem?"
+    forbidden_while: [bike_in_stand, bike_hung, bike_upside_down]
+    focus: [chain]
+    show: [bike]
+    view: drive_side
+    buttons:
+      - id: wrong
+        label: "Draft: yes"
+        exit:
+          kind: shop_only
+          text: "Draft: the gears are not right yet. Take the bike to a shop."

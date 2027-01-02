@@ -1,0 +1,14 @@
+# Which families the job adjust-rear-gears covers, apart from the job: whoever compares its cards with the manuals is
+# not their writer. A family without an entry is known, but not covered. not_covered: why, as the user reads it.
+# checked: the day every card was compared with the family's manual; without it the app says "Not checked yet".
+# cards: per card what the manual says to it (agrees or silent). A card that differs from the manual is not a verdict:
+# the family needs its own card, or is not covered.
+
+coverage:
+  - family: shimano-tourney
+  - family: shimano-clutch-marks
+  - family: sram-eagle
+  - family: sram-transmission
+    not_covered: "It has no adjustment screws, so our steps do not fit it."
+  - family: electronic
+    not_covered: "It shifts with a battery and is adjusted with the maker's app or buttons, not with a cable."

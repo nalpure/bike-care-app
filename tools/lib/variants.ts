@@ -1,7 +1,7 @@
 // The test bikes of each flow (variants), for `tools/journey-digest.ts` and the flow-phase tests, never for `npm run check`.
 //
 // A flow's variants: every test bike (profile) x each option of the flow's run choices x each value of its
-// positions (params), with the profile's facts, answers and tools. Each is walked through core with default
+// positions (params) x one part of each family its job covers, with the profile's facts, answers and tools. Each is walked through core with default
 // taps (`core/walk.ts`); one that shows no card (not covered, or the profile has no answer before the
 // first card) is dropped.
 
@@ -37,14 +37,17 @@ export function buildVariants(c: Content, core: CoreContent): Map<string, FlowVa
     // Only the options the job offers (flow.def.offers, a tutorial's).
     const choices = (flow.def.choices ?? []).map((id: string) => ({ key: id, values: flow.def.offers?.[id] ?? (c.choices.get(id)?.def.options ?? []).map((o: any) => String(o.id)) }));
     const params = Object.entries<any>(flow.def.params ?? {}).map(([key, p]) => ({ key, values: (p.values ?? []).map(String) }));
+    // one part per family: the families are what the cards differ by
+    const parts = core.coveredFamilies(flow.def.job).map((f) => core.coveredParts(flow.def.job).find((p) => p.family === f.id)!);
     const fv: FlowVariants = { set: { start: flow.start, variants: [] }, walks: new Map() };
     for (const p of profiles) {
       const base = fromProfile(p, { start: {} }).variant;
       for (const ch of product<string>(choices)) {
-        for (const pos of product<string>(params)) {
+        for (const pos of product<string>(params)) for (const part of parts.length ? parts : [undefined]) {
           const v: Variant = {
             ...base,
-            id: [p.id, ...ch.map(([, x]) => x), ...pos.map(([, x]) => x)].join('/'),
+            id: [p.id, ...ch.map(([, x]) => x), ...pos.map(([, x]) => x), ...(part ? [part.family] : [])].join('/'),
+            ...(part ? { part: part.id } : {}),
             ...(ch.length ? { choices: Object.fromEntries(ch) } : {}),
             ...(pos.length ? { params: Object.fromEntries(pos) } : {}),
           };

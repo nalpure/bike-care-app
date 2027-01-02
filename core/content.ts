@@ -4,7 +4,7 @@
 import { fillText, substNames, UNKNOWN, type Value } from './conditions.js';
 import { factOf, indexBundle, posify, type BundleData, type Index } from './resolve.js';
 import type { Coverage, PartData } from './find-part.js';
-import { modelName, type CatalogData, type SourceNames } from './known.js';
+import { modelName, type CatalogData, type ComponentEntry, type FamilyEntry, type SourceNames } from './known.js';
 
 export interface Bundle extends BundleData {
   format: number;
@@ -97,6 +97,21 @@ export class Content {
   /** Which families of parts a job covers (content/coverage/<job id>.yaml). */
   coverage(jobId: string): Coverage {
     return this.bundle.coverage.find((x) => x.job === jobId)?.families ?? [];
+  }
+
+  family(id: string): FamilyEntry | undefined {
+    return this.bundle.families.find((f) => f.id === id);
+  }
+
+  /** The families of parts a job covers, and below the parts in them: what its guide was made for. Empty for a job without a part. */
+  coveredFamilies(jobId: string): FamilyEntry[] {
+    const ids = this.coverage(jobId).filter((x) => !x.not_covered).map((x) => x.family);
+    return this.bundle.families.filter((f) => ids.includes(f.id));
+  }
+
+  coveredParts(jobId: string): ComponentEntry[] {
+    const ids = this.coveredFamilies(jobId).map((f) => f.id);
+    return this.bundle.components.filter((c) => c.codes && ids.includes(c.family ?? ''));
   }
 
   /** "no estimate yet" for a placeholder price such as "<range>". */

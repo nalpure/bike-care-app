@@ -42,6 +42,9 @@ function profileRules(c: Content, p: Entry, j: any, ji: number, w: Walk, issues:
   const card = last?.kind === 'card' ? last.card : undefined;
   if (m) {
     switch (m.kind) {
+      case 'part':
+        error('profile-missing-answer', `The journey asks for the part ${m.key}, but the profile names none. Add part: <component id>.`, 'start');
+        break;
       case 'answer':
         error('profile-missing-answer', `The journey asks "${m.key}", but the profile has neither a fact nor an answer for it. Add it to answers (use unknown for "I'll check later").`, 'start');
         break;

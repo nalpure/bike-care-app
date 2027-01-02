@@ -13,8 +13,9 @@ import {
   type DiagnosisRun, type Lead, type PathItem, type Reader, type ToolList, type ToolSetUse, type TutorialRun, mergeTools,
 } from './resolve.js';
 import type { Bundle, Content, Scene } from './content.js';
+import { findPart, textOf, type Answer, type Evidence } from './find-part.js';
 import { addFinding, clearJob, todos, type Bike, type Finding, type GarageResult, type Told } from './garage.js';
-import { disagreement, knownBike, lostParts, sourceLine, type CatalogData, type Known, type SourceNames } from './known.js';
+import { componentFacts, disagreement, knownBike, lostParts, sourceLine, SPROCKETS_FACT, type CatalogData, type FamilyEntry, type Known, type SourceNames } from './known.js';
 
 // ---------------------------------------------------------------- session
 
@@ -52,6 +53,7 @@ export const ACTIONS = [
   'answerPosition', 'answerFact', 'answerTool', 'choose', 'toggleTool', 'startTutorial', 'tap', 'untap', 'next', 'back',
   'backCard', 'exitShowHow', 'exitFindShop', 'jobDiy', 'jobShop', 'notFixed', 'markDone', 'openTodo', 'keepSave', 'keepSkip', 'close',
   'startFlow', 'stopCheck', 'finishCheck', 'acceptMadeFor', 'reaskFact', 'markNotSure', 'leaveParts',
+  'setPart', 'acceptPart', 'rejectPart', 'noSuchPart',
 ] as const;
 
 /**
@@ -173,7 +175,20 @@ export type Screen =
    * (diagnosis, routine check: the most it can show) or steps (tutorial: the most on this bike's ways), how many of
    * them are test rides, a tutorial's difficulty, and `from`: the kind of the flow that handed over to it.
    */
-  | { kind: 'intro'; flowKind: Card['flowKind']; flow: string; title: string; minutes: string | null; count: number; rides: number; difficulty?: number; from?: Card['flowKind']; canBack: boolean }
+  | { kind: 'intro'; flowKind: Card['flowKind']; flow: string; title: string; minutes: string | null; count: number; rides: number; /** how many parts a tutorial with a part covers */ parts?: number; difficulty?: number; from?: Card['flowKind']; canBack: boolean }
+  /** A tutorial with a part (`job.part`, a slot), before its questions: what the user told so far and what the finder makes of it. */
+  | { kind: 'find-part'; slot: string; ev: Evidence; answer: Answer; canBack: boolean }
+  /**
+   * The part found, to compare with the bike. names: the parts it can be (all take the same steps). saved: where the
+   * bike's part came from, when it was known before; its value is then `ev.text`. remember: offer to keep it on the
+   * garage bike (the save question of this flow). lines: the other known values the guide uses, as on "Made for your bike".
+   */
+  | { kind: 'part-look'; slot: string; ev: Evidence; sure: boolean; family: FamilyEntry; names: string[]; saved?: string; remember: boolean; bike: string | null; lines: MadeForLine[]; canBack: boolean }
+  /**
+   * The guide does not fit. other: the bike's gears are of another kind (message: the job's text); not-covered: the
+   * part is known (names) or is no such part, message: the reason, '' when none is given; unknown: nobody can tell the part.
+   */
+  | { kind: 'part-stop'; slot: string; why: 'other' | 'not-covered' | 'unknown'; message: string; ev: Evidence; names: string[]; canBack: boolean }
   | { kind: 'card'; card: Card }
   | { kind: 'exit'; exitKind: ExitKind; message: string; canJump: boolean; putBack: string[]; /** state labels still set, and what they change in 3D: the stage shows the bike as it is held */ labels: string[]; scene: Scene; canBack: boolean }
   /**
@@ -216,6 +231,21 @@ export type Start =
 
 // ---------------------------------------------------------------- state (serialisable, for back)
 
+/** The part phase of a tutorial whose job has a `part`. */
+interface FindState {
+  ev: Evidence;
+  step: 'find' | 'look' | 'stop' | 'done';
+  /** look and done: what the family says about the bike. It lies over the bike's facts for this run and is never told. */
+  facts?: Record<string, Value>;
+  /** stop: why, when the finder's own answer does not say it */
+  why?: 'other' | 'unknown';
+  message?: string;
+  /** the bike knew its part before this run */
+  saved?: boolean;
+  /** "My bike has no part like this": the fact asked, until answered */
+  asking?: string;
+}
+
 interface TutState {
   id: string;
   params: Record<string, string>;
@@ -241,6 +271,8 @@ interface TutState {
   reask?: string;
   /** values asked again there: told just now, yet they keep the screen showing */
   reasked?: string[];
+  /** set when the tutorial opens, only for a job with a `part` */
+  find?: FindState;
 }
 
 type Stage =
@@ -287,6 +319,7 @@ const SCREEN_TITLE: Record<string, string> = {
   intro: 'Intro', tools: 'Tools and parts', exit: 'End of the guide', 'not-covered': 'Not covered yet', job: 'What now?',
   shop: 'For the shop', done: 'Done', todo: 'To-do result', keep: 'Keep what was learned', position: 'Which one?', 'tool-question': 'Do you have this tool?',
   'made-for': 'Made for your bike', 'parts-fix': 'Parts that disagree',
+  'find-part': 'Find the part', 'part-look': 'Compare the part', 'part-stop': 'The part does not fit',
 };
 
 // ---------------------------------------------------------------- journey
@@ -419,7 +452,13 @@ export class Journey {
 
   /** What this flow knows about the bike (garage facts plus answers so far). */
   get bikeFacts(): Record<string, Value> {
-    return this.bike.facts;
+    return { ...this.bike.facts, ...this.partFacts() };
+  }
+
+  /** What the part found in the tutorial open now says about the bike (`FindState.facts`). */
+  private partFacts(): Record<string, Value> {
+    const s = this.st.stage;
+    return (s.k === 'tut' && s.t.find?.facts) || {};
   }
 
   /** What the garage holds for this bike: its facts at the start plus what was saved (all of it, for a new bike). */
@@ -490,7 +529,7 @@ export class Journey {
   /** What the assistant and feedback notes receive. */
   context(): { flow?: string; item?: string; unit?: string; title?: string; facts: Record<string, Value>; state: string[]; path: string[] } {
     const s = this.st.stage;
-    const out = { facts: { ...this.bike.facts }, state: [] as string[], path: [...this.shownPath] } as ReturnType<Journey['context']>;
+    const out = { facts: this.bikeFacts, state: [] as string[], path: [...this.shownPath] } as ReturnType<Journey['context']>;
     if (s.k === 'diag' || s.k === 'routine') out.flow = s.id;
     if (s.k === 'tut') out.flow = s.t.id;
     const scr = this.screen();
@@ -605,7 +644,7 @@ export class Journey {
 
   /** What is on screen now, as a peek gives it. */
   private here(): Peek {
-    return { screen: this.screen(), title: this.context().title, facts: { ...this.bike.facts } };
+    return { screen: this.screen(), title: this.context().title, facts: this.bikeFacts };
   }
 
   /**
@@ -667,6 +706,8 @@ export class Journey {
   // ------------------------------------------------------------ facts and the reader
 
   private factValue = (k: string): Value | undefined => {
+    const part = this.partFacts();
+    if (k in part) return part[k];
     if (k in this.bike.facts) return this.bike.facts[k];
     if (this.session.unknown.includes(k)) return UNKNOWN;
     return undefined;
@@ -758,6 +799,7 @@ export class Journey {
     this.snapshot();
     const s = this.st.stage;
     const again = s.k === 'tut' && s.t.reask === key;
+    if (s.k === 'tut' && s.t.find?.asking === key) this.otherKind(s.t, key, v);
     if (String(v) === UNKNOWN) {
       if (!this.session.unknown.includes(key)) this.session.unknown.push(key);
       // asked again on "Made for your bike": the value known before no longer counts in this run
@@ -833,6 +875,8 @@ export class Journey {
     if (this.st.fix) return this.fixScreen(this.st.fix);
     const s = this.flowScreen();
     if (this.offer !== 'ask' || s.kind === 'closed' || s.kind === 'intro' || s.kind === 'question' || s.kind === 'tool-question' || s.kind === 'position') return s;
+    // The comparison has its own switch; a part still looked for has taught nothing.
+    if (s.kind === 'find-part' || s.kind === 'part-look' || (s.kind === 'part-stop' && s.why !== 'other')) return s;
     // Once per flow, on the screen after the questions; for an unknown bike also at the end when
     // the flow made findings (to-do items need a garage bike).
     const learned = this.learned();
@@ -855,6 +899,7 @@ export class Journey {
     const s = this.st.stage;
     const kind = s.k === 'diag' ? 'diagnosis' : s.k === 'routine' || s.k === 'todo' ? 'routine' : s.k === 'tut' ? 'tutorial' : undefined;
     if (kind) this.st.kind = kind;
+    if (s.k === 'tut') this.ensureFind(s.t);
     const intro = this.introScreen();
     if (intro) return intro;
     this.ensureDiagStarted();
@@ -943,17 +988,17 @@ export class Journey {
     }
     if (s.k !== 'tut') return null;
     const def = this.c.ix.tutorials.get(s.t.id);
-    if (!def || this.wrongBike(s.t, def)) return null;
+    if (!def || this.wrongBike(s.t, def) || s.t.find?.step === 'stop') return null;
     // Every way this bike can still take: the most steps, the shortest and longest time.
-    const fixed: Record<string, Value> = { ...this.bike.facts };
-    for (const k of this.session.unknown) fixed[k] = UNKNOWN;
-    const ways = enumerate(this.c.ix, (r) => resolveTutorial(this.c.ix, def, r, s.t.params), fixed).filter((x) => !x.result.exit).map((x) => combined(x.result));
+    const ways = this.waysOf(def, s.t.params);
+    const parts = this.c.coveredParts(def.job).length;
     const mins = ways.map((w) => minutesOf(w));
     return {
       ...base, flowKind: 'tutorial', flow: s.t.id, title: this.c.jobTitle(def.job ?? def.id),
       minutes: mins.length ? roughMinutes(Math.min(...mins), Math.max(...mins)) : null,
       count: Math.max(0, ...ways.map((w) => w.length)),
       rides: 0,
+      ...(parts ? { parts } : {}),
       difficulty: def.difficulty,
       from: startKind === 'tutorial' ? undefined : startKind,
     };
@@ -1235,15 +1280,20 @@ export class Journey {
 
   // ------------------------------------------------------------ job screen
 
+  /** The complete paths of a tutorial for this bike, over the choices still open; before its part is known, over the families it covers. */
+  private waysOf(def: any, params: Record<string, string>): PathItem[][] {
+    const known: Record<string, Value> = { ...this.bikeFacts };
+    for (const k of this.session.unknown) known[k] ??= UNKNOWN;
+    const families = Object.keys(this.partFacts()).length ? [] : this.c.coveredFamilies(def.job);
+    return (families.length ? families.map((f) => ({ ...known, ...f.facts })) : [known]).flatMap((facts) =>
+      enumerate(this.c.ix, (r) => resolveTutorial(this.c.ix, def, r, params), facts).filter((x) => !x.result.exit).map((x) => combined(x.result)));
+  }
+
   /** Time of the complete paths of a tutorial for this bike, over the choices still open. */
   tutorialTime(tutorialId: string, params: Record<string, string> = {}): string | null {
     const t = this.c.ix.tutorials.get(tutorialId);
     if (!t) return null;
-    const fixed: Record<string, Value> = { ...this.bike.facts };
-    for (const k of this.session.unknown) fixed[k] = UNKNOWN;
-    const mins = enumerate(this.c.ix, (r) => resolveTutorial(this.c.ix, t, r, params), fixed)
-      .filter((x) => !x.result.exit)
-      .map((x) => minutesOf(combined(x.result)));
+    const mins = this.waysOf(t, params).map((w) => minutesOf(w));
     if (!mins.length) return null;
     return roughMinutes(Math.min(...mins), Math.max(...mins));
   }
@@ -1294,7 +1344,8 @@ export class Journey {
 
   shopSummary(jobId: string | undefined, extra: string[], stillSet: string[] = []): ShopSummary {
     const job = jobId ? this.c.job(jobId) : undefined;
-    const facts = Object.entries(this.bike.facts)
+    const facts = Object.entries(this.bikeFacts)
+      .filter((e) => !(e[0] in this.partFacts() && neverAsked(this.c.ix, e[0])))
       .filter(([, v]) => String(v) !== UNKNOWN)
       .map(([k, v]) => `${this.c.fact(k)?.question ? this.c.t(this.c.fact(k).question) : k}: ${this.c.valueText(k, v)}`);
     return {
@@ -1497,7 +1548,7 @@ export class Journey {
    * first; the resolver asks the facts still needed, and then this screen follows from the answer.
    */
   private wrongBike(t: TutState, def: any): Screen | null {
-    if (this.ownTutorial !== t.id || !def.job) return null;
+    if (this.ownTutorial !== t.id || !def.job || t.find) return null;
     const known = (k: string): Value | undefined => {
       if (k.startsWith('choice.')) return t.choices[k.slice(7)];
       if (k.startsWith('tool.')) return undefined;
@@ -1513,6 +1564,8 @@ export class Journey {
     if (early) return early;
     const pos = this.positionOf(def.params, t.params);
     if (pos) return pos;
+    const part = this.partScreen(t, def);
+    if (part) return part;
     // The phases in order (content-model.md): facts (the save offer follows from `screen()`), tools and parts,
     // holding, then the first card.
     const q = this.nextFact(def.questions, (r) => resolveTutorial(this.c.ix, def, r, t.params), t, t.params);
@@ -1523,7 +1576,7 @@ export class Journey {
       if (ex.kind === 'not_covered' || ex.kind === 'uncovered') return { kind: 'not-covered', message: ex.message, canBack: this.canBack };
       return { kind: 'exit', exitKind: ex.kind, message: ex.message, canJump: false, putBack: [], labels: [], scene: { hides: [] }, canBack: this.canBack };
     }
-    if (!t.tools && !t.madeFor) {
+    if (!t.tools && !t.madeFor && !t.find) {
       const made = this.madeForScreen(t, def);
       if (made) return made;
     }
@@ -1539,6 +1592,142 @@ export class Journey {
       return { kind: 'choice', choice: { ...ch, options }, canBack: this.canBack };
     }
     return { kind: 'closed' };
+  }
+
+  // ------------------------------------------------------------ the part
+
+  /** The slot a tutorial's job asks for; undefined for a tutorial without a part. */
+  private slotOf(def: any): string | undefined {
+    return def?.job ? this.c.job(def.job)?.part : undefined;
+  }
+
+  /** Whether the finder's evidence names a covered part, one that is not, or neither; read-only, for the answer shown while typing. */
+  partAnswer(ev: Evidence): Answer {
+    const s = this.st.stage;
+    const def = s.k === 'tut' ? this.c.ix.tutorials.get(s.t.id) : undefined;
+    const slot = this.slotOf(def);
+    if (!slot) return { kind: 'unknown', parts: [], read: [], skipped: [] };
+    return findPart(this.c.partData(slot), this.c.coverage(def.job), ev);
+  }
+
+  /** A tutorial with a part opens where the bike leaves it: at the part it has, at a stop, or at the finder. */
+  private ensureFind(t: TutState): void {
+    const def = this.c.ix.tutorials.get(t.id);
+    const slot = this.slotOf(def);
+    if (!slot || t.find) return;
+    t.find = { ev: {}, step: 'find' };
+    const name = this.bike.facts[slot];
+    if (name !== undefined && String(name) !== UNKNOWN) {
+      t.find.ev = { text: String(name) };
+      const a = this.partAnswer(t.find.ev);
+      if (a.kind === 'fits' || a.kind === 'not-covered') this.goToPart(t, t.find.ev);
+      t.find.saved = a.kind === 'fits';
+      return;
+    }
+    const known = (k: string) => (String(this.bike.facts[k]) === UNKNOWN ? undefined : this.bike.facts[k]);
+    const exit = knownCoverageExit(this.c.ix, def.job, known, t.params);
+    if (exit) t.find = { ev: {}, step: 'stop', why: 'other', message: exit.message };
+  }
+
+  /** Where this evidence leads: the comparison, a stop, or on with the finder. */
+  private goToPart(t: TutState, ev: Evidence): void {
+    const a = this.partAnswer(ev);
+    const text = ev.text !== undefined && ev.text === t.find?.ev.text && t.find.saved;
+    t.find = { ev, step: a.kind === 'fits' ? 'look' : a.kind === 'not-covered' || a.kind === 'unknown' ? 'stop' : 'find', ...(text ? { saved: true } : {}) };
+    if (a.kind !== 'fits') return;
+    const parts = this.c.partData(this.slotOf(this.c.ix.tutorials.get(t.id))!).parts.filter((p) => a.parts.includes(p.id));
+    t.find.facts = {
+      ...this.c.family(a.family)!.facts,
+      ...(parts.length === 1 ? componentFacts(parts[0]!, [this.c.family(a.family)!]) : {}),
+      ...(ev.count ? { [SPROCKETS_FACT]: ev.count } : {}),
+    };
+  }
+
+  private partScreen(t: TutState, def: any): Screen | null {
+    const f = t.find;
+    if (!f || f.step === 'done') return null;
+    if (f.asking) return this.questionScreen(f.asking, t.params);
+    const answer = this.partAnswer(f.ev);
+    const slot = this.slotOf(def)!;
+    const base = { slot, ev: f.ev, canBack: this.canBack };
+    const names = this.c.partData(slot).parts.filter((p) => answer.parts.includes(p.id)).map((p) => p.name);
+    if (f.step === 'look' && answer.kind === 'fits') {
+      const from = f.saved ? sourceLine(this.known.from[slot] ?? [], this.names(), this.date) || 'You told us earlier' : undefined;
+      return {
+        ...base, kind: 'part-look', sure: answer.sure, family: this.c.family(answer.family)!, names, ...(from ? { saved: from } : {}),
+        remember: !!this.base && !f.saved && answer.sure && this.offer === 'ask' && this.partText(f.ev, answer, def) !== null,
+        bike: this.ownName(), lines: this.madeForLines(t, this.usedFacts(t, def).filter((k) => k !== slot)),
+      };
+    }
+    if (f.step === 'stop') {
+      const why = f.why ?? (answer.kind === 'not-covered' ? 'not-covered' : 'unknown');
+      return { ...base, kind: 'part-stop', why, message: f.message ?? (answer.kind === 'not-covered' ? answer.why : ''), names: why === 'not-covered' ? names : [] };
+    }
+    return { ...base, kind: 'find-part', answer };
+  }
+
+  private partText(ev: Evidence, a: Answer, def: any): string | null {
+    return textOf(this.c.partData(this.slotOf(def)!), this.c.coverage(def.job), ev, a);
+  }
+
+  /**
+   * A clue tapped (or the typed text sent): all the evidence so far, replacing the old. {} looks from the start.
+   * What was typed is part of the screen before, so Back takes back only the tap.
+   */
+  setPart(ev: Evidence): void {
+    const s = this.st.stage;
+    if (s.k !== 'tut' || !s.t.find || s.t.started) return;
+    if (s.t.find.step === 'find' && ev.text !== undefined && ev.text !== s.t.find.ev.text) s.t.find.ev = { ...s.t.find.ev, text: ev.text };
+    this.snapshot();
+    this.goToPart(s.t, clone(ev));
+  }
+
+  /**
+   * The part looks like the user's: its family's facts hold for this run. A part found in this run is told (its name or a text
+   * that finds the same parts again, and the count), unless no name was read; `save` answers this flow's save question.
+   */
+  acceptPart(save: boolean): void {
+    const s = this.st.stage;
+    const scr = this.screen();
+    if (s.k !== 'tut' || !s.t.find || scr.kind !== 'part-look') return;
+    this.snapshot();
+    const f = s.t.find;
+    const def = this.c.ix.tutorials.get(s.t.id)!;
+    f.step = 'done';
+    const text = f.saved ? null : this.partText(f.ev, this.partAnswer(f.ev), def);
+    if (text !== null && scr.sure) {
+      this.bike.facts[this.slotOf(def)!] = text;
+      if (f.ev.count) this.bike.facts[SPROCKETS_FACT] = f.ev.count;
+      for (const [k, v] of Object.entries(f.facts ?? {})) if (k in this.bike.facts && String(this.bike.facts[k]) !== String(v)) this.bike.facts[k] = v;
+    }
+    if (scr.remember) this.offer = save ? 'saved' : 'skipped';
+    this.keepFacts();
+  }
+
+  /** The part looks different from the user's. */
+  rejectPart(): void {
+    const s = this.st.stage;
+    if (s.k !== 'tut' || this.screen().kind !== 'part-look') return;
+    this.snapshot();
+    s.t.find = { ev: s.t.find!.ev, step: 'stop', why: 'unknown' };
+  }
+
+  /** "My bike has no part like this": asks the fact that says which bikes have this slot (the slot's `when`). */
+  noSuchPart(): void {
+    const s = this.st.stage;
+    if (s.k !== 'tut' || this.screen().kind !== 'find-part') return;
+    const part = this.slotOf(this.c.ix.tutorials.get(s.t.id))!;
+    const slot = (this.c.bundle.systems ?? []).flatMap((x: any) => x.parts ?? []).find((p: any) => p.fact === part);
+    const key = Object.keys(slot?.when ?? {})[0];
+    if (!key) return;
+    this.snapshot();
+    s.t.find!.asking = key;
+  }
+
+  /** The answer to that question: another kind of gears stops with the job's text, the covered kind goes back to the finder. */
+  private otherKind(t: TutState, key: string, v: Value): void {
+    const exit = knownCoverageExit(this.c.ix, this.c.ix.tutorials.get(t.id)!.job, (k) => (k === key ? v : undefined), t.params);
+    t.find = exit ? { ev: {}, step: 'stop', why: 'other', message: exit.message } : { ev: t.find!.ev, step: 'find' };
   }
 
   /**
@@ -1573,7 +1762,7 @@ export class Journey {
     const order: string[] = (def.questions ?? []).map((k: string) => substParams(k, t.params));
     const rank = (k: string) => (order.includes(k) ? order.indexOf(k) : order.length);
     return read
-      .filter((k) => k in this.bike.facts && String(this.bike.facts[k]) !== UNKNOWN)
+      .filter((k) => k in this.bike.facts && String(this.bike.facts[k]) !== UNKNOWN && !(k in this.partFacts()))
       .sort((a, b) => rank(a) - rank(b));
   }
 
@@ -1584,17 +1773,23 @@ export class Journey {
   private madeForScreen(t: TutState, def: any): Screen | null {
     const keys = this.usedFacts(t, def);
     const again = t.reasked ?? [];
-    const now = (k: string) => again.includes(k) || !(k in this.atStart) || String(this.atStart[k]) !== String(this.bike.facts[k]);
-    if (!keys.some((k) => !now(k) || again.includes(k))) return null;
+    if (!keys.some((k) => !this.toldNow(t, k) || again.includes(k))) return null;
+    return { kind: 'made-for', bike: this.ownName(), lines: this.madeForLines(t, keys), canBack: this.canBack };
+  }
+
+  private toldNow(t: TutState, k: string): boolean {
+    return !!t.reasked?.includes(k) || !(k in this.atStart) || String(this.atStart[k]) !== String(this.bike.facts[k]);
+  }
+
+  private madeForLines(t: TutState, keys: string[]): MadeForLine[] {
     const names = this.names();
-    const lines = keys.map((k): MadeForLine => ({
+    return keys.map((k): MadeForLine => ({
       key: k,
       label: this.c.t(this.c.fact(k)?.label) || k,
       answer: this.c.valueText(k, this.bike.facts[k]),
-      from: now(k) ? 'You told us just now' : sourceLine(this.known.from[k] ?? [], names, this.date) || 'You told us earlier',
+      from: this.toldNow(t, k) ? 'You told us just now' : sourceLine(this.known.from[k] ?? [], names, this.date) || 'You told us earlier',
       ask: !!this.c.fact(k)?.question && !neverAsked(this.c.ix, k),
     }));
-    return { kind: 'made-for', bike: this.ownName(), lines, canBack: this.canBack };
   }
 
   /** The bike's name: the garage's, the one given on the keep screen, or brand, model and version when known. */
@@ -1618,7 +1813,7 @@ export class Journey {
   reaskFact(key: string): void {
     const s = this.st.stage;
     const scr = this.screen();
-    if (s.k !== 'tut' || scr.kind !== 'made-for' || !scr.lines.some((l) => l.key === key && l.ask)) return;
+    if (s.k !== 'tut' || (scr.kind !== 'made-for' && scr.kind !== 'part-look') || !scr.lines.some((l) => l.key === key && l.ask)) return;
     this.snapshot();
     s.t.reask = key;
   }
@@ -1854,6 +2049,8 @@ export class Journey {
         extra.push(`Stopped at: ${it.def.title}: "${label}"`);
         still = [...this.labelsAt(t, all, t.path.length - 1)].map((l) => this.c.stateLabel(l)?.put_back ?? l);
       }
+      const read = t.find?.step === 'stop' ? t.find.ev.text || t.find.ev.word : undefined;
+      if (read) extra.push(`Written on the ${this.names().slot(this.slotOf(def)!)}: "${read}"`);
       this.st.stage = { k: 'shop', summary: this.shopSummary(def?.job, extra, still) };
     } else if (s.k === 'exit' || s.k === 'not-covered') {
       this.st.stage = { k: 'shop', summary: this.shopSummary(s.job, []) };
@@ -1945,8 +2142,11 @@ function misfit(s: Screen, name: string, args: any[]): string | null {
   if (name === 'stopCheck' && !(s.kind === 'card' && s.card.flowKind === 'routine' && s.card.chosenTone === 'bad')) return 'there is no problem answer of the routine check here';
   if (name === 'finishCheck' && !(s.kind === 'todo' && s.unchecked.length)) return 'there is no routine check to finish here';
   if (name === 'acceptMadeFor' && s.kind !== 'made-for') return 'there is no "Made for your bike" here';
-  if (name === 'reaskFact' && !(s.kind === 'made-for' && s.lines.some((l) => l.key === id && l.ask))) return `fact ${id} is not on "Made for your bike" here`;
+  if (name === 'reaskFact' && !((s.kind === 'made-for' || s.kind === 'part-look') && s.lines.some((l) => l.key === id && l.ask))) return `fact ${id} is not on "Made for your bike" here`;
   if ((name === 'markNotSure' || name === 'leaveParts') && s.kind !== 'parts-fix') return 'there are no parts to mark here';
+  if (name === 'setPart' && !['find-part', 'part-look', 'part-stop'].includes(s.kind)) return 'no part is looked for here';
+  if ((name === 'acceptPart' || name === 'rejectPart') && s.kind !== 'part-look') return 'there is no part to accept here';
+  if (name === 'noSuchPart' && s.kind !== 'find-part') return 'no part is looked for here';
   return null;
 }
 

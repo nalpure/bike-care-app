@@ -27,6 +27,8 @@ export interface Variant {
   choices?: Record<string, string>;
   /** position, e.g. { pos: 'rear' } */
   params?: Record<string, string>;
+  /** the component (id) found when a tutorial asks for its part */
+  part?: string;
 }
 
 /** What the owner taps on the way, beyond the variant: one profile journey's entries. */
@@ -77,7 +79,7 @@ export interface WalkStep {
 
 /** What the owner had no answer for; the walk stops there. */
 export interface Missing {
-  kind: 'answer' | 'sees' | 'tutorial_sees' | 'choice' | 'params' | 'job_choice' | 'after_stop' | 'button' | 'block' | 'closed' | 'too-long';
+  kind: 'answer' | 'sees' | 'tutorial_sees' | 'choice' | 'params' | 'job_choice' | 'after_stop' | 'button' | 'block' | 'closed' | 'too-long' | 'part';
   /** the fact, card, choice, param or job; '' for closed and too-long */
   key: string;
   message: string;
@@ -117,6 +119,7 @@ export function fromProfile(p: any, j: any): { variant: Variant; start: Start; t
     facts: { ...(p.facts ?? {}) },
     answers: { ...(p.answers ?? {}) },
     tools: [...(p.tools ?? [])],
+    ...(p.part ? { part: p.part } : {}),
     ...(j.choices ? { choices: { ...j.choices } } : {}),
     ...(j.params ? { params: { ...j.params } } : {}),
   };
@@ -197,6 +200,16 @@ export function walk(
       case 'made-for':
         act('acceptMadeFor');
         break;
+      case 'find-part':
+        if (!v.part) return fail('part', s.slot, `the tutorial asks for ${s.slot}, but the bike has no part`);
+        act('setPart', { part: v.part });
+        break;
+      case 'part-look':
+        // as on the keep screen: nothing is saved
+        act('acceptPart', false);
+        break;
+      case 'part-stop':
+        return end('not covered');
       case 'parts-fix':
         // The owner leaves the parts as they are.
         act('leaveParts');
