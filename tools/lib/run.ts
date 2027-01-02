@@ -12,6 +12,7 @@ import { bundleObject, bundleText, pathCount, renderReport, writeOutputs } from 
 import { checkBikeData } from './bike-data.js';
 import { checkParts } from './parts.js';
 import { checkStatic } from './refs.js';
+import { checkTurns } from './turns.js';
 
 export interface RunOptions {
   /** write build/ (the bundle only when there are no errors) */
@@ -42,6 +43,7 @@ export function runCheck(root: string, opts: RunOptions): RunResult {
   checkStatic(content, issues);
   checkBikeData(content, issues);
   checkParts(content, issues);
+  checkTurns(content, issues);
   if (issues.errors.length) {
     result.summary.push('Stopped after reference checks. Fix the errors above first.');
     return result;
