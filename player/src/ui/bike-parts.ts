@@ -5,7 +5,7 @@ import { knownBike, sourceLine, type CatalogData, type Known } from '../../../co
 import type { Bike } from '../../../core/garage.js';
 import type { Value } from '../../../core/conditions.js';
 import { FROM_NOW } from '../engine/months.js';
-import { knownShare } from '../engine/systems.js';
+import { knownShare, measuresSystem } from '../engine/systems.js';
 import { today } from '../engine/store.js';
 import { h, icon, ICON, SYSTEM_ICON } from '../dom.js';
 import type { App } from './app.js';
@@ -15,10 +15,12 @@ import type { App } from './app.js';
  * same place, and the bike opened anew from the garage starts on its main screen.
  */
 export interface BikeState {
-  /** null: the main screen; 'about', 'geometry', 'service', 'riding', or a system's id */
+  /** null: the main screen; 'geometry', 'service', 'riding', or a system's id */
   at: string | null;
-  /** the fact whose sheet is open */
+  /** the fact whose sheet is open; 'add' and 'add:<system>': the sheet of the Add ring (ui/bike-add.ts) */
   sheet: string | null;
+  /** the system just added: its ring is marked until the user goes somewhere */
+  added: string | null;
   menu: boolean;
   /** the name is being changed */
   naming: boolean;
@@ -37,7 +39,7 @@ export interface BikeState {
 }
 
 export const newState = (at: string | null = null): BikeState => ({
-  at, sheet: null, menu: false, naming: false, parts: false, measure: 0,
+  at, sheet: null, added: null, menu: false, naming: false, parts: false, measure: 0,
   row: null, history: false, order: [], removed: [], chosen: [FROM_NOW], scroll: 0,
 });
 
@@ -50,6 +52,8 @@ export interface Page {
   known: Known;
   /** the systems this bike shows (bundle.systems) */
   systems: any[];
+  /** the systems this bike does not have and the user can add */
+  offers: any[];
   /** there is a 3D view: not in text-only mode */
   readonly picture: boolean;
   go(at: string | null): void;
@@ -144,28 +148,42 @@ const SVG = 'http://www.w3.org/2000/svg';
 const R = 22;
 const ROUND = 2 * Math.PI * R;
 
-/** The entries of the page: every system the bike shows, then Geometry. The ring says how much of it is known. */
-function entries(p: Page): Array<{ id: string; label: string; icon: string; known: number; of: number }> {
-  const c = p.app.c;
-  return [
-    ...p.systems.map((s) => ({ id: s.id as string, label: c.t(s.label) || s.id, icon: SYSTEM_ICON[s.icon] ?? ICON.garage, ...knownShare(s.values ?? [], p.known) })),
-    { id: 'geometry', label: 'Geometry', icon: ICON.ruler, ...knownShare(c.measures().map((m) => m.key), p.known) },
-  ];
-}
+interface Entry { id: string; label: string; icon: string; known: number; of: number }
 
-/** Draws the rings into a box, or brings the ones there up to date, so a ring glides on when an answer fills it. */
+/** Every system the bike shows. The ring says how much of it is known. */
+const entries = (p: Page): Entry[] => p.systems.map((s) => ({
+  id: s.id, label: p.app.c.t(s.label) || s.id, icon: SYSTEM_ICON[s.icon] ?? ICON.garage, ...knownShare(s.values ?? [], p.known),
+}));
+
+/**
+ * Draws the rings into a box, or brings the ones there up to date, so a ring glides on when an answer fills it. On the
+ * main screen (not in the `dock`) "Add" comes last while there is something the bike can still get.
+ */
 export function rings(box: HTMLElement, p: Page, dock: boolean): void {
   const all = entries(p);
-  const ids = all.map((e) => e.id).join();
+  const more = !dock && p.offers.length > 0;
+  const ids = [...all.map((e) => e.id), more ? '+' : ''].join();
+  // Geometry is opened in a system, which stays marked meanwhile
+  const open = p.s.at === 'geometry' ? measuresSystem(p.systems) : p.s.at;
   if (box.dataset.ids !== ids) {
     box.dataset.ids = ids;
-    box.classList.toggle('four', all.length > 6);
+    box.classList.toggle('four', all.length + Number(more) > 6);
     box.replaceChildren(...all.map((e) => ring(e, () => p.go(dock && p.s.at === e.id ? null : e.id))));
+    if (more) {
+      const add = ring({ id: 'add', label: 'Add', icon: ICON.plus }, () => {
+        p.s.sheet = 'add';
+        p.redraw();
+      });
+      add.classList.add('more');
+      add.setAttribute('aria-haspopup', 'dialog');
+      box.append(add);
+    }
   }
   all.forEach((e, i) => {
     const b = box.children[i] as HTMLElement;
     b.classList.toggle('empty', !e.known);
-    if (dock) b.setAttribute('aria-pressed', String(p.s.at === e.id));
+    b.classList.toggle('new', !dock && e.id === p.s.added);
+    if (dock) b.setAttribute('aria-pressed', String(open === e.id));
     b.setAttribute('aria-label', `${e.label}, ${e.known} of ${e.of} known`);
     b.querySelector<SVGElement>('.arc')!.style.strokeDasharray = `${(ROUND * e.known) / e.of} ${ROUND}`;
   });

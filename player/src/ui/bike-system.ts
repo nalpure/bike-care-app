@@ -1,43 +1,49 @@
-// One system of the bike ("Gears"), and "About this bike" (the header facts): one calm list of what is asked about it;
-// a tap opens the answers in a sheet (ui/bike-sheet.ts). Then the exact parts, folded away. No service in here.
+// One system of the bike ("Gears"): one calm list of what is asked about it; a tap opens the answers in a sheet
+// (ui/bike-sheet.ts). Then its exact parts, folded away when there are many. No service in here.
 
-import { answerParts, knownShare, shownValue, systemView } from '../engine/systems.js';
+import { answerParts, knownShare, shareText, shownValue, systemView } from '../engine/systems.js';
 import { decide } from '../../../core/conditions.js';
 import { h, icon, ICON } from '../dom.js';
+import { removeButton } from './bike-add.js';
 import { builtPart, chevron, label, later, source, title, type Page, type Part } from './bike-parts.js';
 
-export const ABOUT = 'about';
-
-/** The open system as the bundle describes it; the header facts look like one. */
-function openSystem(p: Page): any {
-  const c = p.app.c;
-  if (p.s.at === ABOUT) return { id: ABOUT, label: 'About this bike', values: c.bundle.header ?? [], parts: [] };
-  return p.systems.find((s) => s.id === p.s.at);
-}
+/** So many parts are simply rows of the list; more of them are folded away under "Exact parts". */
+const FEW = 2;
 
 export function systemPart(p: Page): Part {
   return builtPart(() => {
     const c = p.app.c;
-    const s = openSystem(p);
+    const s = p.systems.find((x) => x.id === p.s.at);
     const keys: string[] = s.values ?? [];
     const { known, of } = knownShare(keys, p.known);
-    const { parts } = systemView(s, p.known, decide, c);
+    const parts = systemView(s, p.known, decide, c).parts.map((x) => x.key);
+    const few = parts.length <= FEW;
     return h('div.bk-part', { 'data-test': `system-page-${s.id}` },
       h('div.bk-row', title(c.t(s.label) || s.id), h('span.bk-of', { 'data-test': 'known-of' }, `${known} of ${of} known`)),
-      h('div.bk-facts', { 'data-test': 'facts' }, keys.map((k) => (k === 'bike.colour' ? colourRow(p, k) : factRow(p, k)))),
-      parts.length ? exactParts(p, parts.map((x) => x.key)) : null,
+      h('div.bk-facts', { 'data-test': 'facts' }, 
+        keys.flatMap((k) => [k === 'bike.colour' ? colourRow(p, k) : factRow(p, k), k === s.measures_after ? geometryRow(p) : null]),
+        few ? parts.map((k) => factRow(p, k, 'Type its name')) : null),
+      few ? null : exactParts(p, parts),
+      s.add ? removeButton(p, s) : null,
     );
   });
 }
 
-function factRow(p: Page, key: string): HTMLElement {
+/** The bike's measures in one row; it opens Geometry. */
+function geometryRow(p: Page): HTMLElement {
+  const share = knownShare(p.app.c.measures().map((m) => m.key), p.known);
+  return h(share.known ? 'button.bk-fact' : 'button.bk-fact.no', { 'data-test': 'row-geometry', onclick: () => p.go('geometry') }, h('span', 'Geometry'), h('b', shareText(share)), chevron());
+}
+
+/** `missing`: what the row of a value not known says; without it "Choose" or "Add". */
+function factRow(p: Page, key: string, missing?: string): HTMLElement {
   const c = p.app.c;
   const v = p.known.values[key];
   const open = () => {
     p.s.sheet = key;
     p.redraw();
   };
-  const text = v !== undefined ? answerParts(shownValue(c, key, v))[0] : c.factValues(key).length ? 'Choose' : 'Add';
+  const text = v !== undefined ? answerParts(shownValue(c, key, v))[0] : missing ?? (c.factValues(key).length ? 'Choose' : 'Add');
   return h(v === undefined ? 'button.bk-fact.no' : 'button.bk-fact', { 'data-test': `row-${key}`, 'aria-haspopup': 'dialog', 'aria-expanded': String(p.s.sheet === key), onclick: open },
     h('span', label(p.app, key)), h('b', text), chevron());
 }

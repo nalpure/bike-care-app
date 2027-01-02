@@ -48,17 +48,19 @@ export function icon(paths: string): SVGSVGElement {
 
 /** Icons of the bike's systems, by the icon id the bundle gives each system (content/facts.yaml, systems). */
 export const SYSTEM_ICON: Record<string, string> = {
-  // a frame without wheels: seat tube, top tube, down tube, stays and fork
-  frame: 'M6 18L10 7h8L14 18Z|M10 7L9 4.5|M7.5 4.5h3|M18 7l2.5 11',
+  // a frame without wheels: stays, seat tube with its saddle, top tube, down tube, and a head tube that runs on into the fork
+  frame: 'M2.8 17H10.6L8.2 8.2ZM8.2 8.2H17.2M10.6 17L18 10.6M16.6 6L19.4 15.1M8.2 8.2L7.5 5.6M5.8 5.6h3.4',
   // a handlebar seen from above, on its stem
   cockpit: 'M3 9c3 0 4 2 9 2s6-2 9-2|M12 11v8|M10 19h4',
   drivetrain: 'M8 12m-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0|M18 15m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0|M8 7.5L18 12.5|M8 16.5L18 17.5',
   // a brake disc with its caliper
   brakes: 'M12 12m-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0|M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0|M16.5 4.5l3-1.5 1.5 3-3 1.5',
-  // a wheel with its hub and spokes
-  wheels: 'M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0|M12 12m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0|M12 4v6.5M12 13.5V20M4 12h6.5M13.5 12H20',
+  // a wheel with its hub and crossed spokes
+  wheels: 'M12 12m-9.2 0a9.2 9.2 0 1 0 18.4 0a9.2 9.2 0 1 0-18.4 0M12 12m-1.6 0a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M12.6 13.5L21.2 12M11.4 13.5L18.5 18.5M10.5 12.6L12 21.2M10.5 11.4L5.5 18.5M11.4 10.5L2.8 12M12.6 10.5L5.5 5.5M13.5 11.4L12 2.8M13.5 12.6L18.5 5.5',
   // a lightning bolt
   esystem: 'M13 3L6 13h5l-1 8 7-10h-5z',
+  // a shock: an eye at each end, a coil between them
+  suspension: 'M4.6 19.4m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M19.4 4.6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4.8 13.3L12.7 17.3M7 11.1L14.8 15.1M9.2 8.9L17 12.9M11.3 6.7L19.2 10.7',
 };
 
 export const ICON = {
@@ -69,8 +71,6 @@ export const ICON = {
   // three dots: a menu
   more: 'M5 12h.01|M12 12h.01|M19 12h.01',
   pencil: 'M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z',
-  // a ruler: the bike's geometry
-  ruler: 'M3 16.5L16.5 3 21 7.5 7.5 21z|M7 12.5l2 2|M10 9.5l3 3|M13 6.5l2 2',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   // a heart with a pulse: Care, the first tab
   care: 'M20.4 8.8A4.9 4.9 0 0 0 12 5.6a4.9 4.9 0 0 0-8.4 3.2c0 5.2 8.4 11 8.4 11s8.4-5.8 8.4-11z|M4.5 12.5h4l1.6-2.6 2.6 5 1.6-2.4h5.2',

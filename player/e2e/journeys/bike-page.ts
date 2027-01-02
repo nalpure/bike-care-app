@@ -574,7 +574,12 @@ const add = (browser: Browser): Promise<Result> => onGarage(browser, 'extras/bik
   }
 
   // Without WebGL the sheet shows the systems' icons.
-  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+    // three.js reports the missing WebGL; here it is meant
+    const { error } = console;
+    console.error = (...a) => String(a[0]).includes('Error creating WebGL context') || error(...a);
+  });
   await page.goto('about:blank');
   await page.goto(URL);
   await page.waitForFunction(() => !!(window as any).__app);

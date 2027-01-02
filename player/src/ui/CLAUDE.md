@@ -18,13 +18,16 @@
 
 ## Bike page
 
-- `bike.ts` is the frame, each `bike-*.ts` one screen under the picture, `bike-sheet.ts` the sheet that asks for one fact. What is open (`BikeState`) lives in the app's view, so a guide started here comes back to the same place; `#root[data-view]` is `bike:<id>` for the main screen, else `bike:<id>:<screen or system>`. What a line says, which rows and questions Service has and where a job leads: `src/engine/service-page.ts`, `systems.ts`, `months.ts`.
+- `bike.ts` is the frame, each `bike-*.ts` one screen under the picture, `bike-sheet.ts` the sheet that asks for one fact, `bike-add.ts` the sheet of the Add ring and the button that takes such a system away again (both for the systems with `add` in `content/facts.yaml`). What is open (`BikeState`) lives in the app's view, so a guide started here comes back to the same place; `#root[data-view]` is `bike:<id>` for the main screen, else `bike:<id>:<screen or system>`. What a line says, which rows and questions Service has and where a job leads: `src/engine/service-page.ts`, `systems.ts`, `months.ts`.
 - `App.render` updates the open page in place (`patchBike`). Never replace the frame's elements or a field in use: the flight, the scroll position, a half-typed number and an open date picker would be lost. Put rebuilt elements in with `swap`.
 - A redraw after a field's `change` or `blur` goes through `later`: that event comes in the middle of the next tap, and a redraw at once replaces the button before its click.
 - A key press that closes a field or the sheet and moves the focus to a button needs `preventDefault`, or the same press clicks that button.
 - A measure's slider (`bike-geometry.ts`): only the knob takes the finger, the rest of the bar belongs to the page swipe. Never write the range input's value while it slides (the browser then drops its `change`); a slide is stored when the finger lifts.
 - The main screen has to fit 390 x 664 and 320 x 568 without scrolling; the picture gives way (`fit`). It is checked by `extras/bike-page`.
 - The hint "Drag to turn" lies over the picture of the main screen until the first turn or zoom on the device (`AppData.turned`).
+- A tap can put other content in the sheet before its `click` reaches the page, so whether a tap was beside the sheet is decided at the press (`pressed`).
+- Geometry is no ring: a row in the system with `measures_after` opens it, Back returns there, and that system stays marked in the bottom bar.
+- The fork's row is in Frame or in Suspension, never in both (the `when` of each part in `content/facts.yaml`; the check's rule `system-once`).
 - Service is never shown in a system, and a system's rows keep the order of the bundle, so an answer moves none.
 
 ## Card screen
