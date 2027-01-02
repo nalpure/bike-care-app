@@ -44,6 +44,7 @@ Look first, then write.
 | a GIF of the running app (the README demo) | `npm run demo:gif`; how to add a demo: header of `tools/demo-gif.ts` |
 | a content path as the user sees it | `npm run walk` |
 | a whole flow read once, every card in full | `npm run read` (`build/read/<flow>.md`) |
+| whether the links to the makers' manuals still answer (online, minutes) | `npm run links` |
 | to hand in a task | `pull-request` skill |
 | to have a plan challenged before a bigger task | `challenge-plan` skill (spawns the `plan-challenger` agent) |
 | a task for an agent in another session | `brief` skill |
