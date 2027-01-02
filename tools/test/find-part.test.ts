@@ -2,7 +2,7 @@
 // derailleur. A row: what was typed or tapped -> the answer.
 
 import { describe, expect, it } from 'vitest';
-import { findPart, textOf, type Coverage, type Evidence, type PartData } from '../../core/find-part.js';
+import { findPart, textOf, type Answer, type Coverage, type Evidence, type PartData } from '../../core/find-part.js';
 import type { ComponentEntry } from '../../core/known.js';
 import { Content } from '../../core/content.js';
 import { runCheck } from '../lib/run.js';
@@ -205,21 +205,77 @@ describe('the real rear derailleurs', () => {
   const data = c.partData(RD);
   const cover = c.coverage('adjust-rear-gears');
   const covered = new Set(cover.filter((x) => !x.not_covered).map((x) => x.family));
+  const isCovered = (p: ComponentEntry) => covered.has(p.family ?? '');
+  const find = (ev: Evidence) => findPart(data, cover, ev);
 
   it('each is found by its name, its codes and its words, and one that is not covered never fits', () => {
-    expect(data.parts.length).toBeGreaterThan(30);
+    expect(data.parts.length).toBeGreaterThan(200);
     for (const p of data.parts) {
       for (const text of [p.name, ...p.codes!, ...p.words!.map((w) => `${p.brand} ${w}`)]) {
-        const a = findPart(data, cover, { text });
+        const a = find({ text });
         expect(a.parts, text).toContain(p.id);
-        if (a.kind === 'fits') expect(covered.has(p.family ?? ''), `${text} fits ${a.family}`).toBe(true);
+        if (a.kind === 'fits') expect(a.family, text).toBe(p.family);
       }
-      const a = findPart(data, cover, { part: p.id });
-      expect(a.kind, p.id).toBe(covered.has(p.family ?? '') ? 'fits' : 'not-covered');
+      // the full name is what a bike stores
+      expect(find({ text: p.name }).kind, p.name).toBe(isCovered(p) ? 'fits' : 'not-covered');
+      expect(find({ part: p.id }).kind, p.id).toBe(isCovered(p) ? 'fits' : 'not-covered');
     }
   });
 
+  /** A rider who owns this part and answers every question truthfully: the last answer and the questions on the way. */
+  const ask = (p: ComponentEntry, count: number, start: Evidence): { ev: Evidence; a: Answer; asked: string[] } => {
+    const asked: string[] = [];
+    for (let ev = start; ; ) {
+      const a = find(ev);
+      if (a.kind !== 'ask' || a.what === 'code') return { ev, a, asked: a.kind === 'ask' ? [...asked, a.what] : asked };
+      asked.push(a.what);
+      if (asked.length > 9) return { ev, a, asked };
+      ev = { ...ev,
+        ...(a.what === 'shifting' ? { shifting: p.family === 'electronic' ? 'electronic' : 'mechanical' } : {}),
+        ...(a.what === 'count' ? { count } : {}),
+        ...(a.what === 'compare' ? { look: p.family! } : {}),
+        ...(a.what === 'word' ? { word: p.words!.find((w) => a.options.includes(w)) ?? p.brand! } : {}) };
+    }
+  };
+
+  it('true answers never lead to a wrong family, take at most 4 questions, and a kept text finds the same parts', () => {
+    let riders = 0, codes = 0;
+    for (const p of data.parts) for (const n of p.sprockets ?? [8]) {
+      for (const text of [...p.words!.flatMap((w) => [`${p.brand} ${w}`, `${p.brand} ${w} ${n} speed`]), p.brand!, `${p.brand} ${n}-speed`, `${n} speed`]) {
+        const { ev, a, asked } = ask(p, n, { text });
+        const who = `${p.name}, ${n}: ${text} -> ${a.kind} ${asked}`;
+        riders++;
+        expect(asked.length, who).toBeLessThanOrEqual(4);
+        expect(a.parts, who).toContain(p.id);
+        if (a.kind === 'ask') { codes++; continue; }
+        expect(a.kind, who).toBe(isCovered(p) ? 'fits' : 'not-covered');
+        if (a.kind !== 'fits') continue;
+        expect(a.family, who).toBe(p.family);
+        const kept = textOf(data, cover, ev, a);
+        if (kept !== null) expect(find({ text: kept }).parts, `${who}, kept as ${kept}`).toEqual(a.parts);
+      }
+    }
+    // the code is small and dirty: few may be sent to look for it
+    expect(codes / riders, `${codes} of ${riders} asked for the code`).toBeLessThan(0.1);
+  }, 60_000);
+
+  const rows: Array<[string[], string]> = [
+    [['Shimano Altus', 'altus 8-fach', 'alivio 27 gang', 'acera rd-m3020-8', 'claris', 'tourney 21 gang', 'TX-35', 'Shimano XT-T780 SGS 10 speed', 'Shimano Shadow Deore RD-M593', 'Shimano 105 RD-5700GS', '105 11 speed'], 'fits shimano-plain'],
+    [['SHIMANO Deore RD-M6100 shadow+', 'Shimano CUES RD-U6000-11', 'rx812', 'saint'], 'fits shimano-switch'],
+    [['sx eagle', 'SRAM Eagle SX', 'x.5', 'x7 9 speed', 'rival 22', 'apex 1'], 'fits sram'],
+    [['microshift r9', 'advent x', 'marvo'], 'fits microshift'],
+    [['m530', 'deore rd-m530'], 'not-covered'],
+    [['campagnolo', 'sunrace m9', 'ltwoo a7', 'sensah', 'deore dx', 'eagle 90', 'sram force axs', 'ultegra di2', 'nexus 8', 'Nabenschaltung Shimano Nexus, 7-Gang'], 'not-covered'],
+    [['SL-M315-8R', 'ST-M310', 'Shimano SL-RS41 Revo Shifter, 7-speed', 'CS-HG200-9', '11-36', 'FD-M6000', 'grip shift'], 'wrong'],
+    [['m2', 'm61', 'rd-'], 'typing'],
+    [['Kettenschaltung', 'trek marlin 5', 'qwertz', 'hg50'], 'unknown'],
+  ];
+  for (const [list, want] of rows) for (const text of list) it(`${text} -> ${want}`, () => {
+    const a = find({ text });
+    expect(a.kind === 'fits' ? `fits ${a.family}` : a.kind).toBe(want);
+  });
+
   it('the wall holds words that lead somewhere', () => {
-    for (const word of c.bundle.wall) expect(findPart(data, cover, { word }).parts.length, word).toBeGreaterThan(0);
+    for (const word of c.bundle.wall) expect(find({ word }).parts.length, word).toBeGreaterThan(0);
   });
 });
