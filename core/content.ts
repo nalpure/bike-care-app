@@ -178,9 +178,15 @@ export class Content {
     return tid ? this.ix.tutorials.get(tid) : undefined;
   }
 
-  /** Jobs that have a tutorial, for the home screen's list. */
+  /** Jobs that have a tutorial, for the home screen's list; an old version of another comes last. */
   tutorialJobs(): any[] {
-    return [...this.ix.jobs.values()].filter((j) => j.tutorial && this.ix.tutorials.has(j.tutorial));
+    const jobs = [...this.ix.jobs.values()].filter((j) => j.tutorial && this.ix.tutorials.has(j.tutorial));
+    return [...jobs.filter((j) => !j.old_version_of), ...jobs.filter((j) => j.old_version_of)];
+  }
+
+  /** Jobs that are an old version of another: old id -> new id. */
+  renamedJobs(): Record<string, string> {
+    return Object.fromEntries([...this.ix.jobs.values()].filter((j) => j.old_version_of).map((j) => [j.id, j.old_version_of]));
   }
 
   diagnoses(): any[] {

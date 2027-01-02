@@ -100,6 +100,7 @@ export function renderDoor(app: App, kind: DoorKind): HTMLElement {
   } else {
     body = areas(c.byArea(c.tutorialJobs()), (list) => h('div.entries', { 'data-test': 'guides' }, list.map((j) => {
       const t = c.ix.tutorials.get(j.tutorial);
+      if (j.old_version_of) return entry(j.title, 'Old version. Not compared with a manual', () => app.start({ tutorial: j.tutorial }), `tutorial-${j.tutorial}`);
       return entry(j.title, t?.difficulty ? `Difficulty ${t.difficulty} of 3` : '', () => app.start({ tutorial: j.tutorial }), `tutorial-${j.tutorial}`);
     })));
   }

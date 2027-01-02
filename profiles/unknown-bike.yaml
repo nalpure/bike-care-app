@@ -9,6 +9,7 @@ profile:
     drive.gear_type: derailleur
     drive.shifting: mechanical
     drive.barrel_adjuster: inline
+  part: sram-rd-sx-1-b1
   tools: []
   journeys:
     - id: test-rides
@@ -21,4 +22,4 @@ profile:
       job_choice: diy
       choices: { hold_bike: ground }
       tutorial_sees:
-        check-low-limit: too-far-out
+        set-outer-limit: "off"

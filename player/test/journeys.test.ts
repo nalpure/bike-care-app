@@ -96,7 +96,8 @@ describe('profile journeys in the player', () => {
     const stop = results.find((r) => r.id === 'road-bike-stand/chain-falls-off-on-test-ride')!;
     expect(stop.d.ending).toBe('exit (unsafe) at test-ride-gears');
     // derailleur-alignment is answered in the diagnosis and not shown again in the tutorial
-    expect(screensOf(stop.d).filter((s) => s === 'card derailleur-alignment')).toHaveLength(1);
+    const city = results.find((r) => r.id === 'city-derailleur-no-stand/slow-shifting-upside-down')!;
+    expect(screensOf(city.d).filter((s) => s === 'card derailleur-alignment')).toHaveLength(1);
   });
 
   it('a card tells the 3D view how the bike is held before and after it (content/states.yaml scene)', () => {
@@ -163,16 +164,18 @@ describe('profile journeys in the player', () => {
     const g = routine.garage();
     store.apply(g, bike.id);
     Object.assign(session, g.session);
-    const item = todos(bike).find((f) => f.job === 'adjust-rear-shifting')!;
+    const item = todos(bike).find((f) => f.job === 'adjust-rear-gears')!;
     expect(item).toBeDefined();
-    // Opened later from the home screen: the job screen, then the tutorial's first pre-steps (the bike's values
-    // come from the garage, so first what the guide is made from).
+    // Opened later from the home screen: the job screen, then the tutorial's first pre-steps (its part, which answers
+    // what the guide would ask).
     const todo = begin(content, world(), { job: item.job!, urgency: item.urgency });
     expect(todo.screen().kind).toBe('job');
     todo.jobDiy();
     begun(todo);
-    expect(todo.screen().kind).toBe('made-for');
-    const first = pastMadeFor(todo).screen();
-    expect(first.kind).toBe('tools');
+    expect(todo.screen().kind).toBe('find-part');
+    todo.setPart({ part: p.part });
+    expect(todo.screen().kind).toBe('part-look');
+    todo.acceptPart(false);
+    expect(todo.screen().kind).toBe('tools');
   });
 });

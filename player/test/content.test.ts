@@ -28,6 +28,6 @@ describe('Content', () => {
     expect(content.byArea(content.diagnoses())).toEqual([{ area: 'Gears and chain', items: content.diagnoses() }]);
     const tutorials = content.byArea(content.tutorialJobs());
     expect(tutorials.map((g) => g.area)).toEqual(['Gears and chain']);
-    expect(tutorials[0].items.map((j: any) => j.tutorial)).toEqual(['adjust-rear-shifting']);
+    expect(tutorials[0].items.map((j: any) => j.tutorial)).toEqual(['adjust-rear-gears', 'adjust-rear-shifting']);
   });
 });

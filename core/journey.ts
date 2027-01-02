@@ -2082,7 +2082,7 @@ export class Journey {
     }
     // The job is not marked done here: the app asks first (`markDone`).
     const askFixed = !!this.st.diag && this.st.diag.next < (this.c.ix.diagnoses.get(this.st.diag.id)?.checks.length ?? 0);
-    this.st.stage = { k: 'done', title: this.c.jobTitle(def?.job ?? t.id), minutes: this.st.minutes, askFixed, job: def?.job, marked: false };
+    this.st.stage = { k: 'done', title: this.c.jobTitle(def?.job ?? t.id), minutes: this.st.minutes, askFixed, job: this.c.job(def?.job)?.old_version_of ?? def?.job, marked: false };
   }
 
   /** The user says the job is done: its to-do is cleared and the day written, once. Back undoes it. */

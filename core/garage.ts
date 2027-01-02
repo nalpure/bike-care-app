@@ -97,6 +97,15 @@ export function undoJob(bike: Bike, job: string, day: string): void {
   });
 }
 
+/** A bike saved before a job got its new version: the days and the findings of the old id (`renamed`: old -> new) go to the new one. */
+export function moveJobs(bike: Bike, renamed: Record<string, string>): void {
+  for (const [old, job] of Object.entries(renamed)) {
+    const { [old]: days, ...others } = bike.done;
+    if (days) bike.done = { ...others, [job]: [...new Set([...(others[job] ?? []), ...days])].sort() };
+    for (const f of bike.findings) if (f.job === old) f.job = job;
+  }
+}
+
 /** The day the job was last done; undefined when never. */
 export function lastDone(bike: Bike, job: string): string | undefined {
   return bike.done[job]?.at(-1);

@@ -16,5 +16,5 @@ check:
         dirty: { job: chain-care, urgency: soon }
     - inspect: shift-test-ride
       leads_to:
-        slow-to-bigger: { job: adjust-rear-shifting, urgency: soon }
-        slow-to-smaller: { job: adjust-rear-shifting, urgency: soon }
+        slow-to-bigger: { job: adjust-rear-gears, urgency: soon }
+        slow-to-smaller: { job: adjust-rear-gears, urgency: soon }

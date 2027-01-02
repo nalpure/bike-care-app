@@ -9,7 +9,7 @@ import { content as c } from './bundle.js';
 
 const jobs = [...c.ix.jobs.values()];
 const CHAIN = 'chain-care';
-const GEARS = 'adjust-rear-shifting';
+const GEARS = 'adjust-rear-gears';
 const SHOP = 'derailleur-check-at-shop';
 const TODAY = '2026-06-15';
 

@@ -15,6 +15,8 @@ let box: Sandbox | undefined;
 const sandbox = () => (box = new Sandbox());
 const ROAD = 'profiles/road-bike-stand.yaml';
 const CITY = 'profiles/city-derailleur-no-stand.yaml';
+/** the job the diagnosis leads to */
+const GEARS = 'content/jobs/adjust-rear-gears.yaml';
 /** The 1-based line of the sandbox's file that contains `text`, at or after line `from`. */
 const lineIn = (rel: string, text: string, from = 1): number => {
   const lines = readFileSync(join(box!.root, rel), 'utf8').split('\n');
@@ -136,16 +138,16 @@ describe('rules broken on purpose', () => {
 
   it('a combination with no case and no not_covered', () => {
     const r = sandbox()
-      .edit(JOB, (d) => {
+      .edit(GEARS, (d) => {
         const cv = d.job.covers;
         cv.not_covered = cv.not_covered.filter((x: any) => !x.when['drive.gear_type']?.includes('gearbox'));
       })
       .run();
     // Reported once for the tutorial and once for the diagnosis that shares the job's covers.
     const e = errorsOf(r, 'coverage');
-    expect(e.map((x) => x.id).sort(), show(r)).toEqual(['diagnosis gears-shift-badly', 'tutorial adjust-rear-shifting']);
+    expect(e.map((x) => x.id).sort(), show(r)).toEqual(['diagnosis gears-shift-badly', 'tutorial adjust-rear-gears']);
     expect(e[0].message).toContain('drive.gear_type=gearbox');
-    expect(e[0].file).toBe(JOB);
+    expect(e[0].file).toBe(GEARS);
   });
 
   it('an unsafe exit in a step that is not a safety check', () => {
@@ -171,7 +173,7 @@ describe('rules broken on purpose', () => {
       })
       .run();
     expect(show(r)).toBe('');
-    const ids = r.flows!.tutorials[0].paths.map((p) => p.id);
+    const ids = r.flows!.tutorials.find((t) => t.id === 'adjust-rear-shifting')!.paths.map((p) => p.id);
     expect(ids).toContain('derailleur.mechanical.derailleur.stand--not-needed-check-cable-tension-smooth--jump');
   });
 
@@ -262,7 +264,7 @@ describe('rules broken on purpose', () => {
     expect(errorsOf(r, 'unknown-option').map((x) => `${x.file}:${x.line}`), show(r)).toEqual([`${JOB}:${lineIn(JOB, '- floating')}`]);
     box!.dispose();
     // The profile rules come from the walks, which run only when the references are sound.
-    const p = sandbox().edit(JOB, (d) => (d.job.choices = [{ hold_bike: ['stand', 'hang', 'upside_down'] }])).run();
+    const p = sandbox().edit(GEARS, (d) => (d.job.choices = [{ hold_bike: ['stand', 'hang', 'upside_down'] }])).run();
     expect(errorsOf(p, 'choice-not-offered').map((x) => `${x.file}:${x.line}`), show(p)).toEqual([`profiles/unknown-bike.yaml:${lineIn('profiles/unknown-bike.yaml', 'hold_bike: ground')}`]);
   });
 
@@ -486,8 +488,8 @@ describe('rules broken on purpose', () => {
       .edit(JOB, (d) => (step(d, 'check-b-gap').buttons[0].skips = ['check-cable-tension']))
       .run();
     expect(show(r)).toBe('');
-    const skip = r.flows!.tutorials[0].paths.find((p) => p.id === 'derailleur.mechanical.derailleur.stand--skip-check-b-gap-touching');
-    expect(skip, r.flows!.tutorials[0].paths.map((p) => p.id).join('\n')).toBeDefined();
+    const skip = r.flows!.tutorials.find((t) => t.id === 'adjust-rear-shifting')!.paths.find((p) => p.id === 'derailleur.mechanical.derailleur.stand--skip-check-b-gap-touching');
+    expect(skip, r.flows!.tutorials.find((t) => t.id === 'adjust-rear-shifting')!.paths.map((p) => p.id).join('\n')).toBeDefined();
     expect(skip!.variant.items.map((i) => i.id)).not.toContain('check-cable-tension');
   });
 
@@ -550,11 +552,11 @@ describe('rules broken on purpose', () => {
   });
 
   it('a profile journey that reaches a job screen without a job choice', () => {
-    const r = sandbox().replace(ROAD, '      job_choice: diy\n', '').run();
+    const r = sandbox().replace(CITY, '      job_choice: diy\n', '').run();
     const e = errorsOf(r, 'profile-missing-job-choice');
     expect(e, show(r)).toHaveLength(1);
     // no job_choice line: the message points at the journey
-    expect([e[0].file, e[0].line]).toEqual([ROAD, lineIn(ROAD, '- id: chain-falls-off-on-test-ride')]);
+    expect([e[0].file, e[0].line]).toEqual([CITY, lineIn(CITY, '- id: slow-shifting-upside-down')]);
   });
 
   it('a profile journey that chooses to do a job itself that has no tutorial', () => {

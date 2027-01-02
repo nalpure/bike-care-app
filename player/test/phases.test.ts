@@ -1,5 +1,5 @@
 // The phases of every flow (docs/architecture/content-model.md, "How a flow runs"): position, facts, the save
-// offer, "Made for your bike" (tutorials), tools and parts, holding, then the main phase; each flow opens with its intro; the holding
+// offer, "Made for your bike" (tutorials; the part first where the job has one), tools and parts, holding, then the main phase; each flow opens with its intro; the holding
 // question only where the flow branches on it and more than one option is left, skipped with a work stand.
 
 import { describe, expect, it } from 'vitest';
@@ -26,6 +26,7 @@ function rank(s: Screen): number {
   switch (s.kind as string) {
     case 'intro': return -1;
     case 'position': return 0;
+    case 'find-part': case 'part-look': return 1;
     case 'question': case 'parts-fix': return 2;
     case 'keep': return 3;
     case 'made-for': return 3.5;
@@ -48,12 +49,12 @@ function allWalks(): Array<{ id: string; w: Walk }> {
   return out;
 }
 
-/** The city bike's journey on a copy of the content whose shifting job offers only `offers` for holding the bike. */
+/** The city bike's journey on a copy of the content whose gears job offers only `offers` for holding the bike. */
 function cityWithOffers(offers: string): Walk {
   const box = new Sandbox();
   try {
     const r = box
-      .replace('content/jobs/adjust-rear-shifting.yaml', 'choices: [{ hold_bike: [stand, hang, upside_down, ground] }]', `choices: [{ hold_bike: [${offers}] }]`)
+      .replace('content/jobs/adjust-rear-gears.yaml', 'choices: [{ hold_bike: [stand, hang, upside_down, ground] }]', `choices: [{ hold_bike: [${offers}] }]`)
       .edit('profiles/unknown-bike.yaml', (d) => (d.profile.journeys[0].choices = { hold_bike: 'upside_down' }))
       .run();
     expect(show(r)).toBe('');
@@ -83,7 +84,7 @@ describe('the phases of every flow', () => {
   it('every flow opens with its intro, once: the first screen, and the first after a hand-over', () => {
     for (const { id, w } of walks) {
       const n = names(w);
-      if (n[0] === 'not-covered') continue;
+      if (n[0] === 'not-covered' || n[0] === 'part-stop') continue;
       expect(`${id}: starts with ${n[0]}`).toBe(`${id}: starts with intro`);
       n.forEach((x, i) => {
         if (x === 'intro' && i > 0) expect(`${id}: intro after ${n[i - 1]}`).toBe(`${id}: intro after job`);
@@ -91,24 +92,22 @@ describe('the phases of every flow', () => {
     }
   });
 
-  it('a diagnosis goes from its questions to its checks; the tutorial from it asks its own facts and shows its tools', () => {
+  it('a diagnosis goes from its questions to its checks; the tutorial from it asks its part and shows its tools', () => {
     const p = profile('city-derailleur-no-stand');
     const w = walkProfile(content, p, journeyOf(p, 'slow-shifting-upside-down'));
-    // the gear type comes from the garage, so the tutorial says what it is made from
     expect(names(w).slice(0, 13)).toEqual([
       'intro', 'question', 'keep', 'card derailleur-alignment', 'card chain-condition', 'card shift-test-ride',
-      'job', 'intro', 'question', 'made-for', 'tools', 'choice', 'card turn-upside-down',
+      'job', 'intro', 'find-part', 'part-look', 'tools', 'choice', 'card turn-upside-down',
     ]);
     const asked = w.steps.filter((s) => s.screen.kind === 'question').map((s) => (s.screen as any).key);
-    expect(asked).toEqual(['drive.shifting', 'drive.barrel_adjuster']);
+    expect(asked).toEqual(['drive.shifting']);
   });
 
   it('with a work stand ticked the holding question is skipped; the stand shows under Helpful with its warning, never the hook', () => {
     const p = profile('road-bike-stand');
     const w = walkProfile(content, p, journeyOf(p, 'chain-falls-off-on-test-ride'));
-    expect(names(w).slice(0, 11)).toEqual([
-      'intro', 'card derailleur-alignment', 'card chain-condition', 'card shift-test-ride',
-      'job', 'intro', 'question', 'keep', 'made-for', 'tools', 'card clamp-in-stand',
+    expect(names(w).slice(0, 6)).toEqual([
+      'intro', 'question', 'keep', 'made-for', 'tools', 'card clamp-in-stand',
     ]);
     const tools = w.steps.find((s) => s.screen.kind === 'tools')!.screen as any;
     const stand = content.ix.choices.get('hold_bike').options.find((o: any) => o.id === 'stand');

@@ -8,7 +8,7 @@ diagnosis:
   id: gears-shift-badly
   symptom: "My gears don't shift cleanly"
   area: "Gears and chain"                  # the group of the repair menu
-  covers_like: adjust-rear-shifting        # the same bikes as the job, with its not-covered texts
+  covers_like: adjust-rear-gears           # the same bikes as the job, with its not-covered texts
   questions: [drive.gear_type, drive.shifting]   # the facts phase, in this order
   checks:
     - inspect: derailleur-alignment
@@ -20,8 +20,8 @@ diagnosis:
         dirty: { job: chain-care, urgency: soon }
     - inspect: shift-test-ride
       leads_to:
-        slow-to-bigger: { job: adjust-rear-shifting, urgency: soon }
-        slow-to-smaller: { job: adjust-rear-shifting, urgency: soon }
+        slow-to-bigger: { job: adjust-rear-gears, urgency: soon }
+        slow-to-smaller: { job: adjust-rear-gears, urgency: soon }
   # Doubt for a mechanic: R-25 in content/review/adjust-rear-shifting.md.
   all_fine:
     text: "None of these checks found a problem. Gears that shift badly only now and then often have a gear cable that sticks, a hanger bent too little to see, or a worn chain or worn sprockets. A shop can find the cause."

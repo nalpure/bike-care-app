@@ -116,8 +116,11 @@ export function memoryKV(): KV {
 export class Store {
   data: AppData;
 
-  /** demos: the bundle's test bikes; they fill the garage on first start and after a reset. */
-  constructor(private kv: KV, private demos: DemoBike[] = []) {
+  /**
+   * demos: the bundle's test bikes; they fill the garage on first start and after a reset. migrate: brings each
+   * stored bike up to this build's content.
+   */
+  constructor(private kv: KV, private demos: DemoBike[] = [], migrate: (b: Bike) => void = () => {}) {
     this.data = blank(demos);
     try {
       const raw = kv.get(KEY);
@@ -138,6 +141,7 @@ export class Store {
       for (const [job, days] of Object.entries(old.done)) if (typeof days === 'string') old.done[job] = [days];
       if (Number.isFinite(old.kmPerWeek)) b.pace ??= [{ from: b.added, km: Math.round((old.kmPerWeek! * 52) / 12 / 5) * 5 }];
       delete old.kmPerWeek;
+      migrate(b);
       // A bike saved with bike.line (a series named before the model; the fact no longer exists): its series
       // is the model and its model the version (bike.version, named after the model: "Specialized Allez Elite").
       const f = b.facts ?? {};

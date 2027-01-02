@@ -95,7 +95,7 @@ describe('number facts', () => {
 });
 
 /** Every service job done on the last day of December: at the end of January its clock shows one month's km. */
-const DONE = { 'chain-care': ['2025-12-31'], 'adjust-rear-shifting': ['2025-12-31'] };
+const DONE = { 'chain-care': ['2025-12-31'], 'adjust-rear-gears': ['2025-12-31'] };
 const pace = (km: number) => ({ pace: [{ from: '2026-01-01', km }] });
 
 describe('service lights', () => {
@@ -146,7 +146,7 @@ describe('the service light of a bike in the garage list', () => {
   it('is never green while one job was never done, but one that is due shows', () => {
     const done = { 'chain-care': DONE['chain-care'] };
     expect(status({ ...pace(200), done })).toBe('unknown');
-    expect(status({ ...pace(200), done, findings: [f(undefined, 'adjust-rear-shifting')] })).toBe('unknown');
+    expect(status({ ...pace(200), done, findings: [f(undefined, 'adjust-rear-gears')] })).toBe('unknown');
     expect(status({ ...pace(225), done })).toBe('soon');
     expect(status({ ...pace(300), done })).toBe('due');
   });

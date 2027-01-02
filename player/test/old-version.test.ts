@@ -2,7 +2,7 @@
 // bike kept under it (the days it was done, its to-dos) belongs to the new one.
 
 import { describe, expect, it } from 'vitest';
-import type { Finding } from '../../core/garage.js';
+import { moveJobs, type Finding } from '../../core/garage.js';
 import { Journey } from '../../core/journey.js';
 import { memoryKV, Store } from '../src/engine/store.js';
 import { bundle, content } from './bundle.js';
@@ -37,7 +37,7 @@ describe('an old version of a guide', () => {
     const kv = memoryKV();
     const f = (job: string): Finding => ({ inspection: 'i', state: 's', job, source: 't', date: '2026-01-02' });
     kv.set('bike-app/v2', JSON.stringify({ version: 2, bikes: [{ id: 'a', name: 'A', facts: {}, added: '2026-01-01', done: { [OLD]: ['2026-01-05', '2026-03-01'], [NEW]: ['2026-02-01'], other: ['2026-01-01'] }, findings: [f(OLD), f('other')] }] }));
-    const b = new Store(kv, [], content.renamedJobs()).garage()[0]!;
+    const b = new Store(kv, [], (x) => moveJobs(x, content.renamedJobs())).garage()[0]!;
     expect(b.done).toEqual({ [NEW]: ['2026-01-05', '2026-02-01', '2026-03-01'], other: ['2026-01-01'] });
     expect(b.findings.map((x) => x.job)).toEqual([NEW, 'other']);
   });

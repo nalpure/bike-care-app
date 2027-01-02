@@ -1,6 +1,7 @@
 // Starts the player: loads the content bundle, the stored bikes and the stage, then renders.
 
 import { loadBundle } from '../../core/content.js';
+import { moveJobs } from '../../core/garage.js';
 import { browserKV, readOnlyKV, Store } from './engine/store.js';
 import { App } from './ui/app.js';
 import { h } from './dom.js';
@@ -20,7 +21,7 @@ async function boot(): Promise<void> {
     const content = await loadBundle();
     // A page opened from a link (#r=...) reads the garage but never writes to it.
     const link = isLink(location.hash);
-    const store = new Store(link ? readOnlyKV() : browserKV(), content.bundle.demo_bikes ?? []);
+    const store = new Store(link ? readOnlyKV() : browserKV(), content.bundle.demo_bikes ?? [], (b) => moveJobs(b, content.renamedJobs()));
     let stage: Stage;
     try {
       await loadLibrary();

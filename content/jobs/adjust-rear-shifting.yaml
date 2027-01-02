@@ -27,10 +27,10 @@
 # Gear words: "easier gear" always means a bigger sprocket, "harder gear" a smaller one.
 
 # Prices are placeholders until a curated price table exists. The app shows "no estimate yet".
-# The service interval is an unverified placeholder until a mechanic gives a source.
 job:
   id: adjust-rear-shifting
   title: "Adjust the rear gears"
+  old_version_of: adjust-rear-gears   # asks for no part, so nothing leads here any more; what was done counts for the new one
   difficulty: 2
   area: "Gears and chain"   # the group of the repair menu
   # Every way of holding the bike suits this job: on its wheels, the user adjusts while it stands and tests by riding.
@@ -52,7 +52,6 @@ job:
         text: "Electronic shifting is not covered yet. It is adjusted with the maker's app or buttons, not with a cable."
       - when: { drive.shifting: [unknown] }
         text: "We need to know whether your gears use a cable. Look at the right shifter and come back."
-  service: { interval_km: 1500, source: "<source, date>" }
   shop:
     tell: "The rear gears shift slowly or noisily. Please adjust the rear derailleur and check the gear cable."
     price_eur: "<range>"

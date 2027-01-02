@@ -25,13 +25,13 @@ const row = (f: Finding) => [f.inspection + (f.pos ? `.${f.pos}` : ''), f.state,
 const DIAG = 'gears-shift-badly';
 const straight = (src: string) => `derailleur-alignment|straight|-|-|${src}|open`;
 const clean = (src: string) => `chain-condition|clean|-|-|${src}|open`;
-const slow = (state: string, src: string, end: string) => `shift-test-ride|${state}|adjust-rear-shifting|soon|${src}|${end}`;
+const slow = (state: string, src: string, end: string) => `shift-test-ride|${state}|adjust-rear-gears|soon|${src}|${end}`;
 const answers = (a: string, c: string, s: string) => ({ 'derailleur-alignment': a, 'chain-condition': c, 'shift-test-ride': s });
 
 const EXPECTED: Record<string, { findings: string[]; done: string[]; tools: string[]; answers: Record<string, string> }> = {
   'city-derailleur-no-stand/slow-shifting-upside-down': {
     findings: [straight(DIAG), clean(DIAG), slow('slow-to-bigger', DIAG, 'cleared')],
-    done: ['adjust-rear-shifting'], tools: [], answers: answers('straight', 'clean', 'slow-to-bigger'),
+    done: ['adjust-rear-gears'], tools: [], answers: answers('straight', 'clean', 'slow-to-bigger'),
   },
   'city-derailleur-no-stand/bent-derailleur': {
     findings: [`derailleur-alignment|crooked|derailleur-check-at-shop|do_not_ride|${DIAG}|open`],
@@ -43,16 +43,16 @@ const EXPECTED: Record<string, { findings: string[]; done: string[]; tools: stri
   },
   'e-trekking-hub-gear/hub-gear-not-covered': { findings: [], done: [], tools: [], answers: {} },
   'road-bike-stand/chain-falls-off-on-test-ride': {
-    findings: [straight(DIAG), clean(DIAG), slow('slow-to-smaller', DIAG, 'open')],
-    done: [], tools: ['bike-stand'], answers: answers('straight', 'clean', 'slow-to-smaller'),
+    findings: [], done: [], tools: ['bike-stand'], answers: {},
   },
+  'road-bike-stand/part-not-covered': { findings: [], done: [], tools: ['bike-stand'], answers: {} },
   'road-bike-stand/routine-check-dirty-chain': {
     findings: [straight('routine-check'), 'chain-condition|dirty|chain-care|soon|routine-check|open', 'shift-test-ride|fine|-|-|routine-check|open'],
     done: [], tools: ['bike-stand'], answers: answers('straight', 'dirty', 'fine'),
   },
   'unknown-bike/test-rides': {
     findings: [straight(DIAG), clean(DIAG), slow('slow-to-bigger', DIAG, 'cleared')],
-    done: ['adjust-rear-shifting'], tools: [], answers: answers('straight', 'clean', 'slow-to-bigger'),
+    done: ['adjust-rear-gears'], tools: [], answers: answers('straight', 'clean', 'slow-to-bigger'),
   },
 };
 

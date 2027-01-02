@@ -24,6 +24,7 @@ profile:
   answers:
     drive.shifting: mechanical
     drive.barrel_adjuster: shifter
+  part: shimano-rd-ty300   # what the owner reads on the derailleur when the guide asks
   tools: []
   journeys:
     - id: slow-shifting-upside-down
@@ -36,9 +37,7 @@ profile:
       job_choice: diy
       choices: { hold_bike: upside_down }
       tutorial_sees:
-        check-high-limit: too-far-in
-        check-low-limit: too-far-in
-        check-low-limit-by-hand: too-far-in
+        push-by-hand: too-far
 
     - id: bent-derailleur
       title: "The derailleur looks bent, so the owner goes to a shop"

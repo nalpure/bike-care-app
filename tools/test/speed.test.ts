@@ -34,7 +34,7 @@ const CPU_LIMIT_MS = 3300;
  * The paths the check expands for the real content plus the generated one (exact). A change in the resolver, the
  * expansion or the generated content changes it on purpose: run the test, read the new number, set it here.
  */
-const EXPECTED_PATHS = 4570;
+const EXPECTED_PATHS = 4618;
 
 const JOB_ID = 'speed-brake-job';
 const DIAGNOSIS_ID = 'speed-brake-diagnosis';

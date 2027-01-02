@@ -35,16 +35,15 @@ profile:
   journeys:
     - id: chain-falls-off-on-test-ride
       title: "Adjusting in the stand, but the chain falls off on the test ride"
-      start: { diagnosis: gears-shift-badly }
-      sees:
-        derailleur-alignment: straight
-        chain-condition: clean
-        shift-test-ride: slow-to-smaller
-      job_choice: diy
+      start: { tutorial: adjust-rear-shifting }   # the old version: the new one does not cover this derailleur
       choices: { hold_bike: stand }
       tutorial_sees:
         check-high-limit: too-far-out
         test-ride-gears: chain-off
+
+    - id: part-not-covered
+      title: "The guide does not cover this derailleur"
+      start: { tutorial: adjust-rear-gears }
 
     - id: routine-check-dirty-chain
       title: "Routine check finds a dirty chain"

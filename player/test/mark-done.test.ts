@@ -8,7 +8,7 @@ import { Content } from '../../core/content.js';
 import { bundle, check, content } from './bundle.js';
 import { DATE, walkProfile } from './helpers.js';
 
-const JOB = 'adjust-rear-shifting';
+const JOB = 'adjust-rear-gears';
 
 /** First line of every test: a missing method fails here, by name, before any setup can fail instead. */
 function needMarkDone(): void {

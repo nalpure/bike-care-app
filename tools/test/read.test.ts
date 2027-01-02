@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { REPO, Sandbox } from './helpers.js';
 
-const FLOWS = ['adjust-rear-shifting', 'gears-shift-badly', 'routine-check'];
+const FLOWS = ['adjust-rear-gears', 'adjust-rear-shifting', 'gears-shift-badly', 'routine-check'];
 let box: Sandbox;
 let out: string;
 let run: { status: number | null; stderr: string };

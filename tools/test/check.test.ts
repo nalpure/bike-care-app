@@ -13,6 +13,9 @@ import { ERROR_LINE, errorsOf, JOB, REPO, Sandbox, show, step } from './helpers.
 let box: Sandbox | undefined;
 const sandbox = () => (box = new Sandbox());
 
+/** the job the diagnosis leads to */
+const GEARS = 'content/jobs/adjust-rear-gears.yaml';
+
 describe('npm run check', () => {
 afterEach(() => {
   box?.dispose();
@@ -46,6 +49,7 @@ describe('the real content', () => {
       'city-derailleur-no-stand/routine-check-slow-shifting': '1 to-do item(s)',
       'e-trekking-hub-gear/hub-gear-not-covered': 'not covered (gears-shift-badly)',
       'road-bike-stand/chain-falls-off-on-test-ride': 'exit (unsafe) at test-ride-gears',
+      'road-bike-stand/part-not-covered': 'not covered',
       'road-bike-stand/routine-check-dirty-chain': '1 to-do item(s)',
       'unknown-bike/test-rides': 'tutorial complete',
     });
@@ -62,12 +66,12 @@ describe('the real content', () => {
       })
       .run();
     expect(r2.issues.errors.map(formatIssue)).toEqual([]);
-    const unknown = r2.profiles.get('unknown-bike')!;
-    expect(unknown.results[0].questions).toBe(3);
-    const t = r2.flows!.tutorials[0];
+    // the road bike's first journey starts this job's tutorial; it asks the barrel adjuster only
+    expect(r2.profiles.get('road-bike-stand')!.results[0].questions).toBe(1);
+    const t = r2.flows!.tutorials.find((t) => t.id === 'adjust-rear-shifting')!;
     const stand = t.paths.find((p) => p.id === 'derailleur.mechanical.derailleur.stand')!;
     expect(stand.combo.alt['drive.rear_derailleur_screws']).toEqual(['cross', 'unknown']);
-    expect(r.profiles.get('unknown-bike')!.results[0].questions).toBe(3);
+    expect(r.profiles.get('road-bike-stand')!.results[0].questions).toBe(1);
   });
 
   it('reads the 3D names from catalog/3d.ts (a copy without build/ passes), and an unknown node still fails', () => {
@@ -108,7 +112,7 @@ describe('the real content', () => {
     const r = sandbox()
       // A tutorial calls only an inspection with a default (rule tutorial-swipe).
       .edit('content/inspections.yaml', (d) => Object.assign(d.inspections.find((x: any) => x.id === 'derailleur-alignment'), { default: 'straight', question: 'Looks bent?' }))
-      .edit(JOB, (d) => {
+      .edit(GEARS, (d) => {
         d.flow.work.unshift({ inspect: 'derailleur-alignment', outcomes: { straight: 'continue', crooked: { exit: { kind: 'unsafe', text: 'Do not ride. Take the bike to a shop.' } } } });
         const inspect = { inspect: 'shift-test-ride', outcomes: { fine: 'continue', 'slow-to-bigger': 'continue', 'slow-to-smaller': 'continue' } };
         d.flow.finish.unshift({ branch: { 'wheel-free': [inspect], 'test-rides': [] } });
