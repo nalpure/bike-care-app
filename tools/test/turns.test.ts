@@ -135,11 +135,14 @@ describe('which way a control is turned', () => {
 
   it('an ending, and what to do when the chain is off, name no direction', () => {
     const e = broken((d) => {
-      d.endings = { list: [{ id: 'over', kind: 'shop_only', title: 'Over', text: 'Turn it clockwise.', tell: 'x' }] };
+      d.endings = { ride: 'Ride gently.', list: [{ id: 'over', kind: 'shop_only', title: 'Over', text: 'Turn it clockwise.', tell: 'x' }] };
       button(d, 'last-look').end = 'over';
       delete button(d, 'last-look').block;
     });
     expect(e[0]).toContain('endings');
+    box.dispose();
+    const off = broken((d) => (d.chain_off = { label: 'The chain came off', question: 'Where is it?', buttons: [{ id: 'frame', label: 'At the frame', text: 'Turn it clockwise.', go: ['here'] }, { id: 'pedals', label: 'At the pedals', go: ['here'] }] }));
+    expect(off[0]).toContain('chain_off');
   });
 
   it('a shared card an answer leads to is held to it too', () => {

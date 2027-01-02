@@ -4,10 +4,11 @@
 // (stage 3) and says since when a family is checked, which is what the app shows.
 
 import { createHash } from 'node:crypto';
+import { conditionPairs, decide, type Value } from '../../core/conditions.js';
 import type { Content, Entry, TutorialEntry } from './content.js';
 import { enumerate, resolveTutorial } from './expand.js';
 import type { Issues } from './issues.js';
-import { cardsOf } from './turns.js';
+import { cardsOf, leadsTo } from './turns.js';
 import { lineAt, type YPath } from './yamlfile.js';
 
 /** Fields of a card that only draw or plan: a change there needs no new look into the manuals. */
@@ -80,14 +81,31 @@ function walkFamily(c: Content, t: TutorialEntry, facts: Record<string, any>) {
   const needed = new Map<string, any>();
   const open = new Set<string>();
   let fits = false;
+  const meet = (id: string, def: any) => {
+    if (def.states || def.kind !== 'action' || c.steps.get(id)?.job === t.def.job) needed.set(id, def);
+  };
+  /** a card an answer leads to, which no path of the main line walks: taken unless its `when` rules this family out */
+  const seen = new Set<string>();
+  const detour = (it: any): void => {
+    if (it.procedure) return c.procedures.get(it.procedure)?.def.implementations.forEach((x: any) => x.steps.forEach(detour));
+    const def = c.steps.get(it.step ?? it)?.def;
+    if (!def || seen.has(def.id)) return;
+    seen.add(def.id);
+    for (const [k] of conditionPairs(def.when)) if (!(k in facts) && c.facts.get(k)?.def.ask === 'never') open.add(k);
+    if (decide(def.when, (k) => facts[k] as Value | undefined) === false) return;
+    meet(def.id, def);
+    leadsTo(def).forEach(detour);
+  };
   for (const x of enumerate(c, (r) => resolveTutorial(c, t, r), facts, t.def.offers)) {
     for (const k of x.read) if (!(k in facts) && c.facts.get(k)?.def.ask === 'never') open.add(k);
     if (x.result.exit) continue;
     fits = true;
     for (const it of [...x.result.sequence, ...x.result.finish]) {
-      if (it.kind === 'inspect' || it.def.kind !== 'action' || c.steps.get(it.id)?.job === t.def.job) needed.set(it.id, it.def);
+      meet(it.id, it.def);
+      leadsTo(it.def).forEach(detour);
     }
   }
+  if (fits) leadsTo(c.jobs.get(t.def.job)!.file.data.chain_off).forEach(detour);
   return { needed, open, fits };
 }
 
