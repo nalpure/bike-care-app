@@ -338,7 +338,7 @@ describe('Back, links and the column', () => {
     expect(card(j).turn).toMatchObject({ phase: 'turn', said: 'better' });
   });
 
-  it('shows the control to turn, and the card's own picture again while the user tests', () => {
+  it('shows the control to turn, and the picture of the card again while the user tests', () => {
     const j = to(start(), 'climb');
     const own = card(j).stage;
     j.tap('late');
