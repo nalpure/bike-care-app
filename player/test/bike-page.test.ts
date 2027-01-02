@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { decide } from '../../core/conditions.js';
 import { knownBike, sourceLine, type KnownInput } from '../../core/known.js';
-import { aboutLine, addChoice, addable, answerParts, answerWay, geometryNote, headerSystem, knownShare, measuresSystem, shareText, systemsOf, systemView } from '../src/engine/systems.js';
+import { addChoice, addable, answerParts, answerWay, factsLine, geometryNote, knownShare, measuresSystem, shareText, systemsOf, systemView } from '../src/engine/systems.js';
 import { memoryKV, Store, today } from '../src/engine/store.js';
 import { content as c } from './bundle.js';
 
@@ -129,8 +129,7 @@ describe('the frame', () => {
     const all = c.bundle.systems.flatMap((s: any) => [...s.values, ...s.parts.map((p: any) => p.fact)]);
     for (const k of ['bike.category', 'bike.version', 'bike.ebike']) expect(all).not.toContain(k);
   });
-  it('is what the line under the name opens, and where the measures have their row', () => {
-    expect(headerSystem(c.bundle.systems, c.bundle.header)).toBe('frame');
+  it('is where the measures have their row', () => {
     expect(measuresSystem(c.bundle.systems)).toBe('frame');
     expect(system('frame').measures_after).toBe('bike.year');
   });
@@ -168,17 +167,14 @@ describe("a system's summary", () => {
 });
 
 describe('the line under the name', () => {
-  const line = (known: ReturnType<typeof verdict>) => aboutLine(c.bundle.header, known, c);
-
-  it('says brand, model and year, as far as they are known, and no version', () => {
-    expect(line(strada)).toBe('Corvana Strada, 2022');
-    expect(line(verdict({ facts: { 'bike.brand': 'Corvana' } }))).toBe('Corvana');
-    expect(line(verdict({ facts: { 'bike.year': 2019 } }))).toBe('2019');
+  it('counts what is known about the bike, told or from the catalog', () => {
+    expect(factsLine(strada)).toBe('10 facts known');
+    expect(factsLine(verdict({ facts: { 'drive.shifting': 'mechanical' } }))).toBe('1 fact known');
+    expect(factsLine(verdict({}))).toBe('0 facts known');
   });
 
-  it('asks for brand, model and year while none of them is known', () => {
-    expect(line(verdict({}))).toBe('Add brand, model and year');
-    expect(line(verdict({ facts: { 'drive.shifting': 'mechanical', 'bike.version': 'SL 3', 'bike.ebike': true } }))).toBe('Add brand, model and year');
+  it('does not count an answer "I do not know"', () => {
+    expect(factsLine(verdict({ facts: { 'drive.shifting': 'unknown', 'bike.year': 2019 } }))).toBe('1 fact known');
   });
 });
 

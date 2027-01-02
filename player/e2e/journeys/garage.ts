@@ -1,4 +1,4 @@
-// extras/garage-list: the garage's list: one row per bike with its picture, km per month, facts known and service light.
+// extras/garage-list: the garage's list: one row per bike with its picture, service light and km per month.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'playwright';
@@ -54,11 +54,14 @@ async function garageList(browser: Browser): Promise<Result> {
   });
   try {
     await open([due, soon, none]);
-    const facts = await page.evaluate(() => document.querySelector('[data-test="bike-due"] .about')?.textContent?.match(/· (\d+) facts known$/)?.[1]);
-    expect(Number(facts) > 5, `the bike added as a catalog model does not count its facts (${facts})`);
-    await says('due', `600 km a month · ${facts} facts known`, 'Service due');
-    await says('soon', '110 km a month · 1 fact known', 'Service soon');
-    await says('none', '20 km a month · 2 facts known', 'Nothing due');
+    await says('due', '600 km a month', 'Service due');
+    await says('soon', '110 km a month', 'Service soon');
+    await says('none', '20 km a month', 'Nothing due');
+    const lights = await page.evaluate(() => [...document.querySelectorAll('.bikerow')].map((row) => {
+      const [name, light, km] = ['.nm', '.light', '.about'].map((s) => row.querySelector(s)!.getBoundingClientRect());
+      return Math.abs(light.left - name.left) < 1 && light.right < km.left;
+    }));
+    expect(lights.every(Boolean), `the service light is not at the left, before the km (${lights})`);
     // A row is the bike on the background: no card, no second background behind the picture, no badge, banner or hint.
     const boxes = await page.evaluate(() => {
       const bg = getComputedStyle(document.body).backgroundColor;
@@ -69,7 +72,7 @@ async function garageList(browser: Browser): Promise<Result> {
     });
     expect(boxes === 0, `${boxes} bikes are drawn as a card, not on the background`);
     expect(await page.locator('.bikes .badge, [data-test="red-banner"], .scroll > .lead').count() === 0, 'the list still has a badge, the red banner or the swipe hint');
-    expect(await page.getByRole('button', { name: /^Specialized Allez Elite 600 km a month · \d+ facts known Service due$/ }).count() === 1, 'a row is not one button named by the bike, its line and its light');
+    expect(await page.getByRole('button', { name: /^Specialized Allez Elite Service due 600 km a month$/ }).count() === 1, 'a row is not one button named by the bike, its light and its km');
     expect((await page.locator('[data-test="add-bike"]').textContent()) === 'Add another bike', 'the button below the bikes is not "Add another bike"');
     expect(!(await collisions()), `390 px: ${await collisions()}`);
     // The assistant button rests clear of the service lights and of "Add another bike".
@@ -102,7 +105,7 @@ async function garageList(browser: Browser): Promise<Result> {
 
     // Do not ride; a bike without km per month, and one never serviced: a hollow ring and no green light.
     await open([stop, fresh, used]);
-    await says('stop', '600 km a month · 2 facts known', 'Do not ride');
+    await says('stop', '600 km a month', 'Do not ride');
     await says('fresh', null, 'Add km per month');
     await says('used', '20 km a month', 'Service not known yet');
     await shot('03-stop-and-new');
