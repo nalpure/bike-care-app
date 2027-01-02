@@ -117,7 +117,7 @@ export function checkBikeData(c: Content, issues: Issues): void {
     const head = (i: number): Loc => ({ file: factsFile, path: ['header', i], id: 'header' });
     const home = systems.find((s) => !s.when && s.values.includes(c.header[0]));
     c.header.forEach((k, i) => {
-      if (fact(x, head(i), k, 'The header') && !home?.values.includes(k)) err(x, head(i), 'header-system', `${k} is not a value of ${home ? `system ${home.id}, as ${c.header[0]} is` : 'a system that every bike shows'}: the line under the bike's name opens one system.`);
+      if (fact(x, head(i), k, 'The header') && !home?.values.includes(k)) err(x, head(i), 'header-system', `${k} is not a value of ${home ? `system ${home.id}, as ${c.header[0]} is` : 'a system that every bike shows'}: which bike it is has one place.`);
     });
     if (!systems.some((s) => s.measures_after)) err(x, head(0), 'system-measures', "No system has measures_after, so the bike's measures (Geometry) cannot be opened.");
   }

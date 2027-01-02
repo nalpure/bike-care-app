@@ -54,7 +54,7 @@ export const STATIC_RULES: Record<string, string> = {
   'system-once': 'A fact is in two systems (values or parts) only when their conditions exclude each other, also while the value they read is not known.',
   'system-add': "A system that can be added has a when of one fact with fixed values, and its without is another value of that fact.",
   'system-measures': "One system has the row of the bike's measures (measures_after), after one of its own values.",
-  'header-system': "The header's facts are values of one system that every bike shows: the line under the bike's name opens it.",
+  'header-system': "The header's facts are values of one system that every bike shows, so which bike it is can always be read and changed in one place.",
   'catalog-value': "A value a bike model, a size, a component or a system's when gives a fact fits it: one of its values, true or false, a number in its range or list.",
   'catalog-fact': "A model's and a component's facts are categories and counts: never a text fact (names come from the model's fields, slots from its components), never bike.year, never a safety fact.",
   'model-name': "No two bike models have the same brand, model and version (case, spaces and punctuation ignored).",
