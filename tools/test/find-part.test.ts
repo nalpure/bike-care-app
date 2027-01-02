@@ -14,44 +14,68 @@ const part = (id: string, brand: string, words: string, codes: string, sprockets
 const fam = (id: string, shifting = 'mechanical', more: object = {}) => ({ id, name: id, facts: { 'drive.shifting': shifting }, drawing: { body: 'slim', cable: 'front', mount: 'hanger' }, ...more });
 
 const PARTS = [
-  part('m6100', 'Shimano', 'Deore', 'RD-M6100', [12], 'marks'),
-  part('m8100', 'Shimano', 'Deore XT', 'RD-M8100', [12], 'marks'),
+  part('ty300', 'Shimano', 'Tourney', 'RD-TY300', [6, 7], 'plain'),
+  part('tx35', 'Shimano', 'Tourney TX', 'RD-TX35', [6, 7], 'plain'),
+  part('m310', 'Shimano', 'Altus', 'RD-M310', [7, 8], 'plain'),
+  part('m2000', 'Shimano', 'Altus', 'RD-M2000', [9], 'plain'),
+  part('m3020', 'Shimano', 'Acera', 'RD-M3020', [7, 8], 'plain'),
+  part('2400', 'Shimano', 'Claris', 'RD-2400', [8], 'plain'),
+  part('m591', 'Shimano', 'Deore', 'RD-M591', [9], 'plain'),
   part('m530', 'Shimano', 'Deore', 'RD-M530', [9], 'reverse'),
-  part('m591', 'Shimano', 'Deore', 'RD-M591', [9], 'barrel'),
-  part('m2000', 'Shimano', 'Altus', 'RD-M2000', [9], 'barrel'),
-  part('ty300', 'Shimano', 'Tourney', 'RD-TY300', [6, 7], 'tourney'),
+  part('m610', 'Shimano', 'Deore', 'RD-M610', [10], 'plain'),
+  part('m6000', 'Shimano', 'Deore', 'RD-M6000', [10], 'switch'),
+  part('m6100', 'Shimano', 'Deore', 'RD-M6100', [12], 'switch'),
+  part('m8100', 'Shimano', 'Deore XT', 'RD-M8100', [12], 'switch'),
   part('m8150', 'Shimano', 'Deore XT Di2', 'RD-M8150', [], 'battery'),
-  part('sx', 'SRAM', 'SX Eagle', 'RD-SX-1-A1 RD-SX-1-B1', [12], 'eagle'),
-  part('gx', 'SRAM', 'GX Eagle', 'RD-GX-1-B1', [12], 'eagle'),
-  part('gx11', 'SRAM', 'GX', 'RD-GX-1-A1', [11], 'one-by'),
+  part('105-9', 'Shimano', '105', 'RD-5500', [9]),
+  part('105-10', 'Shimano', '105', 'RD-5700', [10], 'plain'),
+  part('105-11', 'Shimano', '105', 'RD-R7000', [11], 'plain'),
+  part('r8000', 'Shimano', 'Ultegra', 'RD-R8000', [11], 'plain'),
+  part('r8150', 'Shimano', 'Ultegra Di2', 'RD-R8150', [], 'battery'),
+  part('r3000', 'Shimano', 'Sora', 'RD-R3000', [9], 'plain'),
+  part('3400', 'Shimano', 'Sora', 'RD-3400', [9]),
+  part('9000', 'Shimano', 'Dura-Ace', 'RD-9000', [11], 'plain'),
+  part('sx', 'SRAM', 'SX Eagle', 'RD-SX-1-A1 RD-SX-1-B1', [12], 'sram'),
+  part('gx', 'SRAM', 'GX Eagle', 'RD-GX-1-B1', [12], 'sram'),
+  part('gx11', 'SRAM', 'GX', 'RD-GX-1-A1', [11], 'sram'),
   part('gx-axs', 'SRAM', 'GX Eagle AXS', 'RD-GX-1E-A1', [12], 'battery'),
   part('90', 'SRAM', 'Eagle 90', 'RD-90-A1', [12], 'axle'),
-  part('x5-9', 'SRAM', 'X5', 'RD-X5-A1', [7, 8, 9], 'one-to-one'),
-  part('x5-10', 'SRAM', 'X5', 'RD-X5-A1', [10], 'exact'),
-  part('105', 'Shimano', '105', 'RD-R7000', [11]),
+  part('x01', 'SRAM', 'X01 Eagle', 'RD-X0-1-B1', [12], 'sram'),
+  part('x0', 'SRAM', 'X0', 'RD-X0-A1', [9], 'sram'),
+  part('x5-9', 'SRAM', 'X5', 'RD-X5-A1', [7, 8, 9], 'sram'),
+  part('x5-10', 'SRAM', 'X5', 'RD-X5-A1', [10], 'sram'),
+  part('3.0', 'SRAM', '3.0', 'RD-3.0', [], 'sram'),
+  part('rival', 'SRAM', 'Rival', 'RD-RIV-A1', [10], 'sram'),
+  part('rival22', 'SRAM', 'Rival 22', 'RD-RIV-B1', [11], 'sram'),
+  part('advent', 'microSHIFT', 'Advent', 'RD-M619M', [9], 'micro'),
+  part('marvo', 'microSHIFT', 'Marvo', 'RD-M46L', [8, 9], 'micro'),
+  part('orion', 'Tektro', 'Orion', 'RD-M6000-L', [10, 11]),
 ];
+const pair = (family: string) => [{ family, at: 'mount', ask: 'Which?', mine: 'This', other: 'That' }];
 const DATA: PartData = {
   slot: RD, parts: PARTS, all: [...PARTS, { id: 'vague', slot: RD, name: 'Shimano Altus 9-speed' }],
   families: [
-    fam('marks'), fam('reverse'), fam('barrel'), fam('tourney'), fam('battery', 'electronic'), fam('one-by'), fam('axle'), fam('one-to-one'), fam('exact'),
-    fam('eagle', 'mechanical', { confused_with: [{ family: 'axle', at: 'mount', ask: 'What does it hang on?', mine: 'Metal piece', other: 'Axle' }] }),
+    fam('plain'), fam('switch', 'mechanical', { confused_with: pair('plain') }), fam('reverse'), fam('battery', 'electronic'),
+    fam('sram', 'mechanical', { confused_with: pair('axle') }), fam('axle'), fam('micro'),
   ],
   kinds: [
-    { id: 'shifter', title: 'That is your shifter', prefixes: ['SL', 'ST'], words: ['shifter'] },
-    { id: 'sprockets', title: 'Those are your sprockets', prefixes: ['CS'], teeth: true },
-    { id: 'front', title: 'That is your front derailleur', prefixes: ['FD'] },
-    { id: 'hub', title: 'That is a hub gear', words: ['Nexus', 'Alfine'], not_covered: 'Hub gears are not covered yet.' },
+    { id: 'shifter', title: 'That is your shifter', prefixes: ['SL', 'ST'], words: ['shifter', 'Grip Shift', 'Revoshift', 'Schalthebel'] },
+    { id: 'sprockets', title: 'Those are your sprockets', prefixes: ['CS', 'MF', 'PG'], words: ['cassette', 'Kassette'], teeth: true },
+    { id: 'front', title: 'That is your front derailleur', prefixes: ['FD'], words: ['front derailleur', 'Umwerfer'] },
+    { id: 'hub', title: 'That is a hub gear', prefixes: ['SG'], words: ['Nexus', 'Alfine', 'Sturmey Archer', 'hub gear'], not_covered: 'Hub gears are not covered yet.' },
+    { id: 'old', title: 'That is an older derailleur', words: ['STX', 'Deore DX', 'Campagnolo'], not_covered: 'Not compared yet.' },
   ],
   complete: [],
   models: [
     { id: 'allez', brand: 'Specialized', model: 'Allez', version: 'Elite', years: [2020], components: { [RD]: 'vague' } },
-    { id: 'epic', brand: 'Specialized', model: 'Epic', years: [2025], components: {} },
+    { id: 'como', brand: 'Specialized', model: 'Turbo Como', version: '3.0 IGH', years: [2022], components: {} },
   ],
 };
 const COVER: Coverage = [
-  ...['marks', 'barrel', 'tourney', 'eagle', 'one-to-one', 'exact'].map((family) => ({ family })),
-  { family: 'battery', not_covered: 'It shifts with a battery.' },
-  { family: 'axle', not_covered: 'It has no screws.' },
+  ...['plain', 'switch', 'sram', 'micro'].map((family) => ({ family })),
+  { family: 'battery', not_covered: 'Battery.' },
+  { family: 'axle', not_covered: 'No screws.' },
+  { family: 'reverse', not_covered: 'Reverse spring.' },
 ];
 /** the answer in a few words: the kind and what it carries */
 const say = (ev: Evidence | string, data = DATA): string => {
@@ -68,57 +92,91 @@ const say = (ev: Evidence | string, data = DATA): string => {
   }
 };
 
-describe('finding a part from scraps', () => {
-  const rows: Array<[Evidence | string, string]> = [
-    [{}, 'start'],
-    ['sx eagle', 'fits eagle'],
-    ['SX EAGEL', 'fits eagle'],
-    ['gx eagle', 'ask shifting: mechanical, electronic'],
-    [{ word: 'GX' }, 'ask shifting: mechanical, electronic'],
-    [{ word: 'GX', shifting: 'mechanical' }, 'ask count: 11, 12'],
-    [{ word: 'GX', shifting: 'mechanical', count: 12 }, 'fits eagle'],
-    [{ word: 'GX', shifting: 'electronic' }, 'not covered: It shifts with a battery.'],
-    ['RD-X5-A1', 'ask count: 7, 8, 9, 10'],
-    [{ text: 'RD-X5-A1', count: 9 }, 'fits one-to-one'],
-    [{ text: 'RD-X5-A1', count: 10 }, 'fits exact'],
-    ['shimno doere', 'ask shifting: mechanical, electronic'],
-    ['m6100', 'fits marks'],
-    ['RD M61OO-SGS', 'fits marks'],
-    ['rd-m6100 gs', 'fits marks'],
-    [{ text: 'deore', count: 9, shifting: 'mechanical' }, 'ask code: RD-M530, RD-M591'],
-    ['m6110', 'near RD-M6100'],
-    ['m61', 'typing RD-M6100'],
-    ['Shimano 21 speed', 'ask shifting: mechanical, electronic'],
-    ['3x7 shimano cable', 'ask word: Tourney'],
-    ['SL-M6100', 'wrong: That is your shifter, try Deore'],
-    ['CS-HG400', 'wrong: Those are your sprockets'],
-    ['11-51', 'wrong: Those are your sprockets'],
-    ['FD-M6000', 'wrong: That is your front derailleur'],
-    ['Nexus 8', 'not covered: Hub gears are not covered yet.'],
-    ['Alfine', 'not covered: Hub gears are not covered yet.'],
-    ['Di2', 'not covered: It shifts with a battery.'],
-    ['Eagle 90', 'not covered: It has no screws.'],
-    ['105', 'not covered: '],
-    ['specialized allez', 'bike allez'],
-    [{ model: 'allez' }, 'fits barrel'],
-    [{ text: 'altus', count: 12 }, 'clash 9'],
-    ['altus 12', 'clash 9'],
-    ['xyzzy', 'unknown'],
-    [{ text: 'SRAM', count: 12, shifting: 'mechanical', word: 'Eagle' }, 'ask compare: axle, eagle'],
-    [{ word: 'Eagle', shifting: 'mechanical', look: 'eagle' }, 'fits eagle'],
-    [{ part: 'gx' }, 'fits eagle'],
-  ];
-  for (const [ev, want] of rows) it(`${typeof ev === 'string' ? ev : JSON.stringify(ev)} -> ${want}`, () => expect(say(ev)).toBe(want));
 
-  it('a token with a digit it could not read never fits', () => {
-    expect(say('deore di9')).not.toMatch(/^fits/);
-    expect(say('altus q77')).not.toMatch(/^fits/);
+const SHIFT = 'ask shifting: mechanical, electronic';
+const SHIFTER = 'wrong: That is your shifter';
+const SPROCKETS = 'wrong: Those are your sprockets';
+const HUB = 'not covered: Hub gears are not covered yet.';
+const SEVEN = 'ask word: Acera, Altus, Tourney, Tourney TX';
+
+describe('finding a part from scraps', () => {
+  /** several ways to write one thing, and the answer to each */
+  const rows: Array<[Array<Evidence | string>, string]> = [
+    [[{}, '', '  '], 'start'],
+    // names: typos, glued, cut in two, upper and lower case, with words around them
+    [['altus', 'ALTUS', 'alltus', 'atlus', 'shimanoaltus', 'shimano-altus', 'altus blub', 'my altus derailleur', 'Schaltwerk Altus', 'altus 2015'], 'fits plain'],
+    [['tourney', 'tourny', 'turney', 'Tourney TX', 'tourney tx 35', 'shimano tourney 7 speed', 'dura ace', 'duraace', 'DURA-ACE', 'acerra', 'clarris'], 'fits plain'],
+    [['sx eagle', 'SX EAGEL', 'sxeagle', 'sx', 'x01', 'x.0', 'X-0', 'x 0', '3.0', 'sram 3.0', 'rival 22', 'rival22', 'rival 1x11'], 'fits sram'],
+    [['advent', 'microshift marvo', 'micro shift advent'], 'fits micro'],
+    [['gx eagle', 'gxeagle', 'gx', { word: 'GX' }, 'xt', 'deorext', 'eagle', 'sram eagle 1x12', 'shimno doere', 'ultegra'], SHIFT],
+    [[{ word: 'GX', shifting: 'mechanical' }, 'gx cable', 'gx seilzug'], 'fits sram'],
+    [['deore t'], SHIFT],
+    [[{ word: 'GX Eagle AXS' }], 'not covered: Battery.'],
+    // codes
+    [['m6100', 'RD M61OO-SGS', 'rd-m6100 gs', 'M6100SGS', 'rdm6100', 'rd m 6100', 'deore m6100', 'xt m8100', 'deore xt-m8100'], 'fits switch'],
+    [['ty300', 'TY 300', 'rd ty 300', 'RD-TY3OO', 'M3020-8', 'RD-M3020-8', '2400', 'claris 2400', 'altus rd-m310 7/8-speed'], 'fits plain'],
+    [['RD-X5-A1', 'x5 9 speed', 'X0 9'], 'fits sram'],
+    [['m46', 'rd-m46l'], 'fits micro'],
+    [['6100', 'deore 6100', 'deore6100', 'rd-m6100-sgsl'], 'near RD-M6100'],
+    [['m6110'], 'near RD-M6100, RD-M610'],
+    [['ty300d'], 'near RD-TY300'],
+    [['xt 8100', 'xt8100'], 'near RD-M8100'],
+    [['m61', 'rd-m61'], 'typing RD-M610, RD-M6100, RD-M619M'],
+    [['deore m61'], 'typing RD-M610, RD-M6100'],
+    [['rd-ty', 'ty'], 'typing RD-TY300'],
+    [['m6000'], 'ask word: Shimano, Tektro'],
+    // counts
+    [['3x7 shimano cable'], SEVEN],
+    [['altus 8 fach', 'Altus 24 gang', 'altus 3 x 8', 'altus 11-34', { text: 'altus', count: 9 }], 'fits plain'],
+    [['altus 12', { text: 'altus', count: 12 }], 'clash 7, 8, 9'],
+    [['105'], 'ask count: 9, 10, 11'],
+    [['105 11 speed', 'ultegra cable'], 'fits plain'],
+    [['105 9'], 'not covered: '],
+    [['sora', 'sora 9'], 'ask code: RD-R3000, RD-3400'],
+    [[{ text: 'deore', count: 9, shifting: 'mechanical' }], 'ask code: RD-M591, RD-M530'],
+    [['deore 10 cable', { text: 'deore', count: 10, shifting: 'mechanical' }], 'ask compare: plain, switch'],
+    [[{ text: 'deore', count: 10, shifting: 'mechanical', look: 'switch' }], 'fits switch'],
+    [['eagle 12-speed cable', { word: 'Eagle', shifting: 'mechanical' }], 'ask compare: axle, sram'],
+    [[{ word: 'Eagle', shifting: 'mechanical', look: 'sram' }], 'fits sram'],
+    [[{ word: 'Eagle', shifting: 'mechanical', look: 'axle' }], 'not covered: No screws.'],
+    // another part, another kind of gears, another maker
+    [['SL-M6100'], `${SHIFTER}, try Deore`],
+    [['SL-M315-8R', 'ST-EF500', 'altus shifter', 'schalthebel', 'revoshift', 'grip shift', 'gripshift'], SHIFTER],
+    [['CS-HG400', 'CS-HG200-9', 'PG-1130', 'MF-TZ21', '11-51', '11-34t', '11/34', 'casette', 'kassette'], SPROCKETS],
+    [['FD-M6000'], 'wrong: That is your front derailleur, try Deore'],
+    [['front derailleur', 'umwerfer'], 'wrong: That is your front derailleur'],
+    [['Nexus 8', 'nexus', 'shimano nexus 7 gang', 'Alfine', 'alfine 11', 'SG-C6001', 'sturmey archer', 'hub gear'], HUB],
+    [['stx', 'shimano stx', 'deore dx', 'campagnolo'], 'not covered: Not compared yet.'],
+    [['Di2', 'AXS', 'gx axs', 'deore xt di2', 'ultegra elektronisch', 'ultegra electronic', 'claris di2', 'etap', { word: 'GX', shifting: 'electronic' }], 'not covered: Battery.'],
+    [['Eagle 90', 'eagle90'], 'not covered: No screws.'],
+    [['m530'], 'not covered: Reverse spring.'],
+    [['tektro orion', 'orion'], 'not covered: '],
+    // bikes
+    [['specialized allez', 'specialised allez', 'allez 2020'], 'bike allez'],
+    [['turbo como 3.0'], 'bike como'],
+    [[{ model: 'allez' }, { part: 'm2000' }], 'fits plain'],
+    // nothing to go by
+    [['xyzzy', '???', 'fahrrad', 'gear', 'trek marlin 5', 'deore di9', 'altus q77', 'deore gx', 'm999', '36t'], 'unknown'],
+  ];
+  for (const [list, want] of rows) for (const ev of list) it(`${typeof ev === 'string' ? ev : JSON.stringify(ev)} -> ${want}`, () => expect(say(ev)).toBe(want));
+
+  it('a count with a brand asks for the word, in any language, those with that count first', () => {
+    for (const text of ['shimano 21 speed', 'shimano 7 speed', 'shimano 21 gang', 'shimano 7-fach', 'shimano 7fach', 'shimano 7 G\u00e4nge', 'shimano 7 vitesses', '7v shimano', 'shimano 3 x 7', 'sis 7 speed']) {
+      expect(say(text), text).toMatch(new RegExp(`^${SEVEN}`));
+    }
+    for (const text of ['shimano', 'sram', 'microshift', 'sram 30 speed', '21 gang']) expect(say(text), text).toMatch(/^ask word: /);
   });
 
   it('a brand and a count alone fit only where the list is complete, and then not surely', () => {
     const ev: Evidence = { nothing: true, word: 'Shimano', count: 7, shifting: 'mechanical' };
     expect(say(ev)).toBe('unknown');
-    expect(say(ev, { ...DATA, complete: [{ brand: 'Shimano', sprockets: 7 }] })).toBe('fits tourney (not sure)');
+    expect(say(ev, { ...DATA, complete: [{ brand: 'Shimano', sprockets: 7 }] })).toBe('fits plain (not sure)');
+  });
+
+  it('two comparisons are never taken for one: with a third family left it asks for the code', () => {
+    const ev: Evidence = { word: 'Deore', shifting: 'mechanical', look: 'plain' };
+    expect(say(ev)).toBe('ask count: 9, 10, 12');
+    expect(say({ ...ev, nothing: true })).not.toMatch(/^fits/);
   });
 
   it('says what it read and what it skipped', () => {
@@ -127,7 +185,7 @@ describe('finding a part from scraps', () => {
   });
 
   it('a stored text finds the same parts again', () => {
-    for (const ev of [{ text: 'RD-X5-A1', count: 9 }, { text: 'sx eagle' }, { word: 'GX', shifting: 'mechanical', count: 12 }, { text: 'deore xt', shifting: 'mechanical' }] as Evidence[]) {
+    for (const ev of [{ text: 'RD-X5-A1', count: 9 }, { text: 'sx eagle' }, { word: 'GX', shifting: 'mechanical', count: 12 }, { text: '105', count: 10 }, { text: 'ultegra', shifting: 'mechanical' }] as Evidence[]) {
       const a = findPart(DATA, COVER, ev);
       const text = textOf(DATA, COVER, ev, a);
       expect(a.kind, JSON.stringify(ev)).toBe('fits');
