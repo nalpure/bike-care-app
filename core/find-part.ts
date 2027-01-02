@@ -263,9 +263,13 @@ function readText(data: PartData, text: string): Scrap {
     const token = rest[0]!;
     const last = at === tokens.length - 1;
     if (last && !s.brand && !s.named && /^[a-z]\d$/i.test(token)) s.longer = keys((k) => /^[A-Z]\d{3}/.test(k) && k.startsWith(codeKey(token)));
-    if (take(token)) continue;
     const digits = /\d/.test(token);
     const key = codeKey(token);
+    // M61 is the M61L without its letter, and the start of M6100: more digits may follow
+    const open = last && !x.all.has(first) && !x.codes.has(key) && (/^rd-?$/i.test(token) ? !s.read.length : digits && key.length > 2);
+    const started = open ? keys((k) => k.startsWith(key)).filter((c) => s.parts.some((p) => p.codes!.includes(c))) : [];
+    if (started.some((c) => /\d/.test(codeKey(c)[key.length] ?? ''))) { s.typing = started; continue; }
+    if (take(token)) continue;
 
     if (last && ((digits && key.length > 1) || /^rd/i.test(token) || /^[a-z]{2}$/i.test(token)) && ![...x.all.keys()].some((w) => w.startsWith(first))) {
       s.typing = among(keys((k) => k.startsWith(key)));
